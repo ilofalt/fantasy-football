@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 12 in progress, after Friday's Broncos-Steelers game (Nov 27, 2026).
+// Last updated: Week 12 in progress, Sunday night (Nov 29, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -35,28 +35,27 @@ export interface NewsArticle {
 
 export const news: NewsArticle[] = [
   {
-    id: "week-12-thanksgiving",
+    id: "week-12-sunday",
     category: "Recap",
-    title: "Week 12 through Friday: Gibbs drops 48, Chris wins two trades in a morning, and Zachary benches 30 points of defense",
-    dek: "Five NFL games are done. Matthew is already at 109.70, Chris is up 33.90 on Isaiah, and Nicholas still hasn't scored a point.",
-    date: "2026-11-27",
+    title: "Week 12, Sunday night: Stevenson scores 42, Chris drops 131 on Isaiah, and Ray's bench beats Ray",
+    dek: "Sunday night's Raiders-Browns game is still going and Panthers-Buccaneers is Monday. Three games are all but done, and three are still live.",
+    date: "2026-11-29",
     paragraphs: [
-      "Chris made two trades on Tuesday morning. First he got Caleb Williams, Blake Corum, and Ollie Gordon II from Ray for Josh Allen, then he flipped Zach Charbonnet to Daniel for DJ Moore. Two days later, Williams scored 25.8 and Corum 31.0, the second-best game by anyone so far this week. Chris, that's a great week of work. We're all really proud of you. The full breakdowns are on the Trades tab.",
-      "Ray started his new quarterback, Josh Allen, who threw two interceptions for 7.54 points. Jared Goff scored 17.32 on Ray's bench, next to Rome Odunze's 23.20. Ray has 40.52 points on his bench and trails Matthew by 50.76. Fuck Ray.",
-      "Matthew is at 109.70 before Sunday. Jahmyr Gibbs ran for 205 yards and three touchdowns for 48.20, the best game in the league so far, and DeVonta Smith caught 200 yards and two touchdowns for 35.00 in Philadelphia's 39-38 win at Dallas. Matthew has already clinched his first playoff spot ever and still keeps acting like he's never been here before. That's because he hasn't.",
-      "Isaiah is at 13.40 against Chris. He started Braelon Allen, who plays Sunday, over Kyle Monangai, who scored two touchdowns on Thanksgiving for 16.40 on Isaiah's bench. The commissioner can't lift a lineup decision, either.",
-      "Friday: Pittsburgh beat Denver 27-5, and the Steelers defense scored 30.00 with two touchdowns, two interceptions, and three sacks. All of it went on Officer Zachary's bench, because he started the Patriots. That's a lot of evidence to leave in the locker. Bo Nix threw two interceptions and lost a fumble for 3.96 for Ethan, whose quarterback had about as much shine on Friday as Ethan's head. Chris Boswell kicked for 11.00, and Isaiah climbed to 24.40. Getting outweighed is nothing new for a man at victim weight. Jonah Coleman added 8.70 for Noah, with DK Metcalf's touchdown (10.10) on his bench. Nicholas switched his quarterback from Brock Purdy to Deshaun Watson, which is exactly what a chatbot would suggest if you asked it how to make your week more interesting.",
-      "Elsewhere: Through Thursday, Daniel led Noah 49.14 to 10.60 behind Dak Prescott's 27.04. Noah's tight end, Colston Loveland, lost a fumble for -1.50 and left with a knee injury, and he's likely headed to IR, which mostly worries Noah as a dynasty asset. Ethan leads Zachary 52.30 to 23.50 behind D'Andre Swift's 25.70; Officer Zachary correctly benched Patrick Mahomes (7.66), and his report will say so. lanny leads Jonathan 45.62 to 11.30, and Jonathan's tight end Dallas Goedert had 1.40, which he points out would be more in PPR. Andrew leads Nicholas 16.40 to 0.00 thanks to CeeDee Lamb, which means Andrew's lineup was set, which means someone set it.",
+      "Chris beat Isaiah, 131.00 to 95.62, unless Tetairoa McMillan scores 36 on Monday night. It's Chris's best score since Week 1, and he built it this week: Blake Corum (31.00), Caleb Williams (25.80), and Ollie Gordon II (13.80) all came over from Ray on Tuesday, and Chris Rodriguez Jr. ran in three touchdowns for 23.30. Chris, that's a real manager's week. Two trades, the right starts, and a win. Everybody's proud of you. Isaiah left Kyle Monangai's 16.40 on his bench for Braelon Allen's 7.90 and will lose his fourth straight, a streak he's been carrying longer than any weight in the gym.",
+      "Matthew leads Ray 141.72 to 120.64 with Concepcion and the Browns still playing tonight. Jahmyr Gibbs (48.20) and DeVonta Smith (35.00) did most of it on Thursday. Ray left Rome Odunze (23.20), Jared Goff (17.32), and the Bengals defense (13.50) on his bench, 54.02 points in all, and started his new quarterback, Josh Allen, who scored 7.54. Ray had enough on his bench to win this game and didn't use it. Fuck Ray. Matthew will be 11-1, which is the best record of a man who until this year had never made the playoffs.",
+      "Jonathan leads lanny 119.94 to 101.22, with Kenny Gainwell left on Monday and lanny done. Rhamondre Stevenson scored 42.00, three rushing touchdowns and a receiving one, the best game of Sunday, and Jonathan didn't need a single PPR point for it. He'll mention PPR anyway. The Commanders defense added 21.50. Bijan Robinson's 28.80 wasn't enough for lanny, who can console himself with a booster pack.",
+      "Daniel beat Noah 98.04 to 66.34, unless Ashton Jeanty goes for 32 tonight. Tyler Allgeier scored 19.60 and T.J. Hockenson 15.30, and Daniel got through a week with Ja'Marr Chase scoring 2.00. The worst team in league history will be 4-8. Noah lost Colston Loveland to a knee injury on Thursday and will be 3-9, and we hear he's already looking at how this affects his dynasty roster.",
+      "Still live: Ethan leads Zachary 102.56 to 83.36. Ethan has Chuba Hubbard and Chase McLaughlin on Monday, and Zachary has Bucky Irving. Zachary left the Steelers' 30.00 on his bench for the Patriots' 13.50. Starting them would have him within 2.70 tonight instead of 19.20. Officer Zachary would write that up as an unforced error. The Vikings defense scored 24.50 for Ethan, who would like to point out that his defense had more takeaways than he has hairs. Nicholas leads Andrew 74.18 to 71.34. Deshaun Watson and Quinshon Judkins are playing tonight for Nicholas, along with the Buccaneers defense on Monday, and Andrew has Harold Fannin Jr. tonight. C.J. Stroud scored 25.54 for Andrew, so somebody set a lineup over there. We're checking the security footage.",
     ],
     list: [
-      { label: "Matthew 109.70 · Raymond 58.94", detail: "Gibbs 48.20 and DeVonta Smith 35.00. Ray left Odunze (23.20) and Goff (17.32) on his bench and started Allen (7.54)" },
-      { label: "Chris 58.30 · Isaiah 24.40", detail: "Corum 31.00 and Caleb Williams 25.80, both added Tuesday. Isaiah benched Monangai's 16.40 and got 11.00 from Boswell on Friday. Chris has earned this one, and we couldn't be happier for him" },
-      { label: "Ethan 56.26 · Zachary 23.50", detail: "Swift 25.70, Watson 14.00, LaPorta 11.90, Nix 3.96. Saquon Barkley scored 0.70, which is still more than Ethan has on top of his head. Zachary left the Steelers' 30.00 on his bench" },
-      { label: "Daniel 49.14 · Noah 19.30", detail: "Dak 27.04. Loveland -1.50 and hurt, Coleman 8.70. The worst team in league history is winning by 29.84" },
-      { label: "lanny 53.62 · Jonathan 11.30", detail: "Kyren Williams 14.00, Love 11.12, and the Broncos defense 8.00 for lanny. Jonathan has Burrow, Henry, Higgins, and London on Sunday" },
-      { label: "Andrew 22.00 · Nicholas 0.00", detail: "Lamb 16.40 and Jaylen Warren 5.60. Nicholas' only Thursday player, Konata Mumpfield (8.90), was on his bench. Ask the chatbot why" },
+      { label: "Chris 131.00 · Isaiah 95.62", detail: "Corum 31.00, Caleb Williams 25.80, Rodriguez 23.30. Isaiah needs 35.38 from McMillan on Monday" },
+      { label: "Matthew 141.72 · Raymond 120.64", detail: "Gibbs 48.20, DeVonta Smith 35.00. Ray benched 54.02 points, including Odunze and Goff" },
+      { label: "Jonathan 119.94 · lanny 101.22", detail: "Stevenson 42.00, the best game of Sunday. Gainwell left for Jonathan; lanny is done" },
+      { label: "Ethan 102.56 · Zachary 83.36", detail: "Vikings defense 24.50, Swift 25.70, Smith-Njigba 21.80. Hubbard and McLaughlin vs. Irving on Monday. Zachary benched the Steelers' 30.00" },
+      { label: "Daniel 98.04 · Noah 66.34", detail: "Allgeier 19.60, Hockenson 15.30. Noah needs 32 from Jeanty tonight" },
+      { label: "Nicholas 74.18 · Andrew 71.34", detail: "Stroud 25.54 for Andrew. Watson and Judkins tonight and the Buccaneers on Monday for Nicholas; Fannin tonight for Andrew" },
     ],
-    outro: "Still to come: a full Sunday and Panthers-Buccaneers on Monday night. Standings, the Playoff Picture, and the Weekly Report update after Monday's game.",
+    outro: "Raiders-Browns is still being played, and Panthers-Buccaneers is Monday night. Standings, the Playoff Picture, the Weekly Report, and the personal recaps update after Monday's game.",
   },
   {
     id: "week-11-recap",

@@ -4,9 +4,9 @@ import type { Trade } from "@/lib/trades/types";
 // points in league scoring, per NFL week, counted from the first week each
 // player could score for his new team.
 //
-// Last updated: Week 12 in progress, after the Thanksgiving games (Nov 27, 2026).
+// Last updated: Week 12 in progress, Sunday night (Nov 29, 2026).
 // Older trades count through Week 11 final; the two Nov 24 trades show Week 12 so far.
-export const TRADES_UPDATED = "Week 12 through Thanksgiving · Fri Nov 27, 2026";
+export const TRADES_UPDATED = "Week 12 through Sunday · Sun Nov 29, 2026";
 
 export const trades: Trade[] = [
   {
@@ -20,15 +20,16 @@ export const trades: Trade[] = [
       },
       {
         manager: "Daniel",
-        received: [{ name: "Zach Charbonnet", position: "RB · SEA", weeklyPointsSinceTrade: [null], note: "Plays Sunday at SF" }],
+        received: [{ name: "Zach Charbonnet", position: "RB · SEA", weeklyPointsSinceTrade: [8.0] }],
       },
     ],
-    verdict: null,
-    headline: "Two trades in one morning. Chris is in his GM era, and we're here for it.",
+    verdict: "Daniel",
+    headline: "Daniel takes Week 1 of this one. Chris is still having the best week of anyone in it.",
     writeUp: [
       "Three hours after the Ray trade, Chris sent Zach Charbonnet to Daniel for DJ Moore. Chris took Charbonnet off Andrew's hands back on Oct 6, when he was still on the PUP list, nursed him back to a starting role, and has now turned him into a starting receiver. That's patience and good timing, Chris. Daniel, owner of the worst team in league history, gets a running back to go with it.",
       "Week 12 (so far): Moore started for Chris and caught 15 yards' worth of passes, 1.5 points, in Buffalo's 13-10 Thanksgiving-night win over Kansas City. Charbonnet plays Sunday at San Francisco.",
-      "Too early to call. Moore's 1.5 is technically a lead, the same way Daniel's roster is technically a fantasy football team.",
+      "Sunday: Charbonnet scored 8.0 in Seattle's 20-17 loss at San Francisco, starting for Daniel. That gives Daniel an 8.0 to 1.5 lead, which for the worst team in league history counts as a dynasty. He also beat Noah, so it's a big week over there.",
+      "Chris, don't sweat this one. Moore's a starting receiver in Buffalo, and the other trade you made that morning is up by 63. One quiet week doesn't change that you had a great Tuesday.",
     ],
   },
   {
@@ -41,7 +42,7 @@ export const trades: Trade[] = [
         received: [
           { name: "Caleb Williams", position: "QB · CHI", weeklyPointsSinceTrade: [25.8] },
           { name: "Blake Corum", position: "RB · LAR", weeklyPointsSinceTrade: [31.0] },
-          { name: "Ollie Gordon II", position: "RB · MIA", weeklyPointsSinceTrade: [null], note: "Plays Sunday vs NYJ" },
+          { name: "Ollie Gordon II", position: "RB · MIA", weeklyPointsSinceTrade: [13.8] },
         ],
       },
       {
@@ -55,7 +56,9 @@ export const trades: Trade[] = [
       "A 3-for-1: Ray sent Caleb Williams, Blake Corum, and Ollie Gordon II to Chris for Josh Allen. Ray got Corum from lanny and Gordon from Nicholas in his two earlier trades, so he has now cashed in the only two good decisions he's made all season for one quarterback.",
       "Week 12 (so far): Chris started both new guys right away, and it paid off. Caleb Williams threw for 345 yards and two touchdowns for 25.8 points in Chicago's 39-35 win at Detroit, and Corum ran for 184 yards and a touchdown for 31.0 against Green Bay. That's 56.8 points from the trade before Sunday, which is also most of Chris's 58.30 against Isaiah.",
       "Ray started Allen over Jared Goff. Allen threw for 81 yards and two interceptions for 7.54 points. Goff scored 17.32 on Ray's bench. Ray traded three players to get a worse game out of his quarterback than the one he already had. Fuck Ray.",
-      "Chris leads 56.8 to 7.54, with Gordon still to play Sunday against the Jets. Chris, you saw something here that nobody else in this league saw. Trust your gut, buddy. It's working.",
+      "Sunday: Gordon started at flex for Chris and added 13.8 in Miami's 23-12 loss to the Jets. Chris leads 70.6 to 7.54. His 131.00 against Isaiah is his best score since Week 1, and all three players from this trade started in it.",
+      "Ray, meanwhile, lost to Matthew by about 21 with Goff (17.32), Rome Odunze (23.20), and the Bengals defense (13.50) on his bench. He traded away three players and still had enough points left over to win, if he'd started them. Fuck Ray.",
+      "Chris, you saw something here that nobody else in this league saw. Trust your gut, buddy. It's working.",
     ],
   },
   {
