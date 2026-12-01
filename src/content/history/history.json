@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-23",
+  "updated": "2026-11-30",
   "seasons": [
     {
       "year": 2022,
@@ -3885,6 +3885,60 @@
       "aScore": 95,
       "b": "Matthew",
       "bScore": 120.88,
+      "type": "regular"
+    },
+    {
+      "year": 2026,
+      "week": 12,
+      "a": "Isaiah",
+      "aScore": 105.32,
+      "b": "Chris",
+      "bScore": 131,
+      "type": "regular"
+    },
+    {
+      "year": 2026,
+      "week": 12,
+      "a": "Nicholas",
+      "aScore": 96.8,
+      "b": "Andrew",
+      "bScore": 75.74,
+      "type": "regular"
+    },
+    {
+      "year": 2026,
+      "week": 12,
+      "a": "Noah",
+      "aScore": 76.44,
+      "b": "Daniel",
+      "bScore": 98.04,
+      "type": "regular"
+    },
+    {
+      "year": 2026,
+      "week": 12,
+      "a": "lanny",
+      "aScore": 101.22,
+      "b": "Jonathan",
+      "bScore": 122.74,
+      "type": "regular"
+    },
+    {
+      "year": 2026,
+      "week": 12,
+      "a": "Ethan",
+      "aScore": 147.06,
+      "b": "Zachary",
+      "bScore": 115.06,
+      "type": "regular"
+    },
+    {
+      "year": 2026,
+      "week": 12,
+      "a": "Raymond",
+      "aScore": 120.64,
+      "b": "Matthew",
+      "bScore": 156.2,
       "type": "regular"
     }
   ]

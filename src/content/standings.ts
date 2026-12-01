@@ -3,22 +3,22 @@ import type { StandingRow } from "@/lib/playoffs/seed";
 // Regular-season standings, hand-updated after each week's games are final.
 // Seeds and both brackets on the Playoff Picture tab are computed from this.
 
-export const STANDINGS_THROUGH_WEEK = 11;
+export const STANDINGS_THROUGH_WEEK = 12;
 export const REGULAR_SEASON_WEEKS = 14;
 
 export const standings: StandingRow[] = [
-  { manager: "Matthew", wins: 10, losses: 1, ties: 0, pointsFor: 1324.76, pointsAgainst: 1161.26, streak: "W6" },
-  { manager: "Ethan", wins: 7, losses: 4, ties: 0, pointsFor: 1358.56, pointsAgainst: 1162.78, streak: "W1" },
-  { manager: "Jonathan", wins: 7, losses: 4, ties: 0, pointsFor: 1272.56, pointsAgainst: 1136.98, streak: "L1" },
-  { manager: "lanny", wins: 7, losses: 4, ties: 0, pointsFor: 1179.58, pointsAgainst: 1267.38, streak: "W3" },
-  { manager: "Zachary", wins: 6, losses: 5, ties: 0, pointsFor: 1206.36, pointsAgainst: 1177.06, streak: "W1" },
-  { manager: "Nicholas", wins: 6, losses: 5, ties: 0, pointsFor: 1141.34, pointsAgainst: 1125.38, streak: "L1" },
-  { manager: "Raymond", wins: 5, losses: 6, ties: 0, pointsFor: 1197.84, pointsAgainst: 1222.9, streak: "W2" },
-  { manager: "Andrew", wins: 5, losses: 6, ties: 0, pointsFor: 1082.7, pointsAgainst: 1106.18, streak: "W1" },
-  { manager: "Isaiah", wins: 4, losses: 7, ties: 0, pointsFor: 1199.22, pointsAgainst: 1221.56, streak: "L3" },
-  { manager: "Chris", wins: 3, losses: 8, ties: 0, pointsFor: 1129.14, pointsAgainst: 1239.9, streak: "L3" },
-  { manager: "Noah", wins: 3, losses: 8, ties: 0, pointsFor: 1061.42, pointsAgainst: 1174.04, streak: "L3" },
-  { manager: "Daniel", wins: 3, losses: 8, ties: 0, pointsFor: 1056.06, pointsAgainst: 1214.12, streak: "L1" },
+  { manager: "Matthew", wins: 11, losses: 1, ties: 0, pointsFor: 1480.96, pointsAgainst: 1281.9, streak: "W7" },
+  { manager: "Ethan", wins: 8, losses: 4, ties: 0, pointsFor: 1505.62, pointsAgainst: 1277.84, streak: "W2" },
+  { manager: "Jonathan", wins: 8, losses: 4, ties: 0, pointsFor: 1395.3, pointsAgainst: 1238.2, streak: "W1" },
+  { manager: "lanny", wins: 7, losses: 5, ties: 0, pointsFor: 1280.8, pointsAgainst: 1390.12, streak: "L1" },
+  { manager: "Nicholas", wins: 7, losses: 5, ties: 0, pointsFor: 1238.14, pointsAgainst: 1201.12, streak: "W1" },
+  { manager: "Zachary", wins: 6, losses: 6, ties: 0, pointsFor: 1321.42, pointsAgainst: 1324.12, streak: "L1" },
+  { manager: "Raymond", wins: 5, losses: 7, ties: 0, pointsFor: 1318.48, pointsAgainst: 1379.1, streak: "L1" },
+  { manager: "Andrew", wins: 5, losses: 7, ties: 0, pointsFor: 1158.44, pointsAgainst: 1203.98, streak: "L1" },
+  { manager: "Isaiah", wins: 4, losses: 8, ties: 0, pointsFor: 1304.54, pointsAgainst: 1352.56, streak: "L4" },
+  { manager: "Chris", wins: 4, losses: 8, ties: 0, pointsFor: 1260.14, pointsAgainst: 1345.22, streak: "W1" },
+  { manager: "Daniel", wins: 4, losses: 8, ties: 0, pointsFor: 1154.1, pointsAgainst: 1290.56, streak: "W1" },
+  { manager: "Noah", wins: 3, losses: 9, ties: 0, pointsFor: 1137.86, pointsAgainst: 1272.08, streak: "L4" },
 ];
 
 export const bubbleNotes: string[] = [
