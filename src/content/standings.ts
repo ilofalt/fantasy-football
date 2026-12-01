@@ -22,9 +22,10 @@ export const standings: StandingRow[] = [
 ];
 
 export const bubbleNotes: string[] = [
-  "Matthew (10-1) has clinched a playoff spot, the first of his life, and clinches the 1st seed with a win over Raymond in Week 12. Our model gives him a 98% chance at it either way. Someone should probably tell him there's no trophy for the regular season.",
-  "Ethan, Jonathan, and lanny are all 7-4 and fighting for the 2nd seed and the last bye. lanny plays Jonathan this week, so one of them drops to 7-5. Ethan, with the most points in the league, has a 59% chance at the bye and a head that reflects well under pressure.",
-  "Zachary and Nicholas are 6-5 and hold the 5th and 6th seeds, a game ahead of Raymond and Andrew. Nicholas plays Andrew this week; if Andrew wins, they're tied at 6-6. Zachary has an 84% chance to make it and is asking everyone to stay behind the tape.",
-  "Raymond and Andrew are 5-6. Ray has the 4th-best all-play record in the league and the 7th-best record, which is the Ray experience in one sentence. Andrew made two pickups and won, and if he keeps it up he might sneak in. He won't, but he might.",
-  "Isaiah is 4-7 and alive, barely: he needs to win out, Nicholas to lose all three, Andrew to lose two, and Ray to lose one. Chris is 3-8 and a loss to Isaiah would end his season, but we believe in him. Noah and Daniel are 3-8 and play each other, and the loser is eliminated. The worst team in league history is officially on the clock.",
+  "Matthew (11-1) has clinched the 1st seed and a first-round bye in his first playoff appearance ever. The last two weeks are a formality, so naturally he'll try harder than ever. Someone tell him the bye means he gets a week off.",
+  "Ethan and Jonathan (8-4) have both clinched playoff spots and are racing for the 2nd seed and the last bye. Ethan has 110 more points, so a tie goes to him. Our model gives Ethan a 71% chance at the bye, which is about how often his head catches the light.",
+  "lanny and Nicholas (7-5) each clinch a playoff spot with one more win. lanny plays Matthew; Nicholas plays Noah, who's eliminated. Nicholas has a kicker on bye in his lineup, so the AI has some work to do.",
+  "Zachary (6-6) holds the 6th seed with an 86% chance. He plays Andrew, and a loss would open the door for Andrew and Ray. Officer Zachary is advised not to bench 30 points of defense this time.",
+  "Raymond (5-7) is alive at 16%, the only team at 5-7 or worse who can survive a loss this week. He needs to beat Isaiah, and probably Ethan too, and needs Zachary to lose. He has the 4th-best all-play record in the league, which is why it's so satisfying that he's here. Fuck Ray.",
+  "Andrew (5-7), Isaiah (4-8), Chris (4-8), and Daniel (4-8) are all in elimination games: a loss this week and they're out. Isaiah plays Ray, Chris plays Ethan, Daniel plays Jonathan, and Andrew plays Zachary. Isaiah, Chris, and Daniel would all need to win out and win a points tiebreaker at 6-8. We're rooting extra hard for Chris. Noah (3-9) is eliminated, by the worst team in league history.",
 ];

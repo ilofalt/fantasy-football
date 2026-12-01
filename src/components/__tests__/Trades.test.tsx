@@ -68,7 +68,8 @@ describe("Trades", () => {
     for (const trade of trades) {
       for (const side of trade.sides) {
         for (const player of side.received) {
-          expect(screen.getByText(player.name)).toBeInTheDocument();
+          // A player can be traded more than once (e.g. Zach Charbonnet), so allow repeats.
+          expect(screen.getAllByText(player.name).length).toBeGreaterThan(0);
         }
       }
     }
