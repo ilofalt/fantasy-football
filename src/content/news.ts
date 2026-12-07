@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 12 final, including Monday night (Nov 30, 2026).
+// Last updated: Week 13 in progress, Sunday night (Dec 6, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -34,6 +34,29 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-13-sunday",
+    category: "Recap",
+    title: "Week 13, Sunday night: Matthew gets to 12 wins, and Monday night decides who's in",
+    dek: "Cowboys-Seahawks on Monday settles four games, including Isaiah vs. Ray. Zachary's win already eliminated four teams, barring a miracle.",
+    date: "2026-12-06",
+    paragraphs: [
+      "Matthew beat lanny 120.60 to 75.46. That's 12 wins, the most in a regular season in league history, breaking the record of 11 that Daniel's 2024 team set. It's also eight straight wins, tying Daniel's record from that same season. Carnell Tate, who sat on Matthew's bench last week, started at flex and caught 187 yards (27.20). lanny scored 75.46, the lowest score of the week so far. Kyren Williams scored 1.50 and Cam Little 2.30. lanny is 7-6 and still needs help. Somewhere, a booster pack is being opened in his honor.",
+      "Zachary beat Andrew 109.00 to 77.22, unless CeeDee Lamb scores 32 on Monday night. Bucky Irving scored 20.30, and Officer Zachary started the 49ers defense this time and kept Jayden Daniels (0.40) on the bench, which was the right arrest. That win does more than put Zachary at 7-6: it means Andrew, Isaiah, Chris, and Daniel can't finish in the top six. Unless Lamb has a 32-point night, all four are eliminated.",
+      "Noah beat Nicholas 120.58 to 83.72, unless Jason Myers kicks for 37 on Monday. Justin Jefferson caught 219 yards (32.40), the best game of the week, and Kirk Cousins threw for 382. Noah has been eliminated for a week and has the 2nd-best score of the week so far, 0.02 points behind Matthew. Now that it doesn't count, the dynasty guy is locked in. Nicholas got 29.82 from Brock Purdy and 0.00 from Sam Roush, a tight end the AI picked up on Tuesday. He's 7-6.",
+      "Isaiah is done at 101.86. Ray has 93.98 and Javonte Williams on Monday night, and needs 7.89 from him. Rome Odunze scored 26.40 for Ray, and the Bears defense scored 21.00 on his bench. If Isaiah holds on, Ray is eliminated, and the playoff field is set: Matthew, Ethan, Jonathan, lanny, Nicholas, and Zachary. Isaiah is out either way, but he'd go out taking Ray with him. The whole league is rooting for the commissioner for once. Fuck Ray.",
+      "Chris finished at 104.08, and Ethan has 94.22 with Jaxon Smith-Njigba still to play. JSN needs 9.87. Josh Downs scored 13.02, Blake Corum 13.00, and the Packers defense, a Wednesday pickup, 13.50. Chris has played great two weeks in a row, and we're so proud of him no matter what Monday brings. Ethan left Cam Ward (26.60) and Saquon Barkley (25.80) on his bench and is sweating more than his scalp usually does. Daniel trails Jonathan 66.40 to 89.84, but he has Dak Prescott, Zach Charbonnet, George Pickens, and the Seahawks on Monday night against Jonathan's Brandon Aubrey. Yahoo projects Daniel to win 120.01 to 98.50. The worst team in league history, closing strong.",
+    ],
+    list: [
+      { label: "Matthew 120.60 · lanny 75.46 (final)", detail: "12 wins, a league record. Eight straight, tying the record. lanny has the lowest score of the week" },
+      { label: "Noah 120.58 · Nicholas 83.72 (Monday left)", detail: "Jefferson 32.40. Nicholas needs 36.86 from his kicker. Eliminated Noah scores big, naturally" },
+      { label: "Zachary 109.00 · Andrew 77.22 (Monday left)", detail: "Andrew needs 31.78 from CeeDee Lamb. Zachary's win knocks out four teams unless Lamb gets there" },
+      { label: "Chris 104.08 · Ethan 94.22 (Monday left)", detail: "Ethan needs 9.87 from Smith-Njigba. Chris had a great week, and we believe in him" },
+      { label: "Isaiah 101.86 · Raymond 93.98 (Monday left)", detail: "Ray needs 7.89 from Javonte Williams. If he doesn't get them, Ray is eliminated and the playoff field is set" },
+      { label: "Jonathan 89.84 · Daniel 66.40 (Monday left)", detail: "Daniel has four players on Monday night to Jonathan's one. Projected: Daniel 120.01, Jonathan 98.50" },
+    ],
+    outro: "Cowboys-Seahawks on Monday night decides four of these games. Standings, the Playoff Picture, the Weekly Report, and the personal recaps update after it's final.",
+  },
   {
     id: "week-12-recap",
     category: "Recap",
