@@ -3,29 +3,28 @@ import type { StandingRow } from "@/lib/playoffs/seed";
 // Regular-season standings, hand-updated after each week's games are final.
 // Seeds and both brackets on the Playoff Picture tab are computed from this.
 
-export const STANDINGS_THROUGH_WEEK = 12;
+export const STANDINGS_THROUGH_WEEK = 13;
 export const REGULAR_SEASON_WEEKS = 14;
 
 export const standings: StandingRow[] = [
-  { manager: "Matthew", wins: 11, losses: 1, ties: 0, pointsFor: 1480.96, pointsAgainst: 1281.9, streak: "W7" },
-  { manager: "Ethan", wins: 8, losses: 4, ties: 0, pointsFor: 1505.62, pointsAgainst: 1277.84, streak: "W2" },
-  { manager: "Jonathan", wins: 8, losses: 4, ties: 0, pointsFor: 1395.3, pointsAgainst: 1238.2, streak: "W1" },
-  { manager: "lanny", wins: 7, losses: 5, ties: 0, pointsFor: 1280.8, pointsAgainst: 1390.12, streak: "L1" },
-  { manager: "Nicholas", wins: 7, losses: 5, ties: 0, pointsFor: 1238.14, pointsAgainst: 1201.12, streak: "W1" },
-  { manager: "Zachary", wins: 6, losses: 6, ties: 0, pointsFor: 1321.42, pointsAgainst: 1324.12, streak: "L1" },
-  { manager: "Raymond", wins: 5, losses: 7, ties: 0, pointsFor: 1318.48, pointsAgainst: 1379.1, streak: "L1" },
-  { manager: "Andrew", wins: 5, losses: 7, ties: 0, pointsFor: 1158.44, pointsAgainst: 1203.98, streak: "L1" },
-  { manager: "Isaiah", wins: 4, losses: 8, ties: 0, pointsFor: 1304.54, pointsAgainst: 1352.56, streak: "L4" },
-  { manager: "Chris", wins: 4, losses: 8, ties: 0, pointsFor: 1260.14, pointsAgainst: 1345.22, streak: "W1" },
-  { manager: "Daniel", wins: 4, losses: 8, ties: 0, pointsFor: 1154.1, pointsAgainst: 1290.56, streak: "W1" },
-  { manager: "Noah", wins: 3, losses: 9, ties: 0, pointsFor: 1137.86, pointsAgainst: 1272.08, streak: "L4" },
+  { manager: "Matthew", wins: 12, losses: 1, ties: 0, pointsFor: 1601.56, pointsAgainst: 1356.36, streak: "W8" },
+  { manager: "Ethan", wins: 8, losses: 5, ties: 0, pointsFor: 1604.04, pointsAgainst: 1381.42, streak: "L1" },
+  { manager: "Jonathan", wins: 8, losses: 5, ties: 0, pointsFor: 1489.54, pointsAgainst: 1357.72, streak: "L1" },
+  { manager: "Zachary", wins: 7, losses: 6, ties: 0, pointsFor: 1430.42, pointsAgainst: 1419.24, streak: "W1" },
+  { manager: "lanny", wins: 7, losses: 6, ties: 0, pointsFor: 1355.26, pointsAgainst: 1510.72, streak: "L2" },
+  { manager: "Nicholas", wins: 7, losses: 6, ties: 0, pointsFor: 1333.56, pointsAgainst: 1321.7, streak: "L1" },
+  { manager: "Raymond", wins: 5, losses: 8, ties: 0, pointsFor: 1417.56, pointsAgainst: 1480.96, streak: "L2" },
+  { manager: "Isaiah", wins: 5, losses: 8, ties: 0, pointsFor: 1406.4, pointsAgainst: 1451.64, streak: "W1" },
+  { manager: "Chris", wins: 5, losses: 8, ties: 0, pointsFor: 1363.72, pointsAgainst: 1443.64, streak: "W2" },
+  { manager: "Daniel", wins: 5, losses: 8, ties: 0, pointsFor: 1273.62, pointsAgainst: 1384.8, streak: "W2" },
+  { manager: "Andrew", wins: 5, losses: 8, ties: 0, pointsFor: 1253.56, pointsAgainst: 1311.98, streak: "L2" },
+  { manager: "Noah", wins: 4, losses: 9, ties: 0, pointsFor: 1258.44, pointsAgainst: 1367.5, streak: "W1" },
 ];
 
 export const bubbleNotes: string[] = [
-  "Matthew (11-1) has clinched the 1st seed and a first-round bye in his first playoff appearance ever. The last two weeks are a formality, so naturally he'll try harder than ever. Someone tell him the bye means he gets a week off.",
-  "Ethan and Jonathan (8-4) have both clinched playoff spots and are racing for the 2nd seed and the last bye. Ethan has 110 more points, so a tie goes to him. Our model gives Ethan a 71% chance at the bye, which is about how often his head catches the light.",
-  "lanny and Nicholas (7-5) each clinch a playoff spot with one more win. lanny plays Matthew; Nicholas plays Noah, who's eliminated. Nicholas has a kicker on bye in his lineup, so the AI has some work to do.",
-  "Zachary (6-6) holds the 6th seed with an 86% chance. He plays Andrew, and a loss would open the door for Andrew and Ray. Officer Zachary is advised not to bench 30 points of defense this time.",
-  "Raymond (5-7) is alive at 16%, the only team at 5-7 or worse who can survive a loss this week. He needs to beat Isaiah, and probably Ethan too, and needs Zachary to lose. He has the 4th-best all-play record in the league, which is why it's so satisfying that he's here. Fuck Ray.",
-  "Andrew (5-7), Isaiah (4-8), Chris (4-8), and Daniel (4-8) are all in elimination games: a loss this week and they're out. Isaiah plays Ray, Chris plays Ethan, Daniel plays Jonathan, and Andrew plays Zachary. Isaiah, Chris, and Daniel would all need to win out and win a points tiebreaker at 6-8. We're rooting extra hard for Chris. Noah (3-9) is eliminated, by the worst team in league history.",
+  "The playoff field is set: Matthew, Ethan, Jonathan, Zachary, lanny, and Nicholas. Week 14 only decides the seeds. Ray's loss to Isaiah locked it in a week early. Fuck Ray.",
+  "Matthew (12-1) is the 1st seed, with a league-record 12 wins and eight straight. A win over Isaiah makes it nine straight, a new record. Someone tell him the bye week is a week off, not a trophy.",
+  "Ethan and Jonathan (8-5) are playing for the last bye. Ethan has 114.5 more points, so a win over Ray locks it up. If Ethan loses and Jonathan beats Nicholas, Jonathan gets it. Our model gives Ethan 79%. If he blows it, his head will be the only thing in the league redder than Ray's.",
+  "Zachary, lanny, and Nicholas (7-6) will finish 4th, 5th, and 6th. Points break ties: Zachary leads with 1,430.42, then lanny (1,355.26) and Nicholas (1,333.56). The 4th and 5th seeds play each other in round 1; the 6th seed gets the 3rd seed.",
+  "The Toilet Bowl is set too: Raymond, Isaiah, Chris, Daniel, and Andrew are 5-8, and Noah is 4-9. Seeds 7-10 play in round 1 (7 vs. 10, 8 vs. 9), and the bottom two get a bye. Ray has the 3rd-best all-play record in the league and is headed for the Toilet Bowl. Chris got there with two straight wins and the confidence of a champion, bless him. Danny says the peptides will carry him to the Toilet Bowl title.",
 ];

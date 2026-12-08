@@ -38,7 +38,7 @@ schedule. Nothing to edit, but read the new numbers for the news (step 6).
 - Update `TRADES_UPDATED` and the "Last updated" comment.
 - Add `N` to every trade's `weeksCounted`.
 - Add week N's points to every traded player's `weeklyPointsSinceTrade`: `null` for a bye, `0` if he didn't play. Players who were dropped still count.
-- Add a "Week N:" paragraph to each trade's `writeUp` with the new running totals, and refresh the `headline` if the story changed.
+- Keep each trade's `writeUp` short (two or three paragraphs). Don't add a paragraph per week: update the running totals and only mention the big moments (an injury, a benching, a huge game, a re-trade). Refresh the `headline` if the story changed.
 - "Record since trade" on the Trades tab updates on its own from history.
 
 ## 4. Waiver Wire (`src/content/waivers.ts`)
@@ -84,14 +84,14 @@ harmless.
 
 - **Isaiah:** under 200 lbs, "victim weight."
 - **Ethan:** bald.
-- **Chris:** no roasts. He's sensitive, so be overly nice and supportive instead (see his recap and trading card).
+- **Chris:** no direct roasts. Be over-the-top nice and supportive instead, but laid on thick enough that it's obviously sarcastic (see his recap and trading card).
 - **Matthew:** first time ever making the playoffs.
 - **lanny:** buys Pokémon cards.
 - **Nicholas:** uses AI for every decision.
 - **Jonathan:** PPR merchant who wishes the league were PPR (it isn't).
 - **Andrew:** never checks his lineup, never picks anyone up, too into cars.
 - **Noah:** cares more about his dynasty team.
-- **Daniel:** the worst team in league history.
+- **Daniel:** sells and takes peptides (he credits them for everything). Retired: the worst-team-in-league-history jokes.
 - **Zachary:** he's a cop now.
 - **Raymond:** a mild insult every time, plus the occasional "Fuck Ray."
 

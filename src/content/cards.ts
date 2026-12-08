@@ -68,10 +68,10 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   Chris: {
     // Handle with care: Chris gets the gentle, supportive version.
-    position: "Everyone's Favorite",
-    ability: { name: "Big Heart", text: "Believes in every player on his roster, even the ones on his bench. Especially those." },
-    weakness: "None. Chris is perfect just the way he is.",
-    flavor: "Won the Downs trade in Week 11. We were never worried.",
+    position: "Visionary GM (self-appointed)",
+    ability: { name: "Big Brain", text: "Makes two trades before lunch and calls it a masterplan. We totally, completely believe him." },
+    weakness: "None. Chris is flawless. A generational talent. Truly a gift to this league.",
+    flavor: "Beat Ethan in Week 13 and has been referring to himself as 'the front office' ever since.",
   },
   Noah: {
     position: "Dynasty GM",
@@ -80,9 +80,9 @@ export const CARD_TEXT: Record<string, CardText> = {
     flavor: "Checked his dynasty app twice while reading this card.",
   },
   Daniel: {
-    position: "Historic Bottom",
-    ability: { name: "Rock Bottom", text: "Worst team in league history. Can't fall any further, so nothing hurts him." },
-    weakness: "The other eleven teams.",
-    flavor: "Still somehow beat Isaiah in Week 9.",
+    position: "Peptide Dealer",
+    ability: { name: "Enhanced", text: "Credits every win to the peptides. Will sell you some at a league-member discount." },
+    weakness: "Results not typical. Not approved by any agency.",
+    flavor: "Won three of his last four. Says it's BPC-157. Says a lot of things.",
   },
 };
