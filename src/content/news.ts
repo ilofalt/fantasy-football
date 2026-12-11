@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 13 final, including Monday night (Dec 7, 2026).
+// Last updated: Week 14 in progress, after Thursday night (Dec 11, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -34,6 +34,29 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-14-thursday",
+    category: "Recap",
+    title: "Week 14, Thursday night: the Vikings defense gets Ethan off to a start, and Stevenson gives Jonathan nothing",
+    dek: "Minnesota beat New England 10-9 in a game nobody will remember, except the managers who started people in it.",
+    date: "2026-12-11",
+    paragraphs: [
+      "Ethan leads Ray 12.00 to 11.00 after one game. The Vikings defense put up 12.00 in a game where New England scored nine points, and Ethan needs a win to lock up the bye and 108.86 points to break Isaiah's 2022 season scoring record. Aaron Jones scored 7.70 on his bench, because Ethan can't help himself, and Ethan's projection is still 122.66. The record looks safe. So does the glare off his head.",
+      "Ray got 11.00 from Jordan Mason, who found the end zone, and that was all he had going Thursday. Ray is eliminated and playing for nothing but spite, which is the only thing he's ever really played for. Fuck Ray.",
+      "Rhamondre Stevenson gave Jonathan 3.50, and Jonathan probably needs a win over Nicholas and an Ethan loss to steal the bye. Somewhere he's already explaining how much better that line would look in PPR. This league is not PPR. It never has been.",
+      "Noah leads Zachary 17.34 to 6.70 behind Justin Jefferson (10.80), even with Kirk Cousins throwing two interceptions and losing a fumble (6.54). Zachary is the 4th seed and has Will Reichard's 6.70 in. Officer Zachary has a long Sunday ahead and has asked the dynasty guy to step out of the vehicle.",
+      "Daniel got 5.30 from T.J. Hockenson and is starting Sam Darnold at quarterback with Dak Prescott on bye. Danny says the peptides will cover the difference. Elsewhere, Chris started Spencer Shrader at kicker and Cade Otton at tight end with Trey McBride on bye, two moves so bold that football historians are already writing them down. Nicholas swapped in Matt Gay at kicker, presumably after asking a chatbot to rank every kicker in the league by vibes.",
+    ],
+    list: [
+      { label: "Noah 17.34 · Zachary 6.70", detail: "Jefferson 10.80, Cousins 6.54 with three turnovers. Zachary has everyone left" },
+      { label: "Ethan 12.00 · Raymond 11.00", detail: "Vikings defense 12.00, Mason 11.00. Ethan's record chase is on" },
+      { label: "Daniel 5.30 · lanny 0.00", detail: "Hockenson 5.30. Danny starts Sam Darnold. Peptides pending" },
+      { label: "Jonathan 3.50 · Nicholas 0.00", detail: "Stevenson 3.50. Jonathan needs this one and an Ethan loss for the bye" },
+      { label: "Isaiah 0.00 · Matthew 0.00", detail: "Nobody played Thursday. Matthew goes for a record ninth straight on Sunday" },
+      { label: "Andrew 0.00 · Chris 0.00", detail: "Romeo Doubs scored 7.40 on Andrew's bench. Chris's genius lineup kicks off Sunday" },
+    ],
+    outro: "Sunday is the last full day of the regular season, and Steelers-Jaguars closes it out on Monday night. Seeds, the Toilet Bowl bracket, and the personal recaps update after Monday's game.",
+  },
   {
     id: "week-13-recap",
     category: "Recap",
