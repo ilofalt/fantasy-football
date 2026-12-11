@@ -5,7 +5,11 @@ import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import Matchups from "./Matchups";
+import ToiletBowl from "./ToiletBowl";
 import News from "./News";
 import Managers from "./Managers";
 import Playoffs from "./Playoffs";
@@ -19,7 +23,7 @@ import { parseHash } from "@/lib/permalink";
 
 // The site is a static export served straight from S3, so extra pages would
 // 404 on refresh without a CloudFront rewrite. Tabs live on the one page
-// instead, with the URL hash (#news, #report, #playoffs, #rivalries, #managers, #trades, #waivers, #cards, #sportsbook)
+// instead, with the URL hash (#news, #report, #playoffs, #toiletbowl, #rivalries, #managers, #trades, #waivers, #cards, #sportsbook)
 // making each one linkable. "#<tab>/<item>" links to a specific story, award,
 // trade, or section within a tab.
 export const TABS = [
@@ -27,21 +31,34 @@ export const TABS = [
   { id: "sportsbook", label: "SportsBook" },
   { id: "news", label: "News" },
   { id: "report", label: "Weekly Report" },
-  { id: "playoffs", label: "Playoff Picture" },
-  { id: "rivalries", label: "Rivalries" },
+  { id: "playoffs", label: "Playoffs" },
+  { id: "toiletbowl", label: "Toilet Bowl" },
   { id: "managers", label: "Managers" },
+  { id: "rivalries", label: "Rivalries" },
+  { id: "cards", label: "Trading Cards" },
   { id: "trades", label: "Track Trades" },
   { id: "waivers", label: "Waiver Wire" },
-  { id: "cards", label: "Trading Cards" },
 ] as const;
 
 export type TabId = (typeof TABS)[number]["id"];
+
+// The tab bar: single tabs, plus groups that open a dropdown of their tabs.
+type NavItem = { id: string; label: string; tabs: readonly TabId[] };
+export const NAV: readonly NavItem[] = [
+  { id: "matchups", label: "Matchups", tabs: ["matchups"] },
+  { id: "sportsbook", label: "SportsBook", tabs: ["sportsbook"] },
+  { id: "news-group", label: "News", tabs: ["news", "report"] },
+  { id: "postseason", label: "Postseason", tabs: ["playoffs", "toiletbowl"] },
+  { id: "league", label: "League", tabs: ["managers", "rivalries", "cards"] },
+  { id: "transactions", label: "Transactions", tabs: ["trades", "waivers"] },
+];
 
 const PANELS: Record<TabId, ReactNode> = {
   matchups: <Matchups />,
   news: <News />,
   report: <WeeklyReport />,
   playoffs: <Playoffs />,
+  toiletbowl: <ToiletBowl />,
   rivalries: <Rivalries />,
   managers: <Managers />,
   trades: <Trades />,
@@ -49,6 +66,9 @@ const PANELS: Record<TabId, ReactNode> = {
   cards: <TradingCards />,
   sportsbook: <SportsBook />,
 };
+
+const labelOf = (id: TabId) => TABS.find((t) => t.id === id)!.label;
+const navOf = (id: TabId) => NAV.find((n) => n.tabs.includes(id))!;
 
 function tabFromHash(hash: string): TabId {
   const { tab } = parseHash(hash);
@@ -64,6 +84,8 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
   const [tab, setTab] = useState<TabId>("matchups");
   // Item to scroll to; `n` bumps so re-clicking the same link scrolls again.
   const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
+  // The open dropdown, if any.
+  const [menu, setMenu] = useState<{ nav: NavItem; anchor: HTMLElement } | null>(null);
 
   useEffect(() => {
     // Sync from the URL on load and on back/forward. This runs after
@@ -104,8 +126,12 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
         {header}
         <Container maxWidth={false} sx={{ borderTop: header ? 1 : 0, borderColor: "divider" }}>
           <Tabs
-            value={tab}
-            onChange={(_, next: TabId) => select(next)}
+            value={navOf(tab).id}
+            onChange={(_, id: string) => {
+              const nav = NAV.find((n) => n.id === id);
+              // Groups open their dropdown (in the Tab's onClick) instead of switching.
+              if (nav && nav.tabs.length === 1) select(nav.tabs[0]);
+            }}
             aria-label="League sections"
             variant="scrollable"
             scrollButtons="auto"
@@ -117,16 +143,51 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
               "& .MuiTab-root": { px: { md: 2.5 } },
             }}
           >
-            {TABS.map((t) => (
-              <Tab key={t.id} value={t.id} label={t.label} id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} />
-            ))}
+            {NAV.map((n) =>
+              n.tabs.length === 1 ? (
+                <Tab key={n.id} value={n.id} label={n.label} id={`tab-${n.id}`} aria-controls={`panel-${n.tabs[0]}`} />
+              ) : (
+                <Tab
+                  key={n.id}
+                  value={n.id}
+                  label={n.label}
+                  id={`tab-${n.id}`}
+                  icon={<ArrowDropDownIcon />}
+                  iconPosition="end"
+                  aria-haspopup="menu"
+                  aria-expanded={menu?.nav.id === n.id}
+                  onClick={(e) => setMenu({ nav: n, anchor: e.currentTarget })}
+                  sx={{ minHeight: 48, pr: { xs: 1, md: 1.5 }, "& .MuiTab-icon": { ml: 0 } }}
+                />
+              ),
+            )}
           </Tabs>
+          <Menu
+            anchorEl={menu?.anchor}
+            open={!!menu}
+            onClose={() => setMenu(null)}
+            anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+            transformOrigin={{ vertical: "top", horizontal: "left" }}
+          >
+            {menu?.nav.tabs.map((id) => (
+              <MenuItem
+                key={id}
+                selected={tab === id}
+                onClick={() => {
+                  setMenu(null);
+                  select(id);
+                }}
+              >
+                {labelOf(id)}
+              </MenuItem>
+            ))}
+          </Menu>
         </Container>
       </Box>
       {hero}
       <Box sx={{ height: { xs: 8, md: 16 } }} />
       {TABS.map((t) => (
-        <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id}>
+        <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${navOf(t.id).id}`} hidden={tab !== t.id}>
           {tab === t.id && PANELS[t.id]}
         </div>
       ))}

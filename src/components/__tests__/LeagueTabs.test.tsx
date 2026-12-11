@@ -6,6 +6,12 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+/** Opens a group's dropdown and picks one of its tabs. */
+function pick(group: string, item: string) {
+  fireEvent.click(screen.getByRole("tab", { name: group }));
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+}
+
 describe("LeagueTabs", () => {
   it("starts on Matchups", () => {
     renderWithTheme(<LeagueTabs />);
@@ -13,34 +19,57 @@ describe("LeagueTabs", () => {
     expect(document.querySelector("#matchups")).not.toBeNull();
   });
 
+  it("groups tabs into dropdowns", () => {
+    renderWithTheme(<LeagueTabs />);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Matchups",
+      "SportsBook",
+      "News",
+      "Postseason",
+      "League",
+      "Transactions",
+    ]);
+    fireEvent.click(screen.getByRole("tab", { name: "Postseason" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Playoffs", "Toilet Bowl"]);
+  });
+
   it("switches between every tab and updates the URL hash", () => {
     renderWithTheme(<LeagueTabs />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "News" }));
+    pick("News", "News");
     expect(screen.getByRole("heading", { name: "League News" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#news");
+    expect(screen.getByRole("tab", { name: "News" })).toHaveAttribute("aria-selected", "true");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Weekly Report" }));
+    pick("News", "Weekly Report");
     expect(screen.getByRole("heading", { level: 2, name: /Week \d+ Report/ })).toBeInTheDocument();
     expect(window.location.hash).toBe("#report");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Playoff Picture" }));
-    expect(screen.getByRole("heading", { level: 2, name: "Playoff Picture" })).toBeInTheDocument();
+    pick("Postseason", "Playoffs");
+    expect(screen.getByRole("heading", { level: 2, name: "Playoffs" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#playoffs");
+    expect(screen.getByRole("tab", { name: "Postseason" })).toHaveAttribute("aria-selected", "true");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Rivalries" }));
+    pick("Postseason", "Toilet Bowl");
+    expect(screen.getByRole("heading", { level: 2, name: "Toilet Bowl" })).toBeInTheDocument();
+    expect(window.location.hash).toBe("#toiletbowl");
+
+    pick("League", "Rivalries");
     expect(screen.getByRole("heading", { level: 2, name: "Rivalries" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#rivalries");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Managers" }));
+    pick("League", "Managers");
     expect(screen.getByRole("heading", { level: 2, name: "Managers" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#managers");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Track Trades" }));
+    pick("League", "Trading Cards");
+    expect(window.location.hash).toBe("#cards");
+
+    pick("Transactions", "Track Trades");
     expect(screen.getByRole("heading", { level: 2, name: "Track Trades" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#trades");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Waiver Wire" }));
+    pick("Transactions", "Waiver Wire");
     expect(screen.getByRole("heading", { level: 2, name: "Waiver Wire" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#waivers");
 
@@ -51,7 +80,8 @@ describe("LeagueTabs", () => {
   it("opens the tab named in the URL hash", () => {
     window.history.replaceState(null, "", "/#trades");
     renderWithTheme(<LeagueTabs />);
-    expect(screen.getByRole("tab", { name: "Track Trades" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Transactions" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { level: 2, name: "Track Trades" })).toBeInTheDocument();
   });
 
   it("opens the tab from a deep link to a specific item and scrolls to it", () => {

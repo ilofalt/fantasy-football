@@ -1,7 +1,8 @@
 import type { StandingRow } from "@/lib/playoffs/seed";
 
 // Regular-season standings, hand-updated after each week's games are final.
-// Seeds and both brackets on the Playoff Picture tab are computed from this.
+// Seeds on the Playoffs and Toilet Bowl tabs are computed from this; the
+// brackets themselves live in postseason.ts.
 
 export const STANDINGS_THROUGH_WEEK = 13;
 export const REGULAR_SEASON_WEEKS = 14;
@@ -21,10 +22,9 @@ export const standings: StandingRow[] = [
   { manager: "Noah", wins: 4, losses: 9, ties: 0, pointsFor: 1258.44, pointsAgainst: 1367.5, streak: "W1" },
 ];
 
-export const bubbleNotes: string[] = [
-  "The playoff field is set: Matthew, Ethan, Jonathan, Zachary, lanny, and Nicholas. Week 14 only decides the seeds. Ray's loss to Isaiah locked it in a week early. Fuck Ray.",
-  "Matthew (12-1) is the 1st seed, with a league-record 12 wins and eight straight. A win over Isaiah makes it nine straight, a new record. Someone tell him the bye week is a week off, not a trophy.",
-  "Ethan and Jonathan (8-5) are playing for the last bye. Ethan has 114.5 more points, so a win over Ray locks it up. If Ethan loses and Jonathan beats Nicholas, Jonathan gets it. Our model gives Ethan 79%. If he blows it, his head will be the only thing in the league redder than Ray's.",
-  "Zachary, lanny, and Nicholas (7-6) will finish 4th, 5th, and 6th. Points break ties: Zachary leads with 1,430.42, then lanny (1,355.26) and Nicholas (1,333.56). The 4th and 5th seeds play each other in round 1; the 6th seed gets the 3rd seed.",
-  "The Toilet Bowl is set too: Raymond, Isaiah, Chris, Daniel, and Andrew are 5-8, and Noah is 4-9. Seeds 7-10 play in round 1 (7 vs. 10, 8 vs. 9), and the bottom two get a bye. Ray has the 3rd-best all-play record in the league and is headed for the Toilet Bowl. Chris got there with two straight wins and the confidence of a champion, bless him. Danny says the peptides will carry him to the Toilet Bowl title.",
-];
+/** Shown above both brackets until the regular season is final. */
+export function seedingNote(): string {
+  return STANDINGS_THROUGH_WEEK < REGULAR_SEASON_WEEKS
+    ? `Seeds as of Week ${STANDINGS_THROUGH_WEEK}. Week ${REGULAR_SEASON_WEEKS} can still shuffle them.`
+    : "Final seeds.";
+}

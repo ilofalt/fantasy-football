@@ -73,6 +73,7 @@ test("dark mode toggle actually changes the rendered background color", async ({
 test("News tab shows league stories and is linkable", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("tab", { name: "News" }).click();
+  await page.getByRole("menuitem", { name: "News" }).click();
   await expect(page.getByRole("heading", { name: "League News" })).toBeVisible();
   await expect(page).toHaveURL(/#news$/);
 
@@ -96,18 +97,26 @@ test("Waiver Wire tab shows the best pickups and worst drops", async ({ page }) 
   await expect(page.getByRole("list", { name: "Worst drops of the season" })).toBeVisible();
 });
 
-test("Playoff Picture tab shows both brackets and the standings", async ({ page }) => {
+test("Playoffs tab shows the bracket and the standings", async ({ page }) => {
   await page.goto("/#playoffs");
-  await expect(page.getByRole("heading", { level: 2, name: "Playoff Picture" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Postseason" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { level: 2, name: "Playoffs" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Playoff bracket" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Toilet Bowl bracket" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Standings" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Playoff odds by manager" })).toBeVisible();
+});
+
+test("Toilet Bowl tab is reachable from the Postseason dropdown", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Postseason" }).click();
+  await page.getByRole("menuitem", { name: "Toilet Bowl" }).click();
+  await expect(page).toHaveURL(/#toiletbowl$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Toilet Bowl" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Toilet Bowl bracket" })).toBeVisible();
 });
 
 test("Rivalries tab compares any two managers and links to the pair", async ({ page }) => {
   await page.goto("/#rivalries/chris-vs-lanny");
-  await expect(page.getByRole("tab", { name: "Rivalries" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "League" })).toHaveAttribute("aria-selected", "true");
   const card = page.getByRole("region", { name: "Head to head" });
   await expect(card).toBeInViewport();
   await expect(card.getByText("11 meetings")).toBeVisible();
@@ -123,7 +132,7 @@ test("Managers tab opens a manager's page and links to rivalries", async ({ page
   await expect(page.getByRole("heading", { level: 2, name: "Isaiah" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Isaiah" }).first()).toBeVisible();
   await page.getByRole("link", { name: /Jonathan/ }).click();
-  await expect(page.getByRole("tab", { name: "Rivalries" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "League" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("link", { name: "Copy link to Isaiah vs. Jonathan" })).toBeVisible();
 });
 

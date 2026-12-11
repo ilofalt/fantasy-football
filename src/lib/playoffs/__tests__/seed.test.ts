@@ -1,4 +1,4 @@
-import { gamesBack, seedTeams, toiletBowlBracket, winnersBracket, type StandingRow } from "../seed";
+import { gamesBack, seedTeams, type StandingRow } from "../seed";
 import { standings } from "@/content/standings";
 
 const row = (manager: string, wins: number, losses: number, pointsFor: number): StandingRow => ({
@@ -10,8 +10,6 @@ const row = (manager: string, wins: number, losses: number, pointsFor: number): 
   pointsAgainst: 0,
   streak: "W1",
 });
-
-const twelve = Array.from({ length: 12 }, (_, i) => row(`T${i + 1}`, 12 - i, i, 1000 - i));
 
 describe("seedTeams", () => {
   it("orders by record, then by points for", () => {
@@ -26,28 +24,6 @@ describe("seedTeams", () => {
   it("counts a tie as half a win", () => {
     const seeded = seedTeams([row("A", 3, 3, 900), { ...row("B", 3, 2, 100), ties: 1 }]);
     expect(seeded[0].manager).toBe("B");
-  });
-});
-
-describe("brackets", () => {
-  const seeded = seedTeams(twelve);
-
-  it("gives seeds 1 and 2 a bye, with 3 vs 6 and 4 vs 5", () => {
-    const b = winnersBracket(seeded);
-    expect(b.byes.map((t) => t.seed)).toEqual([1, 2]);
-    expect(b.firstRound.map((m) => [m.higher.seed, m.lower.seed])).toEqual([
-      [3, 6],
-      [4, 5],
-    ]);
-  });
-
-  it("gives seeds 11 and 12 the Toilet Bowl bye, with 7 vs 10 and 8 vs 9", () => {
-    const b = toiletBowlBracket(seeded);
-    expect(b.byes.map((t) => t.seed)).toEqual([11, 12]);
-    expect(b.firstRound.map((m) => [m.higher.seed, m.lower.seed])).toEqual([
-      [7, 10],
-      [8, 9],
-    ]);
   });
 });
 

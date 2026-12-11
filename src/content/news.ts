@@ -80,7 +80,7 @@ export const news: NewsArticle[] = [
       { label: "Chris 103.58 · Ethan 98.42", detail: "A perfect lineup from a perfect man. Ethan benched 52.4 points and is shining with shame" },
       { label: "Isaiah 101.86 · Raymond 99.08", detail: "Javonte 5.1 when Ray needed 7.89. The Bears' 21.0 on Ray's bench. Ray is eliminated. Fuck Ray" },
     ],
-    outro: "Standings: Matthew 12-1; Ethan and Jonathan 8-5; Zachary, lanny, and Nicholas 7-6; Raymond, Isaiah, Chris, Daniel, and Andrew 5-8; Noah 4-9. The playoff field is set: Matthew, Ethan, Jonathan, Zachary, lanny, and Nicholas. Only the seeds are left to decide. See the Playoff Picture tab for every scenario.",
+    outro: "Standings: Matthew 12-1; Ethan and Jonathan 8-5; Zachary, lanny, and Nicholas 7-6; Raymond, Isaiah, Chris, Daniel, and Andrew 5-8; Noah 4-9. The playoff field is set: Matthew, Ethan, Jonathan, Zachary, lanny, and Nicholas. Only the seeds are left to decide. See the Postseason tab for both brackets.",
   },
   {
     id: "week-14-playoff-picture",

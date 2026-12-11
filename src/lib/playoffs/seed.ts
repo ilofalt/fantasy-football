@@ -1,9 +1,5 @@
-// League playoff format:
-// - Top 6 make the playoffs. Seeds 1 and 2 get a first-round bye; 3 plays 6
-//   and 4 plays 5. The bracket reseeds after round 1, so the top remaining
-//   seed plays the lowest remaining seed.
-// - Seeds 7-12 play the Toilet Bowl. 7 plays 10 and 8 plays 9; 11 and 12 get
-//   a first-round bye.
+// Seeding: top 6 make the playoffs, seeds 7-12 play the Toilet Bowl. The
+// brackets themselves are in src/content/postseason.ts.
 // Regular-season ties are broken by total points for (Yahoo's rule).
 
 export interface StandingRow {
@@ -19,16 +15,6 @@ export interface StandingRow {
 
 export interface SeededTeam extends StandingRow {
   seed: number;
-}
-
-export interface BracketMatchup {
-  higher: SeededTeam;
-  lower: SeededTeam;
-}
-
-export interface Bracket {
-  byes: SeededTeam[];
-  firstRound: BracketMatchup[];
 }
 
 export const PLAYOFF_TEAMS = 6;
@@ -49,28 +35,6 @@ function bySeed(seeded: SeededTeam[], seed: number): SeededTeam {
   const team = seeded.find((t) => t.seed === seed);
   if (!team) throw new Error(`No team at seed ${seed}`);
   return team;
-}
-
-export function winnersBracket(seeded: SeededTeam[]): Bracket {
-  const s = (n: number) => bySeed(seeded, n);
-  return {
-    byes: [s(1), s(2)],
-    firstRound: [
-      { higher: s(3), lower: s(6) },
-      { higher: s(4), lower: s(5) },
-    ],
-  };
-}
-
-export function toiletBowlBracket(seeded: SeededTeam[]): Bracket {
-  const s = (n: number) => bySeed(seeded, n);
-  return {
-    byes: [s(11), s(12)],
-    firstRound: [
-      { higher: s(7), lower: s(10) },
-      { higher: s(8), lower: s(9) },
-    ],
-  };
 }
 
 /**
