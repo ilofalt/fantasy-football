@@ -75,7 +75,7 @@ export const trades: Trade[] = [
     writeUp: [
       "A one-for-one: Nicholas sent Josh Downs to Chris for DeMario Douglas. Downs was Chris's own 9th-round pick, and Chris had dropped him a week earlier, which is the kind of move only a genius understands.",
       "Nicholas dropped Douglas right away, a day before Douglas scored 15.1, so none of Douglas's points ever counted for him. Chris left Downs's 13.2 on his bench in Week 10, then started him for 13.02 in his Week 13 win over Ethan.",
-      "Downs leads 48.36 to 39.3. Chris has won two trades now, and someone should get this man a headset and a contract extension.",
+      "Downs leads 48.36 to 39.3. Chris has won two trades now, and someone should get this man a headset and a contract extension. He'd finally have a job we could see him doing.",
     ],
   },
   {
@@ -153,7 +153,7 @@ export const trades: Trade[] = [
       },
     ],
     verdict: "Nicholas",
-    headline: "Nicholas runs away with it. Andrew is presumably at a car show.",
+    headline: "Nicholas runs away with it. Andrew is presumably at the casino.",
     writeUp: [
       "A 2-for-2: Andrew sent Garrett Wilson and Quinshon Judkins to Nicholas for Mike Evans and Jeremiyah Love.",
       "Love went on IR almost right away and hasn't scored since. Evans scored 19.9 on Andrew's bench in Week 11, and when Andrew finally started him the next week, he scored 4.4. Judkins has been steady for Nicholas, including 25.9 in Week 7, from the bench, because the AI wasn't sure.",
