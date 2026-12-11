@@ -44,11 +44,11 @@ export const news: NewsArticle[] = [
       "Ethan leads Ray 12.00 to 11.00 after one game. The Vikings defense put up 12.00 in a game where New England scored nine points, and Ethan needs a win to lock up the bye and 108.86 points to break Isaiah's 2022 season scoring record. Aaron Jones scored 7.70 on his bench, because Ethan can't help himself, and Ethan's projection is still 122.66. The record looks safe. So does the glare off his head.",
       "Ray got 11.00 from Jordan Mason, who found the end zone, and that was all he had going Thursday. Ray is eliminated and playing for nothing but spite, which is the only thing he's ever really played for. Fuck Ray.",
       "Rhamondre Stevenson gave Jonathan 3.50, and Jonathan probably needs a win over Nicholas and an Ethan loss to steal the bye. Somewhere he's already explaining how much better that line would look in PPR. This league is not PPR. It never has been.",
-      "Noah leads Zachary 17.34 to 6.70 behind Justin Jefferson (10.80), even with Kirk Cousins throwing two interceptions and losing a fumble (6.54). Zachary is the 4th seed and has Will Reichard's 6.70 in. Officer Zachary has a long Sunday ahead and has asked the dynasty guy to step out of the vehicle.",
+      "The Brother Bowl is on, and Noah leads Zachary 17.34 to 6.70. Justin Jefferson has 10.80, and Kirk Cousins threw two interceptions, lost a fumble, and still scored 6.54. Zachary is the 4th seed and has Will Reichard's 6.70 in. The brothers are 1-1 all-time, so this one settles it, at least until Christmas dinner. Officer Zachary has a long Sunday ahead and has asked his own brother to step out of the vehicle. Losing to a 4-9 sibling is the kind of thing that gets brought up at every family event until somebody dies. Their mom says she isn't taking sides. Their mom is lying.",
       "Daniel got 5.30 from T.J. Hockenson and is starting Sam Darnold at quarterback with Dak Prescott on bye. Danny says the peptides will cover the difference. Elsewhere, Chris started Spencer Shrader at kicker and Cade Otton at tight end with Trey McBride on bye, two moves so bold that football historians are already writing them down. Nicholas swapped in Matt Gay at kicker, presumably after asking a chatbot to rank every kicker in the league by vibes.",
     ],
     list: [
-      { label: "Noah 17.34 · Zachary 6.70", detail: "Jefferson 10.80, Cousins 6.54 with three turnovers. Zachary has everyone left" },
+      { label: "Noah 17.34 · Zachary 6.70", detail: "The Brother Bowl. Jefferson 10.80, Cousins 6.54 with three turnovers. Zachary has everyone left and a family reputation to protect" },
       { label: "Ethan 12.00 · Raymond 11.00", detail: "Vikings defense 12.00, Mason 11.00. Ethan's record chase is on" },
       { label: "Daniel 5.30 · lanny 0.00", detail: "Hockenson 5.30. Danny starts Sam Darnold. Peptides pending" },
       { label: "Jonathan 3.50 · Nicholas 0.00", detail: "Stevenson 3.50. Jonathan needs this one and an Ethan loss for the bye" },
@@ -120,7 +120,7 @@ export const news: NewsArticle[] = [
       },
       {
         label: "Noah (4-9) vs. Zachary (7-6) · Proj: Zachary 107.81, Noah 92.60",
-        detail: "Zachary leads the 7-6 teams on points, so a win nearly locks the 4th seed. Noah is playing for pride and his dynasty rankings, with Ashton Jeanty (14.15) on his bench. Zachary won Week 3, 95.04 to 84.66. Officer Zachary has Jayden Daniels (20.29) on his bench behind Mahomes again. Probable cause to start either.",
+        detail: "The Brother Bowl. Zachary leads the 7-6 teams on points, so a win nearly locks the 4th seed. Noah is playing for pride, his dynasty rankings, and the right to talk at Christmas, with Ashton Jeanty (14.15) on his bench. The brothers are 1-1 all-time: Noah won 2025 Week 5, 116.93 to 94.25, and Zachary won Week 3 this year, 95.04 to 84.66. One brother became a cop and made the playoffs. The other is building a dynasty for 2029. Their parents have stopped asking how either one is doing. Officer Zachary has Jayden Daniels (20.29) on his bench behind Mahomes again. Probable cause to start either.",
       },
       {
         label: "Isaiah (5-8) vs. Matthew (12-1) · Proj: Matthew 127.60, Isaiah 100.53",
