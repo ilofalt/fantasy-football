@@ -24,6 +24,7 @@ export const SUPERLATIVES: Superlative[] = [
   { id: "overthinker", title: "Biggest Overthinker", blurb: "Changes the lineup 14 times before kickoff.", kind: "manager" },
   { id: "ghost", title: "Group Chat Ghost", blurb: "Hasn't been heard from since the draft.", kind: "manager" },
   { id: "delusional", title: "Most Delusional", blurb: "Still thinks they're turning it all around. Still thinks they have a chance.", kind: "manager" },
+  { id: "if-man", title: "The \"If\" Man", blurb: "Would've won the whole league if not for injuries, bye weeks, Monday night, the refs...", kind: "manager" },
 ];
 
 export interface Candidate {
