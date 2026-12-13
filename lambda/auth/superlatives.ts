@@ -4,7 +4,7 @@ import type { Picks, SuperlativesState, Tallies } from "../../src/lib/superlativ
 import type { AuthResult, AuthStore } from "./core";
 
 // End-of-season awards. Each logged-in manager gets one vote per award (not for
-// themselves, or for a trade they were in) and can change it. Ballots stay secret: everyone sees who has
+// themselves, or their own trade or pickup) and can change it. Ballots stay secret: everyone sees who has
 // voted, the commissioner sees the running tallies, and everyone sees them once
 // the commissioner reveals the results.
 
@@ -41,9 +41,10 @@ export async function vote(
   if (await store.getSuperlativesRevealed()) return fail(409, "Voting is closed. The results are out.");
   if (pick !== null) {
     const candidate = candidatesFor(superlative).find((c) => c.value === pick);
-    if (!candidate) return fail(400, superlative.kind === "trade" ? "Pick a trade." : "Pick a manager.");
+    if (!candidate) return fail(400, "Pick one of the options.");
     if (candidate.involves.includes(manager)) {
-      return fail(400, superlative.kind === "trade" ? "You can't vote for your own trade." : "You can't vote for yourself.");
+      const own = { manager: "You can't vote for yourself.", trade: "You can't vote for your own trade.", pickup: "You can't vote for your own pickup." };
+      return fail(400, own[superlative.kind]);
     }
   }
 

@@ -83,4 +83,11 @@ describe("superlatives", () => {
     expect(own.statusCode).toBe(400);
     expect(JSON.parse(own.body).error).toBe("You can't vote for your own trade.");
   });
+
+  it("votes on waiver flops for the worst pickup award, but not your own", async () => {
+    const { store, andrew, isaiah } = await setup();
+    expect((await vote(store, andrew, "worst-pickup", "daniel-woody-marks")).statusCode).toBe(200);
+    expect((await vote(store, isaiah, "worst-pickup", "isaiah-jaylen-wright")).statusCode).toBe(400);
+    expect((await vote(store, andrew, "worst-pickup", "Noah")).statusCode).toBe(400);
+  });
 });
