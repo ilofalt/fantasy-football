@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { MANAGERS_BY_TEAM } from "../../src/content/managers";
 import type { Bet } from "../../src/lib/bets/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
+import type { Picks } from "../../src/lib/superlatives/types";
 
 // Accounts for the league's managers: email + password, one account per
 // manager. Passwords are scrypt-hashed but otherwise kept deliberately simple
@@ -44,6 +45,11 @@ export interface AuthStore {
   listSuggestions(): Promise<Suggestion[]>;
   createSuggestion(suggestion: Suggestion): Promise<void>;
   deleteSuggestion(id: string): Promise<void>;
+  listBallots(): Promise<{ manager: string; picks: Picks }[]>;
+  getBallot(manager: string): Promise<Picks | null>;
+  putBallot(manager: string, picks: Picks): Promise<void>;
+  getSuperlativesRevealed(): Promise<boolean>;
+  setSuperlativesRevealed(revealed: boolean): Promise<void>;
 }
 
 export interface AuthResult {

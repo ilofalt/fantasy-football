@@ -2,6 +2,7 @@ import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from 
 import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
 import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
+import { getSuperlatives, reveal, vote } from "./superlatives";
 
 // Lambda Function URL handler (payload format v2) behind CloudFront at /api/auth/*.
 // Same origin as the site, so the session cookie is a plain first-party cookie.
@@ -70,6 +71,12 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/suggestions") return respond(await listSuggestions(store, user.manager));
   }
 
+  if (path === "/api/superlatives" || path.startsWith("/api/superlatives/")) {
+    const user = await currentUser(store, token);
+    if (!user) return json(401, { error: "Log in to vote on superlatives." });
+    if (method === "GET" && path === "/api/superlatives") return respond(await getSuperlatives(store, user.manager));
+  }
+
   if (method === "POST") {
     // Browsers can't send JSON cross-site without a preflight, which blocks forged form posts.
     if (!event.headers?.["content-type"]?.startsWith("application/json")) {
@@ -97,6 +104,12 @@ export async function route(store: AuthStore, event: HttpEvent) {
       if (path === "/api/suggestions") return respond(await submitSuggestion(store, user.manager, body));
       const [, , , id, action] = path.split("/");
       if (action === "delete") return respond(await deleteSuggestion(store, user.manager, id));
+    }
+
+    if (path.startsWith("/api/superlatives")) {
+      const user = (await currentUser(store, token))!; // checked above
+      if (path === "/api/superlatives/vote") return respond(await vote(store, user.manager, body));
+      if (path === "/api/superlatives/reveal") return respond(await reveal(store, user.manager, body));
     }
   }
 

@@ -10,6 +10,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import type { Bet } from "../../src/lib/bets/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
+import type { Picks } from "../../src/lib/superlatives/types";
 import type { AuthStore, Session, User } from "./core";
 
 /** A stored bet item back to a Bet (drops the key). */
@@ -32,6 +33,8 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   SESSION#<hash>    a login session; `ttl` lets DynamoDB expire it
 //   BET#<id>          a side bet (a handful per week, so listing is a small scan)
 //   SUGGESTION#<id>   a suggestion-box entry (also few enough to scan)
+//   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
+//   CONFIG#superlatives  `revealed`: whether everyone can see the results
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
   async function scan(prefix: string) {
     const items: Record<string, unknown>[] = [];
@@ -157,6 +160,28 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
 
     async deleteSuggestion(id) {
       await client.send(new DeleteCommand({ TableName: table, Key: { pk: `SUGGESTION#${id}` } }));
+    },
+
+    async listBallots() {
+      return (await scan("BALLOT#")).map((item) => ({ manager: item.manager as string, picks: (item.picks ?? {}) as Picks }));
+    },
+
+    async getBallot(manager) {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `BALLOT#${manager}` } }));
+      return Item ? ((Item.picks ?? {}) as Picks) : null;
+    },
+
+    async putBallot(manager, picks) {
+      await client.send(new PutCommand({ TableName: table, Item: { pk: `BALLOT#${manager}`, manager, picks } }));
+    },
+
+    async getSuperlativesRevealed() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "CONFIG#superlatives" } }));
+      return Item?.revealed === true;
+    },
+
+    async setSuperlativesRevealed(revealed) {
+      await client.send(new PutCommand({ TableName: table, Item: { pk: "CONFIG#superlatives", revealed } }));
     },
   };
 }

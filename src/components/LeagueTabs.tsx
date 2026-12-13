@@ -20,11 +20,12 @@ import WeeklyReport from "./WeeklyReport";
 import TradingCards from "./TradingCards";
 import SportsBook from "./SportsBook";
 import SuggestionBox from "./SuggestionBox";
+import Superlatives from "./Superlatives";
 import { parseHash } from "@/lib/permalink";
 
 // The site is a static export served straight from S3, so extra pages would
 // 404 on refresh without a CloudFront rewrite. Tabs live on the one page
-// instead, with the URL hash (#news, #report, #playoffs, #toiletbowl, #rivalries, #managers, #trades, #waivers, #cards, #sportsbook, #suggestions)
+// instead, with the URL hash (#news, #report, #playoffs, #toiletbowl, #rivalries, #managers, #trades, #waivers, #cards, #sportsbook, #suggestions, #superlatives)
 // making each one linkable. "#<tab>/<item>" links to a specific story, award,
 // trade, or section within a tab.
 export const TABS = [
@@ -38,6 +39,7 @@ export const TABS = [
   { id: "rivalries", label: "Rivalries" },
   { id: "cards", label: "Trading Cards" },
   { id: "suggestions", label: "Suggestion Box" },
+  { id: "superlatives", label: "Superlatives" },
   { id: "trades", label: "Track Trades" },
   { id: "waivers", label: "Waiver Wire" },
 ] as const;
@@ -51,7 +53,7 @@ export const NAV: readonly NavItem[] = [
   { id: "sportsbook", label: "SportsBook", tabs: ["sportsbook"] },
   { id: "news-group", label: "News", tabs: ["news", "report"] },
   { id: "postseason", label: "Postseason", tabs: ["playoffs", "toiletbowl"] },
-  { id: "league", label: "League", tabs: ["managers", "rivalries", "cards", "suggestions"] },
+  { id: "league", label: "League", tabs: ["managers", "rivalries", "cards", "suggestions", "superlatives"] },
   { id: "transactions", label: "Transactions", tabs: ["trades", "waivers"] },
 ];
 
@@ -68,6 +70,7 @@ const PANELS: Record<TabId, ReactNode> = {
   cards: <TradingCards />,
   sportsbook: <SportsBook />,
   suggestions: <SuggestionBox />,
+  superlatives: <Superlatives />,
 };
 
 const labelOf = (id: TabId) => TABS.find((t) => t.id === id)!.label;

@@ -13,7 +13,7 @@ const FILE = "node_modules/.cache/dev-auth.json";
 
 const data: MemoryData = existsSync(FILE)
   ? JSON.parse(readFileSync(FILE, "utf8"))
-  : { users: {}, sessions: {}, bets: {}, suggestions: {} };
+  : { users: {}, sessions: {}, bets: {}, suggestions: {}, ballots: {} };
 
 const store = createMemoryStore(data, (d) => {
   mkdirSync(dirname(FILE), { recursive: true });

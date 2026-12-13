@@ -1,5 +1,6 @@
 import type { Bet } from "../../src/lib/bets/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
+import type { Picks } from "../../src/lib/superlatives/types";
 import type { AuthStore, Session, User } from "./core";
 
 export interface MemoryData {
@@ -7,6 +8,8 @@ export interface MemoryData {
   sessions: Record<string, Session>;
   bets: Record<string, Bet>;
   suggestions: Record<string, Suggestion>;
+  ballots: Record<string, Picks>;
+  superlativesRevealed?: boolean;
 }
 
 /**
@@ -14,11 +17,12 @@ export interface MemoryData {
  * saved data in and persists it from `onChange`).
  */
 export function createMemoryStore(
-  data: MemoryData = { users: {}, sessions: {}, bets: {}, suggestions: {} },
+  data: MemoryData = { users: {}, sessions: {}, bets: {}, suggestions: {}, ballots: {} },
   onChange: (data: MemoryData) => void = () => {}
 ): AuthStore {
   data.bets ??= {};
   data.suggestions ??= {};
+  data.ballots ??= {};
   const changed = () => onChange(data);
   return {
     async createUser(user) {
@@ -69,6 +73,23 @@ export function createMemoryStore(
     },
     async deleteSuggestion(id) {
       delete data.suggestions[id];
+      changed();
+    },
+    async listBallots() {
+      return Object.entries(data.ballots).map(([manager, picks]) => ({ manager, picks: { ...picks } }));
+    },
+    async getBallot(manager) {
+      return data.ballots[manager] ? { ...data.ballots[manager] } : null;
+    },
+    async putBallot(manager, picks) {
+      data.ballots[manager] = { ...picks };
+      changed();
+    },
+    async getSuperlativesRevealed() {
+      return data.superlativesRevealed ?? false;
+    },
+    async setSuperlativesRevealed(revealed) {
+      data.superlativesRevealed = revealed;
       changed();
     },
   };

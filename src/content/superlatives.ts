@@ -1,0 +1,50 @@
+import { MANAGERS_BY_TEAM } from "./managers";
+import { trades } from "./trades";
+
+// The awards managers vote on in the Superlatives tab. Add, cut, or reword
+// freely; votes are keyed by `id`, so renaming a title keeps its votes but
+// changing an id starts that award over.
+export interface Superlative {
+  id: string;
+  title: string;
+  blurb: string;
+  /** What gets voted for: a manager, or one of the season's trades. */
+  kind: "manager" | "trade";
+}
+
+export const SUPERLATIVES: Superlative[] = [
+  { id: "nosiest", title: "Nosiest League Member", blurb: "Knows everyone's roster better than their own.", kind: "manager" },
+  { id: "fleece", title: "Biggest Trade Fleece of the Year", blurb: "Which trade was the biggest heist?", kind: "trade" },
+  { id: "waiver-warrior", title: "Waiver Wire Warrior", blurb: "Lives on the wire.", kind: "manager" },
+  { id: "laziest", title: "Laziest Manager Award", blurb: "Set it and forget it.", kind: "manager" },
+  { id: "villain", title: "Villain of the League", blurb: "The one everyone roots against.", kind: "manager" },
+  { id: "trash-talker", title: "Biggest Trash Talker", blurb: "Mouth writes checks the roster can't cash.", kind: "manager" },
+  { id: "trade-spammer", title: "Trade Offer Spammer", blurb: "Sends lopsided offers every single week.", kind: "manager" },
+  { id: "homer", title: "Biggest Homer", blurb: "Drafts their favorite team no matter what.", kind: "manager" },
+  { id: "overthinker", title: "Biggest Overthinker", blurb: "Changes the lineup 14 times before kickoff.", kind: "manager" },
+  { id: "ghost", title: "Group Chat Ghost", blurb: "Hasn't been heard from since the draft.", kind: "manager" },
+];
+
+export interface Candidate {
+  /** What's stored as the vote: a manager's name or a trade id. */
+  value: string;
+  label: string;
+  /** Managers who can't vote for this one (themselves, or their own trade). */
+  involves: string[];
+}
+
+const MANAGERS = Object.values(MANAGERS_BY_TEAM).sort((a, b) => a.localeCompare(b));
+
+const shortDate = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+const tradeLabel = (t: (typeof trades)[number]) =>
+  `${shortDate(t.date)}: ` +
+  t.sides.map((s) => `${s.manager} gets ${s.received.map((p) => p.name).join(", ")}`).join(" / ");
+
+export function candidatesFor(award: Superlative): Candidate[] {
+  if (award.kind === "trade") {
+    return trades.map((t) => ({ value: t.id, label: tradeLabel(t), involves: t.sides.map((s) => s.manager) }));
+  }
+  return MANAGERS.map((m) => ({ value: m, label: m, involves: [m] }));
+}
