@@ -34,6 +34,14 @@ export const SUPERLATIVES: Superlative[] = [
 export const WAIVER_FLOPS: { id: string; manager: string; label: string }[] = [
   { id: "daniel-woody-marks", manager: "Daniel", label: "Daniel: Woody Marks for $65, the biggest bid of the year, cut in November" },
   { id: "isaiah-jaylen-wright", manager: "Isaiah", label: "Isaiah: Jaylen Wright, bid more on him than on Ollie Gordon" },
+  { id: "chris-denzel-boston", manager: "Chris", label: "Chris: Denzel Boston for $35 in September. He's been averaging about 3.5 a week for Andrew since October" },
+  { id: "zachary-terry-mclaurin", manager: "Zachary", label: "Zachary: Terry McLaurin for $34 while he was on IR, gone by mid-October" },
+  { id: "ethan-tank-bigsby", manager: "Ethan", label: "Ethan: Tank Bigsby for $26. He's scored 0.5 points total in seven weeks on Isaiah's roster since" },
+  { id: "daniel-dameon-pierce", manager: "Daniel", label: "Daniel: Dameon Pierce for $26 in October, started him once, gone a week later" },
+  { id: "raymond-audric-estime", manager: "Raymond", label: "Raymond: Audric Estime for $24 after he was already eliminated. 3.32 points, on the bench" },
+  { id: "jonathan-chiefs", manager: "Jonathan", label: "Jonathan: Chiefs D/ST for $15, dropped them, then watched Isaiah get 49.5 from them in four weeks" },
+  { id: "noah-juwan-johnson", manager: "Noah", label: "Noah: Juwan Johnson for $13, 14.9 points in five weeks, then cut" },
+  { id: "nicholas-kaelon-black", manager: "Nicholas", label: "Nicholas: Kaelon Black for $11, hasn't been in the starting lineup since at least mid-October" },
 ];
 
 export interface Candidate {
