@@ -23,6 +23,7 @@ export const SUPERLATIVES: Superlative[] = [
   { id: "homer", title: "Biggest Homer", blurb: "Drafts their favorite team no matter what.", kind: "manager" },
   { id: "overthinker", title: "Biggest Overthinker", blurb: "Changes the lineup 14 times before kickoff.", kind: "manager" },
   { id: "ghost", title: "Group Chat Ghost", blurb: "Hasn't been heard from since the draft.", kind: "manager" },
+  { id: "delusional", title: "Most Delusional", blurb: "Still thinks they're turning it all around. Still thinks they have a chance.", kind: "manager" },
 ];
 
 export interface Candidate {
