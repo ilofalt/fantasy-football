@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 14 in progress, after Thursday night (Dec 11, 2026).
+// Last updated: Week 14 in progress, Sunday afternoon (Dec 13, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -34,6 +34,30 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-14-sunday",
+    category: "Recap",
+    title: "Week 14, Sunday afternoon: Isaiah might end Matthew's streak, and Ethan is two points from history",
+    dek: "The early games are done and the late games are in the second quarter. Matthew's lineup fell apart before it started, Chuba Hubbard dropped 44.5 for Ethan, and the bald man is closing in on the record.",
+    date: "2026-12-13",
+    paragraphs: [
+      "Matthew leads Isaiah 76.06 to 46.60, and he's in trouble anyway. Jahmyr Gibbs is on his IR and didn't play. Joe Milton scored 2.96 in the Eagles' 27-0 home loss to the Colts, and DeVonta Smith scored a flat zero in the same game. Matthew has only Tucker Kraft left on Sunday night. Isaiah still has Hampton and Kittle playing now, Jacobs and Golden on Sunday night, and Lawrence and Boswell on Monday. Yahoo projects Isaiah to win 112.10 to 83.43 and gives him a 91% chance. If it holds, the league's resident sub-200-pound victim-weight ends the best team in the league's nine-game dream at eight, and he does it from 5-8. Matthew, a first-time playoff team, is still the 1 seed either way. He'll just have to go back to being a regular guy for a week.",
+      "Ethan leads Ray 106.84 to 103.98, and he needs 108.86 to break Isaiah's 2022 season points record of 1,712.90. That's 2.02 points. Chuba Hubbard ran for 174 yards and three touchdowns (44.50), Cam Ward added 23.54, and Jaxon Smith-Njigba (2.20, playing now) and Christian Watson (Sunday night) are still to come. The record is a formality. The shine coming off his head is visible from space.",
+      "Ray isn't dead in that one, which is the only reason anyone is still watching. Chris Olave caught 146 yards and a score (23.60), Fairbairn kicked 15.00, and Josh Allen hasn't played yet. Jared Goff scored 27.34 on Ray's bench, because of course he did. Ray has no playoffs to play for, just the chance to knock Ethan out of the bye. Fuck Ray.",
+      "That bye matters, because Jonathan is the one who takes it if Ethan loses and he wins. Right now he's losing 77.04 to 61.94 to Nicholas. Baker Mayfield threw for four touchdowns (28.24) on Jonathan's bench while Joe Burrow scored 15.18 in his lineup, and the Falcons defense scored -0.50. Drake London (22.60) is carrying him. Jonathan has Kincaid and Pineiro left, and Nicholas has Purdy, McCaffrey, Bowers and Gay all playing now. Nicholas says the AI saw this coming. It did not see Mayfield on Jonathan's bench, because nobody could.",
+      "lanny leads Danny 98.50 to 66.78. Jameson Williams scored 28.00, Chase Brown 20.50, Kelce 19.00 and Justice Hill 13.60, and Bryce Young threw four touchdowns (28.18) on his bench. He still has Jordan Love and Cam Little. That's a lot of points from a guy who spends his free time pulling cardboard Charizards. Danny's Seahawks stack (Darnold, Charbonnet, Shaheed, the defense) is playing now and needs a big second half, which, to be fair, is exactly what Danny tells everyone the peptides are for.",
+      "Zachary leads Noah 65.22 to 57.14. Tony Pollard scored 23.80 and Mahomes 16.92, and Officer Zachary left Jayden Daniels (16.16) and Pat Bryant (15.90) on the bench. James Cook goes Sunday night. Noah's Travis Etienne scored 13.90 and Jonah Coleman 10.40, but he's waiting on his kicker and the Jaguars defense, and his attention is reportedly on his dynasty rookie picks. Chris leads Andrew 62.88 to 48.06 behind Jonathan Taylor (23.50) and some truly visionary roster management: the Raiders defense at -3.00 and Jacory Croskey-Merritt's 17.40 on the bench. Andrew started the Eagles defense (0.50) over the Ravens (16.50), and Mike Evans has zero so far. Andrew was presumably out in the garage when he set that one.",
+    ],
+    list: [
+      { label: "Ethan 106.84 · Raymond 103.98", detail: "Hubbard 44.50. Ethan is 2.02 from the season record. Ray still has Josh Allen" },
+      { label: "lanny 98.50 · Daniel 66.78", detail: "J. Williams 28.00, Brown 20.50, Kelce 19.00. Bryce Young's 28.18 on the bench" },
+      { label: "Nicholas 77.04 · Jonathan 61.94", detail: "Mayfield's 28.24 on Jonathan's bench. Jonathan's bye hopes fading" },
+      { label: "Matthew 76.06 · Isaiah 46.60", detail: "Gibbs out, Milton 2.96, Smith 0. Isaiah has six players left and a 91% chance" },
+      { label: "Zachary 65.22 · Noah 57.14", detail: "Pollard 23.80. Cook, Bass and both defenses still to play" },
+      { label: "Chris 62.88 · Andrew 48.06", detail: "Taylor 23.50. Andrew benched the Ravens' 16.50 for the Eagles' 0.50" },
+    ],
+    outro: "Late games are in the second quarter. Bills-Packers is Sunday night, and Steelers-Jaguars closes the regular season Monday. Final seeds, the Toilet Bowl bracket, and the full weekly update come after Monday night.",
+  },
   {
     id: "week-14-thursday",
     category: "Recap",
