@@ -65,6 +65,10 @@ describe("LeagueTabs", () => {
     pick("League", "Trading Cards");
     expect(window.location.hash).toBe("#cards");
 
+    pick("League", "Suggestion Box");
+    expect(screen.getByRole("heading", { level: 2, name: "Suggestion Box" })).toBeInTheDocument();
+    expect(window.location.hash).toBe("#suggestions");
+
     pick("Transactions", "Track Trades");
     expect(screen.getByRole("heading", { level: 2, name: "Track Trades" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#trades");

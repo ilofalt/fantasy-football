@@ -1,6 +1,7 @@
 import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from "./bets";
 import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
+import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
 
 // Lambda Function URL handler (payload format v2) behind CloudFront at /api/auth/*.
 // Same origin as the site, so the session cookie is a plain first-party cookie.
@@ -63,6 +64,12 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/bets") return respond(await listBets(store));
   }
 
+  if (path === "/api/suggestions" || path.startsWith("/api/suggestions/")) {
+    const user = await currentUser(store, token);
+    if (!user) return json(401, { error: "Log in to use the suggestion box." });
+    if (method === "GET" && path === "/api/suggestions") return respond(await listSuggestions(store, user.manager));
+  }
+
   if (method === "POST") {
     // Browsers can't send JSON cross-site without a preflight, which blocks forged form posts.
     if (!event.headers?.["content-type"]?.startsWith("application/json")) {
@@ -83,6 +90,13 @@ export async function route(store: AuthStore, event: HttpEvent) {
       if (action === "counter") return respond(await counterBet(store, user.manager, id, body));
       if (action === "cancel") return respond(await cancelBet(store, user.manager, id));
       if (action === "settle") return respond(await settleBet(store, user.manager, id, body.winner));
+    }
+
+    if (path.startsWith("/api/suggestions")) {
+      const user = (await currentUser(store, token))!; // checked above
+      if (path === "/api/suggestions") return respond(await submitSuggestion(store, user.manager, body));
+      const [, , , id, action] = path.split("/");
+      if (action === "delete") return respond(await deleteSuggestion(store, user.manager, id));
     }
   }
 

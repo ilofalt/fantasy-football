@@ -2,6 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { MANAGERS_BY_TEAM } from "../../src/content/managers";
 import type { Bet } from "../../src/lib/bets/types";
+import type { Suggestion } from "../../src/lib/suggestions/types";
 
 // Accounts for the league's managers: email + password, one account per
 // manager. Passwords are scrypt-hashed but otherwise kept deliberately simple
@@ -40,6 +41,9 @@ export interface AuthStore {
    * given, still at `expectAmount`). False if it already moved on.
    */
   updateBet(id: string, from: Bet["status"], patch: Partial<Bet>, expectAmount?: number): Promise<boolean>;
+  listSuggestions(): Promise<Suggestion[]>;
+  createSuggestion(suggestion: Suggestion): Promise<void>;
+  deleteSuggestion(id: string): Promise<void>;
 }
 
 export interface AuthResult {

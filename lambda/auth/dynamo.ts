@@ -9,6 +9,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import type { Bet } from "../../src/lib/bets/types";
+import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { AuthStore, Session, User } from "./core";
 
 /** A stored bet item back to a Bet (drops the key). */
@@ -18,12 +19,38 @@ function toBet(item: Record<string, unknown>): Bet {
   return bet as unknown as Bet;
 }
 
+const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
+  id: item.id as string,
+  text: item.text as string,
+  from: item.from as string,
+  createdAt: item.createdAt as number,
+});
+
 // One table, string key `pk`:
 //   USER#<email>      the account
 //   MANAGER#<name>    claims a manager so two accounts can't share one
 //   SESSION#<hash>    a login session; `ttl` lets DynamoDB expire it
 //   BET#<id>          a side bet (a handful per week, so listing is a small scan)
+//   SUGGESTION#<id>   a suggestion-box entry (also few enough to scan)
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
+  async function scan(prefix: string) {
+    const items: Record<string, unknown>[] = [];
+    let key: Record<string, unknown> | undefined;
+    do {
+      const page = await client.send(
+        new ScanCommand({
+          TableName: table,
+          FilterExpression: "begins_with(pk, :p)",
+          ExpressionAttributeValues: { ":p": prefix },
+          ExclusiveStartKey: key,
+        })
+      );
+      items.push(...(page.Items ?? []));
+      key = page.LastEvaluatedKey;
+    } while (key);
+    return items;
+  }
+
   return {
     async createUser(user) {
       try {
@@ -80,21 +107,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     },
 
     async listBets() {
-      const bets: Bet[] = [];
-      let key: Record<string, unknown> | undefined;
-      do {
-        const page = await client.send(
-          new ScanCommand({
-            TableName: table,
-            FilterExpression: "begins_with(pk, :p)",
-            ExpressionAttributeValues: { ":p": "BET#" },
-            ExclusiveStartKey: key,
-          })
-        );
-        for (const item of page.Items ?? []) bets.push(toBet(item));
-        key = page.LastEvaluatedKey;
-      } while (key);
-      return bets;
+      return (await scan("BET#")).map(toBet);
     },
 
     async getBet(id) {
@@ -132,6 +145,18 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
         if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
         throw err;
       }
+    },
+
+    async listSuggestions() {
+      return (await scan("SUGGESTION#")).map(toSuggestion);
+    },
+
+    async createSuggestion(suggestion) {
+      await client.send(new PutCommand({ TableName: table, Item: { pk: `SUGGESTION#${suggestion.id}`, ...suggestion } }));
+    },
+
+    async deleteSuggestion(id) {
+      await client.send(new DeleteCommand({ TableName: table, Key: { pk: `SUGGESTION#${id}` } }));
     },
   };
 }

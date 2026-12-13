@@ -1,10 +1,12 @@
 import type { Bet } from "../../src/lib/bets/types";
+import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { AuthStore, Session, User } from "./core";
 
 export interface MemoryData {
   users: Record<string, User>;
   sessions: Record<string, Session>;
   bets: Record<string, Bet>;
+  suggestions: Record<string, Suggestion>;
 }
 
 /**
@@ -12,10 +14,11 @@ export interface MemoryData {
  * saved data in and persists it from `onChange`).
  */
 export function createMemoryStore(
-  data: MemoryData = { users: {}, sessions: {}, bets: {} },
+  data: MemoryData = { users: {}, sessions: {}, bets: {}, suggestions: {} },
   onChange: (data: MemoryData) => void = () => {}
 ): AuthStore {
   data.bets ??= {};
+  data.suggestions ??= {};
   const changed = () => onChange(data);
   return {
     async createUser(user) {
@@ -56,6 +59,17 @@ export function createMemoryStore(
       Object.assign(bet, patch);
       changed();
       return true;
+    },
+    async listSuggestions() {
+      return Object.values(data.suggestions).map((s) => ({ ...s }));
+    },
+    async createSuggestion(suggestion) {
+      data.suggestions[suggestion.id] = { ...suggestion };
+      changed();
+    },
+    async deleteSuggestion(id) {
+      delete data.suggestions[id];
+      changed();
     },
   };
 }
