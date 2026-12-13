@@ -34,11 +34,6 @@ export const SUPERLATIVES: Superlative[] = [
 export const WAIVER_FLOPS: { id: string; manager: string; label: string }[] = [
   { id: "daniel-woody-marks", manager: "Daniel", label: "Daniel: Woody Marks for $65, the biggest bid of the year, cut in November" },
   { id: "isaiah-jaylen-wright", manager: "Isaiah", label: "Isaiah: Jaylen Wright, bid more on him than on Ollie Gordon" },
-  { id: "raymond-jordan-mason", manager: "Raymond", label: "Raymond: Jordan Mason for $25 in Week 13, then eliminated anyway" },
-  { id: "andrew-eagles", manager: "Andrew", label: "Andrew: Eagles D/ST for $20, his first real bid, in a loss" },
-  { id: "matthew-cam-ward", manager: "Matthew", label: "Matthew: Cam Ward for $3, dropped a day later; Ward scored 26.6 for Ethan" },
-  { id: "raymond-lions", manager: "Raymond", label: "Raymond: Lions D/ST for $5, benched them, lost by 2.78" },
-  { id: "chris-eagles", manager: "Chris", label: "Chris: Eagles D/ST for $5, dropped hours later" },
 ];
 
 export interface Candidate {
