@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 14 in progress, Sunday evening (Dec 13, 2026).
+// Last updated: Week 14 in progress, Sunday night (Dec 13, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -37,26 +37,27 @@ export const news: NewsArticle[] = [
   {
     id: "week-14-sunday",
     category: "Recap",
-    title: "Week 14, Sunday evening: Ethan breaks the record, and Isaiah leads Matthew by 0.64",
-    dek: "The afternoon games are final. Ethan is on the trail of the all-time points record, Matthew's winning streak is hanging by a Tucker Kraft, and Danny came back on lanny.",
+    title: "Week 14, Sunday night: Isaiah ends Matthew's streak, Ethan takes the bye, and lanny steals one from Danny",
+    dek: "Bills 40, Packers 37, and it swung three matchups. Matthew's winning streak stops at eight, Ethan held off Josh Allen and Ray, and Jordan Love dragged lanny past Danny.",
     date: "2026-12-13",
     paragraphs: [
-      "Ethan scored 143.24 and he still has Christian Watson playing Sunday night. That gives him 1,747.28 for the season. The points record counts every week through Week 17, bye weeks included, and it belongs to Isaiah's 2022 team: 2,058.50. Ethan has three weeks left (his Week 15 bye counts), so he needs 311.22 more, minus whatever Watson scores tonight. That's about 104 a week. Jaxon Smith-Njigba scored 38.60 in Seattle's 38-10 win over the Giants, Chuba Hubbard scored 44.50, and Cam Ward added 23.54. Ethan also leads Ray by 35.56, and Jonathan is losing, so the bye is all but his. If he gets there, the highest-scoring season in league history will belong to a man who can check his hairline with a flashlight. Keep polishing, cue ball.",
-      "Ray scored 107.68 and has Josh Allen left. He needs 35.56 from Allen to beat Ethan, and Jared Goff's 27.34 is still sitting on his bench. Fuck Ray.",
-      "Isaiah leads Matthew 76.70 to 76.06. The Chargers' defense scored 20.50 in a 41-18 win in Las Vegas, and Omarion Hampton finished with 13.40. Matthew has only Tucker Kraft left on Sunday night, projected for 7.37. Isaiah has Josh Jacobs and Matthew Golden on Sunday night, then Trevor Lawrence and Chris Boswell on Monday. Matthew is going for a record ninth straight win. Isaiah is 5-8 and weighs less than Matthew's bench. It's going to be close for about fifteen minutes.",
-      "Danny is winning 117.18 to 98.50. Sam Darnold, his backup plan with Dak on bye, threw for 29.36. The Seahawks defense scored 21.50 and Zach Charbonnet 16.90, and they were all part of the same 38-10 game. lanny needs 18.68 from Jordan Love on Sunday night and Cam Little on Monday. Danny says it's the peptides. The peptides aren't licensed to play quarterback in Seattle, but here we are.",
-      "Nicholas beat Jonathan in every sense except the final whistle, 102.68 to 71.24. Brock Purdy threw for 21.48, Matt Gay kicked 15.30, and Kaelon Black scored 13.50 on the bench, which he's done all year. Jonathan has only Dalton Kincaid left and Baker Mayfield's 28.24 on his bench. That's the bye gone. In a PPR league it would have been... still gone.",
-      "Zachary leads Noah 78.22 to 66.64, with James Cook and Jakobi Meyers to come. Noah has Tyler Bass and the Jaguars defense left, and he's going to spend the night checking his dynasty rookies. Chris leads Andrew 71.28 to 52.36. He still has DJ Moore and Brenton Strange, and he has been, as always, a complete visionary, if you ignore Jacory Croskey-Merritt's 17.40 on his bench. Andrew has Jaylen Warren on Monday and nothing else, which is roughly how much attention he paid to his lineup.",
+      "Isaiah 118.20, Matthew 82.26, with Trevor Lawrence and Chris Boswell still to play Monday. Matthew Golden scored 22.90 and Josh Jacobs 18.60 in the Packers' 40-37 loss, on top of the Chargers defense's 20.50. Matthew's winning streak ends at eight, tied with Daniel's 2024 run for the league record, and he doesn't get the ninth. Jahmyr Gibbs was on his IR, Joe Milton scored 2.96 and DeVonta Smith a zero in the Eagles' 27-0 loss, and Tucker Kraft added 6.20. Matthew is still 12-2 and the 1 seed, which is the most a first-time playoff team has ever had to be humble about. Isaiah, all sub-200 pounds of him, is now officially the heaviest thing Matthew has run into all season.",
+      "Ethan beat Ray 156.04 to 145.32. That clinches the 2 seed and the first-round bye. Josh Allen put up 37.64 on Sunday night to get Ray within 10.72, and Ray's 145.32 would have beaten every other team in the league this week. Jared Goff scored 27.34 on his bench, which for once didn't matter. Ray was already out of the playoff race and still found a way to lose. Fuck Ray.",
+      "Ethan is at 1,760.08 for the season. The points record counts every week through Week 17, bye weeks included, and it's Isaiah's 2022 team at 2,058.50. Ethan needs 298.42 more over Weeks 15 through 17, about 99.5 a week. His Week 15 bye still counts, so he'll be scoring points without an opponent, which is also how most of his dates went before he shaved his head.",
+      "lanny beat Danny 128.28 to 117.18 with Cam Little still to play. Jordan Love threw for 29.78 on Sunday night, after Danny's Seahawks crew (Darnold 29.36, the defense 21.50, Charbonnet 16.90) had him up by 18.68. lanny, a grown man who buys Pokémon cards, just pulled a holographic Charizard from an 18-point hole. Danny says the peptides were working fine. The peptides lost to Jordan Love.",
+      "Nicholas beat Jonathan 102.68 to 76.04. Dalton Kincaid scored 4.80 for Jonathan and Khalil Shakir scored 14.30 on his bench, next to Baker Mayfield's 28.24. In a PPR league, Jonathan still loses, but he would've gotten to complain about it more. Nicholas's AI apparently told him to start the right guys for once, and Kaelon Black still scored 13.50 on the bench, which the AI also recommended.",
+      "Zachary leads Noah 104.92 to 68.64, and James Cook scored 26.70. Noah has the Jaguars defense left on Monday and needs 36.28 from it, which isn't going to happen. Officer Zachary has the cuffs out and is reading Noah his rights, and Noah is checking whether his dynasty team has any defenses. Chris leads Andrew 87.78 to 52.36 after DJ Moore scored 16.50. Andrew has Jaylen Warren left and needs 35.42. Chris, the visionary, also started the Packers defense (0.00) and had Croskey-Merritt (17.40) on the bench, which is the kind of genius you can't teach. Andrew probably hasn't noticed he's losing. He's been in the garage since Thursday.",
+      "If Monday night doesn't produce a miracle, the playoff seeds are Matthew 1, Ethan 2, then four teams at 8-6, ordered by points: Jonathan 3, Zachary 4, lanny 5, Nicholas 6. That gives Round 1 as Jonathan vs Nicholas again, and Zachary vs lanny.",
     ],
     list: [
-      { label: "Ethan 143.24 · Raymond 107.68", detail: "Ethan's at 1,747.28 and chasing Isaiah's 2022 record of 2,058.50 through Week 17. Ray needs 35.56 from Josh Allen" },
-      { label: "Daniel 117.18 · lanny 98.50", detail: "Darnold 29.36, Seahawks D 21.50. lanny needs 18.68 from Love and Little" },
-      { label: "Nicholas 102.68 · Jonathan 71.24", detail: "Jonathan down 31.44 with only Kincaid left" },
-      { label: "Zachary 78.22 · Noah 66.64", detail: "Cook and Meyers left for Zachary, Bass and the Jaguars for Noah" },
-      { label: "Isaiah 76.70 · Matthew 76.06", detail: "Matthew has Kraft left. Isaiah has Jacobs, Golden, Lawrence and Boswell" },
-      { label: "Chris 71.28 · Andrew 52.36", detail: "Andrew has only Jaylen Warren left on Monday" },
+      { label: "Isaiah 118.20 · Matthew 82.26", detail: "Matthew's streak ends at eight. Isaiah still has Lawrence and Boswell" },
+      { label: "Ethan 156.04 · Raymond 145.32", detail: "Final. Ethan clinches the bye. Allen scored 37.64, Goff's 27.34 on Ray's bench" },
+      { label: "lanny 128.28 · Daniel 117.18", detail: "Love 29.78 on Sunday night. lanny still has Little" },
+      { label: "Zachary 104.92 · Noah 68.64", detail: "Cook 26.70. Noah needs 36.28 from the Jaguars defense" },
+      { label: "Nicholas 102.68 · Jonathan 76.04", detail: "Final. Mayfield's 28.24 and Shakir's 14.30 on Jonathan's bench" },
+      { label: "Chris 87.78 · Andrew 52.36", detail: "Moore 16.50. Andrew needs 35.42 from Jaylen Warren" },
     ],
-    outro: "Bills-Packers is on now, and Steelers-Jaguars closes the regular season Monday night. Final seeds, the Toilet Bowl bracket, and the full weekly update come after that.",
+    outro: "Steelers-Jaguars closes the regular season Monday night. Final seeds, the Toilet Bowl bracket, the Most Points Race, and the full weekly update come after that.",
   },
   {
     id: "week-14-thursday",
