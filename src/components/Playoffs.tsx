@@ -4,7 +4,7 @@ import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { seedingNote, standings } from "@/content/standings";
+import { seedingStatus, seedingStandings } from "@/content/projectedStandings";
 import { playoffBracket } from "@/content/postseason";
 import { POINTS_PRIZE_LAST_WEEK, pointsRace } from "@/content/pointsRace";
 import { gamesBack, PLAYOFF_TEAMS, seedTeams, type SeededTeam } from "@/lib/playoffs/seed";
@@ -16,7 +16,7 @@ function record(t: SeededTeam): string {
 }
 
 export default function Playoffs() {
-  const seeded = seedTeams(standings);
+  const seeded = seedTeams(seedingStandings());
   const race = pointsRace();
   const leader = race.rows[0];
   const raceAsOf =
@@ -36,7 +36,7 @@ export default function Playoffs() {
             Playoffs
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {seedingNote()}
+            {seedingStatus()}
           </Typography>
         </Stack>
         <Typography color="text.secondary" sx={{ mb: 3 }}>

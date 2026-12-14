@@ -1,10 +1,10 @@
 import { renderWithTheme, screen, within } from "@/test-utils";
 import Playoffs from "../Playoffs";
-import { standings } from "@/content/standings";
+import { seedingStandings } from "@/content/projectedStandings";
 import { seedTeams } from "@/lib/playoffs/seed";
 
 describe("Playoffs", () => {
-  const seeded = seedTeams(standings);
+  const seeded = seedTeams(seedingStandings());
   const at = (seed: number) => seeded.find((t) => t.seed === seed)!.manager;
 
   it("shows the bracket week by week: round 1, semifinals, championship", () => {

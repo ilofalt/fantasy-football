@@ -1,12 +1,12 @@
 import { renderWithTheme, screen, within } from "@/test-utils";
 import ToiletBowl from "../ToiletBowl";
 import BracketView from "../BracketView";
-import { standings } from "@/content/standings";
+import { seedingStandings } from "@/content/projectedStandings";
 import type { PostseasonBracket } from "@/content/postseason";
 import { seedTeams } from "@/lib/playoffs/seed";
 
 describe("ToiletBowl", () => {
-  const seeded = seedTeams(standings);
+  const seeded = seedTeams(seedingStandings());
   const at = (seed: number) => seeded.find((t) => t.seed === seed)!.manager;
 
   it("opens with 7 vs 10 and 8 vs 9, with 11 and 12 on a bye", () => {
@@ -37,7 +37,7 @@ describe("ToiletBowl", () => {
 });
 
 describe("BracketView results", () => {
-  const seeded = seedTeams(standings);
+  const seeded = seedTeams(seedingStandings());
   const game = (scores: [number, number]): PostseasonBracket["rounds"] => [
     { week: 15, name: "Round 1", games: [{ slots: [{ seed: 7 }, { seed: 10 }], scores }] },
     { week: 16, name: "Round 2", games: [{ slots: [{ label: "TBD" }, { label: "TBD" }] }] },

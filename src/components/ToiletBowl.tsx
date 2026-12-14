@@ -3,7 +3,7 @@ import Card from "@mui/material/Card";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { seedingNote, standings } from "@/content/standings";
+import { seedingStatus, seedingStandings } from "@/content/projectedStandings";
 import { toiletBowlBracket } from "@/content/postseason";
 import { seedTeams } from "@/lib/playoffs/seed";
 import BracketView from "./BracketView";
@@ -18,7 +18,7 @@ const RULES = [
 ];
 
 export default function ToiletBowl() {
-  const seeded = seedTeams(standings);
+  const seeded = seedTeams(seedingStandings());
 
   return (
     <Box component="section" id="toiletbowl" sx={{ pb: { xs: 8, md: 12 } }}>
@@ -32,7 +32,7 @@ export default function ToiletBowl() {
             Toilet Bowl
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {seedingNote()}
+            {seedingStatus()}
           </Typography>
         </Stack>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
