@@ -38,10 +38,10 @@ export const news: NewsArticle[] = [
     id: "week-14-sunday",
     category: "Recap",
     title: "Week 14, Sunday evening: Ethan breaks the record, and Isaiah leads Matthew by 0.64",
-    dek: "The afternoon games are final. Ethan has the most points in a season in league history, Matthew's winning streak is hanging by a Tucker Kraft, and Danny came back on lanny.",
+    dek: "The afternoon games are final. Ethan is on the trail of the all-time points record, Matthew's winning streak is hanging by a Tucker Kraft, and Danny came back on lanny.",
     date: "2026-12-13",
     paragraphs: [
-      "Ethan scored 143.24 and he still has Christian Watson playing Sunday night. That gives him 1,747.28 points for the season, and the old record was Isaiah's 1,712.90 from 2022. Jaxon Smith-Njigba scored 38.60 in Seattle's 38-10 win over the Giants, Chuba Hubbard scored 44.50, and Cam Ward added 23.54. Ethan also leads Ray by 35.56, and Jonathan is losing, so the bye is all but his. The greatest regular season this league has ever seen belongs to a man who can check his hairline with a flashlight. Congratulations, cue ball.",
+      "Ethan scored 143.24 and he still has Christian Watson playing Sunday night. That gives him 1,747.28 for the season. The points record counts every game through Week 17, and it belongs to Noah's 2025 team: 2,018.29. Ethan gets two more games after his bye, so he needs 271.01 more, minus whatever Watson scores tonight. Jaxon Smith-Njigba scored 38.60 in Seattle's 38-10 win over the Giants, Chuba Hubbard scored 44.50, and Cam Ward added 23.54. Ethan also leads Ray by 35.56, and Jonathan is losing, so the bye is all but his. If he gets there, the highest-scoring season in league history will belong to a man who can check his hairline with a flashlight. Keep polishing, cue ball.",
       "Ray scored 107.68 and has Josh Allen left. He needs 35.56 from Allen to beat Ethan, and Jared Goff's 27.34 is still sitting on his bench. Fuck Ray.",
       "Isaiah leads Matthew 76.70 to 76.06. The Chargers' defense scored 20.50 in a 41-18 win in Las Vegas, and Omarion Hampton finished with 13.40. Matthew has only Tucker Kraft left on Sunday night, projected for 7.37. Isaiah has Josh Jacobs and Matthew Golden on Sunday night, then Trevor Lawrence and Chris Boswell on Monday. Matthew is going for a record ninth straight win. Isaiah is 5-8 and weighs less than Matthew's bench. It's going to be close for about fifteen minutes.",
       "Danny is winning 117.18 to 98.50. Sam Darnold, his backup plan with Dak on bye, threw for 29.36. The Seahawks defense scored 21.50 and Zach Charbonnet 16.90, and they were all part of the same 38-10 game. lanny needs 18.68 from Jordan Love on Sunday night and Cam Little on Monday. Danny says it's the peptides. The peptides aren't licensed to play quarterback in Seattle, but here we are.",
@@ -49,7 +49,7 @@ export const news: NewsArticle[] = [
       "Zachary leads Noah 78.22 to 66.64, with James Cook and Jakobi Meyers to come. Noah has Tyler Bass and the Jaguars defense left, and he's going to spend the night checking his dynasty rookies. Chris leads Andrew 71.28 to 52.36. He still has DJ Moore and Brenton Strange, and he has been, as always, a complete visionary, if you ignore Jacory Croskey-Merritt's 17.40 on his bench. Andrew has Jaylen Warren on Monday and nothing else, which is roughly how much attention he paid to his lineup.",
     ],
     list: [
-      { label: "Ethan 143.24 · Raymond 107.68", detail: "Season record broken: 1,747.28 and counting. Ray needs 35.56 from Josh Allen" },
+      { label: "Ethan 143.24 · Raymond 107.68", detail: "Ethan's at 1,747.28 and chasing Noah's record of 2,018.29 through Week 17. Ray needs 35.56 from Josh Allen" },
       { label: "Daniel 117.18 · lanny 98.50", detail: "Darnold 29.36, Seahawks D 21.50. lanny needs 18.68 from Love and Little" },
       { label: "Nicholas 102.68 · Jonathan 71.24", detail: "Jonathan down 31.44 with only Kincaid left" },
       { label: "Zachary 78.22 · Noah 66.64", detail: "Cook and Meyers left for Zachary, Bass and the Jaguars for Noah" },
@@ -65,7 +65,7 @@ export const news: NewsArticle[] = [
     dek: "Minnesota beat New England 10-9 in a game nobody will remember, except the managers who started people in it.",
     date: "2026-12-11",
     paragraphs: [
-      "Ethan leads Ray 12.00 to 11.00 after one game. The Vikings defense put up 12.00 in a game where New England scored nine points, and Ethan needs a win to lock up the bye and 108.86 points to break Isaiah's 2022 season scoring record. Aaron Jones scored 7.70 on his bench, because Ethan can't help himself, and Ethan's projection is still 122.66. The record looks safe. If he gets it, expect an Instagram post about it, sandwiched between two more videos of a bench press nobody asked to see.",
+      "Ethan leads Ray 12.00 to 11.00 after one game. The Vikings defense put up 12.00 in a game where New England scored nine points, and Ethan needs a win to lock up the bye. Aaron Jones scored 7.70 on his bench, because Ethan can't help himself, and Ethan's projection is still 122.66. The bye looks safe. If he gets it, expect an Instagram post about it, sandwiched between two more videos of a bench press nobody asked to see.",
       "Ray got 11.00 from Jordan Mason, who found the end zone, and that was all he had going Thursday. Ray is eliminated and playing for spite, and if history is any guide he'll check out early on Sunday the way he leaves every function: before anything good happens. Fuck Ray.",
       "Rhamondre Stevenson gave Jonathan 3.50, and Jonathan probably needs a win over Nicholas and an Ethan loss to steal the bye. He watched from the couch with an ice pack on the leg he hurt playing flag football, a sport for people half his age. At least he kept his pants on this time. We think.",
       "The Brother Bowl is on, and Noah leads Zachary 17.34 to 6.70. Justin Jefferson has 10.80, and Kirk Cousins threw two interceptions, lost a fumble, and still scored 6.54. Zachary is the 4th seed and has Will Reichard's 6.70 in. The brothers are 1-1 all-time, so this one settles it, at least until Christmas dinner. Officer Zachary has a long Sunday ahead and has asked his own brother to step out of the vehicle. Losing to a 4-9 sibling is the kind of thing that gets brought up at every family event until somebody dies. Their mom says she isn't taking sides. Their mom is lying.",
@@ -115,7 +115,7 @@ export const news: NewsArticle[] = [
     paragraphs: [
       "Ray's loss to Isaiah locked in the six playoff teams with a week to spare: Matthew, Ethan, Jonathan, Zachary, lanny, and Nicholas. The top two seeds get a first-round bye. In round 1, the 3rd seed plays the 6th and the 4th plays the 5th.",
       "Matthew (12-1) is the 1st seed no matter what. A win over Isaiah gives him nine straight, breaking Daniel's 2024 streak record, and 13 wins.",
-      "The last bye is Ethan's to lose. Ethan and Jonathan are both 8-5, but Ethan has 114.5 more points, so he wins any tie. If Ethan beats Ray, he's the 2nd seed. If Ethan loses and Jonathan beats Nicholas, Jonathan gets the bye. Our model gives Ethan a 79% chance. One more thing on the line for Ethan: 108.86 points breaks Isaiah's 2022 season scoring record. Ray, eliminated and bitter, would love nothing more than to ruin both.",
+      "The last bye is Ethan's to lose. Ethan and Jonathan are both 8-5, but Ethan has 114.5 more points, so he wins any tie. If Ethan beats Ray, he's the 2nd seed. If Ethan loses and Jonathan beats Nicholas, Jonathan gets the bye. Our model gives Ethan a 79% chance. Ray, eliminated and bitter, would love nothing more than to ruin it.",
       "Zachary, lanny, and Nicholas are all 7-6 and will finish 4th, 5th, and 6th in some order. Wins come first, then points: Zachary leads with 1,430.42, lanny has 1,355.26, and Nicholas 1,333.56. Nicholas plays Jonathan, lanny plays Daniel, and Zachary plays Noah. Whoever finishes 4th gets the 5th seed in round 1 instead of the 3rd seed, which is the closest thing left to a reward.",
       "The Toilet Bowl: Raymond, Isaiah, Chris, Daniel, and Andrew are all 5-8 and Noah is 4-9. Seeds 7 and 8 play seeds 10 and 9, and the bottom two seeds get a first-week bye. As of now, Ray is 7th and Noah is 12th. Ray, in last place's bracket with the 3rd-best all-play record in the league. Fuck Ray.",
     ],
@@ -132,7 +132,7 @@ export const news: NewsArticle[] = [
     list: [
       {
         label: "Ethan (8-5) vs. Raymond (5-8) · Proj: Ethan 123.99, Raymond 109.79",
-        detail: "A win clinches the bye for Ethan, and 108.86 points breaks the season scoring record. Ray is eliminated and playing spoiler, with Jared Goff (22.43) on his bench behind Josh Allen (21.00) again. Ethan won Week 3, 144.80 to 114.20, and the series is 2-2. Ethan has Cam Ward starting at QB over Bo Nix this time, finally. Win or lose, a \"light\" squat video will be on his story by Monday, and nobody will watch it to the end.",
+        detail: "A win clinches the bye for Ethan. Ray is eliminated and playing spoiler, with Jared Goff (22.43) on his bench behind Josh Allen (21.00) again. Ethan won Week 3, 144.80 to 114.20, and the series is 2-2. Ethan has Cam Ward starting at QB over Bo Nix this time, finally. Win or lose, a \"light\" squat video will be on his story by Monday, and nobody will watch it to the end.",
       },
       {
         label: "Nicholas (7-6) vs. Jonathan (8-5) · Proj: Nicholas 114.62, Jonathan 81.50",
@@ -161,10 +161,10 @@ export const news: NewsArticle[] = [
     id: "week-14-matchup-of-the-week",
     category: "Matchup of the Week",
     title: "Week 14: Ethan vs. Raymond, with the bye and a record on the line",
-    dek: "Ethan needs a win for the bye and 108.86 for the scoring record. Ray needs nothing, which makes him dangerous.",
+    dek: "Ethan needs a win for the bye. Ray needs nothing, which makes him dangerous.",
     date: "2026-12-07",
     paragraphs: [
-      "Ethan is 8-5 and the 2nd seed. Beat Ray and the first-round bye is his. Lose, and Jonathan takes it with a win over Nicholas. Ethan also needs 108.86 points to break Isaiah's 2022 record for the most points in a regular season (1,712.90).",
+      "Ethan is 8-5 and the 2nd seed. Beat Ray and the first-round bye is his. Lose, and Jonathan takes it with a win over Nicholas. Ethan is also chasing the league's points record, which counts every game through Week 17: Noah's 2025 team scored 2,018.29.",
       "Ray is 5-8 and eliminated, and he has the 3rd-best all-play record in the league, which is the most Ray thing imaginable. He has nothing to play for except ruining someone else's season, which, for Ray, is plenty.",
       "Yahoo has Ethan 123.99 to 109.79. Ethan's lineup has Cam Ward (18.21), Chuba Hubbard (18.67), and Jaxon Smith-Njigba (18.33). Ray has Amon-Ra St. Brown (17.41), the Bears defense (13.08), finally starting, and Goff (22.43) on his bench behind Allen (21.00), because of course.",
       "Our pick: Ethan, and the record. Ray will find a way to bench the right player again, then leave before the fourth quarter, like he leaves every function. Ethan's head will be blindingly bright either way, and the whole league is rooting against Ray. Fuck Ray.",
@@ -239,7 +239,7 @@ export const news: NewsArticle[] = [
     paragraphs: [
       "This is the highest-scoring season in league history: 107.61 points per team per week, up from about 106 in each of the last three seasons. Somehow Noah still put up 52.30 in Week 10, the lowest score of the year.",
       "Matthew went 4-10 in each of the last two seasons and had never won more than six games. He's 12-1 now, the most regular-season wins in league history, breaking the record of 11 set by Daniel's 2024 team. He's also won eight straight, tying Daniel's 2024 streak record, and he breaks it with a win over Isaiah in Week 14. A year ago, through 13 weeks, he had the worst record in the league. Nobody has ever turned it around like this.",
-      "Ethan is averaging 123.39 points a week, still the best scoring rate in league history. Isaiah's 2022 team holds the season points record at 1,712.90. Ethan is at 1,604.04 and needs 108.86 against Ray in Week 14. Yahoo projects him for 123.99. If he gets it, the record will be as shiny as his head.",
+      "Ethan is averaging 123.39 points a week, still the best scoring rate in league history. The points record counts every game through Week 17, and Noah's 2025 team holds it at 2,018.29. Ethan is at 1,604.04 with Ray, his bye week (which doesn't count) and up to two playoff games left, so he'd need about 138 a game to get there. If he does, the record will be as shiny as his head.",
       "Raymond is the unluckiest team in the league. His all-play record (83-59) is the 3rd-best in the league, which on an average schedule would have him around 7-6 or 8-5. He's 5-8 and eliminated. He's winning two of his three trades, by 109 and 46 points. He lost to Isaiah by 2.78 with the Bears' 21.0 on his bench. Points, trades, everything but wins. It couldn't happen to a better guy. Fuck Ray.",
       "Isaiah's win over Ray was the upset of the week. Yahoo projected Ray by about 10 at kickoff, and on Sunday night Ray needed 7.89 from Javonte Williams, who had cleared that in seven of the eight games we have for him this season and averaged about 20 a game. Javonte scored 5.1. Rough math puts Ray at something like 85% to win before Monday night. Isaiah was already eliminated, but he went down swinging and took Ray with him. At a natural sub-200 pounds, it's the heaviest thing he's ever lifted.",
       "Nicholas is the luckiest: 7-6 and in the playoffs with the 7th-best all-play record. He's made 61 pickups, the most in the league, and the players he has dropped have scored 2,342.6 points elsewhere since. The AI manages a lot. It does not manage well.",
@@ -256,12 +256,12 @@ export const news: NewsArticle[] = [
     date: "2026-12-07",
     paragraphs: [
       "Matthew's 2026 team has outscored 77.6% of the league week to week (111-32 all-play), the best rate in league history by almost four points. Isaiah's 2022 team (73.8%) is second, and Ethan's 2026 team has slipped to 4th (70.4%) after losing to Chris, which will haunt him more than his hairline.",
-      "By record, Matthew's 12-1 is the best in league history, full stop: no team had ever won more than 11 regular-season games. Ethan still has the best scoring rate ever (123.39 a game) and needs 108.86 in Week 14 to break Isaiah's 2022 season points record of 1,712.90.",
+      "By record, Matthew's 12-1 is the best in league history, full stop: no team had ever won more than 11 regular-season games. Ethan still has the best scoring rate ever (123.39 a game) and is chasing Noah's 2025 record of 2,018.29 points through Week 17.",
       "On the other end, Abiy's 2024 team, 29-125 all-play (18.8%) and 3-11, is still the worst in league history by a mile. Andrew's 2024 team (27.9%) is 2nd-worst. Daniel's 2026 team, which spent most of the year looking like the worst ever, has climbed to 5th-worst (32.9%) after going 5-1 since an 0-7 start. He says it's the peptides. He'll sell you some. Andrew's 2026 team (31.5%) is now worse than Daniel's.",
     ],
     list: [
       { label: "1. Matthew, 2026 · 111-32 all-play (77.6%) · 12-1", detail: "1,601.56 points through 13 weeks. The most wins in league history, in his first playoff season ever." },
-      { label: "2. Isaiah, 2022 · 93-33 (73.8%) · 9-5", detail: "1,712.90 points, the season record. Five top scores of the week. Lost the final to Chris. Back when he still had muscle on the roster, at least." },
+      { label: "2. Isaiah, 2022 · 93-33 (73.8%) · 9-5", detail: "1,712.90 points. Five top scores of the week. Lost the final to Chris. Back when he still had muscle on the roster, at least." },
       { label: "3. Isaiah, 2024 · 110-44 (71.4%) · 9-5", detail: "1,700.46 points, second all time." },
       { label: "4. Ethan, 2026 · 100-42 (70.4%) · 8-5", detail: "The best scoring rate ever, and a loss to Chris. A team as polished, and as exposed, as its owner's head." },
       { label: "5. Ethan, 2025 · 106-48 (68.8%) · 9-5", detail: "Finished 3rd. Ethan has two of the top five." },

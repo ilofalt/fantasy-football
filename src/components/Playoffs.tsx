@@ -6,6 +6,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { seedingNote, standings } from "@/content/standings";
 import { playoffBracket } from "@/content/postseason";
+import { POINTS_PRIZE_LAST_WEEK, pointsRace } from "@/content/pointsRace";
 import { gamesBack, PLAYOFF_TEAMS, seedTeams, type SeededTeam } from "@/lib/playoffs/seed";
 import BracketView from "./BracketView";
 import Permalink from "./Permalink";
@@ -16,6 +17,12 @@ function record(t: SeededTeam): string {
 
 export default function Playoffs() {
   const seeded = seedTeams(standings);
+  const race = pointsRace();
+  const leader = race.rows[0];
+  const raceAsOf =
+    race.liveWeek !== null
+      ? `Through Week ${race.finalThroughWeek}, plus Week ${race.liveWeek} in progress`
+      : `Through Week ${race.finalThroughWeek}`;
 
   return (
     <Box component="section" id="playoffs" sx={{ pb: { xs: 8, md: 12 } }}>
@@ -49,6 +56,61 @@ export default function Playoffs() {
               The bracket reseeds after round 1: the 1 seed plays the lowest remaining seed and the 2 seed plays the
               other winner. In a tied playoff game, the higher seed advances.
             </Typography>
+          </Card>
+
+          <Card variant="outlined" id="points-race" sx={{ p: { xs: 2.5, md: 3 } }}>
+            <Stack direction="row" sx={{ alignItems: "center", mb: 0.5 }}>
+              <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
+                Most Points Race
+              </Typography>
+              <Permalink tab="playoffs" anchor="points-race" label="the most points race" />
+            </Stack>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, lineHeight: 1.6 }}>
+              Most total points from Week 1 through Week {POINTS_PRIZE_LAST_WEEK} gets their league dues back. Every
+              week counts for every team, including playoff byes and Toilet Bowl weeks. {raceAsOf}.
+            </Typography>
+            {leader && (
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", mb: 2 }}>
+                <Typography sx={{ fontWeight: 700 }}>
+                  {leader.manager} leads with {leader.total.toFixed(2)}
+                </Typography>
+                <Chip size="small" color="primary" label="Dues back" />
+              </Stack>
+            )}
+            <Box sx={{ overflowX: "auto" }}>
+              <Box
+                component="table"
+                aria-label="Most points race"
+                sx={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  fontVariantNumeric: "tabular-nums",
+                  "& th, & td": { py: 1, px: 1, borderBottom: 1, borderColor: "divider", textAlign: "right", whiteSpace: "nowrap" },
+                  "& th": { fontSize: "0.8125rem", fontWeight: 600, color: "text.secondary" },
+                  "& th:nth-of-type(2), & td:nth-of-type(2)": { textAlign: "left", width: "100%" },
+                  "& tbody tr:last-of-type td": { borderBottom: 0 },
+                }}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Manager</th>
+                    <th scope="col">Points</th>
+                    <th scope="col">Behind</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {race.rows.map((r) => (
+                    <tr key={r.manager}>
+                      <td>{r.rank}</td>
+                      <td>{r.manager}</td>
+                      <td>{r.total.toFixed(2)}</td>
+                      <td>{r.behind ? r.behind.toFixed(2) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Box>
+            </Box>
           </Card>
 
           <Card variant="outlined" id="standings" sx={{ p: { xs: 2.5, md: 3 } }}>
