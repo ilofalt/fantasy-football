@@ -6,20 +6,20 @@
 // with Nicholas set to $0. Check these against Yahoo, and update them after
 // the commissioner settles bets and moves FAAB around.
 
-export const FAAB_UPDATED = "Mon Dec 7, 2026 (from Yahoo)";
+export const FAAB_UPDATED = "Mon Dec 14, 2026 (from Yahoo)";
 
 export const FAAB_BALANCES: Record<string, number> = {
   Isaiah: 0,
   Nicholas: 0,
   Andrew: 75,
-  Noah: 10,
+  Noah: 0,
   lanny: 50,
   Daniel: 0,
   Ethan: 0,
   Chris: 0,
   Jonathan: 35,
-  Raymond: 24,
-  Zachary: 33,
+  Raymond: 0,
+  Zachary: 2,
   Matthew: 17,
 };
 

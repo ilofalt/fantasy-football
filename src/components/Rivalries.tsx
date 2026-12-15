@@ -14,6 +14,7 @@ import Typography from "@mui/material/Typography";
 import { alpha, type Theme } from "@mui/material/styles";
 import { history } from "@/content/history";
 import { REMAINING_SCHEDULE } from "@/content/schedule";
+import { currentMatchups } from "@/content/matchups";
 import {
   allManagers,
   currentStreak,
@@ -293,7 +294,15 @@ export default function Rivalries() {
   const allGames = history.games;
   const blowout = by(allGames, (g) => Math.abs(g.aScore - g.bScore));
   const nailBiter = by(allGames, (g) => -Math.abs(g.aScore - g.bScore));
-  const thisWeek = REMAINING_SCHEDULE[0];
+  // Regular season: the next scheduled week. Postseason: the current week's playoff and Toilet Bowl games.
+  const thisWeek: { week: number; games: [string, string][] } | undefined =
+    REMAINING_SCHEDULE[0] ??
+    (currentMatchups.status !== "final"
+      ? {
+          week: currentMatchups.week,
+          games: currentMatchups.matchups.map((m) => [m.teams[0].manager, m.teams[1].manager] as [string, string]),
+        }
+      : undefined);
 
   return (
     <Box component="section" id="rivalries" sx={{ pb: { xs: 8, md: 12 } }}>

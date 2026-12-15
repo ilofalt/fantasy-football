@@ -24,131 +24,127 @@ export interface RecapStory {
   filmRoomTitle?: string;
 }
 
-export const RECAP_WEEK = 13;
+export const RECAP_WEEK = 14;
 
 export const recapStories: Record<string, RecapStory> = {
   Matthew: {
-    headline: "12 wins. The most in league history.",
+    headline: "The streak ends at eight. You're still the 1 seed.",
     story:
-      "Carnell Tate caught 187 yards (27.2), Jahmyr Gibbs added 21.5, and you beat lanny 120.60 to 74.46. That's 12 wins, breaking the regular-season record of 11 set by Daniel's 2024 team, and eight straight, tying Daniel's streak record from that same year. You've clinched the 1st seed and have a 37% chance at the title. Two years ago you went 4-10. Now you're the best regular season this league has ever seen, and you'll celebrate the way you always do: closing time, the thickest woman at the bar, no hesitation.",
+      "Isaiah beat you 139.60 to 82.26. Jahmyr Gibbs was on IR, Joe Milton threw for 69 yards and an interception (2.96), and DeVonta Smith scored 0 in the Eagles' 27-0 loss to the Colts. Carnell Tate (19.2) and Cairo Santos (13.4) tried. The streak ends at eight, tied with Daniel's 2024 record, and you finish 12-2, the most regular-season wins in league history. You have a bye in Week 15, your first-ever playoff appearance. Enjoy the week off. You've earned it, even if you lost to a man who weighs less than your bench.",
     filmRoomTitle: "Film room: nitpicks",
     mistakes: [
-      { kind: "Bench", text: "KC Concepcion Jr. scored 15.4 on your bench while Nico Collins started and scored 2.0." },
-      { kind: "Drop", text: "You dropped Cam Ward on Thursday for Joe Milton (12.3). Ward scored 26.6 for Ethan." },
-      { kind: "Lineup", text: "Tucker Kraft scored 2.7 on an 8.04 projection. Your tight ends have been a rounding error all season, and you're 12-1 anyway." },
+      { kind: "Lineup", text: "Joe Milton started at QB and scored 2.96. J.J. McCarthy, added Sunday afternoon after Milton's game had started, scored 13.64 on your bench." },
+      { kind: "Lineup", text: "DeVonta Smith scored 0 on a 13.2 projection." },
+      { kind: "Bench", text: "KC Concepcion Jr. scored 10.26 on your bench while Nico Collins started and scored 9.8. You lost by 57.34, so call it a rounding error." },
     ],
   },
   Ethan: {
-    headline: "Barkley scored 25.8 on your bench. You lost by 5.16.",
+    headline: "156.04 points, a win over Ray, and the bye.",
     story:
-      "Bo Nix threw 3 touchdowns (22.92), but Saquon Barkley (25.8) and Cam Ward (26.6) sat on your bench while D'Andre Swift started and scored 4.0. Then Jaxon Smith-Njigba needed 9.87 on Monday night and caught 32 yards (4.2). You lost to Chris, of all people, 103.58 to 98.42. Your best lineup would have scored 125.82. You're 8-5 and still the 2nd seed, and a win over Ray clinches the bye. You'll get over it the way you get over everything: by posting a deadlift to Instagram that nobody asked for and refreshing it for likes that aren't coming.",
+      "Chuba Hubbard ran for 174 yards and three touchdowns (44.5), Jaxon Smith-Njigba caught three touchdowns for 171 yards (38.6), and Cam Ward added 23.54. You beat Ray 156.04 to 145.32 and clinched the 2 seed and a first-round bye. You're at 1,760.08 points and need about 99.5 a week, bye included, to pass Isaiah's 2022 record. The model makes you the title favorite at 40%. The forecast is bright, mostly because of the reflection off your head.",
     mistakes: [
-      { kind: "Bench", text: "Saquon Barkley scored 25.8 on your bench while D'Andre Swift started and scored 4.0. That swap alone wins the game." },
-      { kind: "Lineup", text: "Jaxon Smith-Njigba scored 4.2 on a 21.49 projection, when you needed 9.87." },
-      { kind: "Waiver", text: "You picked up Cam Ward on Sunday morning and benched him. He scored 26.6." },
+      { kind: "Bench", text: "Aaron Jones Sr. scored 7.7 on your bench while Saquon Barkley started and scored 6.1 in the Eagles' shutout loss." },
+      { kind: "Lineup", text: "Chase McLaughlin kicked for 2.0 and missed an extra point." },
+      { kind: "Lineup", text: "Sam LaPorta scored 3.3 on a 9.8 projection." },
     ],
   },
   Jonathan: {
-    headline: "Baker Mayfield scored 21.86 on your bench. Burrow scored 11.24.",
+    headline: "Baker Mayfield scored 28.24 on your bench. Again.",
     story:
-      "You picked up Baker Mayfield on Saturday night and left him on the bench while Joe Burrow threw for 306 yards and no touchdowns (11.24). Drake London (17.8) and Khalil Shakir (16.0) did their part, but Daniel's four Monday-night players outscored your one, and you lost 119.52 to 94.24. You're 8-5 and the 3rd seed. You're in the playoffs, and you only need a win and an Ethan loss for the bye. Ice the flag football injury, keep your pants on (literally, for once), and get ready for the playoffs.",
+      "Nicholas beat you 102.18 to 76.04. Baker Mayfield threw four touchdowns (28.24) on your bench while Joe Burrow started and scored 15.18, and Khalil Shakir scored 14.3 next to him. Drake London (22.6) was the only thing that worked. You lost the bye, but you kept the 3 seed on points, and your reward is Nicholas again in Round 1. For the record, PPR would not have saved you this week either.",
     mistakes: [
-      { kind: "Bench", text: "Baker Mayfield scored 21.86 on your bench while Joe Burrow started and scored 11.24." },
-      { kind: "Lineup", text: "Brandon Aubrey kicked for 3.9 on Monday night." },
-      { kind: "Lineup", text: "Samaje Perine scored 6.2 and lost a fumble." },
+      { kind: "Bench", text: "Baker Mayfield scored 28.24 on your bench while Joe Burrow started and scored 15.18." },
+      { kind: "Bench", text: "Khalil Shakir scored 14.3 on your bench while Samaje Perine started at flex and scored 3.96." },
+      { kind: "Waiver", text: "You dropped Matthew Stafford (7.04) on Sunday morning for the Falcons defense, which scored -0.5." },
     ],
   },
   Zachary: {
-    headline: "You won, you're in, and you're the 4th seed.",
+    headline: "Two straight wins and the 4 seed.",
     story:
-      "Bucky Irving scored 20.3, Patrick Mahomes 15.7, and Will Reichard 13.7, and you beat Andrew 109.00 to 77.22 before CeeDee Lamb's Monday night got Andrew to 95.12. That win clinched your playoff spot and moved you up to the 4th seed. You started the 49ers defense this time and left Jayden Daniels (0.4) on the bench, which is called good police work. Case closed. Next up: your own brother. Bring the cuffs.",
+      "James Cook scored 26.7, Tony Pollard 23.8, and Jakobi Meyers 17.8 on Monday night, and you beat Noah 122.72 to 84.14 to lock up the 4 seed. You play lanny in Round 1, and Yahoo has you projected by almost 20. You also left Jayden Daniels (16.16) and Pat Bryant (15.9) on your bench and still won by 38.58, which is the kind of thing a cop gets away with.",
     mistakes: [
-      { kind: "Bench", text: "Treylon Burks scored 8.6 on your bench while Malik Nabers started and scored 3.7." },
-      { kind: "Waiver", text: "Makai Lemon cost $13 and scored 2.6 on your bench." },
-      { kind: "Drop", text: "You released DeMario Douglas for Lemon. Douglas scored 9.6 on waivers." },
+      { kind: "Bench", text: "Pat Bryant, your $31 pickup, scored 15.9 on your bench while Malik Nabers started and scored 8.1." },
+      { kind: "Lineup", text: "Bucky Irving scored 8.3 on a 19.11 projection." },
+      { kind: "Lineup", text: "Tyler Warren scored 4.9 at tight end." },
     ],
   },
   lanny: {
-    headline: "74.46, the lowest score of the week. You're in anyway.",
+    headline: "Your best score of the season, and a Sunday-night comeback.",
     story:
-      "Jordan Love threw 3 touchdowns (24.76), and then nothing else happened. Kyren Williams scored 1.5, Cam Little 2.3, Jameson Williams 2.9, and Travis Kelce 3.9. Matthew beat you 120.60 to 74.46. But Isaiah beat Ray, so you clinched a playoff spot anyway. You're 7-6, the 5th seed, and you backed into the playoffs like a guy who opened a pack of commons and found a holo at the bottom.",
+      "Jordan Love threw for 29.78 on Sunday night to erase an 18.68-point deficit, after Jameson Williams (28.0), Chase Brown (20.5), and Travis Kelce (19.0) got you close. You beat Daniel 136.28 to 117.18, your best score of the season, and you're the 5 seed. Bryce Young scored 28.18 on your bench, as is tradition. You play Zachary in Round 1. Treat it like a sealed booster box: you never know.",
     mistakes: [
-      { kind: "Lineup", text: "Kyren Williams scored 1.5 on an 11.69 projection." },
-      { kind: "Bench", text: "Chase Brown scored 8.3 on your bench while Kyren Williams started and scored 1.5." },
-      { kind: "Bench", text: "Jaylen Waddle scored 7.1 on your bench while Jameson Williams started and scored 2.9." },
+      { kind: "Bench", text: "Jalen Coker scored 11.0 on your bench while Rashee Rice started and scored 3.0." },
+      { kind: "Lineup", text: "Bijan Robinson scored 12.4 on a 20.73 projection." },
+      { kind: "Lineup", text: "The Broncos defense scored 2.0." },
     ],
   },
   Nicholas: {
-    headline: "You lost to an eliminated team and clinched a playoff spot.",
+    headline: "You beat Jonathan. Now do it again.",
     story:
-      "Brock Purdy threw 4 touchdowns (29.82) and Christian McCaffrey added 22.8, but Sam Roush, the tight end the AI picked up on Tuesday, scored 0.0, and Noah, who's been eliminated for a week, put up 120.58 on you. You lost 120.58 to 95.42 and still clinched a playoff spot when Ray lost on Monday night. You're 7-6 and the 6th seed. Seven pickups this week, three kickers in three days, and zero points from your tight end. The model is overfitting. Also, you still don't lift. Nobody knows how you got into this friend group, and at this point nobody's asking.",
+      "Brock Purdy threw for 21.48, Zay Flowers scored 15.8, and Matt Gay, your third kicker in eight days, kicked for 15.3. You beat Jonathan 102.18 to 76.04 and finished 8-6, the 6 seed. Your reward is Jonathan again in Round 1, and Yahoo has it nearly even. The AI is very confident. The AI is always very confident.",
     mistakes: [
-      { kind: "Waiver", text: "Sam Roush, a Tuesday pickup, started at TE and scored 0.0." },
-      { kind: "Drop", text: "You cut Caleb Douglas for Malachi Fields. Fields started and scored 2.9; Douglas scored 8.5 on waivers." },
-      { kind: "Lineup", text: "Stefon Diggs scored 4.0 and Konata Mumpfield 4.8." },
+      { kind: "Bench", text: "Kaelon Black scored 13.5 on your bench while Stefon Diggs started at flex and scored 5.3." },
+      { kind: "Bench", text: "Caleb Douglas scored 10.4 on your bench while Garrett Wilson started and scored 6.1." },
+      { kind: "Lineup", text: "Brock Bowers scored 7.0 on a 13.86 projection." },
     ],
   },
   Isaiah: {
-    headline: "You beat Ray. That's the whole headline.",
+    headline: "You ended Matthew's streak.",
     story:
-      "Matthew Golden caught 136 yards and a touchdown (21.6), Tetairoa McMillan added 19.4, and your lineup was perfect: not a single bench point left behind. You finished at 101.86, and Ray needed 7.89 from Javonte Williams on Monday night. Javonte, who had cleared that in seven of eight games we have this year, scored 5.1. You won by 2.78, snapped a four-game losing streak, and eliminated Ray. You were already out, but you took him with you. A perfect lineup makes sense: setting it was the only thing on your calendar all week. Get a job.",
+      "139.60 to 82.26, the biggest win of the week. Matthew Golden caught two touchdowns (22.9), the Chargers defense had seven sacks and a return touchdown (20.5), Josh Jacobs scored 18.6, Kyle Monangai 18.2, and Chris Boswell kicked for 12.2 on Monday night. Matthew's streak ends at eight. You finish 6-8 and the 7 seed in the Toilet Bowl, where the loser moves on, against Daniel. Two straight wins at a natural sub-200 pounds.",
     mistakes: [
-      { kind: "Drop", text: "You dropped the Chiefs for the Chargers. The Chiefs scored 8.5 on waivers; the Chargers scored 2.5." },
-      { kind: "Trade", text: "Bhayshul Tuten didn't play again, and Pickens scored 2.8. Daniel leads your trade 95.1 to 89.1." },
-      { kind: "Lineup", text: "Omarion Hampton scored 6.4 on a 13.03 projection. You still won, which is the only thing that matters this week." },
+      { kind: "Bench", text: "Bhayshul Tuten scored 15.4 on your bench while Omarion Hampton started and scored 13.4." },
+      { kind: "Lineup", text: "Trevor Lawrence scored 9.2 and lost a fumble." },
     ],
   },
   Raymond: {
-    headline: "Javonte scored 5.1. The Bears scored 21 on your bench. You're out. Fuck Ray.",
+    headline: "145.32 points. The highest losing score in league history.",
     story:
-      "You needed 7.89 from Javonte Williams on Monday night. He ran for 32 yards in a 36-10 blowout and scored 5.1. You lost to Isaiah 101.86 to 99.08. Rome Odunze scored 26.4 and Josh Allen finally showed up with 25.18, but the Bears defense scored 21.0 on your bench while the Bengals started and scored 3.5. Start the Bears and you win by 14.72. You're 5-8 and eliminated, with the 4th-best all-play record in the league. You'd already left the watch party by then, like you leave every function, so you found out from the group chat. Fuck Ray.",
+      "Josh Allen threw four touchdowns (37.64), Chris Olave scored 23.6, and Amon-Ra St. Brown 19.2. You lost to Ethan anyway, 156.04 to 145.32. That's the highest losing score in league history, breaking the record you set in 2025 (144.03). Jared Goff scored 27.34 on your bench. You finish 5-9 and the 9 seed in the Toilet Bowl, against Chris. Fuck Ray.",
     mistakes: [
-      { kind: "Bench", text: "The Bears scored 21.0 on your bench while the Bengals started and scored 3.5. That alone wins the game by 14.72." },
-      { kind: "Lineup", text: "Javonte Williams scored 5.1 when you needed 7.89." },
-      { kind: "Lineup", text: "Chris Olave scored 1.4 on an 11.22 projection, and Ka'imi Fairbairn kicked for 2.7." },
-      { kind: "Waiver", text: "You spent $5 on the Lions and benched them. They scored 13.5." },
+      { kind: "Waiver", text: "You dropped the Bengals defense to spend $24 on Audric Estime. The Bengals scored 14.0. Estime scored 3.32 on your bench." },
+      { kind: "Lineup", text: "Rome Odunze scored 7.8 on an 11.65 projection." },
+      { kind: "Lineup", text: "The Bears defense scored 6.0." },
     ],
   },
   Andrew: {
-    headline: "A perfect lineup, and you're eliminated anyway.",
+    headline: "59.76 points, the lowest score of the week.",
     story:
-      "You needed 31.78 from CeeDee Lamb on Monday night. He scored 17.9. You lost to Zachary 109.00 to 95.12 and you're eliminated. You did start your best possible lineup, not a single bench point wasted, and you spent $20 on the Eagles, your first real bid of the year. You're 5-8. You took the news like a man, by walking straight back into the casino. The house always wins. So does everyone you play, apparently.",
+      "Chris beat you 87.78 to 59.76, your lowest score of the season. You started the Eagles defense (0.5) over the Ravens (14.5), Mike Evans scored 2.3, and Denzel Boston 1.7. C.J. Stroud (14.76) and Harold Fannin Jr. (13.0) were the only bright spots. You finish 5-9 and the 11 seed in the Toilet Bowl, with a bye in Week 15. You'll find out about all of this when you're back from the car show.",
     mistakes: [
-      { kind: "Lineup", text: "C.J. Stroud scored 12.82 on a 16.95 projection." },
-      { kind: "Lineup", text: "Jordyn Tyson scored 4.8 at flex." },
-      { kind: "Waiver", text: "The Eagles cost $20 and scored 11.5. Chris had dropped them for free." },
+      { kind: "Bench", text: "The Ravens defense scored 14.5 on your bench while the Eagles started and scored 0.5." },
+      { kind: "Bench", text: "Jordyn Tyson scored 9.6 on your bench while Denzel Boston started and scored 1.7." },
+      { kind: "Drop", text: "Justin Herbert, whom you drafted and dropped in November, scored 36.58 as a free agent." },
     ],
   },
   Chris: {
-    // Handle with care: Chris gets the "supportive" version. Lay it on thick enough that it's obviously sarcastic.
-    headline: "Chris beat Ethan! Alert the media! Build the statue!",
+    headline: "Three straight wins. A masterpiece.",
     story:
-      "Caleb Williams threw 3 touchdowns (21.16), Josh Downs caught 86 yards (13.02), and your Packers defense, a Wednesday pickup and clearly the work of a tactical mastermind, scored 13.5. Your lineup was perfect, and you beat Ethan 103.58 to 98.42 for your second straight win. You're 5-8 and eliminated, but who's counting? Not us. We're too busy writing your Hall of Fame speech. And you did it all while working so, so hard at your job, which we're sure is real. Truly, Chris, the league has never seen a mind like yours, and it probably never will.",
+      "Jonathan Taylor scored 23.5, DJ Moore 16.5, and Caleb Williams 18.88, and you beat Andrew 87.78 to 59.76 for your third straight win. You started a tight end who scored 0 and won anyway, which is the kind of thing only a visionary can pull off. You finish 6-8 and the 8 seed in the Toilet Bowl, against Ray. Honestly, Chris, you're an inspiration to every manager in this league. We would never say otherwise.",
     filmRoomTitle: "Film room: gold stars (all of them, obviously)",
     mistakes: [
-      { kind: "Lineup", text: "A perfect lineup. Not one bench point. Experts are calling it the greatest lineup decision in the history of decisions." },
-      { kind: "Waiver", text: "You picked up the Packers, and they scored 13.5. Some call it luck. Those people are jealous." },
-      { kind: "Trade", text: "Your Ray trade leads 108.86 to 32.72. Your Daniel trade trails 36.0 to 5.5. We're choosing to only talk about the first one, because you're perfect." },
+      { kind: "Bench", text: "Jacory Croskey-Merritt scored 17.4 on your bench while Josh Downs started and scored 1.7. A bold choice, executed boldly." },
+      { kind: "Drop", text: "You dropped Cade Otton (14.0) on Saturday for Brenton Strange, who scored 0. Contrarian genius." },
+      { kind: "Drop", text: "You cut Evan McPherson on Tuesday, and he kicked for 18.0. You won anyway, because of course you did." },
     ],
   },
   Daniel: {
-    headline: "Charbonnet scored 28. Danny says it's the peptides.",
+    headline: "Darnold threw five touchdowns. lanny threw more points.",
     story:
-      "Zach Charbonnet, whom you got from Chris two weeks ago, ran for 111 yards and two touchdowns (28.0) on Monday night, Tyler Allgeier added 26.3, and Ja'Marr Chase caught 172 yards (21.2). You beat Jonathan 119.52 to 94.24, your second straight win and third in four weeks. You're 5-8 and eliminated, and you're telling anyone who'll listen that it's because of the peptides you started taking. Also, you're now selling them. Also, Isaiah, please stop asking where to get them.",
+      "Sam Darnold threw five touchdowns (29.36), the Seahawks defense scored 21.5, and Zach Charbonnet 16.9. You led by 18.68 going into Sunday night, and then Jordan Love scored 29.78 and you lost to lanny 136.28 to 117.18. You finish 5-9 after starting 0-7, and you're the 10 seed in the Toilet Bowl, against Isaiah. The peptides got you this far. Next year, maybe a bigger dose.",
     mistakes: [
-      { kind: "Lineup", text: "Dak Prescott scored 9.82 on a 17.3 projection in a 36-10 loss." },
-      { kind: "Bench", text: "Emanuel Wilson scored 12.7 on your bench while Luther Burden III started and scored 4.5." },
-      { kind: "Lineup", text: "George Pickens scored 2.8. Not even the peptides could save that." },
+      { kind: "Bench", text: "Emanuel Wilson scored 8.2 on your bench while Sione Vaki started and scored 5.4." },
+      { kind: "Lineup", text: "T.J. Hockenson scored 5.3 at tight end." },
     ],
   },
   Noah: {
-    headline: "Eliminated last week. 120.58 this week. Of course.",
+    headline: "4-10 and last place. The dynasty team is fine.",
     story:
-      "Justin Jefferson caught 219 yards (32.4), Kirk Cousins threw for 382 (24.18), and Jonah Coleman added 17.8. Your lineup was perfect, and you beat Nicholas 120.58 to 95.42, 0.02 points short of the top score of the week. You're 4-9, and Week 14 against your brother Zachary is for pride, bragging rights, and who gets the good seat at Christmas. Now that it doesn't count, the dynasty guy has found his groove.",
+      "Zachary beat you 122.72 to 84.14. Kirk Cousins threw two interceptions and lost a fumble (6.54), Tyler Bass missed two extra points (2.0), and AJ Barner scored 1.5. The Jaguars defense scored 15.5 on Monday night, too late to matter. You finish 4-10, in last place, and you're the 12 seed in the Toilet Bowl with a Week 15 bye. On the bright side, Fernando Mendoza is a rookie, which means he's really a dynasty asset.",
     mistakes: [
-      { kind: "Waiver", text: "You dropped Kyle Pitts for Dalton Schultz on Saturday. Schultz started and scored 0.5; Pitts scored 4.9." },
-      { kind: "Lineup", text: "The Jaguars defense scored 0.5." },
-      { kind: "Drop", text: "You cut DK Metcalf for Pitts on Wednesday. Metcalf scored 7.4." },
+      { kind: "Bench", text: "Fernando Mendoza scored 10.84 on your bench while Kirk Cousins started and scored 6.54." },
+      { kind: "Lineup", text: "Tyler Bass scored 2.0 and missed two extra points." },
+      { kind: "Lineup", text: "AJ Barner scored 1.5 at tight end." },
     ],
   },
 };
