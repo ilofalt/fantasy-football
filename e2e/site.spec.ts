@@ -116,7 +116,7 @@ test("Toilet Bowl tab is reachable from the Postseason dropdown", async ({ page 
 
 test("Rivalries tab compares any two managers and links to the pair", async ({ page }) => {
   await page.goto("/#rivalries/chris-vs-lanny");
-  await expect(page.getByRole("tab", { name: "League" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
   const card = page.getByRole("region", { name: "Head to head" });
   await expect(card).toBeInViewport();
   await expect(card.getByText("11 meetings")).toBeVisible();
@@ -132,7 +132,7 @@ test("Managers tab opens a manager's page and links to rivalries", async ({ page
   await expect(page.getByRole("heading", { level: 2, name: "Isaiah" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Isaiah" }).first()).toBeVisible();
   await page.getByRole("link", { name: /Jonathan/ }).click();
-  await expect(page.getByRole("tab", { name: "League" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("link", { name: "Copy link to Isaiah vs. Jonathan" })).toBeVisible();
 });
 

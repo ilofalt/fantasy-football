@@ -21,11 +21,12 @@ import TradingCards from "./TradingCards";
 import SportsBook from "./SportsBook";
 import SuggestionBox from "./SuggestionBox";
 import Superlatives from "./Superlatives";
+import HistoryCorner from "./HistoryCorner";
 import { parseHash } from "@/lib/permalink";
 
 // The site is a static export served straight from S3, so extra pages would
 // 404 on refresh without a CloudFront rewrite. Tabs live on the one page
-// instead, with the URL hash (#news, #report, #playoffs, #toiletbowl, #rivalries, #managers, #trades, #waivers, #cards, #sportsbook, #suggestions, #superlatives)
+// instead, with the URL hash (#news, #report, #playoffs, #toiletbowl, #rivalries, #managers, #trades, #waivers, #cards, #sportsbook, #suggestions, #superlatives, #history)
 // making each one linkable. "#<tab>/<item>" links to a specific story, award,
 // trade, or section within a tab.
 export const TABS = [
@@ -42,6 +43,7 @@ export const TABS = [
   { id: "superlatives", label: "Superlatives" },
   { id: "trades", label: "Track Trades" },
   { id: "waivers", label: "Waiver Wire" },
+  { id: "history", label: "History Corner" },
 ] as const;
 
 export type TabId = (typeof TABS)[number]["id"];
@@ -53,7 +55,8 @@ export const NAV: readonly NavItem[] = [
   { id: "sportsbook", label: "SportsBook", tabs: ["sportsbook"] },
   { id: "news-group", label: "News", tabs: ["news", "report"] },
   { id: "postseason", label: "Postseason", tabs: ["playoffs", "toiletbowl"] },
-  { id: "league", label: "League", tabs: ["managers", "rivalries", "cards", "suggestions", "superlatives"] },
+  { id: "league", label: "League", tabs: ["managers", "cards", "suggestions", "superlatives"] },
+  { id: "history-group", label: "History", tabs: ["history", "rivalries"] },
   { id: "transactions", label: "Transactions", tabs: ["trades", "waivers"] },
 ];
 
@@ -71,6 +74,7 @@ const PANELS: Record<TabId, ReactNode> = {
   sportsbook: <SportsBook />,
   suggestions: <SuggestionBox />,
   superlatives: <Superlatives />,
+  history: <HistoryCorner />,
 };
 
 const labelOf = (id: TabId) => TABS.find((t) => t.id === id)!.label;

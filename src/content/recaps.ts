@@ -98,9 +98,9 @@ export const recapStories: Record<string, RecapStory> = {
     ],
   },
   Raymond: {
-    headline: "145.32 points. The highest losing score in league history.",
+    headline: "145.32 points. The highest losing score in regular-season history.",
     story:
-      "Josh Allen threw four touchdowns (37.64), Chris Olave scored 23.6, and Amon-Ra St. Brown 19.2. You lost to Ethan anyway, 156.04 to 145.32. That's the highest losing score in league history, breaking the record you set in 2025 (144.03). Jared Goff scored 27.34 on your bench. You finish 5-9 and the 9 seed in the Toilet Bowl, against Chris. Fuck Ray.",
+      "Josh Allen threw four touchdowns (37.64), Chris Olave scored 23.6, and Amon-Ra St. Brown 19.2. You lost to Ethan anyway, 156.04 to 145.32. That's the highest losing score in a regular-season game in league history, breaking the record you set in 2025 (144.03). Jared Goff scored 27.34 on your bench. You finish 5-9 and the 9 seed in the Toilet Bowl, against Chris. Fuck Ray.",
     mistakes: [
       { kind: "Waiver", text: "You dropped the Bengals defense to spend $24 on Audric Estime. The Bengals scored 14.0. Estime scored 3.32 on your bench." },
       { kind: "Lineup", text: "Rome Odunze scored 7.8 on an 11.65 projection." },

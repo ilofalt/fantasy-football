@@ -28,6 +28,7 @@ describe("LeagueTabs", () => {
       "Postseason",
       "League",
       "Transactions",
+      "History",
     ]);
     fireEvent.click(screen.getByRole("tab", { name: "Postseason" }));
     expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Playoffs", "Toilet Bowl"]);
@@ -54,9 +55,13 @@ describe("LeagueTabs", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Toilet Bowl" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#toiletbowl");
 
-    pick("League", "Rivalries");
+    pick("History", "Rivalries");
     expect(screen.getByRole("heading", { level: 2, name: "Rivalries" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#rivalries");
+
+    pick("History", "History Corner");
+    expect(screen.getByRole("heading", { level: 2, name: "History Corner" })).toBeInTheDocument();
+    expect(window.location.hash).toBe("#history");
 
     pick("League", "Managers");
     expect(screen.getByRole("heading", { level: 2, name: "Managers" })).toBeInTheDocument();
