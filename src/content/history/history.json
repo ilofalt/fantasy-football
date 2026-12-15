@@ -42,10 +42,10 @@
         "Ethan",
         "Chris",
         "Matthew",
-        "Andrew",
-        "Abiy",
         "Jonathan",
-        "lanny"
+        "lanny",
+        "Andrew",
+        "Abiy"
       ]
     },
     {
@@ -57,11 +57,11 @@
         "Noah",
         "Raymond",
         "Daniel",
-        "Matthew",
-        "Andrew",
         "Chris",
         "Zachary",
         "Isaiah",
+        "Matthew",
+        "Andrew",
         "Abiy"
       ]
     },
@@ -2353,17 +2353,8 @@
       "week": 16,
       "a": "Abiy",
       "aScore": 96.03,
-      "b": "Chris",
-      "bScore": 154.79,
-      "type": "consolation"
-    },
-    {
-      "year": 2024,
-      "week": 16,
-      "a": "Jonathan",
-      "aScore": 127.67,
-      "b": "lanny",
-      "bScore": 119.98,
+      "b": "Jonathan",
+      "bScore": 127.67,
       "type": "consolation"
     },
     {
@@ -2371,8 +2362,8 @@
       "week": 16,
       "a": "Andrew",
       "aScore": 104.01,
-      "b": "Matthew",
-      "bScore": 116.29,
+      "b": "lanny",
+      "bScore": 119.98,
       "type": "consolation"
     },
     {
@@ -2387,28 +2378,19 @@
     {
       "year": 2024,
       "week": 17,
-      "a": "Abiy",
-      "aScore": 87.94,
-      "b": "Andrew",
-      "bScore": 127.33,
-      "type": "consolation"
-    },
-    {
-      "year": 2024,
-      "week": 17,
-      "a": "Chris",
-      "aScore": 149.77,
-      "b": "Matthew",
-      "bScore": 131.36,
-      "type": "consolation"
-    },
-    {
-      "year": 2024,
-      "week": 17,
       "a": "Varron",
       "aScore": 98.62,
       "b": "Daniel",
       "bScore": 84.71,
+      "type": "consolation"
+    },
+    {
+      "year": 2024,
+      "week": 17,
+      "a": "Abiy",
+      "aScore": 87.94,
+      "b": "Andrew",
+      "bScore": 127.33,
       "type": "consolation"
     },
     {
@@ -3224,15 +3206,6 @@
     {
       "year": 2025,
       "week": 16,
-      "a": "Isaiah",
-      "aScore": 115.8,
-      "b": "Abiy",
-      "bScore": 84.67,
-      "type": "consolation"
-    },
-    {
-      "year": 2025,
-      "week": 16,
       "a": "Raymond",
       "aScore": 134.26,
       "b": "Daniel",
@@ -3242,19 +3215,19 @@
     {
       "year": 2025,
       "week": 16,
-      "a": "Chris",
-      "aScore": 111.55,
-      "b": "Matthew",
-      "bScore": 133.37,
+      "a": "Andrew",
+      "aScore": 113.81,
+      "b": "Isaiah",
+      "bScore": 115.8,
       "type": "consolation"
     },
     {
       "year": 2025,
       "week": 16,
-      "a": "Andrew",
-      "aScore": 113.81,
-      "b": "Zachary",
-      "bScore": 30.45,
+      "a": "Matthew",
+      "aScore": 133.37,
+      "b": "Abiy",
+      "bScore": 84.67,
       "type": "consolation"
     },
     {
@@ -3269,10 +3242,10 @@
     {
       "year": 2025,
       "week": 17,
-      "a": "Chris",
-      "aScore": 114.53,
-      "b": "Zachary",
-      "bScore": 73.84,
+      "a": "Noah",
+      "aScore": 104.83,
+      "b": "Ethan",
+      "bScore": 106.36,
       "type": "consolation"
     },
     {
@@ -3280,17 +3253,8 @@
       "week": 17,
       "a": "Andrew",
       "aScore": 92.72,
-      "b": "Matthew",
-      "bScore": 99.68,
-      "type": "consolation"
-    },
-    {
-      "year": 2025,
-      "week": 17,
-      "a": "Noah",
-      "aScore": 104.83,
-      "b": "Ethan",
-      "bScore": 106.36,
+      "b": "Abiy",
+      "bScore": 73.23,
       "type": "consolation"
     },
     {
