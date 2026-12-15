@@ -202,6 +202,28 @@ export const historyArticles: NewsArticle[] = [
     ],
   },
   {
+    id: "biggest-trade-fleeces",
+    category: "Feature",
+    title: "The biggest trade fleeces in league history",
+    dek: "Every accepted trade since 2022, ranked by how many more points one side got than the other. Zachary is in four of the top eight.",
+    date: "2026-12-15",
+    paragraphs: [
+      "How we counted: for 2022 through 2025, each side gets the points its new players scored while on its roster, bench included, from the first week after the trade through Week 17. Vetoed trades don't count. Neither does the 2022 Isaiah–Jonathan Diontae Johnson-for-Dak Prescott deal: Diontae never showed up on Isaiah's roster, so there's nothing to score. lanny and Jonathan traded Jayden Daniels and Marvin Harrison Jr. for A.J. Brown and Khalil Shakir on Sep 15, 2024, then traded them right back the next day; only the second one stuck, so that's the one that counts.",
+      "lanny's 2025 heist is the biggest fleece in league history by almost 300 points. He sent Lamar Jackson to Zachary for Drake Maye, Javonte Williams and Brock Bowers, and won it 620.89 to 149.28. Zachary is in four of the top eight, on the wrong end of three. Officer Zachary keeps getting robbed in broad daylight. Maybe file a report.",
+      "Across 24 trades from 2022 to 2025, Chris has the best net (+402.73 points, 5-1 in trades). What a generous, humble man, always willing to help a friend out of a good player. Zachary has the worst (−634.19, 3-6). Isaiah, the league's busiest trader, is −288.27 at 4-6, and lost two fleeces in the same September week of 2023. Not enough muscle to hold on to anything. No 2026 trade has cracked the list yet: Ray's 80-point win over lanny is the biggest so far, and it counts players wherever they've been rostered, through Week 14.",
+    ],
+    list: [
+      { label: "1. lanny over Zachary, Sep 16, 2025 · +471.61", detail: "lanny got Drake Maye (308.89), Javonte Williams (192.90) and Brock Bowers (119.10) for Lamar Jackson (149.28). 620.89 to 149.28. That's a lot of booster boxes." },
+      { label: "2. Zachary over Matthew, Sep 19, 2025 · +189.72", detail: "Zachary got Jaylen Waddle and J.K. Dobbins for Tyreek Hill, who scored 22.85 in two weeks for Matthew before his season ended. Zachary's only win on this list." },
+      { label: "3. Jonathan over lanny, Sep 16, 2024 · +174.00", detail: "Jonathan got Jayden Daniels (329.75) and Marvin Harrison Jr. for A.J. Brown and Khalil Shakir. 441.9 to 267.9. lanny made this trade twice." },
+      { label: "4. Raymond over Zachary, Oct 1, 2024 · +173.05", detail: "Ray got Terry McLaurin and Diontae Johnson for Zack Moss, who scored 16.6 for Zachary. Ray won the title that year. Fuck Ray." },
+      { label: "5. Abiy over Isaiah, Sep 27, 2023 · +169.40", detail: "Abiy got Jerome Ford and Sam LaPorta for Brian Robinson Jr. 278.05 to 108.65. Isaiah got bullied by Abiy, which tracks for his weight class." },
+      { label: "6. lanny over Isaiah, Sep 19, 2023 · +165.51", detail: "lanny got Derrick Henry, Evan Engram and Khalil Herbert for Travis Kelce and Dalvin Cook. Cook never scored a point on Isaiah's roster." },
+      { label: "7. Chris over Matthew, Nov 1, 2023 · +134.90", detail: "Chris got Mike Evans (129.40) and Derek Carr for Will Levis (16.64). Such a kind, selfless trade partner." },
+      { label: "8. Isaiah over Zachary, Sep 20, 2023 · +124.05", detail: "One day after the Kelce trade, Isaiah got Justin Herbert and David Montgomery for Joe Burrow and Javonte Williams. 374.5 to 250.45. Zachary again." },
+    ],
+  },
+  {
     id: "worst-start-ever",
     category: "Feature",
     title: "Daniel's 0-6 is the worst start in league history",
