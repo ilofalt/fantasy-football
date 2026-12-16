@@ -62,7 +62,7 @@ export const news: NewsArticle[] = [
       "Round 1 (Week 15): 3 Jonathan vs. 6 Nicholas, a rematch of Week 14, and 4 Zachary vs. 5 lanny. Matthew and Ethan have byes. The bracket reseeds, so in the semifinals the 1 seed plays the lowest remaining seed. In a tied playoff game, the higher seed advances.",
       "Title odds from 10,000 simulations: Ethan 40%, Matthew 32%, Jonathan 10%, Zachary 9%, lanny 6%, Nicholas 4%. The model likes Ethan more than Matthew because it goes by scoring, and nobody has scored like Ethan. It also can't see how shiny his head is, which is probably for the best.",
       "The Toilet Bowl, where the loser moves on: 7. Isaiah (6-8), 8. Chris (6-8), 9. Raymond (5-9), 10. Daniel (5-9), 11. Andrew (5-9), 12. Noah (4-10). In Week 15 it's Isaiah vs. Daniel and Chris vs. Ray, and Andrew and Noah have byes. The two Week 15 losers play Noah and Andrew in Week 16, and the last team standing loses the Toilet Bowl.",
-      "The Most Points Race, through Week 17 with every week counting (byes and the Toilet Bowl included): Ethan leads with 1,760.08, Matthew is 76.26 back at 1,683.82, and Jonathan (1,565.58), Raymond (1,562.88), Zachary (1,553.14), and Isaiah (1,546.5) are bunched behind them. The winner gets his dues back. Ethan also needs 298.42 more over the last three weeks, about 99.5 a week, to pass Isaiah's 2022 points record of 2,058.50.",
+      "The Most Points Race, through Week 17 with every week counting (byes and the Toilet Bowl included): Ethan leads with 1,760.08, Matthew is 76.26 back at 1,683.82, and Jonathan (1,565.58), Raymond (1,562.88), Zachary (1,553.14), and Isaiah (1,546.5) are bunched behind them. The winner gets his dues back. Ethan also needs 334.84 more over the last three weeks, about 111.6 a week, to pass Isaiah's 2024 points record of 2,094.91.",
     ],
   },
   {
@@ -93,7 +93,7 @@ export const news: NewsArticle[] = [
       },
       {
         label: "Byes: Matthew (proj 97.23), Ethan (114.67), Andrew (95.92), Noah (98.19)",
-        detail: "These still count for the Most Points Race. Ethan needs about 99.5 a week to break the points record, and his projection is 114.67. Matthew has Jahmyr Gibbs on IR with a 20.88 projection, so check on him. Andrew has CeeDee Lamb (14.55) on his bench, which he will not check.",
+        detail: "These still count for the Most Points Race. Ethan needs about 111.6 a week to break the points record, and his projection is 114.67. Matthew has Jahmyr Gibbs on IR with a 20.88 projection, so check on him. Andrew has CeeDee Lamb (14.55) on his bench, which he will not check.",
       },
     ],
     outro: "On waivers: Matthew Stafford (proj 19.33), Geno Smith (19.07), and Anthony Richardson Sr. (18.37) are the top projected free agents. Last week, Justin Herbert (36.58), Spencer Rattler (33.88), and Anthony Richardson Sr. (29.5) all scored big while unrostered. Waivers clear Wednesday.",
@@ -140,7 +140,7 @@ export const news: NewsArticle[] = [
     ],
     list: [
       { label: "1. Matthew (12-2, all-play 113-41)", detail: "Most wins in league history and the 1 seed, in his first-ever playoff appearance. Title odds 32%. The streak is over, but nobody's taking away the trophy he's already mentally polishing." },
-      { label: "2. Ethan (9-5, all-play 111-42-1)", detail: "Clinched the bye with 156.04, and the model's title favorite at 40%. 99.5 a week from the points record. Brightest dome in the playoffs." },
+      { label: "2. Ethan (9-5, all-play 111-42-1)", detail: "Clinched the bye with 156.04, and the model's title favorite at 40%. 111.6 a week from the points record. Brightest dome in the playoffs." },
       { label: "3. Raymond (5-9, all-play 93-60-1)", detail: "The 3rd-best all-play record, the highest losing score in a regular-season game in league history, and the 9 seed in the Toilet Bowl. Fuck Ray." },
       { label: "4. Zachary (8-6, all-play 87-67)", detail: "Two straight wins and the 4 seed. Title odds 9%. Officer Zachary is the favorite against lanny, and he's bringing backup." },
       { label: "5. Jonathan (8-6, all-play 84-70)", detail: "Lost twice in a row and kept the 3 seed on points. Title odds 10%. Would be the 1 seed in a PPR league, according to Jonathan." },
@@ -179,7 +179,7 @@ export const news: NewsArticle[] = [
     paragraphs: [
       "This is the highest-scoring season in league history: 107.61 points per team per week, up from about 106 in each of the last three seasons. Somehow Noah still put up 52.30 in Week 10, the lowest score of the year.",
       "Matthew went 4-10 in each of the last two seasons and had never won more than six games. He finished 12-2, the most regular-season wins in league history, breaking the record of 11 set by Daniel's 2024 team. He also won eight straight, tying Daniel's 2024 streak record, before Isaiah ended it in Week 14. A year ago, through 13 weeks, he had the worst record in the league. Nobody has ever turned it around like this.",
-      "Ethan is averaging 123.39 points a week, still the best scoring rate in league history. The points record counts every week through Week 17, byes included, and Isaiah's 2022 team holds it at 2,058.50. Ethan is at 1,760.08 with three weeks left, so he needs about 99.5 a week to get there. If he does, the record will be as shiny as his head.",
+      "Ethan is averaging 123.39 points a week, still the best scoring rate in league history. The points record counts every week through Week 17, byes included, and Isaiah's 2024 team holds it at 2,094.91. Ethan is at 1,760.08 with three weeks left, so he needs about 111.6 a week to get there. If he does, the record will be as shiny as his head.",
       "Raymond is the unluckiest team in the league. His all-play record (83-59) is the 3rd-best in the league, which on an average schedule would have him around 7-6 or 8-5. He's 5-8 and eliminated. He's winning two of his three trades, by 109 and 46 points. He lost to Isaiah by 2.78 with the Bears' 21.0 on his bench. Points, trades, everything but wins. It couldn't happen to a better guy. Fuck Ray.",
       "Isaiah's win over Ray was the upset of the week. Yahoo projected Ray by about 10 at kickoff, and on Sunday night Ray needed 7.89 from Javonte Williams, who had cleared that in seven of the eight games we have for him this season and averaged about 20 a game. Javonte scored 5.1. Rough math puts Ray at something like 85% to win before Monday night. Isaiah was already eliminated, but he went down swinging and took Ray with him. At a natural sub-200 pounds, it's the heaviest thing he's ever lifted.",
       "Nicholas is the luckiest: 7-6 and in the playoffs with the 7th-best all-play record. He's made 61 pickups, the most in the league, and the players he has dropped have scored 2,342.6 points elsewhere since. The AI manages a lot. It does not manage well.",

@@ -41,7 +41,7 @@ export const recapStories: Record<string, RecapStory> = {
   Ethan: {
     headline: "156.04 points, a win over Ray, and the bye.",
     story:
-      "Chuba Hubbard ran for 174 yards and three touchdowns (44.5), Jaxon Smith-Njigba caught three touchdowns for 171 yards (38.6), and Cam Ward added 23.54. You beat Ray 156.04 to 145.32 and clinched the 2 seed and a first-round bye. You're at 1,760.08 points and need about 99.5 a week, bye included, to pass Isaiah's 2022 record. The model makes you the title favorite at 40%. The forecast is bright, mostly because of the reflection off your head.",
+      "Chuba Hubbard ran for 174 yards and three touchdowns (44.5), Jaxon Smith-Njigba caught three touchdowns for 171 yards (38.6), and Cam Ward added 23.54. You beat Ray 156.04 to 145.32 and clinched the 2 seed and a first-round bye. You're at 1,760.08 points and need about 111.6 a week, bye included, to pass Isaiah's 2024 record. The model makes you the title favorite at 40%. The forecast is bright, mostly because of the reflection off your head.",
     mistakes: [
       { kind: "Bench", text: "Aaron Jones Sr. scored 7.7 on your bench while Saquon Barkley started and scored 6.1 in the Eagles' shutout loss." },
       { kind: "Lineup", text: "Chase McLaughlin kicked for 2.0 and missed an extra point." },
