@@ -11,7 +11,12 @@ body {
 /* Phones: leave room at the bottom for the fixed tab bar (BottomNav, 60px). */
 @media (max-width: 599.95px) {
   body {
-    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: calc(60px + max(env(safe-area-inset-bottom), 10px));
+  }
+}
+@media (max-width: 599.95px) and (display-mode: standalone) {
+  body {
+    padding-bottom: calc(60px + max(env(safe-area-inset-bottom), 24px));
   }
 }
 

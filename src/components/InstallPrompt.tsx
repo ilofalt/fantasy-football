@@ -69,7 +69,7 @@ export default function InstallPrompt() {
         left: 12,
         right: 12,
         // Above the bottom tab bar on phones.
-        bottom: { xs: "calc(72px + env(safe-area-inset-bottom))", sm: "calc(12px + env(safe-area-inset-bottom))" },
+        bottom: { xs: "calc(72px + max(env(safe-area-inset-bottom), 10px))", sm: "calc(12px + env(safe-area-inset-bottom))" },
         zIndex: (theme) => theme.zIndex.snackbar,
         p: 2,
         pr: 5,

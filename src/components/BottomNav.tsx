@@ -78,7 +78,11 @@ export default function BottomNav({
           zIndex: "appBar",
           borderTop: 1,
           borderColor: "divider",
-          pb: "env(safe-area-inset-bottom)",
+          // The bar's background runs to the bottom edge; the icons sit above the
+          // iPhone's home indicator line. iOS doesn't always report that space
+          // (env() can be 0), so keep a minimum, more when opened as the Home Screen app.
+          pb: "max(env(safe-area-inset-bottom), 10px)",
+          "@media (display-mode: standalone)": { pb: "max(env(safe-area-inset-bottom), 24px)" },
         }}
       >
         <BottomNavigation
