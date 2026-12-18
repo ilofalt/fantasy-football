@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Tab from "@mui/material/Tab";
@@ -79,6 +79,17 @@ const PANELS: Record<TabId, ReactNode> = {
 };
 
 const labelOf = (id: TabId) => TABS.find((t) => t.id === id)!.label;
+/** Swipe order on phones: the bottom bar's order, groups expanded. */
+const SWIPE_ORDER: readonly TabId[] = NAV.flatMap((n) => n.tabs);
+
+/** True if the touch started inside something that scrolls sideways (a wide table, a carousel). */
+function inHorizontalScroller(target: EventTarget | null, stop: Element | null): boolean {
+  for (let el = target instanceof Element ? target : null; el && el !== stop; el = el.parentElement) {
+    const overflowX = getComputedStyle(el).overflowX;
+    if ((overflowX === "auto" || overflowX === "scroll") && el.scrollWidth > el.clientWidth + 1) return true;
+  }
+  return false;
+}
 const navOf = (id: TabId) => NAV.find((n) => n.tabs.includes(id))!;
 
 function tabFromHash(hash: string): TabId {
@@ -95,6 +106,9 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
   const [tab, setTab] = useState<TabId>("matchups");
   // Item to scroll to; `n` bumps so re-clicking the same link scrolls again.
   const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
+  // Phones: swipe left/right between sections. `dir` slides the new panel in from that side.
+  const swipe = useRef<{ x: number; y: number; t: number; ignore: boolean } | null>(null);
+  const [slide, setSlide] = useState<{ dir: 1 | -1; n: number; tab: TabId } | null>(null);
   // The open dropdown, if any.
   const [menu, setMenu] = useState<{ nav: NavItem; anchor: HTMLElement } | null>(null);
 
@@ -120,6 +134,34 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
     setTab(next);
     const hash = next === "matchups" ? "" : `#${next}`;
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
+  }
+
+  function onTouchStart(e: TouchEvent<HTMLDivElement>) {
+    const t = e.touches[0];
+    const phone = window.matchMedia("(max-width: 599.95px)").matches;
+    swipe.current = {
+      x: t.clientX,
+      y: t.clientY,
+      t: Date.now(),
+      ignore: !phone || e.touches.length > 1 || inHorizontalScroller(e.target, e.currentTarget),
+    };
+  }
+
+  function onTouchEnd(e: TouchEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || start.ignore) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    // A quick, mostly sideways flick; vertical scrolling and slow drags don't count.
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - start.t > 700) return;
+    const i = SWIPE_ORDER.indexOf(tab);
+    const next = SWIPE_ORDER[i + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    setSlide((s) => ({ dir: dx < 0 ? 1 : -1, n: (s?.n ?? 0) + 1, tab: next }));
+    select(next);
+    window.scrollTo({ top: 0 });
   }
 
   return (
@@ -198,11 +240,36 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
       </Box>
       {hero}
       <Box sx={{ height: { xs: 8, md: 16 } }} />
-      {TABS.map((t) => (
-        <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${navOf(t.id).id}`} hidden={tab !== t.id}>
-          {tab === t.id && PANELS[t.id]}
-        </div>
-      ))}
+      <Box
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        sx={{
+          // Room for the slide-in without a sideways scrollbar.
+          overflowX: "clip",
+          "@keyframes ff-slide-next": { from: { transform: "translateX(32px)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } },
+          "@keyframes ff-slide-prev": { from: { transform: "translateX(-32px)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } },
+        }}
+      >
+        {TABS.map((t) => (
+          <Box
+            key={slide?.tab === t.id ? `${t.id}-${slide.n}` : t.id}
+            role="tabpanel"
+            id={`panel-${t.id}`}
+            aria-labelledby={`tab-${navOf(t.id).id}`}
+            hidden={tab !== t.id}
+            sx={
+              t.id === tab && slide?.tab === t.id
+                ? {
+                    animation: `${slide.dir === 1 ? "ff-slide-next" : "ff-slide-prev"} 220ms ease-out`,
+                    "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                  }
+                : undefined
+            }
+          >
+            {tab === t.id && PANELS[t.id]}
+          </Box>
+        ))}
+      </Box>
       <Box sx={{ display: { xs: "block", sm: "none" } }}>
         <BottomNav
           nav={NAV}
