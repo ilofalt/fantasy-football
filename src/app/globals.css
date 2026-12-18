@@ -8,6 +8,13 @@ body {
   scroll-margin-top: 136px;
 }
 
+/* Phones: leave room at the bottom for the fixed tab bar (BottomNav, 60px). */
+@media (max-width: 599.95px) {
+  body {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+}
+
 /* Phones and tablets only (touch screens); a computer with a mouse is unaffected. */
 @media (pointer: coarse) {
   html {

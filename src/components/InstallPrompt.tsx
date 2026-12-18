@@ -68,7 +68,8 @@ export default function InstallPrompt() {
         position: "fixed",
         left: 12,
         right: 12,
-        bottom: "calc(12px + env(safe-area-inset-bottom))",
+        // Above the bottom tab bar on phones.
+        bottom: { xs: "calc(72px + env(safe-area-inset-bottom))", sm: "calc(12px + env(safe-area-inset-bottom))" },
         zIndex: (theme) => theme.zIndex.snackbar,
         p: 2,
         pr: 5,

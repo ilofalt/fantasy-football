@@ -1,0 +1,136 @@
+"use client";
+
+import { useState } from "react";
+import BottomNavigation from "@mui/material/BottomNavigation";
+import BottomNavigationAction from "@mui/material/BottomNavigationAction";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemText from "@mui/material/ListItemText";
+import ListSubheader from "@mui/material/ListSubheader";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import SportsFootballIcon from "@mui/icons-material/SportsFootball";
+import CasinoIcon from "@mui/icons-material/Casino";
+import NewspaperIcon from "@mui/icons-material/Newspaper";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import ResponsiveDialog from "./ResponsiveDialog";
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  tabs: readonly string[];
+}
+
+const ICONS: Record<string, React.ReactNode> = {
+  matchups: <SportsFootballIcon />,
+  sportsbook: <CasinoIcon />,
+  "news-group": <NewspaperIcon />,
+  postseason: <EmojiEventsIcon />,
+};
+
+/** How many nav items get their own button; the rest go under More. */
+const MAIN = 4;
+
+/**
+ * The phone version of the section tabs: a bar fixed to the bottom of the
+ * screen, like an iPhone app. Groups (and More) open a sheet to pick a page.
+ */
+export default function BottomNav({
+  nav,
+  current,
+  labelOf,
+  onSelect,
+}: {
+  nav: readonly NavGroup[];
+  /** The selected tab id. */
+  current: string;
+  labelOf: (tabId: string) => string;
+  onSelect: (tabId: string) => void;
+}) {
+  // Which sheet is open: a group's id, "more", or nothing.
+  const [sheet, setSheet] = useState<string | null>(null);
+  const main = nav.slice(0, MAIN);
+  const more = nav.slice(MAIN);
+  const currentGroup = nav.find((n) => n.tabs.includes(current));
+  const value = currentGroup && main.includes(currentGroup) ? currentGroup.id : "more";
+
+  const pick = (tabId: string) => {
+    setSheet(null);
+    onSelect(tabId);
+  };
+
+  const sheetGroups = sheet === "more" ? more : nav.filter((n) => n.id === sheet);
+  const sheetTitle = sheet === "more" ? "More" : sheetGroups[0]?.label;
+
+  return (
+    <>
+      <Paper
+        component="nav"
+        aria-label="League sections"
+        elevation={8}
+        square
+        sx={{
+          position: "fixed",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: "appBar",
+          borderTop: 1,
+          borderColor: "divider",
+          pb: "env(safe-area-inset-bottom)",
+        }}
+      >
+        <BottomNavigation
+          showLabels
+          value={value}
+          sx={{
+            height: 60,
+            bgcolor: "transparent",
+            "& .MuiBottomNavigationAction-root": { minWidth: 0, px: 0.5 },
+            "& .MuiBottomNavigationAction-label": { fontSize: "0.7rem", whiteSpace: "nowrap" },
+            "& .MuiBottomNavigationAction-label.Mui-selected": { fontSize: "0.72rem", fontWeight: 700 },
+          }}
+        >
+          {main.map((n) => (
+            <BottomNavigationAction
+              key={n.id}
+              value={n.id}
+              label={n.label}
+              icon={ICONS[n.id]}
+              aria-haspopup={n.tabs.length > 1 ? "dialog" : undefined}
+              onClick={() => (n.tabs.length === 1 ? pick(n.tabs[0]) : setSheet(n.id))}
+            />
+          ))}
+          <BottomNavigationAction
+            value="more"
+            label="More"
+            icon={<MoreHorizIcon />}
+            aria-haspopup="dialog"
+            onClick={() => setSheet("more")}
+          />
+        </BottomNavigation>
+      </Paper>
+
+      <ResponsiveDialog open={sheet !== null} onClose={() => setSheet(null)} fullWidth maxWidth="xs" aria-labelledby="nav-sheet-title">
+        <Typography id="nav-sheet-title" variant="subtitle1" component="h2" sx={{ fontWeight: 700, px: 2.5, pt: 1 }}>
+          {sheetTitle}
+        </Typography>
+        <List sx={{ pb: 2 }}>
+          {sheetGroups.map((g) => (
+            <li key={g.id}>
+              <ul style={{ padding: 0 }}>
+                {sheet === "more" && <ListSubheader sx={{ bgcolor: "transparent", lineHeight: "36px" }}>{g.label}</ListSubheader>}
+                {g.tabs.map((id) => (
+                  <ListItemButton key={id} selected={id === current} onClick={() => pick(id)} sx={{ px: 2.5, minHeight: 48 }}>
+                    <ListItemText primary={labelOf(id)} />
+                  </ListItemButton>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </List>
+      </ResponsiveDialog>
+    </>
+  );
+}

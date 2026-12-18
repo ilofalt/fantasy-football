@@ -23,6 +23,7 @@ import SuggestionBox from "./SuggestionBox";
 import Superlatives from "./Superlatives";
 import HistoryCorner from "./HistoryCorner";
 import { parseHash } from "@/lib/permalink";
+import BottomNav from "./BottomNav";
 
 // The site is a static export served straight from S3, so extra pages would
 // 404 on refresh without a CloudFront rewrite. Tabs live on the one page
@@ -129,12 +130,13 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
           top: 0,
           zIndex: "appBar",
           bgcolor: "background.paper",
-          borderBottom: 3,
+          borderBottom: { xs: 2, sm: 3 },
           borderColor: "primary.main",
         }}
       >
         {header}
-        <Container maxWidth={false} sx={{ borderTop: header ? 1 : 0, borderColor: "divider" }}>
+        {/* On phones the sections move to the bottom bar (BottomNav); the header stays up here. */}
+        <Container maxWidth={false} sx={{ display: { xs: "none", sm: "block" }, borderTop: header ? 1 : 0, borderColor: "divider" }}>
           <Tabs
             value={navOf(tab).id}
             onChange={(_, id: string) => {
@@ -201,6 +203,18 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
           {tab === t.id && PANELS[t.id]}
         </div>
       ))}
+      <Box sx={{ display: { xs: "block", sm: "none" } }}>
+        <BottomNav
+          nav={NAV}
+          current={tab}
+          labelOf={(id) => labelOf(id as TabId)}
+          onSelect={(id) => {
+            select(id as TabId);
+            // Like a phone app: a new section starts at the top.
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      </Box>
     </>
   );
 }
