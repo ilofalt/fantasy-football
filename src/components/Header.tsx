@@ -15,6 +15,8 @@ export default function Header() {
       position="static"
       color="inherit"
       elevation={0}
+      // Clear the notch/status bar when opened from the iPhone Home Screen (0 in a normal browser).
+      sx={{ pt: "env(safe-area-inset-top)", pl: "env(safe-area-inset-left)", pr: "env(safe-area-inset-right)" }}
     >
       <Container maxWidth="md">
         <Toolbar disableGutters sx={{ justifyContent: "space-between" }}>

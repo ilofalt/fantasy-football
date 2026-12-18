@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Oswald, Roboto } from "next/font/google";
 import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import AuthProvider from "@/components/AuthProvider";
+import InstallPrompt from "@/components/InstallPrompt";
 import ThemeRegistry from "@/components/ThemeRegistry";
 import RecapProvider from "@/components/WeeklyRecap";
 import "./globals.css";
@@ -26,6 +27,13 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://ff.isaiahofalt.com"),
   title,
   description,
+  applicationName: "FF League",
+  // Lets iPhones add the site to the Home Screen as a full-screen app.
+  appleWebApp: {
+    capable: true,
+    title: "FF League",
+    statusBarStyle: "black-translucent",
+  },
   openGraph: {
     title,
     description,
@@ -43,6 +51,15 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  // Extend under the notch/home bar when launched from the Home Screen.
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1b6e3a" },
+    { media: "(prefers-color-scheme: dark)", color: "#07100b" },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -55,6 +72,7 @@ export default function RootLayout({
         <ThemeRegistry>
           <AuthProvider>
             <RecapProvider>{children}</RecapProvider>
+            <InstallPrompt />
           </AuthProvider>
         </ThemeRegistry>
       </body>
