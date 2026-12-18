@@ -99,10 +99,10 @@ function tabFromHash(hash: string): TabId {
 
 
 /**
- * The header and section tabs stick to the top together, full width, with the
- * hero between them and the selected panel.
+ * The header and section tabs stick to the top together, full width, above the
+ * selected panel.
  */
-export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?: ReactNode } = {}) {
+export default function LeagueTabs({ header }: { header?: ReactNode } = {}) {
   const [tab, setTab] = useState<TabId>("matchups");
   // Item to scroll to; `n` bumps so re-clicking the same link scrolls again.
   const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
@@ -238,7 +238,6 @@ export default function LeagueTabs({ header, hero }: { header?: ReactNode; hero?
           </Menu>
         </Container>
       </Box>
-      {hero}
       <Box sx={{ height: { xs: 8, md: 16 } }} />
       <Box
         onTouchStart={onTouchStart}

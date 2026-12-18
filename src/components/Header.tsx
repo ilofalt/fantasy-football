@@ -17,7 +17,7 @@ export default function Header() {
       elevation={0}
     >
       <Container maxWidth="md">
-        <Toolbar disableGutters sx={{ justifyContent: "space-between" }}>
+        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5 }}>
           <Link
             href="/"
             underline="none"
@@ -26,19 +26,22 @@ export default function Header() {
             sx={{
               fontWeight: 700,
               fontFamily: "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif",
-              fontSize: { xs: "1.05rem", sm: "1.2rem" },
+              fontSize: { xs: "0.95rem", sm: "1.2rem" },
+              lineHeight: 1.15,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
-              whiteSpace: "nowrap",
+              // On a phone the league name can take two lines so the greeting and buttons fit.
+              whiteSpace: { xs: "normal", sm: "nowrap" },
+              minWidth: 0,
               display: "inline-flex",
               alignItems: "center",
               gap: 1,
             }}
           >
-            <FootballIcon size={26} />
-            Fantasy Football
+            <FootballIcon size={26} sx={{ flexShrink: 0 }} />
+            Live Defined = Live Racist
           </Link>
-          <Stack direction="row" spacing={{ xs: 1.5, sm: 3 }} sx={{ alignItems: "center" }}>
+          <Stack direction="row" spacing={{ xs: 1, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0 }}>
             <Link
               href="https://isaiahofalt.com"
               underline="hover"

@@ -33,7 +33,9 @@ export default function AccountMenu() {
   if (user) {
     return (
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <span data-testid="greeting">Hi, {user.manager}</span>
+        <span data-testid="greeting" style={{ whiteSpace: "nowrap" }}>
+          Hi, {user.manager}
+        </span>
         {recap.available && (
           <Button size="small" color="inherit" onClick={recap.openRecap}>
             Recap
