@@ -22,7 +22,7 @@ export default function ToiletBowl() {
 
   return (
     <Box component="section" id="toiletbowl" sx={{ pb: { xs: 8, md: 12 } }}>
-      <Container maxWidth="lg">
+      <Container maxWidth="md">
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1}

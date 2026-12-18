@@ -26,7 +26,7 @@ export default function Playoffs() {
 
   return (
     <Box component="section" id="playoffs" sx={{ pb: { xs: 8, md: 12 } }}>
-      <Container maxWidth="lg">
+      <Container maxWidth="md">
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1}
