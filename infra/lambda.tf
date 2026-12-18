@@ -10,25 +10,21 @@ variable "yahoo_league_id" {
 }
 
 variable "scoreboard_schedule" {
-  description = "How often the scoreboard Lambda refreshes data/scoreboard.json"
+  description = "How often the scoreboard Lambda checks ESPN and refreshes data/live-points.json"
   type        = string
-  # Weekly, Tuesdays 12:00 UTC (8am ET) — after Monday Night Football, once
-  # the new week's matchups are set.
-  default = "cron(0 12 ? * TUE *)"
+  # Every minute. Runs with no game on just read ESPN's scoreboard and stop.
+  default = "rate(1 minute)"
 }
 
 variable "scoreboard_schedule_enabled" {
-  description = "Whether the schedule runs the scoreboard Lambda. Off until Yahoo grants the app Fantasy API access."
+  description = "Whether the schedule runs the scoreboard Lambda"
   type        = bool
-  default     = false
+  default     = true
 }
 
 locals {
   scoreboard_function_name = "fantasy-football-scoreboard"
-  scoreboard_object_key    = "data/scoreboard.json"
-  # Values are written by scripts/yahoo-auth.mjs, not Terraform, so the
-  # secrets never end up in Terraform state.
-  yahoo_param_prefix = "/fantasy-football/yahoo"
+  scoreboard_object_key    = "data/live-points.json"
 }
 
 data "aws_caller_identity" "current" {}
@@ -63,25 +59,8 @@ resource "aws_iam_role" "scoreboard" {
   assume_role_policy = data.aws_iam_policy_document.scoreboard_assume.json
 }
 
-# Least-privilege: read the Yahoo credentials, rotate the refresh token,
-# write the one scoreboard object, and log.
+# Least-privilege: write the one live-points object, and log. ESPN needs no credentials.
 data "aws_iam_policy_document" "scoreboard" {
-  statement {
-    effect  = "Allow"
-    actions = ["ssm:GetParameters"]
-    resources = [
-      "arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${local.yahoo_param_prefix}/*"
-    ]
-  }
-
-  statement {
-    effect  = "Allow"
-    actions = ["ssm:PutParameter"]
-    resources = [
-      "arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${local.yahoo_param_prefix}/refresh_token"
-    ]
-  }
-
   statement {
     effect    = "Allow"
     actions   = ["s3:PutObject"]
@@ -108,16 +87,13 @@ resource "aws_lambda_function" "scoreboard" {
   handler          = "index.handler"
   filename         = data.archive_file.scoreboard.output_path
   source_code_hash = data.archive_file.scoreboard.output_base64sha256
-  timeout          = 30
+  timeout          = 60
   memory_size      = 256
 
   environment {
     variables = {
-      LEAGUE_KEY = "nfl.l.${var.yahoo_league_id}"
       BUCKET     = aws_s3_bucket.site.id
       OBJECT_KEY = local.scoreboard_object_key
-      # Must match the Redirect URI registered on the Yahoo app.
-      YAHOO_REDIRECT_URI = "oob"
     }
   }
 
@@ -128,13 +104,6 @@ resource "aws_cloudwatch_event_rule" "scoreboard" {
   name                = "${local.scoreboard_function_name}-schedule"
   schedule_expression = var.scoreboard_schedule
   state               = var.scoreboard_schedule_enabled ? "ENABLED" : "DISABLED"
-
-  lifecycle {
-    precondition {
-      condition     = !var.scoreboard_schedule_enabled || var.yahoo_league_id != ""
-      error_message = "Set yahoo_league_id before enabling the scoreboard schedule."
-    }
-  }
 }
 
 resource "aws_cloudwatch_event_target" "scoreboard" {

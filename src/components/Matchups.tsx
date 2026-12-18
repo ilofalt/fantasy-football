@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -24,6 +24,8 @@ import {
 import { GAME_SD } from "@/content/odds";
 import { teamImage } from "@/content/teamImages";
 import { currentMatchups } from "@/content/matchups";
+import { applyLivePoints, liveAppliesTo } from "@/lib/live/apply";
+import type { LivePoints } from "@/lib/live/types";
 import { parseHash } from "@/lib/permalink";
 import { managerForTeamKey } from "@/content/managers";
 import MatchupDetail from "./MatchupDetail";
@@ -31,6 +33,8 @@ import { useAuth } from "./AuthProvider";
 import { useRecap } from "./WeeklyRecap";
 
 export const SCOREBOARD_URL = "/data/scoreboard.json";
+/** ESPN live points for every NFL player this week, written by the scoreboard Lambda every minute. */
+export const LIVE_POINTS_URL = "/data/live-points.json";
 const REFRESH_MS = 60_000;
 const LEAGUE_URL = "https://football.fantasysports.yahoo.com/f1/55635";
 
@@ -260,8 +264,9 @@ export function snapshotToMatchups(snapshot: WeekMatchups): Matchup[] {
   }));
 }
 
-export default function Matchups({ snapshot = currentMatchups }: { snapshot?: WeekMatchups | null }) {
+export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: { snapshot?: WeekMatchups | null }) {
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
+  const [live, setLive] = useState<LivePoints | null>(null);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const { user, ready } = useAuth();
@@ -286,8 +291,23 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
       }
     }
 
+    async function loadLive() {
+      try {
+        const res = await fetch(LIVE_POINTS_URL, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as LivePoints;
+        if (!cancelled) setLive(data);
+      } catch {
+        // No live points (off-season, or ESPN is down): the weekly file's points stand.
+      }
+    }
+
     load();
-    const timer = setInterval(load, REFRESH_MS);
+    loadLive();
+    const timer = setInterval(() => {
+      load();
+      loadLive();
+    }, REFRESH_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -304,6 +324,13 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+
+  // The week's lineups, with ESPN's live points laid over them while games are on.
+  const snapshot = useMemo(
+    () => (weekSnapshot ? applyLivePoints(weekSnapshot, live) : weekSnapshot),
+    [weekSnapshot, live],
+  );
+  const liveUpdatedAt = weekSnapshot && liveAppliesTo(weekSnapshot, live) ? live.updatedAt : null;
 
   // The snapshot (with rosters) wins unless the live scoreboard is for a newer week.
   const useSnapshot = snapshot !== null && (scoreboard === null || scoreboard.week <= snapshot.week);
@@ -373,7 +400,15 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
         </Stack>
         {useSnapshot && (
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            {snapshot.note ? `${snapshot.note} ` : ""}Tap a matchup to see both lineups.
+            {liveUpdatedAt
+              ? `Live scores from ESPN with league scoring, updated ${new Date(liveUpdatedAt).toLocaleTimeString([], {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}. Yahoo's official totals can differ slightly. `
+              : snapshot.note
+                ? `${snapshot.note} `
+                : ""}
+            Tap a matchup to see both lineups.
           </Typography>
         )}
 

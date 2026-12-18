@@ -40,17 +40,35 @@ terraform plan
 terraform apply
 ```
 
-## League data (Yahoo Fantasy)
+## League data
 
-Matchups come from the [Yahoo Fantasy Sports API](https://developer.yahoo.com/fantasysports/guide/), which requires OAuth, so the static page can't call it directly. Instead:
+Lineups, matchups, standings and write-ups come from Yahoo by hand each week
+([`WEEKLY_UPDATE.md`](WEEKLY_UPDATE.md)). The league's settings and scoring are
+in [`rules/`](rules/README.md).
 
-1. A Lambda ([`lambda/scoreboard/handler.ts`](lambda/scoreboard/handler.ts)) runs weekly (Tuesdays 8am ET) on an EventBridge schedule. The schedule is **off** until `scoreboard_schedule_enabled = true` — set it once Yahoo grants the app Fantasy API access.
-2. It refreshes the Yahoo access token using credentials stored as SecureString parameters under `/fantasy-football/yahoo/` in SSM, fetches the league scoreboard, and simplifies Yahoo's response ([`src/lib/scoreboard/normalize.ts`](src/lib/scoreboard/normalize.ts)).
-3. It writes the result to `data/scoreboard.json` in the site bucket (60-second cache), which the page loads and re-polls every minute.
+### Live scores (ESPN)
 
-The deploy sync excludes `data/*` so deploys never delete the live scoreboard. Locally, `npm run dev` serves a sample scoreboard from `src/lib/scoreboard/__fixtures__/`.
+During games the Matchups tab shows live points calculated from ESPN's stats
+with the league's own scoring ([`rules/scoring.json`](rules/scoring.json)):
 
-**One-time setup:** create a Yahoo app with Fantasy Sports read access, then run `npm run yahoo:auth` in your own terminal. It asks for the app's Client ID and Secret, has you approve access in the browser, and stores the credentials in SSM — nothing touches disk or Terraform state. The league ID is the `yahoo_league_id` Terraform variable.
+1. A Lambda ([`lambda/scoreboard/handler.ts`](lambda/scoreboard/handler.ts)) runs every minute on an EventBridge schedule. Most runs just read ESPN's scoreboard and stop. While a game is on, or finished in the last few hours, it fetches each started game's box score and play-by-play from ESPN's public (unofficial) API and scores every player and defense ([`src/lib/live/scoring.ts`](src/lib/live/scoring.ts)).
+2. It writes the result to `data/live-points.json` in the site bucket (30-second cache).
+3. The page polls that file every minute and lays the points over the week's lineups from `src/content/matchups/week-N.json` ([`src/lib/live/apply.ts`](src/lib/live/apply.ts)). Lineups still come from the weekly file, so a lineup change after it's written won't show until the next update. Once the week's file is marked `"final"`, Yahoo's numbers in it win.
+
+ESPN's box score refreshes about every 10 seconds; the play-by-play (first downs, field goal distances, 2-point conversions) about every 3 minutes. Points can differ from Yahoo's by a little until Yahoo's stat corrections settle, and kickers differ on purpose (see the kicker fix in [`rules/README.md`](rules/README.md)).
+
+Deploying the Lambda isn't part of CI. After changing `lambda/` or `src/lib/live/`:
+
+```bash
+npm run build:lambda
+cd infra && terraform apply
+```
+
+To rebuild a past week's file, invoke the function with `{"week": 15}` (or `{"force": true}` for the current week).
+
+The deploy sync excludes `data/*` so deploys never delete the live points.
+
+The old Yahoo API path (`scripts/yahoo-auth.mjs`, `lambda/scoreboard/yahoo.ts`, `npm run scoreboard:local`) is still in the repo but no longer used by the Lambda.
 
 ## Weekly updates
 

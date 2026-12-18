@@ -1,0 +1,60 @@
+{
+  "$comment": "League scoring, copied from Yahoo > League > Settings (league 55635) on 2026-12-18. rules/README.md explains each value. Live scoring (src/lib/live/scoring.ts) reads this file, so change it here if the league changes its settings.",
+  "offense": {
+    "passingYardsPerPoint": 25,
+    "passingTouchdown": 4,
+    "interception": -1,
+    "rushingYardsPerPoint": 10,
+    "rushingTouchdown": 6,
+    "receivingYardsPerPoint": 10,
+    "receivingTouchdown": 6,
+    "returnYardsPerPoint": 25,
+    "returnTouchdown": 6,
+    "twoPointConversion": 2,
+    "fumbleLost": -2,
+    "offensiveFumbleReturnTouchdown": 6,
+    "receivingFirstDown": 0.5,
+    "rushingFirstDown": 0.5,
+    "reception": 0
+  },
+  "kicker": {
+    "fieldGoalMissed": [
+      { "maxYards": 19, "points": -1 },
+      { "maxYards": 29, "points": -1 },
+      { "maxYards": 39, "points": -1 },
+      { "maxYards": 49, "points": -1 },
+      { "maxYards": null, "points": -1 }
+    ],
+    "pointAfterMade": 1,
+    "pointAfterMissed": -1,
+    "fieldGoalYardsPerPoint": 10
+  },
+  "defense": {
+    "sack": 1,
+    "interception": 3,
+    "fumbleRecovery": 2,
+    "touchdown": 6,
+    "safety": 4,
+    "blockedKick": 3,
+    "kickoffOrPuntReturnTouchdown": 8,
+    "pointsAllowed": [
+      { "max": 0, "points": 0 },
+      { "max": 6, "points": 0 },
+      { "max": 13, "points": -1 },
+      { "max": 20, "points": -2 },
+      { "max": 27, "points": -3 },
+      { "max": 34, "points": -4 },
+      { "max": null, "points": -5 }
+    ],
+    "fourthDownStop": 2,
+    "tackleForLoss": 0.5,
+    "yardsAllowed": [
+      { "max": 299, "points": 0 },
+      { "max": 399, "points": -2 },
+      { "max": 499, "points": -3 },
+      { "max": null, "points": -5 }
+    ],
+    "threeAndOutForced": 0.5,
+    "extraPointReturned": 2
+  }
+}

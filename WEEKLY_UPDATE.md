@@ -15,6 +15,8 @@ never their Yahoo team name.
 | File | What to change |
 | --- | --- |
 | `src/content/matchups/week-N.json` | Final scores and every player's points. Set `"status": "final"` and update `note` and `updated`. |
+
+During the week the Matchups tab shows live ESPN points over these lineups; setting `"status": "final"` switches it back to the numbers in the file (Yahoo's official ones). If a lineup changes mid-week, update the week's file so live scoring follows the right players.
 | `src/content/matchups/week-(N+1).json` | **New file.** Next week's matchups, lineups, and Yahoo projections, with `"status": "upcoming"`. Records and ranks come from the new standings. |
 | `src/content/matchups/index.ts` | Import week N+1 as the current week. |
 | `src/content/weekly/week-N.json` | **New file.** Final lineups with each player's points, projection, and stat line. The Weekly Report tab and the personal recaps are built from this. |

@@ -1,0 +1,58 @@
+// The live-points file the ESPN Lambda writes to S3 (data/live-points.json)
+// and the Matchups tab overlays onto the week's lineups.
+
+export type GameState = "pre" | "in" | "post";
+
+export interface LiveGame {
+  state: GameState;
+  /** ESPN's short status, e.g. "Final", "Q3 4:12", "Sun 11:00 AM". */
+  detail: string;
+}
+
+export interface LiveEntry {
+  name: string;
+  /** Team abbreviation in Yahoo's style (WAS, not ESPN's WSH). */
+  team: string;
+  points: number;
+  /** Short stat line, e.g. "212 Pass Yds, 2 Pass TD, 3 Rush 1st Downs". */
+  line: string;
+}
+
+export interface LivePoints {
+  source: "ESPN";
+  season: number;
+  /** ESPN season type: 1 preseason, 2 regular season, 3 postseason. */
+  seasonType: number;
+  week: number;
+  updatedAt: string;
+  /** Keyed by team abbreviation (Yahoo style). Teams on bye are missing. */
+  games: Record<string, LiveGame>;
+  /** Keyed by playerKey(name, team). */
+  players: Record<string, LiveEntry>;
+  /** Team defenses, keyed by team abbreviation. */
+  defenses: Record<string, LiveEntry>;
+}
+
+/** ESPN abbreviations that differ from Yahoo's. */
+const ESPN_TO_YAHOO: Record<string, string> = { WSH: "WAS" };
+
+export function yahooTeam(espnAbbr: string): string {
+  const upper = espnAbbr.toUpperCase();
+  return ESPN_TO_YAHOO[upper] ?? upper;
+}
+
+/**
+ * Lookup key that survives the small differences between Yahoo's and ESPN's
+ * player names: case, accents, punctuation, and suffixes like Jr. or III.
+ */
+export function playerKey(name: string, team: string): string {
+  const normalized = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[.'’-]/g, "")
+    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return `${normalized}|${yahooTeam(team)}`;
+}

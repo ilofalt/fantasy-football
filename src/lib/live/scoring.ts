@@ -1,0 +1,398 @@
+import rules from "../../../rules/scoring.json";
+import { yahooTeam, type LiveEntry } from "./types";
+
+// Turns one NFL game's ESPN data into fantasy points with the league's rules
+// (rules/scoring.json; rules/README.md explains how each stat is read).
+//
+// Two ESPN feeds per game:
+//  - the site API "summary": box score, team stats, drives. Refreshes every ~10s.
+//  - the core API "plays": every play with the players involved. Refreshes
+//    every ~3 min. Only first downs, 2-point conversions, field goal
+//    distances, safeties and blocked kicks come from it.
+
+// ---------- The slices of ESPN's responses this file reads ----------
+
+interface EspnTeamRef {
+  id: string;
+  abbreviation: string;
+}
+
+interface BoxCategory {
+  name: string;
+  keys: string[];
+  athletes: { athlete: { id: string; displayName: string }; stats: string[] }[];
+}
+
+interface SummaryDrive {
+  team?: { abbreviation?: string };
+  offensivePlays?: number;
+  /** e.g. "PUNT", "TD", "FUMBLE", "DOWNS". */
+  result?: string;
+}
+
+export interface EspnSummary {
+  header: {
+    competitions: {
+      competitors: { homeAway: "home" | "away"; score?: string; team: EspnTeamRef }[];
+    }[];
+  };
+  boxscore: {
+    teams: { team: EspnTeamRef; statistics: { name: string; displayValue: string }[] }[];
+    players?: { team: EspnTeamRef; statistics: BoxCategory[] }[];
+  };
+  drives?: { previous?: SummaryDrive[] };
+}
+
+interface PlayDownState {
+  down?: number;
+  distance?: number;
+  yardsToEndzone?: number;
+  team?: { $ref?: string };
+}
+
+export interface CorePlay {
+  type?: { text?: string };
+  text?: string;
+  statYardage?: number;
+  scoringPlay?: boolean;
+  homeScore?: number;
+  awayScore?: number;
+  start?: PlayDownState;
+  end?: PlayDownState;
+  participants?: { type: string; athlete?: { $ref?: string } }[];
+}
+
+// ---------- Stats ----------
+
+export interface PlayerStats {
+  passYds: number;
+  passTD: number;
+  int: number;
+  rushYds: number;
+  rushTD: number;
+  recYds: number;
+  recTD: number;
+  rush1D: number;
+  rec1D: number;
+  retYds: number;
+  retTD: number;
+  twoPt: number;
+  fumLost: number;
+  fgYds: number;
+  /** Distances of missed (and blocked) field goals. */
+  fgMissed: number[];
+  patMade: number;
+  patMissed: number;
+}
+
+export interface DefenseStats {
+  sacks: number;
+  int: number;
+  fumRec: number;
+  td: number;
+  safeties: number;
+  blocks: number;
+  retTD: number;
+  pointsAllowed: number;
+  yardsAllowed: number;
+  fourthDownStops: number;
+  tfl: number;
+  threeAndOuts: number;
+}
+
+const emptyPlayer = (): PlayerStats => ({
+  passYds: 0, passTD: 0, int: 0, rushYds: 0, rushTD: 0, recYds: 0, recTD: 0, rush1D: 0, rec1D: 0,
+  retYds: 0, retTD: 0, twoPt: 0, fumLost: 0, fgYds: 0, fgMissed: [], patMade: 0, patMissed: 0,
+});
+
+const num = (v: string | undefined): number => {
+  const n = Number(String(v ?? "").split(/[/-]/)[0]);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const athleteId = (ref?: string) => ref?.match(/athletes\/(\d+)/)?.[1];
+const teamId = (ref?: string) => ref?.match(/teams\/(\d+)/)?.[1];
+
+// ---------- Points ----------
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function tier(value: number, tiers: { max: number | null; points: number }[]): number {
+  return (tiers.find((t) => t.max === null || value <= t.max) ?? tiers[tiers.length - 1]).points;
+}
+
+function missedFgPoints(yards: number): number {
+  const t = rules.kicker.fieldGoalMissed.find((b) => b.maxYards === null || yards <= b.maxYards);
+  return t?.points ?? 0;
+}
+
+export function playerPoints(s: PlayerStats): number {
+  const o = rules.offense;
+  const k = rules.kicker;
+  return round2(
+    s.passYds / o.passingYardsPerPoint +
+      s.passTD * o.passingTouchdown +
+      s.int * o.interception +
+      s.rushYds / o.rushingYardsPerPoint +
+      s.rushTD * o.rushingTouchdown +
+      s.recYds / o.receivingYardsPerPoint +
+      s.recTD * o.receivingTouchdown +
+      s.rush1D * o.rushingFirstDown +
+      s.rec1D * o.receivingFirstDown +
+      s.retYds / o.returnYardsPerPoint +
+      s.retTD * o.returnTouchdown +
+      s.twoPt * o.twoPointConversion +
+      s.fumLost * o.fumbleLost +
+      s.fgYds / k.fieldGoalYardsPerPoint +
+      s.fgMissed.reduce((sum, yds) => sum + missedFgPoints(yds), 0) +
+      s.patMade * k.pointAfterMade +
+      s.patMissed * k.pointAfterMissed,
+  );
+}
+
+export function defensePoints(d: DefenseStats): number {
+  const r = rules.defense;
+  return round2(
+    d.sacks * r.sack +
+      d.int * r.interception +
+      d.fumRec * r.fumbleRecovery +
+      d.td * r.touchdown +
+      d.safeties * r.safety +
+      d.blocks * r.blockedKick +
+      d.retTD * r.kickoffOrPuntReturnTouchdown +
+      d.fourthDownStops * r.fourthDownStop +
+      d.tfl * r.tackleForLoss +
+      d.threeAndOuts * r.threeAndOutForced +
+      tier(d.pointsAllowed, r.pointsAllowed) +
+      tier(d.yardsAllowed, r.yardsAllowed),
+  );
+}
+
+// ---------- Stat lines (for display and debugging) ----------
+
+function playerLine(s: PlayerStats): string {
+  const parts: [number, string][] = [
+    [s.passYds, "Pass Yds"], [s.passTD, "Pass TD"], [s.int, "Int"],
+    [s.rushYds, "Rush Yds"], [s.rushTD, "Rush TD"], [s.rush1D, "Rush 1st Downs"],
+    [s.recYds, "Rec Yds"], [s.recTD, "Rec TD"], [s.rec1D, "Rec 1st Downs"],
+    [s.retYds, "Ret Yds"], [s.retTD, "Ret TD"], [s.twoPt, "2-PT"], [s.fumLost, "Fum Lost"],
+    [s.fgYds, "FG Yds"], [s.fgMissed.length, "FG Missed"], [s.patMade, "PAT Made"], [s.patMissed, "PAT Miss"],
+  ];
+  return parts.filter(([v]) => v !== 0).map(([v, label]) => `${v} ${label}`).join(", ");
+}
+
+function defenseLine(d: DefenseStats): string {
+  const parts: [number, string][] = [
+    [d.sacks, "Sack"], [d.int, "Int"], [d.fumRec, "Fum Rec"], [d.td, "TD"], [d.safeties, "Safe"],
+    [d.blocks, "Blk Kick"], [d.retTD, "Ret TD"], [d.fourthDownStops, "4 Dwn Stops"], [d.tfl, "TFL"],
+    [d.threeAndOuts, "3 and Outs"],
+  ];
+  const counts = parts.filter(([v]) => v !== 0).map(([v, label]) => `${v} ${label}`);
+  return [...counts, `${d.pointsAllowed} Pts Allow`, `${d.yardsAllowed} Yds Allow`].join(", ");
+}
+
+// ---------- Reading a game ----------
+
+/** Yards the ball carrier gained on the play itself, before any fumble, return or penalty. */
+function gainOnPlay(play: CorePlay): number {
+  const text = play.text ?? "";
+  if (/for no gain/i.test(text.split(/FUMBLES|PENALTY/i)[0])) return 0;
+  const m = text.match(/for (-?\d+) yards?/i);
+  return m ? Number(m[1]) : (play.statYardage ?? 0);
+}
+
+const RUSH_TYPES = /^(Rush|Rushing Touchdown)$/;
+const CATCH_TYPES = /^(Pass Reception|Passing Touchdown)$/;
+const FUMBLE_TYPES = /^Fumble Recovery/;
+// Points scored by a team's defense or special teams, not its offense.
+const NON_OFFENSIVE_SCORE = /(Interception Return|Fumble Return|Blocked .*Touchdown|Kickoff Return|Punt Return|Missed Field Goal Return|Safety)/i;
+
+export interface GameResult {
+  players: LiveEntry[];
+  defenses: LiveEntry[];
+}
+
+export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
+  const competitors = summary.header.competitions[0]?.competitors ?? [];
+  const byId = new Map(competitors.map((c) => [c.team.id, c]));
+  const abbrById = new Map(competitors.map((c) => [c.team.id, c.team.abbreviation]));
+  const opponentId = (id: string) => competitors.find((c) => c.team.id !== id)?.team.id ?? "";
+
+  // ----- Players: box score -----
+  const stats = new Map<string, PlayerStats>();
+  const info = new Map<string, { name: string; team: string }>();
+  const tfl = new Map<string, number>(); // by team id
+  const returnTDs = new Map<string, number>(); // by team id
+
+  const get = (id: string) => {
+    let s = stats.get(id);
+    if (!s) stats.set(id, (s = emptyPlayer()));
+    return s;
+  };
+
+  for (const team of summary.boxscore.players ?? []) {
+    for (const cat of team.statistics) {
+      for (const a of cat.athletes) {
+        const v = Object.fromEntries(cat.keys.map((k, i) => [k, a.stats[i]]));
+        const id = a.athlete.id;
+        info.set(id, { name: a.athlete.displayName, team: team.team.abbreviation });
+        switch (cat.name) {
+          case "passing": {
+            const s = get(id);
+            s.passYds += num(v.passingYards);
+            s.passTD += num(v.passingTouchdowns);
+            s.int += num(v.interceptions);
+            break;
+          }
+          case "rushing": {
+            const s = get(id);
+            s.rushYds += num(v.rushingYards);
+            s.rushTD += num(v.rushingTouchdowns);
+            break;
+          }
+          case "receiving": {
+            const s = get(id);
+            s.recYds += num(v.receivingYards);
+            s.recTD += num(v.receivingTouchdowns);
+            break;
+          }
+          case "fumbles":
+            get(id).fumLost += num(v.fumblesLost);
+            break;
+          case "kickReturns":
+          case "puntReturns": {
+            const s = get(id);
+            const prefix = cat.name === "kickReturns" ? "kickReturn" : "puntReturn";
+            s.retYds += num(v[`${prefix}Yards`]);
+            const td = num(v[`${prefix}Touchdowns`]);
+            s.retTD += td;
+            returnTDs.set(team.team.id, (returnTDs.get(team.team.id) ?? 0) + td);
+            break;
+          }
+          case "kicking": {
+            const s = get(id);
+            const [made, att] = String(v["extraPointsMade/extraPointAttempts"] ?? "0/0").split("/").map(Number);
+            s.patMade += made || 0;
+            s.patMissed += Math.max(0, (att || 0) - (made || 0));
+            break;
+          }
+          case "defensive":
+            tfl.set(team.team.id, (tfl.get(team.team.id) ?? 0) + num(v.tacklesForLoss));
+            break;
+        }
+      }
+    }
+  }
+
+  // ----- Players and defenses: play by play -----
+  const safeties = new Map<string, number>(); // by defending team id
+  const blocks = new Map<string, number>(); // by blocking team id
+  const nonOffensivePoints = new Map<string, number>(); // by scoring team id
+  const home = competitors.find((c) => c.homeAway === "home")?.team.id ?? "";
+  const away = competitors.find((c) => c.homeAway === "away")?.team.id ?? "";
+  let lastHome = 0;
+  let lastAway = 0;
+
+  for (const play of plays) {
+    const type = play.type?.text ?? "";
+    const text = play.text ?? "";
+    const who = (role: string) =>
+      (play.participants ?? []).filter((p) => p.type === role).map((p) => athleteId(p.athlete?.$ref)).filter((id): id is string => !!id);
+    const offense = teamId(play.start?.team?.$ref) ?? "";
+    const defense = offense ? opponentId(offense) : "";
+
+    // Points from each scoring play, to leave defensive/special teams scores out of points allowed.
+    if (typeof play.homeScore === "number" && typeof play.awayScore === "number") {
+      const homeGain = play.homeScore - lastHome;
+      const awayGain = play.awayScore - lastAway;
+      if (play.scoringPlay && NON_OFFENSIVE_SCORE.test(type)) {
+        if (homeGain > 0) nonOffensivePoints.set(home, (nonOffensivePoints.get(home) ?? 0) + homeGain);
+        if (awayGain > 0) nonOffensivePoints.set(away, (nonOffensivePoints.get(away) ?? 0) + awayGain);
+      }
+      lastHome = Math.max(lastHome, play.homeScore);
+      lastAway = Math.max(lastAway, play.awayScore);
+    }
+
+    if (/NULLIFIED|No Play\./i.test(text)) continue;
+
+    // First downs: the carry or catch gained the yards needed, or scored.
+    const down = play.start?.down ?? 0;
+    if (down > 0 && (RUSH_TYPES.test(type) || CATCH_TYPES.test(type) || FUMBLE_TYPES.test(type))) {
+      const isTD = /Touchdown/.test(type);
+      const firstDown = isTD || gainOnPlay(play) >= (play.start?.distance ?? Infinity);
+      if (firstDown) {
+        const rushers = who("rusher");
+        const receivers = who("receiver");
+        if (RUSH_TYPES.test(type) || (FUMBLE_TYPES.test(type) && rushers.length)) rushers.forEach((id) => get(id).rush1D++);
+        else receivers.forEach((id) => get(id).rec1D++);
+      }
+    }
+
+    // 2-point conversions: the passer and the scorer each get credit.
+    if (/two-point/i.test(text) && (/ATTEMPT SUCCEEDS/i.test(text) || /Two-Point \w+ Conversion\)/i.test(text))) {
+      new Set([...who("patPasser"), ...who("patScorer")]).forEach((id) => get(id).twoPt++);
+    }
+
+    // Field goals: made ones by distance; missed and blocked ones count as misses.
+    if (/Field Goal/i.test(type)) {
+      const kicker = who("kicker")[0];
+      if (kicker) {
+        const yards = Number(text.match(/(\d+)[ -]yard field goal/i)?.[1]) || (play.start?.yardsToEndzone ?? 0) + 17;
+        if (type === "Field Goal Good") get(kicker).fgYds += yards;
+        else get(kicker).fgMissed.push(yards);
+      }
+    }
+
+    if (defense && /Safety/i.test(type)) safeties.set(defense, (safeties.get(defense) ?? 0) + 1);
+    if (defense && (/^Blocked/i.test(type) || /extra point is blocked/i.test(text))) {
+      blocks.set(defense, (blocks.get(defense) ?? 0) + 1);
+    }
+  }
+
+  // ----- Defenses: team stats and drives -----
+  const teamStats = new Map(
+    summary.boxscore.teams.map((t) => [t.team.id, Object.fromEntries(t.statistics.map((s) => [s.name, s.displayValue]))]),
+  );
+  // Three-and-outs: drives of 3 or fewer plays that end in a punt (what matches Yahoo).
+  const threeAndOuts = new Map<string, number>(); // by offense abbreviation
+  for (const drive of summary.drives?.previous ?? []) {
+    const plays = drive.offensivePlays ?? 0;
+    const team = drive.team?.abbreviation;
+    if (team && plays > 0 && plays <= 3 && /PUNT/i.test(drive.result ?? "")) {
+      threeAndOuts.set(team, (threeAndOuts.get(team) ?? 0) + 1);
+    }
+  }
+
+  const defenses: LiveEntry[] = competitors.map((c) => {
+    const id = c.team.id;
+    const opp = opponentId(id);
+    const own = teamStats.get(id) ?? {};
+    const theirs = teamStats.get(opp) ?? {};
+    const oppAbbr = abbrById.get(opp) ?? "";
+    const [fourthMade, fourthAtt] = String(theirs.fourthDownEff ?? "0-0").split("-").map(Number);
+    const d: DefenseStats = {
+      sacks: num(theirs.sacksYardsLost),
+      int: num(theirs.interceptions),
+      fumRec: num(theirs.fumblesLost),
+      td: num(own.defensiveTouchdowns),
+      safeties: safeties.get(id) ?? 0,
+      blocks: blocks.get(id) ?? 0,
+      retTD: returnTDs.get(id) ?? 0,
+      pointsAllowed: Math.max(0, num(byId.get(opp)?.score) - (nonOffensivePoints.get(opp) ?? 0)),
+      yardsAllowed: num(theirs.totalYards),
+      fourthDownStops: Math.max(0, (fourthAtt || 0) - (fourthMade || 0)),
+      tfl: tfl.get(id) ?? 0,
+      threeAndOuts: threeAndOuts.get(oppAbbr) ?? 0,
+    };
+    return { name: c.team.abbreviation, team: yahooTeam(c.team.abbreviation), points: defensePoints(d), line: defenseLine(d) };
+  });
+
+  const players: LiveEntry[] = [];
+  for (const [id, s] of stats) {
+    const who = info.get(id);
+    if (!who) continue; // only in the play-by-play (e.g. a long snapper)
+    players.push({ name: who.name, team: yahooTeam(who.team), points: playerPoints(s), line: playerLine(s) });
+  }
+
+  return { players, defenses };
+}
