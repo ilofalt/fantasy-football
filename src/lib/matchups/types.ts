@@ -29,10 +29,26 @@ export interface RosterTeam {
   players: RosterPlayer[];
 }
 
+/** Which postseason bracket a game or bye belongs to. */
+export type Bracket = "playoffs" | "toiletbowl";
+
 export interface RosterMatchup {
   /** Stable id for deep links, e.g. "isaiah-vs-jonathan". */
   id: string;
+  /** Postseason only: the bracket this game is in. */
+  bracket?: Bracket;
   teams: [RosterTeam, RosterTeam];
+}
+
+/**
+ * A postseason team with no opponent this week. Yahoo still scores its lineup,
+ * and those points count toward the Most Points Race.
+ */
+export interface RosterBye {
+  /** Stable id for deep links, e.g. "matthew-bye". */
+  id: string;
+  bracket: Bracket;
+  team: RosterTeam;
 }
 
 export interface WeekMatchups {
@@ -45,6 +61,8 @@ export interface WeekMatchups {
   status?: "upcoming" | "live" | "final";
   note?: string;
   matchups: RosterMatchup[];
+  /** Postseason teams on a bye this week, with their rosters and points. */
+  byes?: RosterBye[];
 }
 
 export const STARTING_SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T", "K", "DEF"] as const;

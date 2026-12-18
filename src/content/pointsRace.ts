@@ -50,6 +50,7 @@ export function pointsRace(): PointsRace {
     cm.week > finalThroughWeek && cm.week <= POINTS_PRIZE_LAST_WEEK && cm.status !== "upcoming" ? cm.week : null;
   if (liveWeek !== null) {
     for (const m of cm.matchups) for (const t of m.teams) live.set(t.manager, t.points ?? 0);
+    for (const b of cm.byes ?? []) live.set(b.team.manager, b.team.points ?? 0);
   }
 
   const sorted = [...totals.entries()]

@@ -12,16 +12,22 @@ import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { Matchup, MatchupStatus, Scoreboard, ScoreboardTeam } from "@/lib/scoreboard/types";
-import type { RosterMatchup, WeekMatchups } from "@/lib/matchups/types";
+import type { RosterBye, RosterMatchup, WeekMatchups } from "@/lib/matchups/types";
 import { teamImage } from "@/content/teamImages";
 import { currentMatchups } from "@/content/matchups";
 import { parseHash } from "@/lib/permalink";
 import { managerForTeamKey } from "@/content/managers";
 import MatchupDetail from "./MatchupDetail";
+import { useAuth } from "./AuthProvider";
+import { useRecap } from "./WeeklyRecap";
 
 export const SCOREBOARD_URL = "/data/scoreboard.json";
 const REFRESH_MS = 60_000;
 const LEAGUE_URL = "https://football.fantasysports.yahoo.com/f1/55635";
+
+// The logged-in manager's own matchup (or bye) opens once per page load, when
+// they land on the site. Module-level so switching tabs and back doesn't reopen it.
+let openedOwnMatchup = false;
 
 const STATUS_CHIP: Record<MatchupStatus, { label: string; color: "error" | "default" }> = {
   live: { label: "Live", color: "error" },
@@ -65,7 +71,17 @@ function TeamRow({ team, leading, upcoming }: { team: ScoreboardTeam; leading: b
   );
 }
 
-function MatchupCard({ matchup, id, onOpen }: { matchup: Matchup; id?: string; onOpen?: () => void }) {
+function MatchupCard({
+  matchup,
+  id,
+  onOpen,
+  toiletBowl = false,
+}: {
+  matchup: Matchup;
+  id?: string;
+  onOpen?: () => void;
+  toiletBowl?: boolean;
+}) {
   const [a, b] = matchup.teams;
   const upcoming = matchup.status === "upcoming";
   const chip = STATUS_CHIP[matchup.status];
@@ -74,6 +90,7 @@ function MatchupCard({ matchup, id, onOpen }: { matchup: Matchup; id?: string; o
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Chip size="small" label={chip.label} color={chip.color} variant="outlined" />
         {matchup.isPlayoffs && <Chip size="small" label="Playoffs" color="primary" variant="outlined" />}
+        {toiletBowl && <Chip size="small" label="Toilet Bowl" variant="outlined" />}
         {onOpen && (
           <Typography variant="caption" color="primary" sx={{ ml: "auto", fontWeight: 600 }}>
             View lineups →
@@ -108,6 +125,50 @@ function MatchupCard({ matchup, id, onOpen }: { matchup: Matchup; id?: string; o
   );
 }
 
+function ByeCard({ bye, upcoming, onOpen }: { bye: RosterBye; upcoming: boolean; onOpen: () => void }) {
+  const { team } = bye;
+  return (
+    <Card variant="outlined" component="article" id={bye.id}>
+      <CardActionArea onClick={onOpen} aria-label={`View roster: ${team.manager}, bye`}>
+        <Stack spacing={2} sx={{ p: 2.5 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <Chip
+              size="small"
+              label={bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye"}
+              color={bye.bracket === "playoffs" ? "primary" : "default"}
+              variant="outlined"
+            />
+            <Typography variant="caption" color="primary" sx={{ ml: "auto", fontWeight: 600 }}>
+              View roster →
+            </Typography>
+          </Stack>
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+            <Avatar src={teamImage(team.manager, team.logoUrl) ?? undefined} alt={team.manager}>
+              {team.manager.charAt(0).toUpperCase()}
+            </Avatar>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography noWrap sx={{ fontWeight: 700 }}>
+                {team.manager}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                No opponent, but the points still count toward the Most Points Race
+              </Typography>
+            </Box>
+            <Typography
+              variant="h6"
+              component="p"
+              data-testid="team-points"
+              sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+            >
+              {upcoming ? "–" : (team.points ?? 0).toFixed(2)}
+            </Typography>
+          </Stack>
+        </Stack>
+      </CardActionArea>
+    </Card>
+  );
+}
+
 /**
  * Snapshot matchups as scoreboard matchups. Before kickoff they're upcoming
  * with no points; a live or final snapshot shows each team's points so far.
@@ -116,7 +177,7 @@ export function snapshotToMatchups(snapshot: WeekMatchups): Matchup[] {
   const status = snapshot.status ?? "upcoming";
   return snapshot.matchups.map((m) => ({
     status,
-    isPlayoffs: false,
+    isPlayoffs: m.bracket === "playoffs",
     teams: m.teams.map((t) => ({
       key: `${m.id}-${t.manager}`,
       name: t.manager,
@@ -133,6 +194,9 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const { user, ready } = useAuth();
+  const { isOpen: recapOpen } = useRecap();
+  const me = user?.manager ?? null;
 
   useEffect(() => {
     let cancelled = false;
@@ -176,6 +240,23 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
   const week = useSnapshot ? snapshot.week : scoreboard?.week;
   const matchups = useSnapshot ? snapshotToMatchups(snapshot) : scoreboard?.matchups;
   const open: RosterMatchup | null = useSnapshot ? (snapshot.matchups.find((m) => m.id === openId) ?? null) : null;
+  const byes = useSnapshot ? (snapshot.byes ?? []) : [];
+  const openBye: RosterBye | null = byes.find((b) => b.id === openId) ?? null;
+
+  // When a logged-in manager lands on the site, open their own matchup, or
+  // their roster if they're on a bye. Waits for the weekly recap pop-up to be
+  // closed first, and stays out of the way of a deep link.
+  useEffect(() => {
+    if (openedOwnMatchup || !ready || !snapshot || !useSnapshot || recapOpen) return;
+    if (!me) return;
+    openedOwnMatchup = true;
+    if (window.location.hash) return;
+    const mine =
+      snapshot.matchups.find((m) => m.teams.some((t) => t.manager === me))?.id ??
+      snapshot.byes?.find((b) => b.team.manager === me)?.id;
+    if (mine) openMatchup(mine);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, me, recapOpen, useSnapshot, snapshot]);
 
   function openMatchup(id: string) {
     setOpenId(id);
@@ -237,6 +318,7 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
                     matchup={matchup}
                     id={roster?.id}
                     onOpen={roster ? () => openMatchup(roster.id) : undefined}
+                    toiletBowl={roster?.bracket === "toiletbowl"}
                   />
                 );
               })}
@@ -256,8 +338,34 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
             ))}
           </Box>
         )}
+        {matchups && byes.length > 0 && (
+          <Box sx={{ mt: 4 }}>
+            <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 1.5 }}>
+              On a bye
+            </Typography>
+            <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
+              {byes.map((b) => (
+                <ByeCard
+                  key={b.id}
+                  bye={b}
+                  upcoming={(snapshot?.status ?? "upcoming") === "upcoming"}
+                  onOpen={() => openMatchup(b.id)}
+                />
+              ))}
+            </Box>
+          </Box>
+        )}
       </Container>
-      {useSnapshot && <MatchupDetail matchup={open} week={snapshot.week} note={snapshot.note} onClose={close} />}
+      {useSnapshot && (
+        <MatchupDetail
+          matchup={open}
+          bye={openBye}
+          me={me}
+          week={snapshot.week}
+          note={snapshot.note}
+          onClose={close}
+        />
+      )}
     </Box>
   );
 }

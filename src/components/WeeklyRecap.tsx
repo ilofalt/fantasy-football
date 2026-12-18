@@ -60,9 +60,11 @@ interface RecapContextValue {
   week: number;
   /** Opens the recap: the logged-in manager's, or a manager picker. */
   openRecap: () => void;
+  /** Whether the recap dialog is showing right now. */
+  isOpen: boolean;
 }
 
-const RecapContext = createContext<RecapContextValue>({ available: false, week: RECAP_WEEK, openRecap: () => {} });
+const RecapContext = createContext<RecapContextValue>({ available: false, week: RECAP_WEEK, openRecap: () => {}, isOpen: false });
 
 export const useRecap = () => useContext(RecapContext);
 
@@ -94,7 +96,8 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
     setManual({ viewing: me && recapStories[me] ? me : null });
   }, [me]);
 
-  const value = useMemo(() => ({ available: !!recapWeek, week: RECAP_WEEK, openRecap }), [openRecap]);
+  const isOpen = !!recapWeek && open;
+  const value = useMemo(() => ({ available: !!recapWeek, week: RECAP_WEEK, openRecap, isOpen }), [openRecap, isOpen]);
 
   const recap = viewing && recapWeek ? managerRecap(recapWeek, viewing) : null;
 

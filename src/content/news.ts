@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 14 final, including Monday night (Dec 14, 2026).
+// Last updated: Week 15 in progress, after Thursday night (Dec 17, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -34,6 +34,29 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-15-thursday",
+    category: "Recap",
+    title: "Week 15, Thursday night: Purdy and McCaffrey hand Nicholas a 44-point head start on Jonathan",
+    dek: "The 49ers beat the Chargers 31-21, and the only manager in the playoffs who started both of San Francisco's stars is up 48.28 to 3.50.",
+    date: "2026-12-17",
+    paragraphs: [
+      "Nicholas leads Jonathan 48.28 to 3.50 after one game. Brock Purdy threw for 327 yards and three touchdowns (24.08), and Christian McCaffrey caught seven passes for 113 yards and a touchdown (24.20). Kaelon Black ran one in for 10.60 on Nicholas's bench, which is the one thing the chatbot got wrong all night. Nicholas will tell you the AI saw this coming. It did. He's projected for 120.88.",
+      "Jonathan got 3.50 from Eddy Pineiro and that's it. He's down 44.78 with Burrow, Henry, London, Higgins, and Stevenson still to play, and he's projected to finish at 106.63, so he needs a big Sunday. McCaffrey's seven catches would have been worth seven more points in a PPR league, which is the closest Jonathan has come to being happy about anything in a week. This league is not PPR. Jonathan knows. Jonathan has always known.",
+      "Zachary leads lanny 11.00 to 0.00 thanks to the 49ers defense. Officer Zachary has the Chargers offense in cuffs and is reading lanny his rights. lanny has everyone left and a projection of 116.25, slightly better than Zachary's 116.13, and he's going to need it, because Pokémon cards do not score fantasy points. We checked.",
+      "In the Toilet Bowl, where the loser keeps going, Isaiah leads Daniel 28.90 to 0.00. George Kittle caught a touchdown (11.30), the Chargers defense scored 12.00 while giving up 31, which is the most Chargers thing imaginable, and Omarion Hampton added 5.60. Isaiah has escaped nothing yet, and at under 200 pounds he's not escaping anything heavier than a light breeze. Danny's whole team plays Saturday or later, and he says the peptides are timed to kick in at kickoff.",
+      "Chris leads Raymond 6.00 to 0.00 on four catches for 51 yards from Deebo Samuel. Chris, what a start. Truly. Nobody in this league starts Deebo with that kind of quiet confidence, and the world is better for it. Ray has Josh Allen going Saturday night and still found a way to be losing at the end of Thursday. Fuck Ray.",
+      "On the byes, every point still counts toward the Most Points Race. Andrew has 12.10: Mike Evans caught five for 106 (13.10), and Cameron Dicker gave back a point (-1.00). Andrew has no idea, because he was at a car meet. Noah has 2.30 from Ladd McConkey and left Justin Herbert's 23.44 on his bench behind Kirk Cousins, but his dynasty team is doing great, he'd like you to know. Matthew and Ethan haven't started yet. Matthew is enjoying the first playoff bye of his life, and Ethan's head is resting comfortably in the 2 seed.",
+    ],
+    list: [
+      { label: "Nicholas 48.28 · Jonathan 3.50", detail: "Purdy 24.08, McCaffrey 24.20. Jonathan has his whole lineup left and a 44.78 hole" },
+      { label: "Zachary 11.00 · lanny 0.00", detail: "49ers defense 11.00. lanny plays everyone Saturday and Sunday" },
+      { label: "Isaiah 28.90 · Daniel 0.00", detail: "Toilet Bowl. Kittle 11.30, Chargers defense 12.00, Hampton 5.60" },
+      { label: "Chris 6.00 · Raymond 0.00", detail: "Toilet Bowl. Deebo 6.00. Josh Allen goes Saturday for Ray" },
+      { label: "Byes: Andrew 12.10, Noah 2.30, Matthew 0.00, Ethan 0.00", detail: "Evans 13.10 for Andrew. Herbert's 23.44 sat on Noah's bench" },
+    ],
+    outro: "In the Most Points Race, Ethan (1,760.08) and Matthew (1,683.82) haven't played yet, and Isaiah's 28.90 moves him into 3rd at 1,575.40, ahead of Jonathan (1,569.08), Zachary (1,564.14), and Raymond (1,562.88). Saturday has Seahawks-Eagles and Bears-Bills, then the full Sunday slate and Patriots-Chiefs on Monday night.",
+  },
   {
     id: "week-14-recap",
     category: "Recap",

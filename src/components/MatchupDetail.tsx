@@ -12,7 +12,15 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
 import { teamImage } from "@/content/teamImages";
-import { lineupRows, type RosterMatchup, type RosterPlayer, type RosterTeam } from "@/lib/matchups/types";
+import Alert from "@mui/material/Alert";
+import {
+  lineupRows,
+  STARTING_SLOTS,
+  type RosterBye,
+  type RosterMatchup,
+  type RosterPlayer,
+  type RosterTeam,
+} from "@/lib/matchups/types";
 import Permalink from "./Permalink";
 
 export function ordinal(n: number): string {
@@ -183,42 +191,148 @@ export function MatchupDetailContent({ matchup, note }: { matchup: RosterMatchup
   );
 }
 
+/** The message on a bye: no opponent, but the points still count for the Most Points Race. */
+export function byeMessage(bye: RosterBye, isMe: boolean): string {
+  const who = isMe ? "You have" : `${bye.team.manager} has`;
+  const your = isMe ? "your" : "their";
+  return bye.bracket === "playoffs"
+    ? `${who} a first-round playoff bye, so there's no opponent this week. But the points scored still matter: ${your} lineup's points count toward the race for most points scored, and the season's points leader gets their dues back.`
+    : `${who} a Toilet Bowl bye, so there's nobody to lose to this week. But the points scored still matter: ${your} lineup's points count toward the race for most points scored, and the season's points leader gets their dues back.`;
+}
+
+function ByeRow({ label, player }: { label: string; player: RosterPlayer | null }) {
+  return (
+    <Box
+      component="li"
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "auto minmax(0, 1fr)",
+        columnGap: { xs: 1, sm: 2 },
+        alignItems: "center",
+        py: 1.25,
+        borderBottom: 1,
+        borderColor: "divider",
+      }}
+    >
+      <Chip
+        size="small"
+        label={label}
+        variant="outlined"
+        sx={{ minWidth: { xs: 0, sm: 52 }, fontWeight: 700, fontSize: { xs: "0.65rem", sm: "0.8125rem" } }}
+      />
+      <PlayerCell player={player} align="left" />
+    </Box>
+  );
+}
+
+export function ByeDetailContent({ bye, isMe = false }: { bye: RosterBye; isMe?: boolean }) {
+  const pool = [...bye.team.players];
+  const starters = STARTING_SLOTS.map((slot) => {
+    const i = pool.findIndex((p) => p.slot === slot);
+    return { slot, player: i === -1 ? null : pool.splice(i, 1)[0] };
+  });
+  const bench = pool.filter((p) => p.slot === "BN" || p.slot === "IR");
+  return (
+    <Stack spacing={3}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start", justifyContent: "space-between" }}>
+        <ManagerHeader team={{ ...bye.team, points: undefined }} align="left" />
+        <Stack sx={{ alignItems: "flex-end", textAlign: "right" }}>
+          <Chip
+            size="small"
+            label={bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye"}
+            color={bye.bracket === "playoffs" ? "primary" : "default"}
+            variant="outlined"
+            sx={{ mb: 1 }}
+          />
+          <Typography variant="caption" color="text.secondary">
+            Points so far
+          </Typography>
+          <Typography variant="h4" component="p" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+            {(bye.team.points ?? 0).toFixed(2)}
+          </Typography>
+        </Stack>
+      </Stack>
+      <Alert severity="info" variant="outlined">
+        {byeMessage(bye, isMe)}
+      </Alert>
+      <Box>
+        <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+          Starters
+        </Typography>
+        <Box component="ul" aria-label="Starters" sx={{ listStyle: "none", m: 0, p: 0 }}>
+          {starters.map((r, i) => (
+            <ByeRow key={`${r.slot}-${i}`} label={r.slot === "W/R/T" ? "FLEX" : r.slot} player={r.player} />
+          ))}
+        </Box>
+      </Box>
+      {bench.length > 0 && (
+        <Box>
+          <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+            Bench
+          </Typography>
+          <Box component="ul" aria-label="Bench" sx={{ listStyle: "none", m: 0, p: 0 }}>
+            {bench.map((p) => (
+              <ByeRow key={p.name} label={p.slot} player={p} />
+            ))}
+          </Box>
+        </Box>
+      )}
+    </Stack>
+  );
+}
+
 export default function MatchupDetail({
   matchup,
+  bye = null,
+  me = null,
   week,
   note,
   onClose,
 }: {
   matchup: RosterMatchup | null;
+  /** A team on a bye, shown on its own when no matchup is open. */
+  bye?: RosterBye | null;
+  /** The logged-in manager, so a bye can say "you". */
+  me?: string | null;
   week: number;
   note?: string;
   onClose: () => void;
 }) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
-  const title = matchup ? `${matchup.teams[0].manager} vs. ${matchup.teams[1].manager}` : "";
+  const shownBye = matchup ? null : bye;
+  const title = matchup
+    ? `${matchup.teams[0].manager} vs. ${matchup.teams[1].manager}`
+    : shownBye
+      ? `${shownBye.team.manager}, ${shownBye.bracket === "playoffs" ? "playoff" : "Toilet Bowl"} bye`
+      : "";
+  const id = matchup?.id ?? shownBye?.id;
   return (
     <Dialog
-      open={matchup !== null}
+      open={matchup !== null || shownBye !== null}
       onClose={onClose}
       fullScreen={fullScreen}
       maxWidth="md"
       fullWidth
       aria-labelledby="matchup-detail-title"
     >
-      {matchup && (
+      {id && (
         <>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 3, pt: 2 }}>
             <Typography id="matchup-detail-title" variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>
               Week {week}: {title}
             </Typography>
-            <Permalink tab="matchups" anchor={matchup.id} label={title} />
+            <Permalink tab="matchups" anchor={id} label={title} />
             <IconButton aria-label="Close" onClick={onClose} size="small">
               <CloseIcon fontSize="small" />
             </IconButton>
           </Stack>
           <DialogContent>
-            <MatchupDetailContent matchup={matchup} note={note} />
+            {matchup ? (
+              <MatchupDetailContent matchup={matchup} note={note} />
+            ) : (
+              shownBye && <ByeDetailContent bye={shownBye} isMe={shownBye.team.manager === me} />
+            )}
           </DialogContent>
         </>
       )}
