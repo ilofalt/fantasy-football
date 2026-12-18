@@ -7,3 +7,23 @@ body {
 [id] {
   scroll-margin-top: 136px;
 }
+
+/* Phones and tablets only (touch screens); a computer with a mouse is unaffected. */
+@media (pointer: coarse) {
+  html {
+    /* No gray flash on tap; MUI's ripple already shows the press. */
+    -webkit-tap-highlight-color: transparent;
+    /* Keep iOS from bumping text sizes when the phone rotates. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Taps register right away instead of waiting to see if it's a double-tap zoom. */
+  a,
+  button,
+  [role="button"],
+  [role="tab"],
+  label {
+    touch-action: manipulation;
+  }
+}

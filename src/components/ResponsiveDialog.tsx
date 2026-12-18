@@ -1,0 +1,81 @@
+"use client";
+
+import Box from "@mui/material/Box";
+import Dialog, { type DialogProps } from "@mui/material/Dialog";
+import SwipeableDrawer from "@mui/material/SwipeableDrawer";
+import type { SxProps, Theme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
+
+type Props = Pick<DialogProps, "open" | "maxWidth" | "fullWidth" | "children"> & {
+  onClose: () => void;
+  "aria-labelledby"?: string;
+  /** Extra styles for the dialog's paper on desktop and the sheet's paper on phones. */
+  paperSx?: SxProps<Theme>;
+};
+
+const noop = () => {};
+
+/**
+ * A popup that's a normal centered dialog on a computer and a bottom sheet on
+ * a phone: it slides up from the bottom, has a grab handle, and closes with a
+ * swipe down (or a tap outside), like a native iPhone sheet.
+ */
+export default function ResponsiveDialog({ open, onClose, maxWidth, fullWidth, children, paperSx, ...rest }: Props) {
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down("sm"), { noSsr: true });
+
+  if (!phone) {
+    return (
+      <Dialog
+        open={open}
+        onClose={onClose}
+        maxWidth={maxWidth}
+        fullWidth={fullWidth}
+        aria-labelledby={rest["aria-labelledby"]}
+        slotProps={paperSx ? { paper: { sx: paperSx } } : undefined}
+      >
+        {children}
+      </Dialog>
+    );
+  }
+
+  return (
+    <SwipeableDrawer
+      anchor="bottom"
+      open={open}
+      onClose={onClose}
+      onOpen={noop}
+      disableSwipeToOpen
+      disableDiscovery
+      slotProps={{
+        paper: {
+          role: "dialog",
+          "aria-modal": true,
+          "aria-labelledby": rest["aria-labelledby"],
+          sx: [
+            {
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+              maxHeight: "calc(100dvh - 32px)",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              pb: "env(safe-area-inset-bottom)",
+              backgroundImage: "none",
+            },
+            ...(Array.isArray(paperSx) ? paperSx : paperSx ? [paperSx] : []),
+          ],
+        },
+      }}
+    >
+      {/* Grab handle: drag the sheet down to close it. */}
+      <Box aria-hidden sx={{ flexShrink: 0, display: "flex", justifyContent: "center", pt: 1, pb: 0.5 }}>
+        <Box sx={{ width: 36, height: 5, borderRadius: 3, bgcolor: "text.disabled", opacity: 0.6 }} />
+      </Box>
+      <Box sx={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+        {children}
+      </Box>
+    </SwipeableDrawer>
+  );
+}

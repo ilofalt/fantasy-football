@@ -3,13 +3,11 @@
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
+import ResponsiveDialog from "./ResponsiveDialog";
 import DialogContent from "@mui/material/DialogContent";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { useTheme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
 import { teamImage } from "@/content/teamImages";
 import Alert from "@mui/material/Alert";
@@ -360,8 +358,6 @@ export default function MatchupDetail({
   note?: string;
   onClose: () => void;
 }) {
-  const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const shownBye = matchup ? null : bye;
   const title = matchup
     ? `${matchup.teams[0].manager} vs. ${matchup.teams[1].manager}`
@@ -370,10 +366,9 @@ export default function MatchupDetail({
       : "";
   const id = matchup?.id ?? shownBye?.id;
   return (
-    <Dialog
+    <ResponsiveDialog
       open={matchup !== null || shownBye !== null}
       onClose={onClose}
-      fullScreen={fullScreen}
       maxWidth="md"
       fullWidth
       aria-labelledby="matchup-detail-title"
@@ -398,6 +393,6 @@ export default function MatchupDetail({
           </DialogContent>
         </>
       )}
-    </Dialog>
+    </ResponsiveDialog>
   );
 }

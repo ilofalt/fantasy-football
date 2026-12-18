@@ -5,7 +5,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
+import ResponsiveDialog from "./ResponsiveDialog";
 import DialogContent from "@mui/material/DialogContent";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
@@ -105,13 +105,13 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
     <RecapContext.Provider value={value}>
       {children}
       {recapWeek && (
-        <Dialog
+        <ResponsiveDialog
           open={open}
           onClose={close}
           fullWidth
           maxWidth="sm"
           aria-labelledby="weekly-recap-title"
-          slotProps={{ paper: { sx: { overflow: "hidden" } } }}
+          paperSx={{ overflow: "hidden" }}
         >
           <IconButton
             aria-label="Close recap"
@@ -125,7 +125,7 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
           ) : (
             <ManagerPicker onPick={setViewing} />
           )}
-        </Dialog>
+        </ResponsiveDialog>
       )}
     </RecapContext.Provider>
   );

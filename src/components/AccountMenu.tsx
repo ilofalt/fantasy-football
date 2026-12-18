@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
+import ResponsiveDialog from "./ResponsiveDialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -66,7 +66,7 @@ export default function AccountMenu() {
       <Button size="small" color="inherit" onClick={openLogin}>
         Log in
       </Button>
-      <Dialog open={open} onClose={close} fullWidth maxWidth="xs">
+      <ResponsiveDialog open={open} onClose={close} fullWidth maxWidth="xs">
         <form onSubmit={submit}>
           <DialogTitle>
             <Tabs
@@ -127,7 +127,7 @@ export default function AccountMenu() {
             </Button>
           </DialogActions>
         </form>
-      </Dialog>
+      </ResponsiveDialog>
     </>
   );
 }
