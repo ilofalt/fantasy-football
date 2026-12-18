@@ -27,11 +27,11 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://ff.isaiahofalt.com"),
   title,
   description,
-  applicationName: "FF League",
+  applicationName: "Live Defined = Live Racist",
   // Lets iPhones add the site to the Home Screen as a full-screen app.
   appleWebApp: {
     capable: true,
-    title: "FF League",
+    title: "Live Defined = Live Racist",
     // "default" keeps the page below the status bar. ("black-translucent" draws
     // under it, which hid the sticky tabs and popup close buttons behind the clock.)
     statusBarStyle: "default",
