@@ -22,7 +22,7 @@ export interface RosterTeam {
   record: string;
   rank: number;
   logoUrl: string | null;
-  /** Yahoo's projected total for the starting lineup. Kept in the data but never displayed. */
+  /** Yahoo's projected total for the starting lineup. The page recomputes it live with liveProjection(). */
   projected: number;
   /** Actual points scored by the starting lineup, once games have been played. */
   points?: number;
@@ -66,6 +66,61 @@ export interface WeekMatchups {
 }
 
 export const STARTING_SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T", "K", "DEF"] as const;
+
+/**
+ * Projected final score from what's happened so far: each starter's actual
+ * points once his game is played, and his Yahoo projection until then.
+ */
+export function liveProjection(team: RosterTeam): number {
+  const total = team.players
+    .filter((p) => p.slot !== "BN" && p.slot !== "IR")
+    .reduce((sum, p) => sum + (p.points ?? p.projected), 0);
+  return Math.round(total * 100) / 100;
+}
+
+/** Starters' projected points from games not played yet. */
+export function remainingProjection(team: RosterTeam): number {
+  return team.players
+    .filter((p) => p.slot !== "BN" && p.slot !== "IR" && p.points === undefined)
+    .reduce((sum, p) => sum + p.projected, 0);
+}
+
+/** Standard normal CDF (Abramowitz-Stegun 7.1.26 erf approximation). */
+function normalCdf(z: number): number {
+  const x = Math.abs(z) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
+
+/**
+ * Chance that team A outscores team B, from the live projections. Each team's
+ * remaining points are uncertain: a full game swings by `gameSd`, and the swing
+ * shrinks as the share of the lineup still to play shrinks. Once nobody has
+ * anything left to play, it's 1, 0, or 0.5 for a tie.
+ */
+export function winChance(a: RosterTeam, b: RosterTeam, gameSd: number): number {
+  const variance = (t: RosterTeam) => {
+    const full = t.players.filter((p) => p.slot !== "BN" && p.slot !== "IR").reduce((s, p) => s + p.projected, 0);
+    return full > 0 ? gameSd ** 2 * Math.min(1, remainingProjection(t) / full) : 0;
+  };
+  const diff = liveProjection(a) - liveProjection(b);
+  const sd = Math.sqrt(variance(a) + variance(b));
+  if (sd === 0) return diff > 0 ? 1 : diff < 0 ? 0 : 0.5;
+  return normalCdf(diff / sd);
+}
+
+/** A win chance as a whole percent, never showing 0% or 100% while games are left. */
+export function winPct(p: number, decided: boolean): string {
+  if (decided) return `${Math.round(p * 100)}%`;
+  return `${Math.min(99, Math.max(1, Math.round(p * 100)))}%`;
+}
+
+/** The manager projected to win, or null for a projected tie. */
+export function projectedWinner(a: { name: string; projected: number }, b: { name: string; projected: number }): string | null {
+  if (a.projected === b.projected) return null;
+  return a.projected > b.projected ? a.name : b.name;
+}
 
 /**
  * Pair up both teams' starters slot by slot (QB vs QB, RB1 vs RB1, ...), then

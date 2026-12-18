@@ -1,7 +1,7 @@
 import { history } from "./history";
 import { REMAINING_SCHEDULE } from "./schedule";
 import { standings, STANDINGS_THROUGH_WEEK } from "./standings";
-import { playoffOdds } from "@/lib/playoffs/odds";
+import { playoffOdds, teamModel } from "@/lib/playoffs/odds";
 
 const SEASON = 2026;
 
@@ -19,5 +19,11 @@ export const odds = playoffOdds({
   scores: seasonScores,
   schedule: REMAINING_SCHEDULE.filter((w) => w.week > STANDINGS_THROUGH_WEEK),
 });
+
+/**
+ * How much a team's weekly score swings around its average this season (one
+ * standard deviation). Live win chances use it for the points still to come.
+ */
+export const GAME_SD = teamModel(seasonScores).sd;
 
 export const oddsFor = (manager: string) => odds.find((o) => o.manager === manager) ?? null;

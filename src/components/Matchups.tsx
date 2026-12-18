@@ -12,7 +12,16 @@ import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { Matchup, MatchupStatus, Scoreboard, ScoreboardTeam } from "@/lib/scoreboard/types";
-import type { RosterBye, RosterMatchup, WeekMatchups } from "@/lib/matchups/types";
+import {
+  liveProjection,
+  projectedWinner,
+  winChance,
+  winPct,
+  type RosterBye,
+  type RosterMatchup,
+  type WeekMatchups,
+} from "@/lib/matchups/types";
+import { GAME_SD } from "@/content/odds";
 import { teamImage } from "@/content/teamImages";
 import { currentMatchups } from "@/content/matchups";
 import { parseHash } from "@/lib/permalink";
@@ -44,7 +53,17 @@ export function displayName(team: ScoreboardTeam): string {
   return managerForTeamKey(team.key) ?? team.manager ?? "Unknown manager";
 }
 
-function TeamRow({ team, leading, upcoming }: { team: ScoreboardTeam; leading: boolean; upcoming: boolean }) {
+function TeamRow({
+  team,
+  leading,
+  upcoming,
+  showProjection,
+}: {
+  team: ScoreboardTeam;
+  leading: boolean;
+  upcoming: boolean;
+  showProjection: boolean;
+}) {
   // Only actual points are shown; before kickoff there's nothing to show yet.
   const name = displayName(team);
   return (
@@ -66,6 +85,12 @@ function TeamRow({ team, leading, upcoming }: { team: ScoreboardTeam; leading: b
         >
           {upcoming ? "–" : team.points.toFixed(2)}
         </Typography>
+        {showProjection && team.projectedPoints !== null && (
+          <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", display: "block" }}>
+            Proj {team.projectedPoints.toFixed(2)}
+            {team.winProbability !== null && ` · ${winPct(team.winProbability, false)} to win`}
+          </Typography>
+        )}
       </Box>
     </Stack>
   );
@@ -85,6 +110,14 @@ function MatchupCard({
   const [a, b] = matchup.teams;
   const upcoming = matchup.status === "upcoming";
   const chip = STATUS_CHIP[matchup.status];
+  // Projections only matter until the games are over.
+  const showProjection = matchup.status !== "final" && a.projectedPoints !== null && b.projectedPoints !== null;
+  const favorite = showProjection
+    ? projectedWinner(
+        { name: displayName(a), projected: a.projectedPoints! },
+        { name: displayName(b), projected: b.projectedPoints! },
+      )
+    : null;
   const body = (
     <Stack spacing={2} sx={{ p: 2.5 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
@@ -100,13 +133,34 @@ function MatchupCard({
       <TeamRow
         team={a}
         upcoming={upcoming}
+        showProjection={showProjection}
         leading={!upcoming && a.points > b.points}
       />
       <TeamRow
         team={b}
         upcoming={upcoming}
+        showProjection={showProjection}
         leading={!upcoming && b.points > a.points}
       />
+      {showProjection && (
+        <Typography variant="body2" color="text.secondary" data-testid="projected-winner">
+          {favorite ? (
+            <>
+              Projected winner:{" "}
+              <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
+                {favorite}
+              </Box>{" "}
+              by {Math.abs(a.projectedPoints! - b.projectedPoints!).toFixed(2)}
+              {(() => {
+                const fav = displayName(a) === favorite ? a : b;
+                return fav.winProbability !== null ? ` (${winPct(fav.winProbability, false)} chance)` : "";
+              })()}
+            </>
+          ) : (
+            "Projected to tie"
+          )}
+        </Typography>
+      )}
     </Stack>
   );
   return (
@@ -125,7 +179,17 @@ function MatchupCard({
   );
 }
 
-function ByeCard({ bye, upcoming, onOpen }: { bye: RosterBye; upcoming: boolean; onOpen: () => void }) {
+function ByeCard({
+  bye,
+  upcoming,
+  final,
+  onOpen,
+}: {
+  bye: RosterBye;
+  upcoming: boolean;
+  final: boolean;
+  onOpen: () => void;
+}) {
   const { team } = bye;
   return (
     <Card variant="outlined" component="article" id={bye.id}>
@@ -163,6 +227,11 @@ function ByeCard({ bye, upcoming, onOpen }: { bye: RosterBye; upcoming: boolean;
               {upcoming ? "–" : (team.points ?? 0).toFixed(2)}
             </Typography>
           </Stack>
+          {!final && (
+            <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+              Projected: {liveProjection(team).toFixed(2)}
+            </Typography>
+          )}
         </Stack>
       </CardActionArea>
     </Card>
@@ -178,14 +247,15 @@ export function snapshotToMatchups(snapshot: WeekMatchups): Matchup[] {
   return snapshot.matchups.map((m) => ({
     status,
     isPlayoffs: m.bracket === "playoffs",
-    teams: m.teams.map((t) => ({
+    teams: m.teams.map((t, i) => ({
       key: `${m.id}-${t.manager}`,
       name: t.manager,
       manager: t.manager,
       logoUrl: t.logoUrl,
       points: status === "upcoming" ? 0 : (t.points ?? 0),
-      projectedPoints: null,
-      winProbability: null,
+      projectedPoints: liveProjection(t),
+      winProbability:
+        status === "final" ? null : winChance(t, m.teams[1 - i], GAME_SD),
     })) as [ScoreboardTeam, ScoreboardTeam],
   }));
 }
@@ -349,6 +419,7 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
                   key={b.id}
                   bye={b}
                   upcoming={(snapshot?.status ?? "upcoming") === "upcoming"}
+                  final={snapshot?.status === "final"}
                   onOpen={() => openMatchup(b.id)}
                 />
               ))}
@@ -363,6 +434,7 @@ export default function Matchups({ snapshot = currentMatchups }: { snapshot?: We
           me={me}
           week={snapshot.week}
           note={snapshot.note}
+          final={snapshot.status === "final"}
           onClose={close}
         />
       )}

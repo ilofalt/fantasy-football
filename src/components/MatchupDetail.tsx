@@ -14,6 +14,10 @@ import CloseIcon from "@mui/icons-material/Close";
 import { teamImage } from "@/content/teamImages";
 import Alert from "@mui/material/Alert";
 import {
+  liveProjection,
+  projectedWinner,
+  winChance,
+  winPct,
   lineupRows,
   STARTING_SLOTS,
   type RosterBye,
@@ -22,6 +26,7 @@ import {
   type RosterTeam,
 } from "@/lib/matchups/types";
 import Permalink from "./Permalink";
+import { GAME_SD } from "@/content/odds";
 
 export function ordinal(n: number): string {
   const teen = n % 100 >= 11 && n % 100 <= 13;
@@ -36,7 +41,18 @@ export function shortName(player: Pick<RosterPlayer, "name" | "position">): stri
   return rest.length ? `${first.charAt(0)}. ${rest.join(" ")}` : player.name;
 }
 
-function ManagerHeader({ team, align }: { team: RosterTeam; align: "left" | "right" }) {
+function ManagerHeader({
+  team,
+  align,
+  projected,
+  chance,
+}: {
+  team: RosterTeam;
+  align: "left" | "right";
+  projected?: number;
+  /** Live chance to win, 0-1. */
+  chance?: number;
+}) {
   const right = align === "right";
   return (
     <Stack spacing={1} sx={{ alignItems: right ? "flex-end" : "flex-start", textAlign: right ? "right" : "left", minWidth: 0 }}>
@@ -58,6 +74,16 @@ function ManagerHeader({ team, align }: { team: RosterTeam; align: "left" | "rig
       {team.points !== undefined && (
         <Typography variant="h4" component="p" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
           {team.points.toFixed(2)}
+        </Typography>
+      )}
+      {projected !== undefined && (
+        <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+          Projected {projected.toFixed(2)}
+        </Typography>
+      )}
+      {chance !== undefined && (
+        <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+          {winPct(chance, false)} to win
         </Typography>
       )}
     </Stack>
@@ -148,18 +174,46 @@ function Row({ label, left, right }: { label: string; left: RosterPlayer | null;
   );
 }
 
-export function MatchupDetailContent({ matchup, note }: { matchup: RosterMatchup; note?: string }) {
+export function MatchupDetailContent({
+  matchup,
+  note,
+  final = false,
+}: {
+  matchup: RosterMatchup;
+  note?: string;
+  /** Once the week is final, projections are hidden. */
+  final?: boolean;
+}) {
   const [a, b] = matchup.teams;
   const { starters, bench } = lineupRows(a, b);
+  const projA = final ? undefined : liveProjection(a);
+  const projB = final ? undefined : liveProjection(b);
+  const favorite =
+    projA !== undefined && projB !== undefined
+      ? projectedWinner({ name: a.manager, projected: projA }, { name: b.manager, projected: projB })
+      : undefined;
+  const chanceA = final ? undefined : winChance(a, b, GAME_SD);
+  const chanceB = chanceA === undefined ? undefined : 1 - chanceA;
   return (
     <Stack spacing={3}>
       <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "start", columnGap: 2 }}>
-        <ManagerHeader team={a} align="left" />
+        <ManagerHeader team={a} align="left" projected={projA} chance={chanceA} />
         <Typography color="text.secondary" sx={{ alignSelf: "center", fontWeight: 700 }}>
           vs.
         </Typography>
-        <ManagerHeader team={b} align="right" />
+        <ManagerHeader team={b} align="right" projected={projB} chance={chanceB} />
       </Box>
+      {favorite !== undefined && (
+        <Typography variant="body2" sx={{ textAlign: "center" }}>
+          {favorite ? (
+            <>
+              Projected winner: <strong>{favorite}</strong> by {Math.abs(projA! - projB!).toFixed(2)}
+            </>
+          ) : (
+            "Projected to tie"
+          )}
+        </Typography>
+      )}
       {note && (
         <Typography variant="body2" color="text.secondary">
           {note}
@@ -225,7 +279,7 @@ function ByeRow({ label, player }: { label: string; player: RosterPlayer | null 
   );
 }
 
-export function ByeDetailContent({ bye, isMe = false }: { bye: RosterBye; isMe?: boolean }) {
+export function ByeDetailContent({ bye, isMe = false, final = false }: { bye: RosterBye; isMe?: boolean; final?: boolean }) {
   const pool = [...bye.team.players];
   const starters = STARTING_SLOTS.map((slot) => {
     const i = pool.findIndex((p) => p.slot === slot);
@@ -250,6 +304,11 @@ export function ByeDetailContent({ bye, isMe = false }: { bye: RosterBye; isMe?:
           <Typography variant="h4" component="p" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
             {(bye.team.points ?? 0).toFixed(2)}
           </Typography>
+          {!final && (
+            <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", mt: 0.5 }}>
+              Projected {liveProjection(bye.team).toFixed(2)}
+            </Typography>
+          )}
         </Stack>
       </Stack>
       <Alert severity="info" variant="outlined">
@@ -287,9 +346,12 @@ export default function MatchupDetail({
   me = null,
   week,
   note,
+  final = false,
   onClose,
 }: {
   matchup: RosterMatchup | null;
+  /** Whether the week is over, which hides projections. */
+  final?: boolean;
   /** A team on a bye, shown on its own when no matchup is open. */
   bye?: RosterBye | null;
   /** The logged-in manager, so a bye can say "you". */
@@ -329,9 +391,9 @@ export default function MatchupDetail({
           </Stack>
           <DialogContent>
             {matchup ? (
-              <MatchupDetailContent matchup={matchup} note={note} />
+              <MatchupDetailContent matchup={matchup} note={note} final={final} />
             ) : (
-              shownBye && <ByeDetailContent bye={shownBye} isMe={shownBye.team.manager === me} />
+              shownBye && <ByeDetailContent bye={shownBye} isMe={shownBye.team.manager === me} final={final} />
             )}
           </DialogContent>
         </>
