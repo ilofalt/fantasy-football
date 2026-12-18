@@ -32,7 +32,9 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "FF League",
-    statusBarStyle: "black-translucent",
+    // "default" keeps the page below the status bar. ("black-translucent" draws
+    // under it, which hid the sticky tabs and popup close buttons behind the clock.)
+    statusBarStyle: "default",
   },
   openGraph: {
     title,
@@ -52,8 +54,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Extend under the notch/home bar when launched from the Home Screen.
-  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#1b6e3a" },
     { media: "(prefers-color-scheme: dark)", color: "#07100b" },
