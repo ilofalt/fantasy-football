@@ -16,7 +16,6 @@ import { castVote, fetchSuperlatives, setRevealed, type SuperlativesResponse } f
 import type { SuperlativesState } from "@/lib/superlatives/types";
 import { useAuth } from "./AuthProvider";
 
-const display = "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif";
 
 /** Vote counts for one award, most votes first. */
 function Results({ counts, candidates }: { counts: Record<string, number>; candidates: Candidate[] }) {
@@ -176,7 +175,7 @@ export default function Superlatives() {
   return (
     <Box component="section" id="superlatives" sx={{ pb: { xs: 8, md: 12 } }}>
       <Container maxWidth="md">
-        <Typography variant="h4" component="h2" sx={{ fontWeight: 700, fontFamily: display, textTransform: "uppercase" }}>
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           Superlatives
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>

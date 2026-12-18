@@ -486,7 +486,7 @@ export default function SportsBook() {
   return (
     <Box component="section" id="sportsbook" sx={{ pb: { xs: 8, md: 12 } }}>
       <Container maxWidth="md">
-        <Typography variant="h4" component="h2" sx={{ fontWeight: 700, fontFamily: display, textTransform: "uppercase" }}>
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           SportsBook
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>

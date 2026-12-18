@@ -399,7 +399,7 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
           )}
         </Stack>
         {useSnapshot && (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography color="text.secondary" sx={{ mb: 3 }}>
             {liveUpdatedAt
               ? `Live scores from ESPN with league scoring, updated ${new Date(liveUpdatedAt).toLocaleTimeString([], {
                   hour: "numeric",

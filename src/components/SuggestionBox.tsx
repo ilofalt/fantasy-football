@@ -14,7 +14,6 @@ import { deleteSuggestion, fetchSuggestions, submitSuggestion } from "@/lib/sugg
 import { MAX_SUGGESTION_LENGTH, type Suggestion } from "@/lib/suggestions/types";
 import { useAuth } from "./AuthProvider";
 
-const display = "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif";
 
 const when = (ms: number) =>
   new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -132,7 +131,7 @@ export default function SuggestionBox() {
   return (
     <Box component="section" id="suggestions" sx={{ pb: { xs: 8, md: 12 } }}>
       <Container maxWidth="md">
-        <Typography variant="h4" component="h2" sx={{ fontWeight: 700, fontFamily: display, textTransform: "uppercase" }}>
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           Suggestion Box
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
