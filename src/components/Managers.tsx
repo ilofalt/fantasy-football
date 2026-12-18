@@ -147,7 +147,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
           <ManagerAvatar name={name} size={96} />
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Stack direction="row" sx={{ alignItems: "center" }}>
-              <Typography variant="h4" component="h2" sx={{ fontWeight: 800 }}>
+              <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
                 {name}
               </Typography>
               <Permalink tab="managers" anchor={slug(name)} label={`${name}'s page`} />
