@@ -6,6 +6,7 @@ import {
   advance,
   cancelClaim,
   reorderClaims,
+  setTradeBlock,
   dropPlayer,
   finalizeWeek,
   newState,
@@ -115,6 +116,8 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       );
     case "drop":
       return change(store, manager, (s, t) => dropPlayer(s, manager, str(body.playerId), t, started));
+    case "trade-block":
+      return change(store, manager, (s) => setTradeBlock(s, manager, body.ids));
     case "reorder-claims":
       return change(store, manager, (s) => reorderClaims(s, manager, body.ids));
     case "cancel-claim":

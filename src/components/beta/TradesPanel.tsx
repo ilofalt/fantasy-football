@@ -17,6 +17,7 @@ import { ROSTER_SIZE, type BetaTrade, type BetaTeam, type TradeAssets } from "@/
 import { Fragment } from "react";
 import { useBeta, useNow } from "./BetaContext";
 import { PlayerById } from "./PlayerCard";
+import { TradeAnalyzer, TradeBlock } from "./TradeTools";
 
 const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -64,15 +65,27 @@ function Picker({ label: lbl, options, value, onChange }: { label: string; optio
   );
 }
 
-export function ProposeDialog({ onClose, initial }: { onClose: () => void; initial?: { to: string; getPlayers: string[] } }) {
+export interface ProposeInitial {
+  to: string;
+  getPlayers: string[];
+  givePlayers?: string[];
+  givePicks?: string[];
+  getPicks?: string[];
+  giveFaab?: number;
+  getFaab?: number;
+  /** A trade this one answers: it is turned down when the counter-offer is sent. */
+  counterOf?: string;
+}
+
+export function ProposeDialog({ onClose, initial }: { onClose: () => void; initial?: ProposeInitial }) {
   const { me, state, run, busy } = useBeta();
   const [to, setTo] = useState(initial?.to ?? "");
-  const [givePlayers, setGivePlayers] = useState<string[]>([]);
+  const [givePlayers, setGivePlayers] = useState<string[]>(initial?.givePlayers ?? []);
   const [getPlayers, setGetPlayers] = useState<string[]>(initial?.getPlayers ?? []);
-  const [givePicks, setGivePicks] = useState<string[]>([]);
-  const [getPicks, setGetPicks] = useState<string[]>([]);
-  const [giveFaab, setGiveFaab] = useState("0");
-  const [getFaab, setGetFaab] = useState("0");
+  const [givePicks, setGivePicks] = useState<string[]>(initial?.givePicks ?? []);
+  const [getPicks, setGetPicks] = useState<string[]>(initial?.getPicks ?? []);
+  const [giveFaab, setGiveFaab] = useState(String(initial?.giveFaab ?? 0));
+  const [getFaab, setGetFaab] = useState(String(initial?.getFaab ?? 0));
   const [drops, setDrops] = useState<string[]>([]);
   const [note, setNote] = useState("");
   if (!me || !state) return null;
@@ -88,12 +101,15 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
       fromDrops: drops,
       note,
     });
-    if (ok) onClose();
+    if (ok) {
+      if (initial?.counterOf) await run("trade-respond", { tradeId: initial.counterOf, action: "reject" });
+      onClose();
+    }
   };
 
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Propose a trade</DialogTitle>
+      <DialogTitle>{initial?.counterOf ? "Counter-offer" : "Propose a trade"}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField select size="small" label="Trade with" value={to} onChange={(e) => { setTo(e.target.value); setGetPlayers([]); setGetPicks([]); }}>
@@ -121,6 +137,7 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
               onChange={setDrops}
             />
           )}
+          {to && <TradeAnalyzer me={me} other={to} give={givePlayers} get={getPlayers} />}
           <TextField size="small" label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { maxLength: 280 } }} />
           <Typography variant="body2" color="text.secondary">
             If {to || "they"} accept, the commissioner has {state.settings.tradeReviewHours} hours to reject it before it goes through.
@@ -154,6 +171,7 @@ function AcceptDialog({ trade, onClose }: { trade: BetaTrade; onClose: () => voi
           {over > 0 && (
             <Picker label={`Drop ${over} to make room`} options={playerOpts(mine).filter((o) => !trade.get.players.includes(o.id))} value={drops} onChange={setDrops} />
           )}
+          <TradeAnalyzer me={me} other={trade.from} give={trade.get.players} get={trade.give.players} />
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -173,7 +191,7 @@ function AcceptDialog({ trade, onClose }: { trade: BetaTrade; onClose: () => voi
 export default function TradesPanel() {
   const { me, state, commissioner, run, busy } = useBeta();
   const now = useNow();
-  const [proposing, setProposing] = useState(false);
+  const [proposing, setProposing] = useState<ProposeInitial | boolean>(false);
   const [accepting, setAccepting] = useState<BetaTrade | null>(null);
   if (!state || !me) return null;
 
@@ -220,6 +238,24 @@ export default function TradesPanel() {
             <Button size="small" variant="contained" disabled={busy} onClick={() => setAccepting(t)}>
               Accept
             </Button>
+            <Button
+              size="small"
+              disabled={busy || closed}
+              onClick={() =>
+                setProposing({
+                  to: t.from,
+                  getPlayers: t.give.players,
+                  getPicks: t.give.picks,
+                  getFaab: t.give.faab,
+                  givePlayers: t.get.players,
+                  givePicks: t.get.picks,
+                  giveFaab: t.get.faab,
+                  counterOf: t.id,
+                })
+              }
+            >
+              Counter
+            </Button>
             <Button size="small" disabled={busy} onClick={() => run("trade-respond", { tradeId: t.id, action: "reject" })}>
               Reject
             </Button>
@@ -262,13 +298,18 @@ export default function TradesPanel() {
         </Typography>
         {open.length ? open.map(card) : <Typography color="text.secondary">No open trades.</Typography>}
       </Box>
+      <TradeBlock
+        state={state}
+        me={me}
+        onOffer={(owner, id) => setProposing({ to: owner, getPlayers: [id] })}
+      />
       <Box>
         <Typography variant="h6" component="h2">
           History
         </Typography>
         {done.length ? done.map(card) : <Typography color="text.secondary">Nothing yet.</Typography>}
       </Box>
-      {proposing && <ProposeDialog onClose={() => setProposing(false)} />}
+      {proposing && <ProposeDialog onClose={() => setProposing(false)} initial={typeof proposing === "object" ? proposing : undefined} />}
       {accepting && <AcceptDialog trade={accepting} onClose={() => setAccepting(null)} />}
     </Stack>
   );

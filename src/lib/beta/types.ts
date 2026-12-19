@@ -117,6 +117,8 @@ export interface BetaState {
   /** Final scores for finished weeks, before commissioner adjustments. */
   scores: Record<string, Record<string, number>>;
   /** Points locked in for the current week as each NFL game ends: week, then manager, then player id. */
+  /** Players each manager has put on the trade block: manager, then player ids. */
+  block?: Record<string, string[]>;
   frozen?: Record<string, Record<string, Record<string, number>>>;
   adjustments: Adjustment[];
   log: LogEntry[];

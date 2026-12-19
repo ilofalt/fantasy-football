@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -12,6 +12,8 @@ import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
 import IconButton from "@mui/material/IconButton";
+import StarIcon from "@mui/icons-material/Star";
+import StarBorderIcon from "@mui/icons-material/StarBorder";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import Stack from "@mui/material/Stack";
@@ -133,21 +135,51 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
 }
 
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
-  const { me, state, players, poolLoaded, run, busy } = useBeta();
+  const { me, state, players, poolLoaded, run, busy, projOf, pointsOf } = useBeta();
   const now = useNow();
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<Pos | "ALL">("ALL");
   const [adding, setAdding] = useState<BetaPlayer | null>(null);
+  const [show, setShow] = useState<"free" | "wire" | "watch" | "all">("free");
+  const [sort, setSort] = useState<"proj" | "pts" | "name">("proj");
+  // Watch list: kept in this browser, per manager.
+  const watchKey = `beta-watch-${me ?? ""}`;
+  const [watch, setWatch] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setWatch(JSON.parse(localStorage.getItem(watchKey) ?? "[]"));
+    } catch {
+      setWatch([]);
+    }
+  }, [watchKey]);
+  const toggleWatch = (id: string) =>
+    setWatch((w) => {
+      const next = w.includes(id) ? w.filter((x) => x !== id) : [...w, id];
+      try {
+        localStorage.setItem(watchKey, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
 
   const available = useMemo(() => {
     if (!state) return [];
     const q = query.trim().toLowerCase();
     return players
-      .filter((p) => !ownerOf(state, p.id))
+      .filter((p) => {
+        const wired = !!state.onWaivers[p.id] && state.onWaivers[p.id].until > Date.now();
+        if (show === "all") return true;
+        if (show === "watch") return watch.includes(p.id);
+        if (ownerOf(state, p.id)) return false;
+        return show === "wire" ? wired : true;
+      })
       .filter((p) => pos === "ALL" || p.pos === pos)
       .filter((p) => !q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q)
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [players, state, query, pos]);
+      .sort((a, b) => {
+        if (sort === "proj") return (projOf(b) ?? -1) - (projOf(a) ?? -1) || a.name.localeCompare(b.name);
+        if (sort === "pts") return (pointsOf(b) ?? -1) - (pointsOf(a) ?? -1) || a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name);
+      });
+  }, [players, state, query, pos, show, sort, watch, projOf, pointsOf]);
 
   // Dropdown suggestions as you type: names starting with what you typed first
   // (first or last name), then names that merely contain it.
@@ -207,19 +239,45 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             <Chip key={p} label={p === "ALL" ? "All" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} />
           ))}
         </Stack>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, alignItems: "center" }}>
+          {(
+            [
+              ["free", "Available"],
+              ["wire", "On waivers"],
+              ["watch", `Watch list (${watch.length})`],
+              ["all", "All players"],
+            ] as const
+          ).map(([k, l]) => (
+            <Chip key={k} size="small" label={l} variant={show === k ? "filled" : "outlined"} color={show === k ? "primary" : "default"} onClick={() => setShow(k)} />
+          ))}
+          <TextField select size="small" label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} sx={{ minWidth: 150, ml: "auto" }}>
+            <MenuItem value="proj">Projected points</MenuItem>
+            <MenuItem value="pts">Points this week</MenuItem>
+            <MenuItem value="name">Name</MenuItem>
+          </TextField>
+        </Stack>
         <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
           {available.slice(0, 60).map((p) => {
             const w = state.onWaivers[p.id];
             const wired = !!w && w.until > now;
+            const owner = ownerOf(state, p.id);
+            const rank = available.filter((x) => x.pos === p.pos && (projOf(x) ?? -1) > (projOf(p) ?? -1)).length + 1;
             return (
               <PlayerRow
                 key={p.id}
                 p={p}
-                tag={wired ? `On waivers · ${fmtUntil(w.until, now)}` : "Free agent"}
+                tag={`${owner ? `On ${owner === me ? "your team" : `${owner}'s team`}` : wired ? `On waivers · ${fmtUntil(w.until, now)}` : "Free agent"}${projOf(p) !== null && show !== "watch" ? ` · ${p.pos}${rank}` : ""}`}
                 action={
-                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)}>
-                    {wired ? "Claim" : "Add"}
-                  </Button>
+                  <Stack direction="row" sx={{ alignItems: "center" }}>
+                    <IconButton size="small" aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"} onClick={() => toggleWatch(p.id)}>
+                      {watch.includes(p.id) ? <StarIcon fontSize="small" color="warning" /> : <StarBorderIcon fontSize="small" />}
+                    </IconButton>
+                    {!owner && (
+                      <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)}>
+                        {wired ? "Claim" : "Add"}
+                      </Button>
+                    )}
+                  </Stack>
                 }
               />
             );

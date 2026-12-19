@@ -265,6 +265,16 @@ export function cancelClaim(state: BetaState, manager: string, claimId: string):
   return s.claims.length === before ? fail("That claim doesn't exist.") : { ok: true, state: s };
 }
 
+/** Set the players a manager is shopping on the trade block. */
+export function setTradeBlock(state: BetaState, manager: string, ids: unknown): Result {
+  const s = clone(state);
+  const team = s.teams[manager];
+  if (!team) return fail("You don't have a team in the beta.");
+  if (!Array.isArray(ids) || ids.some((x) => typeof x !== "string" || !team.roster.some((r) => r.id === x))) return fail("You can only shop players on your own team.");
+  (s.block ??= {})[manager] = [...new Set(ids as string[])];
+  return { ok: true, state: s };
+}
+
 /** Put a manager's own claims in the order they choose: the first is settled before the second, and so on. */
 export function reorderClaims(state: BetaState, manager: string, ids: unknown): Result {
   const s = clone(state);
