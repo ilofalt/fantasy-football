@@ -73,9 +73,12 @@ function slotCount(team: BetaTeam, slot: string, except?: string) {
 
 const STARTER_KINDS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"];
 
-/** New players land on the bench (or IR if asked), like Yahoo; the manager moves them up. */
-function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean }): string | null {
-  const order = opts.ir ? ["IR"] : ["BN", ...STARTER_KINDS];
+/**
+ * New players land on the bench (or IR if asked), like Yahoo; the manager moves them up. A player
+ * whose game has started (`parkOnly`) can only go to the bench or IR, never into a starting spot.
+ */
+function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean }): string | null {
+  const order = opts.ir ? ["IR"] : opts.parkOnly ? ["BN"] : ["BN", ...STARTER_KINDS];
   for (const slot of order) {
     if (!ELIGIBLE[slot].includes(player.pos)) continue;
     const parked = slot === "BN" || slot === "IR" ? slotCount(team, "BN") + slotCount(team, "IR") : 0;
@@ -84,7 +87,7 @@ function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean }): s
   return null;
 }
 
-function put(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean } = {}): boolean {
+function put(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean } = {}): boolean {
   const slot = openSlot(team, player, opts);
   if (!slot) return false;
   team.roster.push({ ...asPlayer(player), slot });
@@ -145,7 +148,17 @@ export const isOnWaivers = (state: BetaState, id: string, now: number) => {
 // in the slot he had and can't be dropped until the next week. `started` is the set of NFL team
 // abbreviations whose game has kicked off (the Lambda gets it from ESPN).
 const NO_GAMES: ReadonlySet<string> = new Set();
-const lockedMsg = (p: RosterEntry) => `${p.name}'s game has started, so he's locked where he is until next week.`;
+const lockedMsg = (p: BetaPlayer) => `${p.name}'s game has started, so he's locked where he is until next week.`;
+
+/** NFL teams whose game this week has kicked off, from the live-points file (if it's for this week). */
+export function startedFromLive(state: BetaState, live: LivePoints | null | undefined): Set<string> {
+  const out = new Set<string>();
+  if (!live || live.seasonType !== 2 || live.week !== state.week || live.season !== state.season) return out;
+  for (const [team, g] of Object.entries(live.games)) if (g.state !== "pre") out.add(team);
+  return out;
+}
+
+const union = (a: ReadonlySet<string>, b: ReadonlySet<string>) => new Set([...a, ...b]);
 
 export function setLineup(
   state: BetaState,
@@ -236,7 +249,8 @@ export function addPlayer(
     return { ok: true, state: s };
   }
 
-  // Free agent: immediate.
+  // Free agent: immediate, unless his game has started (then he's locked until next week).
+  if (started.has(player.team)) return fail(`${player.name}'s game has started, so he can't be added until next week.`);
   delete s.onWaivers[player.id];
   let dropped: RosterEntry | null = null;
   if (team.roster.length >= ROSTER_SIZE) {
@@ -301,7 +315,7 @@ function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
  * that can't be filled (not enough FAAB, no roster spot, drop player gone) is skipped and that team's
  * next claim is tried. Players nobody claims become free agents.
  */
-export function processWaivers(state: BetaState, now: number, force = false): BetaState {
+export function processWaivers(state: BetaState, now: number, force = false, started: ReadonlySet<string> = NO_GAMES): BetaState {
   const due = Object.values(state.onWaivers)
     .filter((w) => force || w.until <= now)
     .sort((a, b) => a.until - b.until);
@@ -326,6 +340,11 @@ export function processWaivers(state: BetaState, now: number, force = false): Be
       log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: not enough FAAB.`, now);
       continue;
     }
+    const lockedDrop = c.dropId ? team.roster.find((r) => r.id === c.dropId && started.has(r.team)) : undefined;
+    if (lockedDrop) {
+      log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: ${lockedDrop.name}'s game has started, so he can't be dropped.`, now);
+      continue;
+    }
     let dropped: RosterEntry | null = null;
     if (!c.toIr && team.roster.length >= ROSTER_SIZE) {
       if (!c.dropId || !team.roster.some((r) => r.id === c.dropId)) {
@@ -336,7 +355,7 @@ export function processWaivers(state: BetaState, now: number, force = false): Be
     } else if (c.dropId && team.roster.some((r) => r.id === c.dropId) && team.roster.length >= ROSTER_SIZE) {
       dropped = removeFrom(team, c.dropId);
     }
-    if (!put(team, player, { ir: c.toIr })) {
+    if (!put(team, player, { ir: c.toIr, parkOnly: started.has(player.team) })) {
       if (dropped) team.roster.push(dropped);
       log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no open spot.`, now);
       continue;
@@ -429,6 +448,14 @@ function describe(t: BetaTrade, a: TradeAssets) {
   return bits.join(", ") || "nothing";
 }
 
+/** The first player in a trade (traded or dropped) whose game has started, if any. */
+function lockedInTrade(s: BetaState, t: BetaTrade, started: ReadonlySet<string>): RosterEntry | null {
+  if (!started.size) return null;
+  const ids = [...t.give.players, ...t.get.players, ...t.fromDrops, ...t.toDrops];
+  for (const m of [t.from, t.to]) for (const r of s.teams[m]?.roster ?? []) if (ids.includes(r.id) && started.has(r.team)) return r;
+  return null;
+}
+
 function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
   const a = s.teams[t.from];
   const b = s.teams[t.to];
@@ -483,7 +510,8 @@ export function respondTrade(
   id: string,
   action: "accept" | "reject" | "cancel",
   opts: { drops?: string[] },
-  now: number
+  now: number,
+  started: ReadonlySet<string> = NO_GAMES
 ): Result {
   const s = clone(state);
   const t = s.trades.find((x) => x.id === id);
@@ -513,13 +541,21 @@ export function respondTrade(
     t.reviewUntil = now + s.settings.tradeReviewHours * 3_600_000;
     log(s, "trade", `${t.to} accepted ${t.from}'s trade. The commissioner has ${s.settings.tradeReviewHours} hours to reject it.`, now);
   } else {
+    const locked = lockedInTrade(s, t, started);
+    if (locked) return fail(`${lockedMsg(locked)} Accept the trade once his game week is over.`);
     finishTrade(s, t, now);
   }
   return { ok: true, state: s };
 }
 
 /** Commissioner: approve a trade in review now, or veto it. */
-export function reviewTrade(state: BetaState, id: string, action: "approve" | "veto", now: number): Result {
+export function reviewTrade(
+  state: BetaState,
+  id: string,
+  action: "approve" | "veto",
+  now: number,
+  started: ReadonlySet<string> = NO_GAMES
+): Result {
   const s = clone(state);
   const t = s.trades.find((x) => x.id === id);
   if (!t || t.status !== "review") return fail("That trade isn't in review.");
@@ -528,20 +564,25 @@ export function reviewTrade(state: BetaState, id: string, action: "approve" | "v
     t.resolvedAt = now;
     log(s, "trade", `The commissioner vetoed the ${t.from}–${t.to} trade.`, now);
   } else {
+    const locked = lockedInTrade(s, t, started);
+    if (locked) return fail(`${lockedMsg(locked)} The trade goes through on its own once his game week is over.`);
     finishTrade(s, t, now);
   }
   return { ok: true, state: s };
 }
 
 /** Runs trades whose review window ended and expires stale offers. */
-export function processTrades(state: BetaState, now: number): BetaState {
+export function processTrades(state: BetaState, now: number, started: ReadonlySet<string> = NO_GAMES): BetaState {
   const need = state.trades.some(
     (t) => (t.status === "review" && (t.reviewUntil ?? 0) <= now) || (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS)
   );
   if (!need) return state;
   const s = clone(state);
   for (const t of s.trades) {
-    if (t.status === "review" && (t.reviewUntil ?? 0) <= now) finishTrade(s, t, now);
+    // A trade that would move a locked player waits until his game week is over.
+    if (t.status === "review" && (t.reviewUntil ?? 0) <= now) {
+      if (!lockedInTrade(s, t, started)) finishTrade(s, t, now);
+    }
     else if (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS) {
       t.status = "cancelled";
       t.resolvedAt = now;
@@ -552,8 +593,10 @@ export function processTrades(state: BetaState, now: number): BetaState {
 }
 
 /** Everything that happens on its own as time passes. */
-export const advance = (state: BetaState, now: number, live?: LivePoints | null) =>
-  processTrades(processWaivers(autoScore(state, live ?? null, now), now), now);
+export const advance = (state: BetaState, now: number, live?: LivePoints | null, started: ReadonlySet<string> = NO_GAMES) => {
+  const locked = union(started, startedFromLive(state, live));
+  return processTrades(processWaivers(autoScore(state, live ?? null, now), now, false, locked), now, locked);
+};
 
 // --- Automatic scoring and the postseason ----------------------------------
 

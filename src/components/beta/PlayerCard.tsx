@@ -150,7 +150,7 @@ function Grid({ t }: { t: ProfileTable }) {
           {t.rows.map((r) => (
             <TableRow key={r.key}>
               {r.cells.map((c, i) => (
-                <TableCell key={i} align={i === 0 ? "left" : "right"}>
+                <TableCell key={i} align={i === 0 ? "left" : "right"} sx={t.labels[i] === "FPTS" ? { fontWeight: 700, color: "primary.main" } : undefined}>
                   {c}
                 </TableCell>
               ))}
@@ -158,6 +158,11 @@ function Grid({ t }: { t: ProfileTable }) {
           ))}
         </TableBody>
       </Table>
+      {t.note && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+          {t.note}
+        </Typography>
+      )}
     </Box>
   );
 }

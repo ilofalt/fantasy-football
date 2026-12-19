@@ -8,18 +8,31 @@ import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { BENCH_AND_IR, ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
+import { useStatValue } from "./PlayerGrid";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 const fmt = (n: number) => n.toFixed(2);
+const cell = (v: number | null, digits = 1) => (v === null ? "–" : v.toFixed(digits));
+const SECTIONS: { label: string; slots: string[] }[] = [
+  { label: "Starters", slots: SLOT_ORDER.filter((x) => x !== "BN" && x !== "IR") },
+  { label: "Bench", slots: ["BN"] },
+  { label: "Injured reserve", slots: ["IR"] },
+];
 
 export default function TeamPanel() {
-  const { me, state, run, busy, pointsOf, projOf, injuryOf, lockedOf } = useBeta();
+  const { me, state, run, busy, pointsOf, projOf, injuryOf, lockedOf, live } = useBeta();
+  const { value: statOf } = useStatValue();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
   const mine = viewing === me;
@@ -105,7 +118,6 @@ export default function TeamPanel() {
         <Chip label={`FAAB $${team.faab}`} variant="outlined" />
         <Chip label={`${team.roster.length}/15 players`} variant="outlined" />
         {anyPts && <Chip color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
-        {anyProj && <Chip variant="outlined" label={`Projected ${fmt(proj)}`} />}
         {state.settings.lineupsLocked && <Chip color="warning" label="Lineups locked" />}
       </Stack>
 
@@ -123,132 +135,172 @@ export default function TeamPanel() {
         </Typography>
       )}
 
-      <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-        {rows.map(({ slot, r }, i) => {
-          const key = r ? r.id : `${slot}-empty-${i}`;
-          const dragging = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
-          const locked = !!r && lockedOf(r);
-          const canDrop =
-            mine && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id && !locked;
-          return (
-          <Stack
-            component="li"
-            key={key}
-            direction="row"
-            spacing={0}
-            draggable={mine && !!r && !locked && !state.settings.lineupsLocked}
-            onDragStart={(e) => {
-              if (!r) return;
-              e.dataTransfer.effectAllowed = "move";
-              e.dataTransfer.setData("text/plain", r.id);
-              setDragId(r.id);
-            }}
-            onDragEnd={() => {
-              setDragId(null);
-              setOver(null);
-            }}
-            onDragOver={(e) => {
-              if (!canDrop) return;
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
-              if (over !== key) setOver(key);
-            }}
-            onDragLeave={() => over === key && setOver(null)}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (dragging && canDrop) move(dragging, slot);
-              setDragId(null);
-              setOver(null);
-            }}
-            sx={{
-              alignItems: "center",
-              flexWrap: "wrap",
-              columnGap: 1,
-              rowGap: 0.5,
-              py: 1,
-              px: 0.5,
-              borderBottom: 1,
-              borderColor: "divider",
-              opacity: dragId === r?.id ? 0.4 : slot === "BN" || slot === "IR" ? 0.85 : 1,
-              cursor: mine && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
-              bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : undefined,
-              outline: over === key ? "2px dashed" : undefined,
-              outlineColor: "primary.main",
-              outlineOffset: -2,
-            }}
-          >
-            {/* The player: slot, picture, name and points. On a phone the controls drop to a row below. */}
-            <Stack direction="row" sx={{ alignItems: "center", columnGap: { xs: 1, md: 1.5 }, flex: "1 1 220px", minWidth: 0 }}>
-            <Typography sx={{ width: { xs: 38, md: 52 }, fontWeight: 700, flexShrink: 0 }} color="text.secondary" variant="body2">
-              {slot}
-            </Typography>
-            {r ? (
-              <>
-                <PlayerAvatar p={r} size={36} />
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, flex: "0 1 auto" }}>
-                      <PlayerName p={r} />
-                    </Typography>
-                    <Box sx={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 0.5 }}>
-                      <InjuryTag p={r} />
-                      {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 16, color: "text.secondary", flexShrink: 0 }} />}
-                    </Box>
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary" noWrap>
-                    {r.pos} · {r.team}
-                  </Typography>
-                </Box>
-                {pointsOf(r) !== null ? (
-                  <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{fmt(pointsOf(r)!)}</Typography>
-                ) : (
-                  projOf(r) !== null && (
-                    <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
-                      proj {fmt(projOf(r)!)}
-                    </Typography>
-                  )
-                )}
-              </>
-            ) : (
-              <Typography color="text.secondary" sx={{ flex: 1 }}>
-                (empty)
-              </Typography>
-            )}
-            </Stack>
-            {r && (
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flex: "0 0 auto", ml: { xs: "46px", md: 0 }, minHeight: 0 }}>
-                {mine && (
-                  <>
-                    <Select
-                      size="small"
-                      value={slotOf(r)}
-                      onChange={(e) => move(r, e.target.value)}
-                      disabled={state.settings.lineupsLocked || locked}
-                      inputProps={{ "aria-label": `Slot for ${r.name}` }}
+      <Box sx={{ overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
+        <Table size="small" sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, fontVariantNumeric: "tabular-nums" } }}>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700, width: 56 }}>Slot</TableCell>
+              <TableCell sx={{ fontWeight: 700, minWidth: 200 }}>Player</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Game</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }} title="Projected points this week">
+                Proj
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }} title="Points this week">
+                Pts
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }} title="Fantasy points this season">
+                FPTS
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }} title="Fantasy points per game">
+                FPTS/G
+              </TableCell>
+              {mine && <TableCell sx={{ fontWeight: 700 }}>Move</TableCell>}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {SECTIONS.map((section) => {
+              const sectionRows = rows.filter((x) => section.slots.includes(x.slot));
+              return [
+                <TableRow key={`${section.label}-head`}>
+                  <TableCell colSpan={mine ? 8 : 7} sx={{ bgcolor: "action.hover", fontWeight: 700, py: 0.5 }}>
+                    {section.label}
+                  </TableCell>
+                </TableRow>,
+                ...sectionRows.map(({ slot, r }, i) => {
+                  const key = r ? r.id : `${slot}-empty-${section.label}-${i}`;
+                  const dragging = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
+                  const locked = !!r && lockedOf(r);
+                  const canDrop =
+                    mine && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id && !locked;
+                  const game = r && live && live.week === state.week ? live.games[r.team] : undefined;
+                  return (
+                    <TableRow
+                      key={key}
+                      hover
+                      draggable={mine && !!r && !locked && !state.settings.lineupsLocked}
+                      onDragStart={(e) => {
+                        if (!r) return;
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", r.id);
+                        setDragId(r.id);
+                      }}
+                      onDragEnd={() => {
+                        setDragId(null);
+                        setOver(null);
+                      }}
+                      onDragOver={(e) => {
+                        if (!canDrop) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        if (over !== key) setOver(key);
+                      }}
+                      onDragLeave={() => over === key && setOver(null)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (dragging && canDrop) move(dragging, slot);
+                        setDragId(null);
+                        setOver(null);
+                      }}
+                      sx={{
+                        opacity: dragId === r?.id ? 0.4 : 1,
+                        cursor: mine && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
+                        bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : undefined,
+                        outline: over === key ? "2px dashed" : undefined,
+                        outlineColor: "primary.main",
+                        outlineOffset: -2,
+                      }}
                     >
-                      {[...new Set(SLOT_ORDER)]
-                        .filter((s) => ELIGIBLE[s].includes(r.pos))
-                        .map((s) => (
-                          <MenuItem key={s} value={s}>
-                            {SLOT_LABEL[s] ?? s}
-                          </MenuItem>
-                        ))}
-                    </Select>
-                    <Button
-                      size="small"
-                      color="error"
-                      disabled={busy || locked}
-                      onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
-                    >
-                      Drop
-                    </Button>
-                  </>
-                )}
-              </Stack>
-            )}
-          </Stack>
-          );
-        })}
+                      <TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>{slot}</TableCell>
+                      {r ? (
+                        <>
+                          <TableCell>
+                            <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+                              <PlayerAvatar p={r} size={32} />
+                              <Box sx={{ minWidth: 0 }}>
+                                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                                  <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis" }}>
+                                    <PlayerName p={r} />
+                                  </Typography>
+                                  <InjuryTag p={r} />
+                                  {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 15, color: "text.secondary" }} />}
+                                </Stack>
+                                <Typography variant="caption" color="text.secondary">
+                                  {r.pos} · {r.team}
+                                </Typography>
+                              </Box>
+                            </Stack>
+                          </TableCell>
+                          <TableCell sx={{ color: "text.secondary" }}>
+                            <Typography variant="caption">{game ? game.detail : live && live.week === state.week ? "Bye" : ""}</Typography>
+                          </TableCell>
+                          <TableCell align="right" sx={{ color: "text.secondary" }}>
+                            {cell(projOf(r))}
+                          </TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 700 }}>
+                            {cell(pointsOf(r), 2)}
+                          </TableCell>
+                          <TableCell align="right">{cell(statOf(r, "fpts"))}</TableCell>
+                          <TableCell align="right">{cell(statOf(r, "fptsPerGame"))}</TableCell>
+                          {mine && (
+                            <TableCell>
+                              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                                <Select
+                                  size="small"
+                                  value={slotOf(r)}
+                                  onChange={(e) => move(r, e.target.value)}
+                                  disabled={state.settings.lineupsLocked || locked}
+                                  inputProps={{ "aria-label": `Slot for ${r.name}` }}
+                                  sx={{ minWidth: 92, "& .MuiSelect-select": { py: 0.5 } }}
+                                >
+                                  {[...new Set(SLOT_ORDER)]
+                                    .filter((x) => ELIGIBLE[x].includes(r.pos))
+                                    .map((x) => (
+                                      <MenuItem key={x} value={x}>
+                                        {SLOT_LABEL[x] ?? x}
+                                      </MenuItem>
+                                    ))}
+                                </Select>
+                                <Button
+                                  size="small"
+                                  color="error"
+                                  disabled={busy || locked}
+                                  onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
+                                  sx={{ minWidth: 0 }}
+                                >
+                                  Drop
+                                </Button>
+                              </Stack>
+                            </TableCell>
+                          )}
+                        </>
+                      ) : (
+                        <TableCell colSpan={mine ? 7 : 6} sx={{ color: "text.secondary" }}>
+                          (empty)
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                }),
+                ...(section.label === "Starters"
+                  ? [
+                      <TableRow key="starters-total">
+                        <TableCell colSpan={3} sx={{ fontWeight: 700 }}>
+                          Starters total
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700, color: "text.secondary" }}>
+                          {anyProj ? fmt(proj) : "–"}
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700 }}>
+                          {anyPts ? fmt(pts) : "–"}
+                        </TableCell>
+                        <TableCell colSpan={mine ? 3 : 2} />
+                      </TableRow>,
+                    ]
+                  : []),
+              ];
+            })}
+          </TableBody>
+        </Table>
       </Box>
 
       {mine && !state.settings.lineupsLocked && (

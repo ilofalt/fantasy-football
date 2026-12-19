@@ -27,6 +27,7 @@ import { TransactionList } from "./LeaguePanel";
 import { yahooActivity } from "@/lib/beta/yahoo";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag } from "./PlayerNews";
+import PlayerGrid, { useStatValue, type SortDir } from "./PlayerGrid";
 
 const fmtUntil = (ms: number, now: number) => {
   const left = ms - now;
@@ -138,13 +139,24 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
 const fits = (p: BetaPlayer, want: Pos | "ALL" | "FLEX") => want === "ALL" || (want === "FLEX" ? p.pos === "RB" || p.pos === "WR" || p.pos === "TE" : p.pos === want);
 
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
-  const { me, state, players, poolLoaded, run, busy, projOf, pointsOf } = useBeta();
+  const { me, state, players, poolLoaded, run, busy } = useBeta();
   const now = useNow();
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<Pos | "ALL" | "FLEX">("ALL");
   const [adding, setAdding] = useState<BetaPlayer | null>(null);
   const [show, setShow] = useState<"free" | "wire" | "watch" | "all">("free");
-  const [sort, setSort] = useState<"proj" | "pts" | "name">("proj");
+  // Grid sort: any column (see PlayerGrid), highest first; the name sorts A to Z first.
+  const [sort, setSort] = useState("proj");
+  const [dir, setDir] = useState<SortDir>("desc");
+  const [limit, setLimit] = useState(50);
+  const { value: statOf, loaded: statsLoaded, season } = useStatValue();
+  const onSort = (id: string) => {
+    if (id === sort) setDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSort(id);
+      setDir(id === "name" ? "asc" : "desc");
+    }
+  };
   // Watch list: kept in this browser, per manager.
   const watchKey = `beta-watch-${me ?? ""}`;
   const [watch, setWatch] = useState<string[]>([]);
@@ -181,11 +193,15 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
       .filter((p) => fits(p, pos))
       .filter((p) => !q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q)
       .sort((a, b) => {
-        if (sort === "proj") return (projOf(b) ?? -1) - (projOf(a) ?? -1) || a.name.localeCompare(b.name);
-        if (sort === "pts") return (pointsOf(b) ?? -1) - (pointsOf(a) ?? -1) || a.name.localeCompare(b.name);
-        return a.name.localeCompare(b.name);
+        if (sort === "name") return dir === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+        // Players without the stat go to the bottom either way.
+        const va = statOf(a, sort);
+        const vb = statOf(b, sort);
+        if (va === null || vb === null) return va === vb ? a.name.localeCompare(b.name) : va === null ? 1 : -1;
+        return (dir === "asc" ? va - vb : vb - va) || a.name.localeCompare(b.name);
       });
-  }, [players, state, query, pos, show, sort, watch, projOf, pointsOf, now]);
+    // statOf changes when the season stats arrive.
+  }, [players, state, query, pos, show, sort, dir, watch, now, statOf]);
 
   // Dropdown suggestions as you type: names starting with what you typed first
   // (first or last name), then names that merely contain it.
@@ -256,43 +272,51 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           ).map(([k, l]) => (
             <Chip key={k} size="small" label={l} variant={show === k ? "filled" : "outlined"} color={show === k ? "primary" : "default"} onClick={() => setShow(k)} />
           ))}
-          <TextField select size="small" label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} sx={{ minWidth: 150, ml: "auto" }}>
-            <MenuItem value="proj">Projected points</MenuItem>
-            <MenuItem value="pts">Points this week</MenuItem>
-            <MenuItem value="name">Name</MenuItem>
-          </TextField>
         </Stack>
-        <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-          {available.slice(0, 60).map((p) => {
+        <Typography variant="body2" color="text.secondary">
+          {statsLoaded
+            ? `${season} season stats from ESPN. FPTS uses the league's scoring. Click any column to sort.`
+            : "Loading season stats…"}
+        </Typography>
+        <PlayerGrid
+          rows={available.slice(0, limit)}
+          pos={pos}
+          sortKey={sort}
+          sortDir={dir}
+          onSort={onSort}
+          value={statOf}
+          status={(p) => {
             const w = state.onWaivers[p.id];
-            const wired = !!w && w.until > now;
             const owner = ownerOf(state, p.id);
-            const rank = available.filter((x) => x.pos === p.pos && (projOf(x) ?? -1) > (projOf(p) ?? -1)).length + 1;
+            if (owner) return owner === me ? "Your team" : owner;
+            return w && w.until > now ? `Waivers · ${fmtUntil(w.until, now)}` : "FA";
+          }}
+          actions={(p) => {
+            const owner = ownerOf(state, p.id);
+            const w = state.onWaivers[p.id];
             return (
-              <PlayerRow
-                key={p.id}
-                p={p}
-                tag={`${owner ? `On ${owner === me ? "your team" : `${owner}'s team`}` : wired ? `On waivers · ${fmtUntil(w.until, now)}` : "Free agent"}${projOf(p) !== null && show !== "watch" ? ` · ${p.pos}${rank}` : ""}`}
-                action={
-                  <Stack direction="row" sx={{ alignItems: "center" }}>
-                    <IconButton size="small" aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"} onClick={() => toggleWatch(p.id)}>
-                      {watch.includes(p.id) ? <StarIcon fontSize="small" color="warning" /> : <StarBorderIcon fontSize="small" />}
-                    </IconButton>
-                    {!owner && (
-                      <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)}>
-                        {wired ? "Claim" : "Add"}
-                      </Button>
-                    )}
-                  </Stack>
-                }
-              />
+              <Stack direction="row" sx={{ alignItems: "center" }}>
+                <IconButton size="small" aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"} onClick={() => toggleWatch(p.id)}>
+                  {watch.includes(p.id) ? <StarIcon fontSize="small" color="warning" /> : <StarBorderIcon fontSize="small" />}
+                </IconButton>
+                {!owner && (
+                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)} sx={{ minWidth: 0, px: 1 }}>
+                    {w && w.until > now ? "Claim" : "Add"}
+                  </Button>
+                )}
+              </Stack>
             );
-          })}
-        </Box>
-        {available.length > 60 && (
-          <Typography variant="body2" color="text.secondary">
-            Showing 60 of {available.length}. Search to narrow it down.
-          </Typography>
+          }}
+        />
+        {available.length > limit && (
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+            <Typography variant="body2" color="text.secondary">
+              Showing {limit} of {available.length}.
+            </Typography>
+            <Button size="small" onClick={() => setLimit((n) => n + 50)}>
+              Show 50 more
+            </Button>
+          </Stack>
         )}
         {available.length === 0 && <Typography color="text.secondary">No players match.</Typography>}
         {adding && <AddDialog key={adding.id} player={adding} onClose={() => setAdding(null)} />}

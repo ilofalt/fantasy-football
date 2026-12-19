@@ -92,6 +92,7 @@ export interface ProfileTable {
   title: string;
   labels: string[];
   rows: { key: string; cells: string[] }[];
+  note?: string;
 }
 export interface Profile {
   bio: [string, string][];
@@ -101,6 +102,25 @@ export interface Profile {
 }
 
 /** Bio, season stats and game log for one player, by his ESPN id. Null if ESPN didn't answer. */
+export interface SeasonStats {
+  season: number;
+  columns: string[];
+  /** Keyed by ESPN athlete id; values line up with `columns`. */
+  players: Record<string, (number | null)[]>;
+}
+
+/** Season stats for every NFL player (the Players tab's grid). Null if ESPN didn't answer. */
+export async function loadSeasonStats(): Promise<SeasonStats | null> {
+  try {
+    const res = await fetch("/api/beta/stats", { credentials: "same-origin" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.unavailable ? null : (data as SeasonStats);
+  } catch {
+    return null;
+  }
+}
+
 export async function loadProfile(espnId: string): Promise<Profile | null> {
   try {
     const res = await fetch(`/api/beta/player/${espnId}`, { credentials: "same-origin" });
