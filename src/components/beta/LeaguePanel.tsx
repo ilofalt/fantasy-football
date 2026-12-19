@@ -2,7 +2,6 @@
 
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
@@ -13,6 +12,7 @@ import type { BetaState, LogEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { LinkedText } from "./PlayerCard";
 import { yahooActivity } from "@/lib/beta/yahoo";
+import { bodyText, DenseTable, Empty, Note, Section } from "./ui";
 
 const fmt = (n: number) => n.toFixed(2);
 const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -50,21 +50,16 @@ export function useTeamProjection() {
 }
 
 export function BetaStandings({ state }: { state: BetaState }) {
+  const { me } = useBeta();
   const rows = standings(state);
   const byPoints = [...rows].sort((a, b) => b.pf - a.pf);
   return (
-    <Stack spacing={3}>
-      <Box>
-        <Typography variant="h6" component="h2">
-          Standings
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Records start from Yahoo&apos;s and add games played in the beta.
-        </Typography>
-        <Table size="small">
+    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
+      <Section title="Standings" meta="Yahoo's records plus beta games">
+        <DenseTable>
           <TableHead>
             <TableRow>
-              <TableCell>#</TableCell>
+              <TableCell sx={{ width: 32 }}>#</TableCell>
               <TableCell>Manager</TableCell>
               <TableCell align="right">W-L-T</TableCell>
               <TableCell align="right">FAAB</TableCell>
@@ -72,9 +67,9 @@ export function BetaStandings({ state }: { state: BetaState }) {
           </TableHead>
           <TableBody>
             {rows.map((r, i) => (
-              <TableRow key={r.manager}>
-                <TableCell>{i + 1}</TableCell>
-                <TableCell>{r.manager}</TableCell>
+              <TableRow key={r.manager} selected={r.manager === me} sx={i === 5 ? { "& td": { borderBottom: 2, borderBottomColor: "divider" } } : undefined}>
+                <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
+                <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>{r.manager}</TableCell>
                 <TableCell align="right">
                   {r.w}-{r.l}
                   {r.t ? `-${r.t}` : ""}
@@ -83,45 +78,43 @@ export function BetaStandings({ state }: { state: BetaState }) {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
-      </Box>
-      <Box>
-        <Typography variant="h6" component="h2">
-          Most Points race
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Total points from Week 1 through Week 17, byes included. These are the beta&apos;s own weeks, so they only
-          cover weeks the commissioner has closed here.
-        </Typography>
-        <Table size="small">
+        </DenseTable>
+        <Note>The top 6 make the playoffs (the line under 6th); the bottom 6 play the Toilet Bowl.</Note>
+      </Section>
+      <Section title="Most Points race" meta="Weeks 1–17, byes included">
+        <DenseTable>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ width: 32 }}>#</TableCell>
+              <TableCell>Manager</TableCell>
+              <TableCell align="right">Points</TableCell>
+            </TableRow>
+          </TableHead>
           <TableBody>
             {byPoints.map((r, i) => (
-              <TableRow key={r.manager}>
-                <TableCell>{i + 1}</TableCell>
-                <TableCell>{r.manager}</TableCell>
+              <TableRow key={r.manager} selected={r.manager === me}>
+                <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
+                <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>{r.manager}</TableCell>
                 <TableCell align="right">{fmt(r.pf)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
-        </Table>
-      </Box>
-    </Stack>
+        </DenseTable>
+        <Note>Only weeks the commissioner has closed in the beta count here. The winner gets their dues back.</Note>
+      </Section>
+    </Box>
   );
 }
 
 export function BetaActivity({ state }: { state: BetaState }) {
   return (
-    <Stack spacing={3}>
-      <TransactionList entries={state.log} empty="Nothing yet in the beta." />
-      <Box>
-        <Typography variant="h6" component="h2" sx={{ mb: 0.5 }}>
-          Earlier this season (Yahoo)
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Adds, drops and trades from before the beta started.
-        </Typography>
+    <Stack spacing={1.5}>
+      <Section title="In the beta" meta={`${state.log.length} moves`}>
+        <TransactionList entries={state.log} empty="Nothing yet in the beta." />
+      </Section>
+      <Section title="Earlier this season (Yahoo)" meta="Before the beta started">
         <TransactionList entries={yahooActivity().slice(0, 60)} dateOnly />
-      </Box>
+      </Section>
     </Stack>
   );
 }
@@ -132,10 +125,10 @@ const day = (t: number) => new Date(t).toLocaleDateString([], { month: "short", 
 export function TransactionList({ entries, dateOnly, empty = "Nothing yet." }: { entries: LogEntry[]; dateOnly?: boolean; empty?: string }) {
   return (
     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-      {entries.length === 0 && <Typography color="text.secondary">{empty}</Typography>}
+      {entries.length === 0 && <Empty>{empty}</Empty>}
       {entries.map((l, i) => (
-        <Box component="li" key={`${l.at}-${i}`} sx={{ py: 1, borderBottom: 1, borderColor: "divider" }}>
-          <Typography variant="body2">
+        <Box component="li" key={`${l.at}-${i}`} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 0.75, sm: 1 }, borderBottom: 1, borderColor: "divider" }}>
+          <Typography variant="body2" sx={{ fontSize: bodyText }}>
             <LinkedText text={l.text} />
           </Typography>
           <Typography variant="caption" color="text.secondary">
@@ -158,17 +151,19 @@ export function BetaRules() {
     ["Prize", "Most total points from Week 1 through Week 17, byes included, gets their dues back."],
   ];
   return (
-    <Box component="dl" sx={{ m: 0 }}>
-      {items.map(([k, v]) => (
-        <Box key={k} sx={{ py: 1, borderBottom: 1, borderColor: "divider" }}>
-          <Typography component="dt" sx={{ fontWeight: 700 }}>
-            {k}
-          </Typography>
-          <Typography component="dd" variant="body2" sx={{ m: 0 }}>
-            {v}
-          </Typography>
-        </Box>
-      ))}
-    </Box>
+    <Section title="League settings">
+      <Box component="dl" sx={{ m: 0 }}>
+        {items.map(([k, v]) => (
+          <Box key={k} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "120px 1fr" }, columnGap: 2, px: { xs: 1.5, sm: 2 }, py: { xs: 0.75, sm: 1 }, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}>
+            <Typography component="dt" sx={{ fontWeight: 700, fontSize: bodyText }}>
+              {k}
+            </Typography>
+            <Typography component="dd" sx={{ m: 0, fontSize: bodyText }}>
+              {v}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+    </Section>
   );
 }

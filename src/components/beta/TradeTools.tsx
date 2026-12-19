@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import { bestLineup } from "@/lib/beta/lineup";
 import type { BetaState } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import { bodyText, Empty, Section, SectionBody } from "./ui";
 import { PlayerById } from "./PlayerCard";
 
 /**
@@ -81,35 +82,34 @@ export function TradeBlock({ state, me, onOffer }: { state: BetaState; me: strin
     .map(([m, ids]) => [m, ids.filter((id) => state.teams[m].roster.some((r) => r.id === id))] as const)
     .filter(([, ids]) => ids.length);
   return (
-    <Stack spacing={1.5}>
-      <Typography variant="h6" component="h2">
-        Trade block
-      </Typography>
-      <Autocomplete
-        multiple
-        size="small"
-        options={options}
-        value={options.filter((o) => mineIds.includes(o.id))}
-        getOptionLabel={(o) => o.label}
-        isOptionEqualToValue={(a, b) => a.id === b.id}
-        onChange={(_, v) => run("trade-block", { ids: v.map((o) => o.id) })}
-        disabled={busy}
-        renderInput={(params) => <TextField {...params} label="Players you're shopping" />}
-      />
+    <Section title="Trade block">
+      <SectionBody sx={{ alignItems: "stretch" }}>
+        <Autocomplete
+          multiple
+          size="small"
+          options={options}
+          value={options.filter((o) => mineIds.includes(o.id))}
+          getOptionLabel={(o) => o.label}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          onChange={(_, v) => run("trade-block", { ids: v.map((o) => o.id) })}
+          disabled={busy}
+          renderInput={(params) => <TextField {...params} label="Players you're shopping" />}
+        />
+      </SectionBody>
       {others.length === 0 ? (
-        <Typography color="text.secondary">Nobody else has put anyone on the block.</Typography>
+        <Empty>Nobody else has put anyone on the block.</Empty>
       ) : (
         others.map(([m, ids]) => (
-          <Box key={m}>
-            <Typography sx={{ fontWeight: 700 }}>{m}</Typography>
+          <Box key={m} sx={{ borderTop: 1, borderColor: "divider" }}>
+            <Typography sx={{ px: { xs: 1.5, sm: 2 }, pt: { xs: 0.75, sm: 1 }, fontWeight: 700, fontSize: bodyText }}>{m}</Typography>
             {ids.map((id) => {
               const r = state.teams[m].roster.find((x) => x.id === id)!;
               return (
-                <Stack key={id} direction="row" spacing={1} sx={{ alignItems: "center", py: 0.25 }}>
-                  <Typography variant="body2" sx={{ flex: 1 }}>
+                <Stack key={id} direction="row" spacing={1} sx={{ alignItems: "center", px: { xs: 1.5, sm: 2 }, py: { xs: 0.25, sm: 0.5 } }}>
+                  <Typography sx={{ flex: 1, fontSize: bodyText }}>
                     <PlayerById id={id} name={r.name} /> ({r.pos} · {r.team})
                   </Typography>
-                  <Button size="small" variant="outlined" onClick={() => onOffer(m, id)}>
+                  <Button size="small" variant="outlined" onClick={() => onOffer(m, id)} sx={{ py: 0, fontSize: "0.72rem" }}>
                     Make an offer
                   </Button>
                 </Stack>
@@ -118,6 +118,6 @@ export function TradeBlock({ state, me, onOffer }: { state: BetaState; me: strin
           </Box>
         ))
       )}
-    </Stack>
+    </Section>
   );
 }

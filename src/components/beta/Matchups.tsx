@@ -33,6 +33,7 @@ import type { NflGame } from "@/lib/beta/client";
 import { playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
+import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 
@@ -564,9 +565,9 @@ export function BetaSchedule() {
   };
 
   return (
-    <Stack spacing={4}>
+    <Stack spacing={1.5}>
       <Box>
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 1, flexWrap: "wrap", rowGap: 1 }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", rowGap: 1 }}>
           <TextField select size="small" label="Team" value={team} onChange={(e) => setTeam(e.target.value)} sx={{ minWidth: 150 }}>
             {managers.map((m) => (
               <MenuItem key={m} value={m}>
@@ -576,58 +577,54 @@ export function BetaSchedule() {
             ))}
           </TextField>
         </Stack>
-        <Table size="small" sx={{ "& td, & th": { fontVariantNumeric: "tabular-nums", px: { xs: 0.75, sm: 2 } } }}>
-          <TableHead>
-            <TableRow>
-              <TableCell>Week</TableCell>
-              <TableCell>Opponent</TableCell>
-              <TableCell align="center">Result</TableCell>
-              <TableCell align="right">Score</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {schedule.map((w) => {
-              const { text, game } = entry(w, team);
-              const r = game && resultOf(game);
-              const ready = !!game?.sides[1].manager;
-              const [mine, theirs] = game ? game.sides.map((s) => s.score) : [null, null];
-              return (
-                <TableRow
-                  key={w.week}
-                  hover={ready}
-                  onClick={ready ? () => open(w.week, team, game!.sides[1].manager!) : undefined}
-                  selected={w.week === state.week}
-                  sx={{ cursor: ready ? "pointer" : "default" }}
-                >
-                  <TableCell>
-                    {w.week}
-                    {w.kind === "postseason" && (
-                      <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, display: { xs: "none", sm: "inline" } }}>
-                        {game?.bracket ? BRACKET_LABEL[game.bracket] : "Postseason"}
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontStyle: game?.sides[1].manager ? "normal" : "italic" }}>{game ? game.sides[1].label : text}</TableCell>
-                  <TableCell align="center" sx={{ color: tone(game), fontWeight: 700 }}>
-                    {r ?? (w.week === state.week && game ? "Live" : "")}
-                  </TableCell>
-                  <TableCell align="right">{mine !== null && theirs !== null ? `${fmt(mine)} – ${fmt(theirs)}` : ""}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <Section title={`${team}'s season`} meta="Tap a game to open it" sx={{ maxWidth: { md: 900 } }}>
+          <DenseTable>
+            <TableHead>
+              <TableRow>
+                <TableCell>Week</TableCell>
+                <TableCell>Opponent</TableCell>
+                <TableCell align="center">Result</TableCell>
+                <TableCell align="right">Score</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {schedule.map((w) => {
+                const { text, game } = entry(w, team);
+                const r = game && resultOf(game);
+                const ready = !!game?.sides[1].manager;
+                const [mine, theirs] = game ? game.sides.map((s) => s.score) : [null, null];
+                return (
+                  <TableRow
+                    key={w.week}
+                    hover={ready}
+                    onClick={ready ? () => open(w.week, team, game!.sides[1].manager!) : undefined}
+                    selected={w.week === state.week}
+                    sx={{ cursor: ready ? "pointer" : "default" }}
+                  >
+                    <TableCell>
+                      {w.week}
+                      {w.kind === "postseason" && (
+                        <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, display: { xs: "none", sm: "inline" } }}>
+                          {game?.bracket ? BRACKET_LABEL[game.bracket] : "Postseason"}
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontStyle: game?.sides[1].manager ? "normal" : "italic" }}>{game ? game.sides[1].label : text}</TableCell>
+                    <TableCell align="center" sx={{ color: tone(game), fontWeight: 700 }}>
+                      {r ?? (w.week === state.week && game ? "Live" : "")}
+                    </TableCell>
+                    <TableCell align="right">{mine !== null && theirs !== null ? `${fmt(mine)} – ${fmt(theirs)}` : ""}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </DenseTable>
+        </Section>
       </Box>
 
-      <Box>
-        <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
-          League schedule
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Every team&apos;s opponent each week. Green is a win, red a loss. Tap a game to open it.
-        </Typography>
-        <Box sx={{ overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
-          <Table size="small" sx={{ "& td, & th": { px: 0.75, whiteSpace: "nowrap", textAlign: "center" } }}>
+      <Section title="League schedule" meta="Green a win, red a loss">
+        <Box sx={{ overflowX: "auto" }}>
+          <Table size="small" sx={{ "& td, & th": { px: 0.75, py: 0.5, fontSize: { xs: "0.78rem", sm: "0.85rem" }, whiteSpace: "nowrap", textAlign: "center" }, "& th": { fontWeight: 700, color: "text.secondary" }, "& tbody tr:last-child td": { borderBottom: 0 } }}>
             <TableHead>
               <TableRow>
                 <TableCell sx={{ position: "sticky", left: 0, bgcolor: "background.paper", zIndex: 1, textAlign: "left !important" }}>Team</TableCell>
@@ -667,7 +664,7 @@ export function BetaSchedule() {
             </TableBody>
           </Table>
         </Box>
-      </Box>
+      </Section>
     </Stack>
   );
 }

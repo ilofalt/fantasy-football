@@ -11,7 +11,6 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import LinearProgress from "@mui/material/LinearProgress";
-import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
@@ -33,6 +32,7 @@ import { yahooActivity } from "@/lib/beta/yahoo";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag } from "./PlayerNews";
 import PlayerGrid, { useStatValue, type SortDir } from "./PlayerGrid";
+import { DenseTable, Empty, Note, Section } from "./ui";
 
 const fmtUntil = (ms: number, now: number) => {
   const left = ms - now;
@@ -121,17 +121,17 @@ function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.React
   const { projOf } = useBeta();
   const proj = projOf(p);
   return (
-    <Stack component="li" direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}>
+    <Stack component="li" direction="row" spacing={1} sx={{ alignItems: "center", px: { xs: 1.5, sm: 2 }, py: { xs: 0.75, sm: 1 }, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}>
       {lead}
       <PlayerAvatar p={p} size={28} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.85rem", lineHeight: 1.3 }}>
+          <Typography noWrap sx={{ fontWeight: 600, fontSize: { xs: "0.85rem", sm: "0.95rem" }, lineHeight: 1.3 }}>
             <PlayerName p={p} />
           </Typography>
           <InjuryTag p={p} />
         </Stack>
-        <Typography noWrap color="text.secondary" sx={{ fontSize: "0.7rem", lineHeight: 1.3 }}>
+        <Typography noWrap color="text.secondary" sx={{ fontSize: { xs: "0.7rem", sm: "0.78rem" }, lineHeight: 1.3 }}>
           {p.pos} · {p.team}
           {proj !== null ? ` · proj ${proj.toFixed(1)}` : ""}
           {tag ? <> · {tag}</> : null}
@@ -462,8 +462,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         </Stack>
 
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-          <Section title="Waiver order and FAAB" meta="Ties go to the higher spot">
-            <Table size="small" sx={{ "& td": { py: 0.4, px: 1, fontSize: "0.8rem", fontVariantNumeric: "tabular-nums" }, "& tr:last-child td": { borderBottom: 0 } }}>
+          <Section title="Waiver order" meta="Ties go to the higher spot">
+            <DenseTable>
               <TableBody>
                 {state.waiverPriority.map((m, i) => {
                   const faab = state.teams[m]?.faab ?? 0;
@@ -493,17 +493,17 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                   );
                 })}
               </TableBody>
-            </Table>
+            </DenseTable>
           </Section>
 
           <Section title="Recent transactions">
-            <Box sx={{ maxHeight: 360, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li .MuiTypography-body2": { fontSize: "0.8rem" }, "& li:last-child": { borderBottom: 0 }, "& > ul > p": { px: 1.5, py: 1 } }}>
+            <Box sx={{ maxHeight: 360, overflowY: "auto" }}>
               <TransactionList entries={recent} empty="Nothing yet in the beta." />
             </Box>
-            <Box sx={{ px: 1.5, py: 0.5, bgcolor: "action.hover", borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
-              <Typography sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>Earlier this season (Yahoo)</Typography>
+            <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 0.5, bgcolor: "action.hover", borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
+              <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.7rem", sm: "0.78rem" }, textTransform: "uppercase", letterSpacing: "0.04em" }}>Earlier this season (Yahoo)</Typography>
             </Box>
-            <Box sx={{ maxHeight: 280, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li .MuiTypography-body2": { fontSize: "0.8rem" }, "& li:last-child": { borderBottom: 0 } }}>
+            <Box sx={{ maxHeight: 280, overflowY: "auto" }}>
               <TransactionList entries={yahooActivity().slice(0, 25)} dateOnly />
             </Box>
           </Section>
@@ -513,34 +513,3 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
     </Stack>
   );
 }
-
-/** A bordered box with a shaded title bar, the same look as the My Team roster. */
-function Section({ title, meta, children }: { title: string; meta?: string; children: React.ReactNode }) {
-  return (
-    <Box component="section" sx={{ border: 1, borderColor: "divider", borderRadius: 1, overflow: "hidden", "& ul > li:last-of-type": { borderBottom: 0 } }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ justifyContent: "space-between", alignItems: "baseline", px: 1.5, py: 0.5, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider" }}
-      >
-        <Typography component="h3" sx={{ fontWeight: 700, fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-          {title}
-        </Typography>
-        {meta && <Typography sx={{ fontSize: "0.72rem", color: "text.secondary" }}>{meta}</Typography>}
-      </Stack>
-      {children}
-    </Box>
-  );
-}
-
-const Empty = ({ children }: { children: React.ReactNode }) => (
-  <Typography color="text.secondary" sx={{ px: 1.5, py: 1.5, fontSize: "0.82rem" }}>
-    {children}
-  </Typography>
-);
-
-const Note = ({ children }: { children: React.ReactNode }) => (
-  <Typography color="text.secondary" sx={{ px: 1.5, py: 0.75, fontSize: "0.72rem", borderTop: 1, borderColor: "divider" }}>
-    {children}
-  </Typography>
-);

@@ -14,15 +14,17 @@ function SlotLine({
   seeded,
   score,
   tag,
+  dense,
 }: {
   slot: Slot;
   seeded: SeededTeam[];
   score?: number;
   tag?: { label: string; color: "success" | "error" | "default" };
+  dense?: boolean;
 }) {
   const team = "seed" in slot ? seeded.find((t) => t.seed === slot.seed) : undefined;
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minHeight: 28 }}>
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minHeight: dense ? { xs: 24, sm: 28 } : 28, ...(dense ? { fontSize: { xs: "0.85rem", sm: "1rem" }, "& .MuiTypography-root": { fontSize: "inherit" }, "& .MuiTypography-body2": { fontSize: { xs: "0.78rem", sm: "0.875rem" } } } : {}) }}>
       <Typography
         component="span"
         color="text.secondary"
@@ -69,11 +71,13 @@ function GameBox({
   seeded,
   advances,
   final,
+  dense,
 }: {
   game: BracketGame;
   seeded: SeededTeam[];
   advances: PostseasonBracket["advances"];
   final: boolean;
+  dense?: boolean;
 }) {
   const w = winnerIndex(game);
   const tagFor = (i: 0 | 1) => {
@@ -87,25 +91,30 @@ function GameBox({
     return { label: final ? "Lost the Toilet Bowl" : "Moves on", color: "error" as const };
   };
   return (
-    <Box data-testid="bracket-game" sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 1.5 }}>
-      <SlotLine slot={game.slots[0]} seeded={seeded} score={game.scores?.[0]} tag={tagFor(0)} />
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block", pl: "2.25rem" }}>
+    <Box data-testid="bracket-game" sx={{ border: 1, borderColor: "divider", borderRadius: dense ? 1 : 2, p: dense ? { xs: 1, sm: 1.5 } : 1.5 }}>
+      <SlotLine slot={game.slots[0]} seeded={seeded} score={game.scores?.[0]} tag={tagFor(0)} dense={dense} />
+      <Typography variant="caption" color="text.secondary" sx={{ display: dense ? { xs: "none", sm: "block" } : "block", pl: "2.25rem" }}>
         vs.
       </Typography>
-      <SlotLine slot={game.slots[1]} seeded={seeded} score={game.scores?.[1]} tag={tagFor(1)} />
+      <SlotLine slot={game.slots[1]} seeded={seeded} score={game.scores?.[1]} tag={tagFor(1)} dense={dense} />
     </Box>
   );
 }
 
-/** A postseason bracket, one column per week (stacked on phones). */
+/**
+ * A postseason bracket, one column per week (stacked on phones). `dense` (the beta) tightens the
+ * cards on phones and drops the "vs." line there.
+ */
 export default function BracketView({
   bracket,
   seeded,
   label,
+  dense = false,
 }: {
   bracket: PostseasonBracket;
   seeded: SeededTeam[];
   label: string;
+  dense?: boolean;
 }) {
   const last = bracket.rounds.length - 1;
   return (
@@ -114,7 +123,7 @@ export default function BracketView({
       aria-label={label}
       sx={{
         display: "grid",
-        gap: { xs: 2.5, md: 2 },
+        gap: dense ? { xs: 1.5, md: 2 } : { xs: 2.5, md: 2 },
         gridTemplateColumns: { xs: "1fr", md: `repeat(${bracket.rounds.length}, 1fr)` },
         alignItems: "start",
       }}
@@ -124,17 +133,17 @@ export default function BracketView({
           <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block" }}>
             Week {round.week} · {round.name}
           </Typography>
-          <Stack spacing={1.5} sx={{ mt: 0.5 }}>
+          <Stack spacing={dense ? { xs: 1, sm: 1.5 } : 1.5} sx={{ mt: 0.5 }}>
             {round.games.map((g, i) => (
-              <GameBox key={i} game={g} seeded={seeded} advances={bracket.advances} final={r === last} />
+              <GameBox key={i} game={g} seeded={seeded} advances={bracket.advances} final={r === last} dense={dense} />
             ))}
             {round.byes?.map((seed) => (
               <Box
                 key={seed}
                 data-testid="bye-team"
-                sx={{ border: 1, borderColor: "divider", borderStyle: "dashed", borderRadius: 2, p: 1.5 }}
+                sx={{ border: 1, borderColor: "divider", borderStyle: "dashed", borderRadius: dense ? 1 : 2, p: dense ? { xs: 1, sm: 1.5 } : 1.5 }}
               >
-                <SlotLine slot={{ seed }} seeded={seeded} tag={{ label: "Bye", color: "default" }} />
+                <SlotLine slot={{ seed }} seeded={seeded} tag={{ label: "Bye", color: "default" }} dense={dense} />
               </Box>
             ))}
           </Stack>

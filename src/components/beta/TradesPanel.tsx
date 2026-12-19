@@ -16,6 +16,7 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ROSTER_SIZE, type BetaTrade, type BetaTeam, type TradeAssets } from "@/lib/beta/types";
 import { Fragment } from "react";
 import { useBeta, useNow } from "./BetaContext";
+import { bodyText, Empty, Section } from "./ui";
 import { PlayerById } from "./PlayerCard";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
 
@@ -201,9 +202,9 @@ export default function TradesPanel() {
   const closed = deadline !== null && now > deadline;
 
   const card = (t: BetaTrade) => (
-    <Box key={t.id} sx={{ py: 1.5, borderBottom: 1, borderColor: "divider" }}>
+    <Box key={t.id} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1, sm: 1.25 }, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 }, "& .MuiTypography-body2": { fontSize: bodyText } }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
-        <Typography sx={{ fontWeight: 700 }}>
+        <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.85rem", sm: "1rem" } }}>
           {t.from} ⇄ {t.to}
         </Typography>
         <Chip size="small" label={STATUS[t.status]} color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"} />
@@ -232,7 +233,7 @@ export default function TradesPanel() {
           Goes through {when(t.reviewUntil)} unless the commissioner rejects it.
         </Typography>
       )}
-      <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+      <Stack direction="row" spacing={1} sx={{ mt: 0.75, "&:empty": { display: "none" } }}>
         {t.status === "proposed" && t.to === me && (
           <>
             <Button size="small" variant="contained" disabled={busy} onClick={() => setAccepting(t)}>
@@ -281,33 +282,30 @@ export default function TradesPanel() {
   );
 
   return (
-    <Stack spacing={2}>
+    <Stack spacing={1.5}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-        <Typography variant="body2" color="text.secondary">
-          {deadline !== null
-            ? `Trade deadline: ${new Date(deadline).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}${closed ? " (passed)" : ""}.`
-            : "No trade deadline."}
-        </Typography>
-        <Button variant="contained" disabled={closed} onClick={() => setProposing(true)}>
+        <Chip
+          size="small"
+          variant={closed ? "filled" : "outlined"}
+          color={closed ? "warning" : "default"}
+          label={
+            deadline !== null
+              ? `Deadline ${new Date(deadline).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}${closed ? " (passed)" : ""}`
+              : "No trade deadline"
+          }
+        />
+        <Button size="small" variant="contained" disabled={closed} onClick={() => setProposing(true)} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
           Propose trade
         </Button>
       </Stack>
-      <Box>
-        <Typography variant="h6" component="h2">
-          Open
-        </Typography>
-        {open.length ? open.map(card) : <Typography color="text.secondary">No open trades.</Typography>}
-      </Box>
-      <TradeBlock
-        state={state}
-        me={me}
-        onOffer={(owner, id) => setProposing({ to: owner, getPlayers: [id] })}
-      />
-      <Box>
-        <Typography variant="h6" component="h2">
-          History
-        </Typography>
-        {done.length ? done.map(card) : <Typography color="text.secondary">Nothing yet.</Typography>}
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
+        <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          <Section title="Open trades" meta={open.length ? `${open.length} waiting` : undefined}>
+            {open.length ? open.map(card) : <Empty>No open trades.</Empty>}
+          </Section>
+          <Section title="History">{done.length ? done.map(card) : <Empty>Nothing yet.</Empty>}</Section>
+        </Stack>
+        <TradeBlock state={state} me={me} onOffer={(owner, id) => setProposing({ to: owner, getPlayers: [id] })} />
       </Box>
       {proposing && <ProposeDialog onClose={() => setProposing(false)} initial={typeof proposing === "object" ? proposing : undefined} />}
       {accepting && <AcceptDialog trade={accepting} onClose={() => setAccepting(null)} />}

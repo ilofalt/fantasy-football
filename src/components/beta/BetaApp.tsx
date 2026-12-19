@@ -66,6 +66,12 @@ const NAV_BASE: readonly NavItem[] = [
   { id: "league", label: "League", tabs: ["matchups", "schedule", "standings", "power", "bracket", "activity", "rules"] },
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
+// The Commissioner tab is switched off for now (Dec 2026): it may come back later, or go for good.
+// The beta runs without it: weeks close and advance on their own from live scores, and waivers settle
+// when their 2 days are up. CommissionerPanel and its server actions are kept, so turning this back to
+// true brings the tab back as it was. It still shows before the beta has been started, since starting
+// it is the only thing to do then.
+const COMMISSIONER_TAB = false;
 
 const ICONS: Record<string, ReactNode> = {
   team: <SportsFootballIcon />,
@@ -123,8 +129,9 @@ function Body({ header }: { header?: ReactNode }) {
   const [slide, setSlide] = useState<{ dir: 1 | -1; n: number; tab: TabId } | null>(null);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
-  const nav = state ? (commissioner ? [...NAV_BASE, COMMISH_NAV] : NAV_BASE) : commissioner ? [COMMISH_NAV] : [];
-  const current: TabId = state ? tab : "commissioner";
+  const nav = state ? (commissioner && COMMISSIONER_TAB ? [...NAV_BASE, COMMISH_NAV] : NAV_BASE) : commissioner ? [COMMISH_NAV] : [];
+  // A #commissioner link while the tab is off lands on My Team.
+  const current: TabId = state ? (tab === "commissioner" && !COMMISSIONER_TAB ? "team" : tab) : "commissioner";
   const order = nav.flatMap((n) => n.tabs);
   const navOf = (id: TabId) => nav.find((n) => n.tabs.includes(id));
 
@@ -291,7 +298,7 @@ function Body({ header }: { header?: ReactNode }) {
                   spacing={1}
                   sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
                 >
-                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
+                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
                     {title}
                   </Typography>
                   {state && (
@@ -303,7 +310,7 @@ function Body({ header }: { header?: ReactNode }) {
                 {/* On a phone, My Team skips the blurb so the whole starting lineup fits on one screen. */}
                 <Typography
                   color="text.secondary"
-                  sx={{ mb: { xs: 2, sm: 3 }, fontSize: { xs: "0.875rem", sm: "1rem" }, display: { xs: current === "team" ? "none" : "block", sm: "block" } }}
+                  sx={{ mb: { xs: 1.5, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: current === "team" ? "none" : "block", sm: "block" } }}
                 >
                   {description}
                 </Typography>

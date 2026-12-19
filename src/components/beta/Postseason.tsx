@@ -2,7 +2,6 @@
 
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
@@ -14,6 +13,7 @@ import { winPct, type SeededTeam } from "@/lib/playoffs/seed";
 import { seedingOf, standings, weekScore } from "@/lib/beta/engine";
 import type { BetaState } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import { DenseTable, Note, Section, SectionTitle } from "./ui";
 import { useTeamProjection } from "./LeaguePanel";
 
 // The same two brackets as the league site (src/content/postseason.ts), filled in from the beta's own
@@ -82,21 +82,17 @@ function Rules({ rules }: { rules: string[] }) {
 export function BetaBrackets({ state }: { state: BetaState }) {
   const seeded = seedingOf(state);
   return (
-    <Stack spacing={4}>
+    <Stack spacing={3}>
       <Box>
-        <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 1 }}>
-          Playoffs
-        </Typography>
-        <BracketView bracket={fill(playoffBracket, "playoffs", state, seeded)} seeded={seeded} label="Playoff bracket" />
+        <SectionTitle title="Playoffs" meta="Top 6 · Weeks 15–17" />
+        <BracketView bracket={fill(playoffBracket, "playoffs", state, seeded)} seeded={seeded} label="Playoff bracket" dense />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={PLAYOFF_RULES} />
         </Box>
       </Box>
       <Box>
-        <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 1 }}>
-          Toilet Bowl
-        </Typography>
-        <BracketView bracket={fill(toiletBowlBracket, "toiletbowl", state, seeded)} seeded={seeded} label="Toilet Bowl bracket" />
+        <SectionTitle title="Toilet Bowl" meta="Bottom 6 · Weeks 15–17" />
+        <BracketView bracket={fill(toiletBowlBracket, "toiletbowl", state, seeded)} seeded={seeded} label="Toilet Bowl bracket" dense />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={TOILET_RULES} />
         </Box>
@@ -110,7 +106,7 @@ export function BetaBrackets({ state }: { state: BetaState }) {
  * weeks, or this week's projection before any are in), 20% recent scoring (last 3 finished weeks).
  */
 export function BetaPower({ state }: { state: BetaState }) {
-  useBeta();
+  const { me } = useBeta();
   const projection = useTeamProjection();
   const rows = standings(state);
   const weeks = Object.keys(state.scores).map(Number).sort((a, b) => a - b);
@@ -132,14 +128,11 @@ export function BetaPower({ state }: { state: BetaState }) {
     .map((s) => ({ ...s, power: 0.5 * zw(s.win) + 0.3 * za(s.avg) + 0.2 * zr(s.recent) }))
     .sort((a, b) => b.power - a.power);
   return (
-    <Stack spacing={1.5}>
-      <Typography variant="body2" color="text.secondary">
-        50% record, 30% scoring, 20% last three weeks. Before any beta weeks are finished, scoring uses this week&apos;s projection.
-      </Typography>
-      <Table size="small">
+    <Section title="Power rankings" meta={weeks.length ? "Avg pts from finished beta weeks" : "Scoring uses this week's projection"}>
+      <DenseTable>
         <TableHead>
           <TableRow>
-            <TableCell>#</TableCell>
+            <TableCell sx={{ width: 32 }}>#</TableCell>
             <TableCell>Team</TableCell>
             <TableCell>Record</TableCell>
             <TableCell align="right">{weeks.length ? "Avg pts" : "Proj"}</TableCell>
@@ -147,17 +140,16 @@ export function BetaPower({ state }: { state: BetaState }) {
         </TableHead>
         <TableBody>
           {ranked.map((r, i) => (
-            <TableRow key={r.manager}>
-              <TableCell sx={{ fontWeight: 700 }}>{i + 1}</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>{r.manager}</TableCell>
+            <TableRow key={r.manager} selected={r.manager === me}>
+              <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
+              <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>{r.manager}</TableCell>
               <TableCell>{r.rec}</TableCell>
-              <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                {r.avg ? r.avg.toFixed(1) : "–"}
-              </TableCell>
+              <TableCell align="right">{r.avg ? r.avg.toFixed(1) : "–"}</TableCell>
             </TableRow>
           ))}
         </TableBody>
-      </Table>
-    </Stack>
+      </DenseTable>
+      <Note>50% record, 30% scoring, 20% the last three weeks. Before any beta weeks are finished, scoring uses this week&apos;s projection.</Note>
+    </Section>
   );
 }

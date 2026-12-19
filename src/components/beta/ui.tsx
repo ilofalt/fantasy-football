@@ -1,0 +1,103 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import Typography from "@mui/material/Typography";
+import type { SxProps, Theme } from "@mui/material/styles";
+
+// The beta's shared look, taken from My Team: bordered boxes with a shaded, small-caps title bar.
+// Phones get tight rows and smaller text (so more fits); desktops keep roomier rows and normal text.
+// Every tab builds from these so they read the same.
+
+const titleText = { fontWeight: 700, fontSize: { xs: "0.72rem", sm: "0.78rem" }, textTransform: "uppercase", letterSpacing: "0.04em", lineHeight: 1.6 } as const;
+/** Body text size: small on phones, normal on desktops. */
+export const bodyText = { xs: "0.8rem", sm: "0.875rem" } as const;
+
+/** The shaded title bar on its own, for content that isn't in a box (like the brackets). */
+export function SectionTitle({ title, meta, action }: { title: string; meta?: ReactNode; action?: ReactNode }) {
+  return (
+    <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center", px: { xs: 1.5, sm: 2 }, py: { xs: 0.5, sm: 0.75 }, bgcolor: "action.hover", borderRadius: 1, mb: 1 }}>
+      <Typography component="h3" sx={titleText}>
+        {title}
+      </Typography>
+      {meta && <Typography sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, color: "text.secondary" }}>{meta}</Typography>}
+      {action}
+    </Stack>
+  );
+}
+
+/**
+ * A bordered box with a shaded title bar. `meta` sits at the right of the bar (a total, a hint);
+ * `action` is a button there. Put a DenseTable, a list of rows, or a SectionBody inside.
+ */
+export function Section({ title, meta, action, children, sx }: { title: string; meta?: ReactNode; action?: ReactNode; children: ReactNode; sx?: SxProps<Theme> }) {
+  return (
+    <Box component="section" sx={[{ border: 1, borderColor: "divider", borderRadius: 1, overflow: "hidden", "& ul > li:last-of-type": { borderBottom: 0 } }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ justifyContent: "space-between", alignItems: "center", minHeight: { xs: 30, sm: 38 }, px: { xs: 1.5, sm: 2 }, py: 0.25, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider" }}
+      >
+        <Typography component="h3" sx={titleText}>
+          {title}
+        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          {meta && <Typography sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, color: "text.secondary" }}>{meta}</Typography>}
+          {action}
+        </Stack>
+      </Stack>
+      {children}
+    </Box>
+  );
+}
+
+/** Padded content inside a Section: text, a form, buttons. */
+export function SectionBody({ children, sx }: { children: ReactNode; sx?: SxProps<Theme> }) {
+  return <Stack spacing={1.25} sx={[{ px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.5 }, alignItems: "flex-start" }, ...(Array.isArray(sx) ? sx : [sx])]}>{children}</Stack>;
+}
+
+/** The roster table's look: bold small headings, tight rows, numbers that line up, no border under the last row. */
+export function DenseTable({ children, sx }: { children: ReactNode; sx?: SxProps<Theme> }) {
+  return (
+    <Box sx={{ overflowX: "auto" }}>
+      <Table
+        size="small"
+        sx={[
+          {
+            "& td, & th": { px: 1, py: { xs: 0.5, sm: 1 }, fontSize: bodyText, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+            "& th": { fontWeight: 700, fontSize: { xs: "0.72rem", sm: "0.875rem" }, color: { xs: "text.secondary", sm: "text.primary" } },
+            "& tbody tr:last-child td": { borderBottom: 0 },
+            "& td:first-of-type, & th:first-of-type": { pl: { xs: 1.5, sm: 2 } },
+            "& td:last-of-type, & th:last-of-type": { pr: { xs: 1.5, sm: 2 } },
+          },
+          ...(Array.isArray(sx) ? sx : [sx]),
+        ]}
+      >
+        {children}
+      </Table>
+    </Box>
+  );
+}
+
+/** A Section's "nothing here" line. */
+export const Empty = ({ children }: { children: ReactNode }) => (
+  <Typography color="text.secondary" sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 2 }, fontSize: bodyText }}>
+    {children}
+  </Typography>
+);
+
+/** Small print along the bottom of a Section. */
+export const Note = ({ children }: { children: ReactNode }) => (
+  <Typography color="text.secondary" sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 0.75, sm: 1 }, fontSize: { xs: "0.72rem", sm: "0.8rem" }, borderTop: 1, borderColor: "divider" }}>
+    {children}
+  </Typography>
+);
+
+/** A one-line explanation above a tab's sections. */
+export const Lead = ({ children }: { children: ReactNode }) => (
+  <Typography color="text.secondary" sx={{ fontSize: { xs: "0.78rem", sm: "0.875rem" } }}>
+    {children}
+  </Typography>
+);
