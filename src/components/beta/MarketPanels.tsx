@@ -184,12 +184,6 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   const mine = state.claims.filter((c) => c.manager === me);
   return (
     <Stack spacing={3}>
-      <Typography variant="body2" color="text.secondary">
-        FAAB waivers with a rolling priority list as the tiebreak. Dropped players clear waivers after 2 days; the
-        highest bid wins and the winner moves to the back of the list. Free agents who aren&apos;t on waivers can be
-        added right away on the Players tab.
-      </Typography>
-
       <Box>
         <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
           Your claims

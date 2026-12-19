@@ -41,12 +41,15 @@ export default function BottomNav({
   current,
   labelOf,
   onSelect,
+  icons,
 }: {
   nav: readonly NavGroup[];
   /** The selected tab id. */
   current: string;
   labelOf: (tabId: string) => string;
   onSelect: (tabId: string) => void;
+  /** Icons by nav id, in place of the league site's own. */
+  icons?: Record<string, React.ReactNode>;
 }) {
   // Which sheet is open: a group's id, "more", or nothing.
   const [sheet, setSheet] = useState<string | null>(null);
@@ -54,6 +57,7 @@ export default function BottomNav({
   const more = nav.slice(MAIN);
   const currentGroup = nav.find((n) => n.tabs.includes(current));
   const value = currentGroup && main.includes(currentGroup) ? currentGroup.id : "more";
+  const iconFor = (id: string) => (icons ?? ICONS)[id];
 
   const pick = (tabId: string) => {
     setSheet(null);
@@ -101,18 +105,20 @@ export default function BottomNav({
               key={n.id}
               value={n.id}
               label={n.label}
-              icon={ICONS[n.id]}
+              icon={iconFor(n.id)}
               aria-haspopup={n.tabs.length > 1 ? "dialog" : undefined}
               onClick={() => (n.tabs.length === 1 ? pick(n.tabs[0]) : setSheet(n.id))}
             />
           ))}
-          <BottomNavigationAction
-            value="more"
-            label="More"
-            icon={<MoreHorizIcon />}
-            aria-haspopup="dialog"
-            onClick={() => setSheet("more")}
-          />
+          {more.length > 0 && (
+            <BottomNavigationAction
+              value="more"
+              label="More"
+              icon={<MoreHorizIcon />}
+              aria-haspopup="dialog"
+              onClick={() => setSheet("more")}
+            />
+          )}
         </BottomNavigation>
       </Paper>
 

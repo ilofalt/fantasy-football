@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
@@ -9,143 +9,346 @@ import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import LinearProgress from "@mui/material/LinearProgress";
 import Link from "@mui/material/Link";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
+import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import LeaderboardIcon from "@mui/icons-material/Leaderboard";
+import PersonSearchIcon from "@mui/icons-material/PersonSearch";
+import SportsFootballIcon from "@mui/icons-material/SportsFootball";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import AccountMenu from "@/components/AccountMenu";
 import { useAuth } from "@/components/AuthProvider";
+import BottomNav from "@/components/BottomNav";
 import ColorModeToggle from "@/components/ColorModeToggle";
 import FootballIcon from "@/components/FootballIcon";
 import BetaProvider, { useBeta } from "./BetaContext";
 import CommissionerPanel from "./CommissionerPanel";
-import LeaguePanel from "./LeaguePanel";
+import { BetaActivity, BetaMatchups, BetaRules, BetaStandings } from "./LeaguePanel";
 import MarketPanels from "./MarketPanels";
 import TeamPanel from "./TeamPanel";
 import TradesPanel from "./TradesPanel";
 
-const TABS = [
-  { id: "team", label: "My Team" },
-  { id: "players", label: "Players" },
-  { id: "waivers", label: "Waivers" },
-  { id: "trades", label: "Trades" },
-  { id: "league", label: "League" },
-  { id: "commissioner", label: "Commissioner" },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+// Same layout as the league site: header and section tabs stick to the top
+// (groups open a dropdown), phones get the bottom bar and swipe between sections.
+const TITLES = {
+  team: ["My Team", "Set your lineup, add or drop players, or look at any team in the league."],
+  players: ["Players", "Free agents join your team right away. Anyone on waivers takes a claim."],
+  waivers: [
+    "Waivers",
+    "FAAB waivers with a rolling priority list as the tiebreak. Dropped players clear after 2 days; the highest bid wins and the winner moves to the back of the list.",
+  ],
+  trades: ["Trades", "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window."],
+  matchups: ["Matchups", "Each week's games, scored live with the league's own scoring."],
+  standings: ["Standings", "Records and the Most Points race."],
+  activity: ["Activity", "Every add, drop, claim, trade and lineup change in the beta."],
+  rules: ["League Rules", "The beta follows the league's own settings."],
+  commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
+} as const;
+type TabId = keyof typeof TITLES;
 
-function Body() {
+type NavItem = { id: string; label: string; tabs: readonly TabId[] };
+const NAV_BASE: readonly NavItem[] = [
+  { id: "team", label: "My Team", tabs: ["team"] },
+  { id: "players", label: "Players", tabs: ["players"] },
+  { id: "transactions", label: "Transactions", tabs: ["waivers", "trades"] },
+  { id: "league", label: "League", tabs: ["matchups", "standings", "activity", "rules"] },
+];
+const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
+
+const ICONS: Record<string, ReactNode> = {
+  team: <SportsFootballIcon />,
+  players: <PersonSearchIcon />,
+  transactions: <SwapHorizIcon />,
+  league: <LeaderboardIcon />,
+  commissioner: <AdminPanelSettingsIcon />,
+};
+
+const labelOf = (id: TabId) => (id === "team" ? "My Team" : TITLES[id][0]);
+
+function inHorizontalScroller(target: EventTarget | null, stop: Element | null): boolean {
+  for (let el = target instanceof Element ? target : null; el && el !== stop; el = el.parentElement) {
+    const overflowX = getComputedStyle(el).overflowX;
+    if ((overflowX === "auto" || overflowX === "scroll") && el.scrollWidth > el.clientWidth + 1) return true;
+  }
+  return false;
+}
+
+function Panel({ tab }: { tab: TabId }) {
+  const { state } = useBeta();
+  if (tab === "commissioner") return <CommissionerPanel />;
+  if (!state) return null;
+  switch (tab) {
+    case "team":
+      return <TeamPanel />;
+    case "players":
+    case "waivers":
+      return <MarketPanels mode={tab} />;
+    case "trades":
+      return <TradesPanel />;
+    case "matchups":
+      return <BetaMatchups state={state} />;
+    case "standings":
+      return <BetaStandings state={state} />;
+    case "activity":
+      return <BetaActivity state={state} />;
+    case "rules":
+      return <BetaRules />;
+  }
+}
+
+function Body({ header }: { header?: ReactNode }) {
   const { me, commissioner, state, loaded, error, clearError, busy } = useBeta();
   const { ready, openLogin } = useAuth();
   const [tab, setTab] = useState<TabId>("team");
+  const [menu, setMenu] = useState<{ nav: NavItem; anchor: HTMLElement } | null>(null);
+  const swipe = useRef<{ x: number; y: number; t: number; ignore: boolean } | null>(null);
+  const [slide, setSlide] = useState<{ dir: 1 | -1; n: number; tab: TabId } | null>(null);
+
+  // Before the commissioner starts the beta, the only thing to open is the start button.
+  const nav = state ? (commissioner ? [...NAV_BASE, COMMISH_NAV] : NAV_BASE) : commissioner ? [COMMISH_NAV] : [];
+  const current: TabId = state ? tab : "commissioner";
+  const order = nav.flatMap((n) => n.tabs);
+  const navOf = (id: TabId) => nav.find((n) => n.tabs.includes(id));
 
   useEffect(() => {
     const sync = () => {
-      const id = window.location.hash.slice(1) as TabId;
-      if (TABS.some((t) => t.id === id)) setTab(id);
+      const id = window.location.hash.slice(1);
+      if (id in TITLES) setTab(id as TabId);
     };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  const tabs = TABS.filter((t) => t.id !== "commissioner" || commissioner);
+  function select(next: TabId) {
+    setTab(next);
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next === "team" ? "" : `#${next}`}`);
+  }
+
+  function onTouchStart(e: TouchEvent<HTMLDivElement>) {
+    const t = e.touches[0];
+    const phone = window.matchMedia("(max-width: 599.95px)").matches;
+    swipe.current = { x: t.clientX, y: t.clientY, t: Date.now(), ignore: !phone || e.touches.length > 1 || inHorizontalScroller(e.target, e.currentTarget) };
+  }
+
+  function onTouchEnd(e: TouchEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || start.ignore) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - start.t > 700) return;
+    const next = order[order.indexOf(current) + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    setSlide((s) => ({ dir: dx < 0 ? 1 : -1, n: (s?.n ?? 0) + 1, tab: next }));
+    select(next);
+    window.scrollTo({ top: 0 });
+  }
+
+  const [title, description] = TITLES[current];
+  const signedIn = ready && loaded && !!me;
 
   return (
-    <Container maxWidth="md" sx={{ py: 2 }}>
-      <Alert severity="info" icon={false} sx={{ mb: 2 }}>
-        <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the
-        lineups, waivers or trades on Yahoo or on the league site&apos;s other pages.
-      </Alert>
+    <>
+      <Box
+        sx={{
+          position: "sticky",
+          top: 0,
+          zIndex: "appBar",
+          bgcolor: "background.paper",
+          borderBottom: { xs: 2, sm: 3 },
+          borderColor: "primary.main",
+        }}
+      >
+        {header}
+        {signedIn && nav.length > 0 && (
+          <Container maxWidth={false} sx={{ display: { xs: "none", sm: "block" }, borderTop: 1, borderColor: "divider" }}>
+            <Tabs
+              value={navOf(current)?.id ?? false}
+              onChange={(_, id: string) => {
+                const n = nav.find((x) => x.id === id);
+                if (n && n.tabs.length === 1) select(n.tabs[0]);
+              }}
+              aria-label="Beta sections"
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+              sx={{
+                minHeight: 48,
+                "& .MuiTabs-list, & .MuiTabs-flexContainer": { justifyContent: "safe center" },
+                "& .MuiTab-root": { px: { md: 2.5 } },
+              }}
+            >
+              {nav.map((n) =>
+                n.tabs.length === 1 ? (
+                  <Tab key={n.id} value={n.id} label={n.label} />
+                ) : (
+                  <Tab
+                    key={n.id}
+                    value={n.id}
+                    label={n.label}
+                    icon={<ArrowDropDownIcon />}
+                    iconPosition="end"
+                    aria-haspopup="menu"
+                    onClick={(e) => setMenu({ nav: n, anchor: e.currentTarget })}
+                    sx={{ minHeight: 48, pr: { xs: 1, md: 1.5 }, "& .MuiTab-icon": { ml: 0 } }}
+                  />
+                ),
+              )}
+            </Tabs>
+            <Menu
+              anchorEl={menu?.anchor}
+              open={!!menu}
+              onClose={() => setMenu(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+              transformOrigin={{ vertical: "top", horizontal: "left" }}
+            >
+              {menu?.nav.tabs.map((id) => (
+                <MenuItem
+                  key={id}
+                  selected={current === id}
+                  onClick={() => {
+                    setMenu(null);
+                    select(id);
+                  }}
+                >
+                  {labelOf(id)}
+                </MenuItem>
+              ))}
+            </Menu>
+          </Container>
+        )}
+      </Box>
+      <Box sx={{ height: { xs: 8, md: 16 } }} />
 
-      {!ready || !loaded ? (
-        <LinearProgress />
-      ) : !me ? (
-        <Stack spacing={2} sx={{ alignItems: "flex-start", py: 4 }}>
-          <Typography variant="h5" component="h1">
-            Log in to try the beta
-          </Typography>
-          <Typography color="text.secondary">Use the same account as the rest of the league site.</Typography>
-          <Button variant="contained" onClick={openLogin}>
-            Log in
-          </Button>
-        </Stack>
-      ) : (
-        <>
-          {busy && <LinearProgress sx={{ mb: 1 }} />}
-          {error && (
-            <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
-              {error}
+      <Box onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} sx={{ overflowX: "clip", pb: { xs: 8, md: 12 }, minHeight: "60vh" }}>
+        <Box
+          component="section"
+          id={current}
+          key={slide?.tab === current ? `${current}-${slide.n}` : current}
+          sx={
+            slide?.tab === current
+              ? {
+                  "@keyframes ff-slide-next": { from: { transform: "translateX(32px)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } },
+                  "@keyframes ff-slide-prev": { from: { transform: "translateX(-32px)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } },
+                  animation: `${slide.dir === 1 ? "ff-slide-next" : "ff-slide-prev"} 220ms ease-out`,
+                  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                }
+              : undefined
+          }
+        >
+          <Container maxWidth="md">
+            <Alert severity="info" icon={false} sx={{ mb: 3 }}>
+              <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
+              trades on Yahoo or on the league site&apos;s other pages.
             </Alert>
-          )}
-          {!state && !commissioner ? (
-            <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
-          ) : (
-            <>
-              <Tabs
-                value={state ? tab : "commissioner"}
-                onChange={(_, v: TabId) => {
-                  setTab(v);
-                  window.history.replaceState(null, "", `#${v}`);
-                }}
-                variant="scrollable"
-                scrollButtons="auto"
-                sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}
-              >
-                {(state ? tabs : tabs.filter((t) => t.id === "commissioner")).map((t) => (
-                  <Tab key={t.id} value={t.id} label={t.label} />
-                ))}
-              </Tabs>
-              {state && tab === "team" && <TeamPanel />}
-              {state && (tab === "players" || tab === "waivers") && <MarketPanels mode={tab} />}
-              {state && tab === "trades" && <TradesPanel />}
-              {state && tab === "league" && <LeaguePanel />}
-              {(tab === "commissioner" || !state) && commissioner && <CommissionerPanel />}
-            </>
-          )}
-        </>
+
+            {!ready || !loaded ? (
+              <LinearProgress />
+            ) : !me ? (
+              <Stack spacing={2} sx={{ alignItems: "flex-start", py: 2 }}>
+                <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
+                  Log in to try the beta
+                </Typography>
+                <Typography color="text.secondary">Use the same account as the rest of the league site.</Typography>
+                <Button variant="contained" onClick={openLogin}>
+                  Log in
+                </Button>
+              </Stack>
+            ) : !state && !commissioner ? (
+              <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
+            ) : (
+              <>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between", alignItems: { sm: "baseline" }, mb: 1 }}>
+                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
+                    {title}
+                  </Typography>
+                  {state && (
+                    <Typography variant="body2" color="text.secondary">
+                      Week {state.week}
+                    </Typography>
+                  )}
+                </Stack>
+                <Typography color="text.secondary" sx={{ mb: 3 }}>
+                  {description}
+                </Typography>
+                {busy && <LinearProgress sx={{ mb: 1 }} />}
+                {error && (
+                  <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
+                    {error}
+                  </Alert>
+                )}
+                <Panel tab={current} />
+              </>
+            )}
+          </Container>
+        </Box>
+      </Box>
+
+      {signedIn && nav.length > 0 && (
+        <Box sx={{ display: { xs: "block", sm: "none" } }}>
+          <BottomNav
+            nav={nav}
+            current={current}
+            icons={ICONS}
+            labelOf={(id) => labelOf(id as TabId)}
+            onSelect={(id) => {
+              select(id as TabId);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        </Box>
       )}
-    </Container>
+    </>
+  );
+}
+
+function Header() {
+  return (
+    <AppBar position="static" color="inherit" elevation={0}>
+      <Container maxWidth="md">
+        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+            <FootballIcon size={26} sx={{ flexShrink: 0 }} />
+            <Typography
+              component="h1"
+              sx={{
+                fontWeight: 700,
+                fontFamily: "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif",
+                fontSize: { xs: "0.95rem", sm: "1.2rem" },
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+                lineHeight: 1.15,
+              }}
+            >
+              Live Defined = Live Racist
+            </Typography>
+            <Chip label="Beta" size="small" color="warning" />
+          </Stack>
+          <Stack direction="row" spacing={{ xs: 1, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0 }}>
+            <Link href="/" underline="hover" color="text.secondary" variant="body2" sx={{ whiteSpace: "nowrap" }}>
+              ← League site
+            </Link>
+            <AccountMenu />
+            <ColorModeToggle />
+          </Stack>
+        </Toolbar>
+      </Container>
+    </AppBar>
   );
 }
 
 export default function BetaApp() {
   return (
     <BetaProvider>
-      <AppBar position="static" color="inherit" elevation={0}>
-        <Container maxWidth="md">
-          <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-              <FootballIcon size={26} sx={{ flexShrink: 0 }} />
-              <Typography
-                component="h1"
-                sx={{
-                  fontWeight: 700,
-                  fontFamily: "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif",
-                  fontSize: { xs: "0.95rem", sm: "1.2rem" },
-                  letterSpacing: "0.04em",
-                  textTransform: "uppercase",
-                  lineHeight: 1.15,
-                }}
-              >
-                League Platform
-              </Typography>
-              <Chip label="Beta" size="small" color="warning" />
-            </Stack>
-            <Stack direction="row" spacing={{ xs: 1, sm: 2 }} sx={{ alignItems: "center", flexShrink: 0 }}>
-              <Link href="/" underline="hover" color="text.secondary" variant="body2">
-                ← League site
-              </Link>
-              <AccountMenu />
-              <ColorModeToggle />
-            </Stack>
-          </Toolbar>
-        </Container>
-      </AppBar>
-      <Box component="main">
-        <Body />
-      </Box>
+      <Body header={<Header />} />
     </BetaProvider>
   );
 }

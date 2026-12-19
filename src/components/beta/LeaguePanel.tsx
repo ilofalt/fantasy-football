@@ -11,14 +11,11 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { standings, weekScore } from "@/lib/beta/engine";
 import type { BetaState } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 
-type View = "matchups" | "standings" | "activity" | "rules";
 const fmt = (n: number) => n.toFixed(2);
 const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -38,7 +35,7 @@ export function useTeamScore() {
   };
 }
 
-function Matchups({ state }: { state: BetaState }) {
+export function BetaMatchups({ state }: { state: BetaState }) {
   const weeks = [...new Set([...Object.keys(state.matchups).map(Number), state.week])].sort((a, b) => a - b);
   const [week, setWeek] = useState(state.week);
   const score = useTeamScore();
@@ -79,7 +76,7 @@ function Matchups({ state }: { state: BetaState }) {
   );
 }
 
-function Standings({ state }: { state: BetaState }) {
+export function BetaStandings({ state }: { state: BetaState }) {
   const rows = standings(state);
   const byPoints = [...rows].sort((a, b) => b.pf - a.pf);
   return (
@@ -139,7 +136,7 @@ function Standings({ state }: { state: BetaState }) {
   );
 }
 
-function Activity({ state }: { state: BetaState }) {
+export function BetaActivity({ state }: { state: BetaState }) {
   return (
     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
       {state.log.length === 0 && <Typography color="text.secondary">Nothing yet.</Typography>}
@@ -155,7 +152,7 @@ function Activity({ state }: { state: BetaState }) {
   );
 }
 
-function Rules() {
+export function BetaRules() {
   const items = [
     ["Teams", "12 teams, head-to-head."],
     ["Roster", "QB, 2 RB, 2 WR, TE, W/R/T, K, DEF, 5 bench and 1 IR. 15 players total."],
@@ -178,25 +175,5 @@ function Rules() {
         </Box>
       ))}
     </Box>
-  );
-}
-
-export default function LeaguePanel() {
-  const { state } = useBeta();
-  const [view, setView] = useState<View>("matchups");
-  if (!state) return null;
-  return (
-    <Stack spacing={2}>
-      <ToggleButtonGroup exclusive size="small" value={view} onChange={(_, v: View | null) => v && setView(v)} sx={{ flexWrap: "wrap" }}>
-        <ToggleButton value="matchups">Matchups</ToggleButton>
-        <ToggleButton value="standings">Standings</ToggleButton>
-        <ToggleButton value="activity">Activity</ToggleButton>
-        <ToggleButton value="rules">Rules</ToggleButton>
-      </ToggleButtonGroup>
-      {view === "matchups" && <Matchups state={state} />}
-      {view === "standings" && <Standings state={state} />}
-      {view === "activity" && <Activity state={state} />}
-      {view === "rules" && <Rules />}
-    </Stack>
   );
 }

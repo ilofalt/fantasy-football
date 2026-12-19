@@ -230,11 +230,11 @@ export default function TradesPanel() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 520 }}>
-          Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner&apos;s{" "}
-          {state.settings.tradeReviewHours}-hour reject window.
-          {deadline !== null && ` Trade deadline: ${new Date(deadline).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}${closed ? " (passed)" : ""}.`}
+      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+        <Typography variant="body2" color="text.secondary">
+          {deadline !== null
+            ? `Trade deadline: ${new Date(deadline).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}${closed ? " (passed)" : ""}.`
+            : "No trade deadline."}
         </Typography>
         <Button variant="contained" disabled={closed} onClick={() => setProposing(true)}>
           Propose trade
