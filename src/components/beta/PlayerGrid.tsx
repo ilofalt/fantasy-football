@@ -132,6 +132,151 @@ export function useStatValue() {
   return { value, loaded: stats !== null, season: stats?.season ?? 0 };
 }
 
+// --- Phone card ---------------------------------------------------------------------------
+// On a phone each player is a card: the fantasy numbers big across the top, then one plain line per
+// kind of stat he actually has ("Rushing  17 car · 43 yds · 3 1st"), so nothing is crammed or
+// cut off. The stat being sorted on is highlighted.
+
+/** How each stat group reads on a phone: label and how to show each stat. */
+const PHONE_LINES: { group: string; parts: { id: string; unit: string; of?: string }[] }[] = [
+  {
+    group: "Passing",
+    parts: [
+      { id: "completions", unit: "cmp", of: "passingAttempts" },
+      { id: "passingYards", unit: "yds" },
+      { id: "passingTouchdowns", unit: "TD" },
+      { id: "interceptions", unit: "INT" },
+    ],
+  },
+  {
+    group: "Rushing",
+    parts: [
+      { id: "rushingAttempts", unit: "car" },
+      { id: "rushingYards", unit: "yds" },
+      { id: "rushingTouchdowns", unit: "TD" },
+      { id: "rushingFirstDowns", unit: "1st downs" },
+    ],
+  },
+  {
+    group: "Receiving",
+    parts: [
+      { id: "receptions", unit: "rec", of: "receivingTargets" },
+      { id: "receivingYards", unit: "yds" },
+      { id: "receivingTouchdowns", unit: "TD" },
+      { id: "receivingFirstDowns", unit: "1st downs" },
+      { id: "receivingYardsAfterCatch", unit: "YAC" },
+    ],
+  },
+  {
+    group: "Kicking",
+    parts: [
+      { id: "fieldGoalsMade", unit: "FG", of: "fieldGoalAttempts" },
+      { id: "fieldGoalsMade50", unit: "from 50+" },
+      { id: "longFieldGoalMade", unit: "long" },
+      { id: "extraPointsMade", unit: "XP", of: "extraPointAttempts" },
+    ],
+  },
+];
+
+function PhoneCard({
+  p,
+  value,
+  sortKey,
+  status,
+  actions,
+  groups,
+}: {
+  p: BetaPlayer;
+  value: (p: BetaPlayer, id: string) => number | null;
+  sortKey: string;
+  status: string;
+  actions: ReactNode;
+  groups: Group[];
+}) {
+  const shown = new Set(groups.map((g) => g.label));
+  const big: [string, string, string][] = [
+    ["proj", "Proj", fmt(value(p, "proj"), 1)],
+    ["wk", "This wk", fmt(value(p, "wk"), 1)],
+    ["fpts", "FPTS", fmt(value(p, "fpts"), 1)],
+    ["gamesPlayed", "GP", fmt(value(p, "gamesPlayed"))],
+  ];
+  const lines = PHONE_LINES.filter((l) => shown.has(l.group))
+    .map((l) => ({
+      group: l.group,
+      parts: l.parts
+        .map((part) => {
+          const v = value(p, part.id);
+          const of = part.of ? value(p, part.of) : null;
+          return { ...part, v, text: v === null ? "" : part.of && of !== null ? `${fmt(v)}/${fmt(of)} ${part.unit}` : `${fmt(v)} ${part.unit}` };
+        })
+        .filter((x) => x.v !== null),
+    }))
+    // Only the kinds of stats he has: a receiver with 0 passing attempts gets no passing line.
+    .filter((l) => l.parts.some((x) => (x.v ?? 0) !== 0 || x.id === sortKey));
+  return (
+    <Box sx={{ py: 1.25, borderBottom: 1, borderColor: "divider" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+        <PlayerAvatar p={p} size={40} />
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+            <Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
+              <PlayerName p={p} />
+            </Typography>
+            <InjuryTag p={p} />
+          </Stack>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            {p.pos} · {p.team} · {status}
+          </Typography>
+        </Box>
+        {actions}
+      </Stack>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0.5, mt: 1 }}>
+        {big.map(([id, label, v]) => (
+          <Box
+            key={id}
+            sx={{
+              textAlign: "center",
+              py: 0.5,
+              borderRadius: 1,
+              bgcolor: id === sortKey ? "primary.main" : "action.hover",
+              color: id === sortKey ? "primary.contrastText" : undefined,
+            }}
+          >
+            <Typography sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>{v}</Typography>
+            <Typography variant="caption" sx={{ opacity: 0.8 }}>
+              {label}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+      {lines.map((l) => (
+        <Stack key={l.group} direction="row" spacing={1} sx={{ mt: 0.75, alignItems: "baseline" }}>
+          <Typography variant="caption" color="text.secondary" sx={{ width: 68, flexShrink: 0, fontWeight: 700 }}>
+            {l.group}
+          </Typography>
+          <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums", minWidth: 0 }}>
+            {l.parts.map((x, i) => (
+              <Box
+                component="span"
+                key={x.id}
+                sx={x.id === sortKey || x.of === sortKey ? { fontWeight: 700, color: "primary.main" } : undefined}
+              >
+                {i > 0 ? " · " : ""}
+                {x.text}
+              </Box>
+            ))}
+          </Typography>
+        </Stack>
+      ))}
+      {lines.length === 0 && value(p, "fpts") === null && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+          No stats this season.
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
 const fmt = (v: number | null, digits = 0) => (v === null ? "–" : digits ? v.toFixed(digits) : String(Math.round(v)));
 
 export default function PlayerGrid({
@@ -177,32 +322,7 @@ export default function PlayerGrid({
           ))}
         </TextField>
         {rows.map((p) => (
-          <Box key={p.id} sx={{ py: 1, borderBottom: 1, borderColor: "divider" }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <PlayerAvatar p={p} size={40} />
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
-                    <PlayerName p={p} />
-                  </Typography>
-                  <InjuryTag p={p} />
-                </Stack>
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                  {p.pos} · {p.team} · {status(p)}
-                </Typography>
-              </Box>
-              {actions(p)}
-            </Stack>
-            <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 1.5, rowGap: 0.25, mt: 0.5, fontVariantNumeric: "tabular-nums" }}>
-              {cols
-                .filter((c) => value(p, c.id) !== null || c.id === "proj" || c.id === "fpts")
-                .map((c) => (
-                  <Typography key={c.id} variant="caption" color={c.id === sortKey ? "text.primary" : "text.secondary"} sx={{ fontWeight: c.id === "fpts" || c.id === sortKey ? 700 : undefined }}>
-                    {c.label} {fmt(value(p, c.id), c.digits)}
-                  </Typography>
-                ))}
-            </Box>
-          </Box>
+          <PhoneCard key={p.id} p={p} value={value} sortKey={sortKey} status={status(p)} actions={actions(p)} groups={groups} />
         ))}
       </Box>
     <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>

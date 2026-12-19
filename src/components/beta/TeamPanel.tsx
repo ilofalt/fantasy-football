@@ -15,7 +15,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { BENCH_AND_IR, ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
+import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
@@ -49,11 +49,13 @@ export default function TeamPanel() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
 
-  // Start from the saved lineup whenever the team or the saved roster changes.
+  // Start from the saved lineup whenever the team or its saved lineup changes. The page reloads the
+  // league every minute; that mustn't wipe moves you haven't saved yet, so compare by content.
   const saved = useMemo(() => Object.fromEntries((team?.roster ?? []).map((r) => [r.id, r.slot])), [team]);
-  const [prevSaved, setPrevSaved] = useState<typeof saved | null>(null);
-  if (saved !== prevSaved) {
-    setPrevSaved(saved);
+  const savedKey = `${viewing}:${JSON.stringify(saved)}`;
+  const [prevSaved, setPrevSaved] = useState<string | null>(null);
+  if (savedKey !== prevSaved) {
+    setPrevSaved(savedKey);
     setDraft(saved);
     setNote(null);
   }
@@ -80,11 +82,10 @@ export default function TeamPanel() {
     const others = team.roster.filter((x) => x.id !== r.id);
     const inTo = others.filter((x) => next[x.id] === to);
     const parking = to === "BN" || to === "IR";
-    const parked = others.filter((x) => next[x.id] === "BN" || next[x.id] === "IR").length;
-    if (inTo.length >= SLOT_LIMITS[to] || (parking && parked >= BENCH_AND_IR)) {
+    if (inTo.length >= SLOT_LIMITS[to]) {
       const other = inTo.find((x) => ELIGIBLE[from].includes(x.pos) && !lockedOf(x));
       if (!other) {
-        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !ELIGIBLE[from].includes(x.pos)) ? `${SLOT_LABEL[to] ?? to} is held by a player whose game has started.` : parking ? "Your bench and IR are full. Drop someone first." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
+        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !ELIGIBLE[from].includes(x.pos)) ? `${SLOT_LABEL[to] ?? to} is held by a player whose game has started.` : parking ? "Your IR spot is taken." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
         return;
       }
       next[other.id] = from;
@@ -104,10 +105,13 @@ export default function TeamPanel() {
   const proj = starters.reduce((s, r) => s + (pointsOf(r) ?? projOf(r) ?? 0), 0);
   const anyProj = starters.some((r) => projOf(r) !== null);
 
+  const draggingIn = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
   const rows = SLOT_ORDER.flatMap((slot) => {
     const have = team.roster.filter((r) => slotOf(r) === slot);
     // Show the bench's 5 spots and the IR spot even when open, so there's somewhere to drop a player.
-    const empties = Math.max(0, (slot === "BN" ? 5 : SLOT_LIMITS[slot]) - have.length);
+    // While a starter (or IR player) is being dragged, the bench always shows one more open spot.
+    const benchRoom = draggingIn && slotOf(draggingIn) !== "BN" ? Math.max(1, 5 - have.length) : 5 - have.length;
+    const empties = Math.max(0, slot === "BN" ? benchRoom : SLOT_LIMITS[slot] - have.length);
     return [...have.map((r) => ({ slot, r })), ...Array.from({ length: empties }, () => ({ slot, r: null }))];
   });
 
@@ -198,7 +202,10 @@ export default function TeamPanel() {
                         e.dataTransfer.dropEffect = "move";
                         if (over !== key) setOver(key);
                       }}
-                      onDragLeave={() => over === key && setOver(null)}
+                      onDragLeave={(e) => {
+                        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                        if (over === key) setOver(null);
+                      }}
                       onDrop={(e) => {
                         e.preventDefault();
                         if (dragging && canDrop) move(dragging, slot);

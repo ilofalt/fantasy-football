@@ -12,7 +12,6 @@ import {
   type LogEntry,
   type RosterEntry,
   type TradeAssets,
-  BENCH_AND_IR,
   ELIGIBLE,
   MAX_LOG,
   POSITIONS,
@@ -81,8 +80,7 @@ function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; park
   const order = opts.ir ? ["IR"] : opts.parkOnly ? ["BN"] : ["BN", ...STARTER_KINDS];
   for (const slot of order) {
     if (!ELIGIBLE[slot].includes(player.pos)) continue;
-    const parked = slot === "BN" || slot === "IR" ? slotCount(team, "BN") + slotCount(team, "IR") : 0;
-    if (slotCount(team, slot) < SLOT_LIMITS[slot] && parked < (slot === "BN" || slot === "IR" ? BENCH_AND_IR : 1)) return slot;
+    if (slotCount(team, slot) < SLOT_LIMITS[slot]) return slot;
   }
   return null;
 }
@@ -184,7 +182,6 @@ export function setLineup(
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
     if (counts[a.slot] > SLOT_LIMITS[a.slot]) return fail(`Too many players in ${a.slot}.`);
   }
-  if ((counts.BN ?? 0) + (counts.IR ?? 0) > BENCH_AND_IR) return fail("Your bench and IR are full.");
   for (const a of slots) team.roster.find((r) => r.id === a.id)!.slot = a.slot;
   log(s, "lineup", `${manager} set a lineup.`, now);
   return { ok: true, state: s };

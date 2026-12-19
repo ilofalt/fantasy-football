@@ -197,8 +197,9 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         // Players without the stat go to the bottom either way.
         const va = statOf(a, sort);
         const vb = statOf(b, sort);
-        if (va === null || vb === null) return va === vb ? a.name.localeCompare(b.name) : va === null ? 1 : -1;
-        return (dir === "asc" ? va - vb : vb - va) || a.name.localeCompare(b.name);
+        const byFpts = (statOf(b, "fpts") ?? -Infinity) - (statOf(a, "fpts") ?? -Infinity) || a.name.localeCompare(b.name);
+        if (va === null || vb === null) return va === vb ? byFpts : va === null ? 1 : -1;
+        return (dir === "asc" ? va - vb : vb - va) || byFpts;
       });
     // statOf changes when the season stats arrive.
   }, [players, state, query, pos, show, sort, dir, watch, now, statOf]);
@@ -275,7 +276,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         </Stack>
         <Typography variant="body2" color="text.secondary">
           {statsLoaded
-            ? `${season} season stats from ESPN. FPTS uses the league's scoring. Click any column to sort.`
+            ? `${season} season stats from ESPN. FPTS uses the league's scoring. Sort by any stat.`
             : "Loading season stats…"}
         </Typography>
         <PlayerGrid
