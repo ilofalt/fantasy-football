@@ -26,8 +26,8 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
-import { loadNews, loadProfile, type NewsItem, type Profile, type ProfileTable } from "@/lib/beta/client";
-import type { BetaPlayer, LogEntry, Pos } from "@/lib/beta/types";
+import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile, type ProfileTable } from "@/lib/beta/client";
+import type { BetaPlayer, BetaSeed, LogEntry, Pos } from "@/lib/beta/types";
 import { trades } from "@/content/trades";
 import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/waivers";
 import { useBeta, useNow } from "./BetaContext";
@@ -106,6 +106,10 @@ export function LinkedText({ text }: { text: string }) {
 
 
 /** His moves in the real (Yahoo) league this season, from the site's trade and waiver trackers. */
+// The starting rosters, fetched once for every player window.
+let seedPromise: Promise<BetaSeed | null> | null = null;
+const seedOnce = () => (seedPromise ??= loadSeed());
+
 /** One line of a player's history: when, and who moved him. No points, just the moves. */
 type Move = { at: number; text: string };
 
@@ -250,12 +254,16 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
+  const [seed, setSeed] = useState<BetaSeed | null>(null);
   const now = useNow();
   const [adding, setAdding] = useState(false);
   const [trading, setTrading] = useState(false);
   const id = espnIdOf(p);
   const injury = injuryOf(p);
 
+  useEffect(() => {
+    seedOnce().then(setSeed);
+  }, []);
   useEffect(() => {
     if (!id) return;
     loadProfile(id).then(setProfile);
@@ -267,7 +275,15 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
 
   if (!state || !me) return null;
   // Every time he changed hands this season, the real league first and then the beta, oldest first.
-  const moves = [...yahooMoves(p.name, state.season), ...betaMoves(state.log, p.name)].sort((a, b) => a.at - b.at);
+  const moves = [...yahooMoves(p.name, state.season), ...betaMoves(state.log, p.name)];
+  // Where he was when the beta started, unless a move above already says how he got there. Yahoo
+  // can't be asked for the draft, and the trackers only list notable pickups, so this is as far
+  // back as the site can see for most players.
+  const startedAt = state.log.find((l) => l.text.startsWith("The beta started"))?.at ?? 0;
+  const seedOwner = seed ? Object.entries(seed.teams).find(([, t]) => t.roster.some((r) => r.name === p.name))?.[0] : undefined;
+  if (seedOwner && !moves.some((m) => (!startedAt || m.at <= startedAt) && (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`))))
+    moves.push({ at: startedAt, text: `On ${seedOwner}'s team when the beta started` });
+  moves.sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
   const wire = state.onWaivers[p.id];
   const onWire = !!wire && wire.until > now;
