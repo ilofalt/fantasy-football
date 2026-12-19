@@ -5,6 +5,7 @@ import Toolbar from "@mui/material/Toolbar";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Link from "@mui/material/Link";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import AccountMenu from "./AccountMenu";
 import { useAuth } from "./AuthProvider";
@@ -21,7 +22,8 @@ export default function Header() {
       elevation={0}
     >
       <Container maxWidth="md">
-        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
+        {/* One line on phones too, like the beta: once you're logged in, the account links fold into one menu button. */}
+        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: { xs: 1, sm: 1.5 }, flexWrap: user ? "nowrap" : "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
           <Link
             href="/"
             underline="none"
@@ -34,8 +36,7 @@ export default function Header() {
               lineHeight: 1.15,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
-              // On a phone the league name can take two lines so the greeting and buttons fit.
-              whiteSpace: { xs: "normal", sm: "nowrap" },
+              whiteSpace: "nowrap",
               minWidth: 0,
               // Takes the room that's left; below ~11rem the buttons wrap to their own row instead.
               flex: "1 1 11rem",
@@ -45,7 +46,10 @@ export default function Header() {
             }}
           >
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
-            Live Defined = Live Racist
+            {/* Cut short with "…" on narrow phones rather than wrapping to a second line. */}
+            <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
+              Live Defined = Live Racist
+            </Box>
           </Link>
           <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
             <Link
@@ -78,7 +82,7 @@ export default function Header() {
               Beta
             </Button>
             )}
-            <AccountMenu />
+            <AccountMenu compact links={[{ label: "isaiahofalt.com", href: "https://isaiahofalt.com" }]} />
             <ColorModeToggle />
           </Stack>
         </Toolbar>

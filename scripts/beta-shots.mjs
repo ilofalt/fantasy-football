@@ -2,7 +2,7 @@
 // browser without logging in to the live site.
 //
 //   npm run beta:shots                      # My Team, Players and Waivers, desktop and phone
-//   npm run beta:shots -- waivers trades    # just these tabs
+//   npm run beta:shots -- waivers trades    # just these tabs ("home" is the main site's front page)
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
@@ -162,8 +162,17 @@ async function main() {
     page.on("pageerror", (e) => errors.push(e.message));
     for (const tab of tabs) {
       // The first visit compiles the page, which can take a while.
-      await page.goto(`${WEB}/beta${tab === "team" ? "" : `#${tab}`}`, { timeout: 180_000 });
-      await page.locator(`section#${tab}`).waitFor({ timeout: 120_000 });
+      // "home" is the main league site's front page, for checking its header; the rest are beta tabs.
+      if (tab === "home") {
+        await page.goto(`${WEB}/`, { timeout: 180_000 });
+        await page.locator("header").first().waitFor({ timeout: 120_000 });
+        // Logged in, the front page opens your matchup in a popup; close it to see the page.
+        await page.waitForTimeout(2000);
+        await page.keyboard.press("Escape");
+      } else {
+        await page.goto(`${WEB}/beta${tab === "team" ? "" : `#${tab}`}`, { timeout: 180_000 });
+        await page.locator(`section#${tab}`).waitFor({ timeout: 120_000 });
+      }
       await page.waitForLoadState("networkidle").catch(() => {});
       await page.waitForTimeout(1500);
       // Checks, on desktop and phone alike.
