@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -17,6 +18,7 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
 import { POSITIONS, ROSTER_SIZE, type BetaPlayer, type Pos } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import { InjuryTag, NewsButton } from "./PlayerNews";
 
 const fmtUntil = (ms: number) => {
   const left = ms - Date.now();
@@ -103,14 +105,18 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
   return (
     <Stack component="li" direction="row" spacing={1.5} sx={{ alignItems: "center", py: 1, borderBottom: 1, borderColor: "divider" }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 600 }}>
-          {p.name}
-        </Typography>
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
+          <Typography noWrap sx={{ fontWeight: 600 }}>
+            {p.name}
+          </Typography>
+          <InjuryTag p={p} />
+        </Stack>
         <Typography variant="body2" color="text.secondary">
           {p.pos} · {p.team}
           {tag ? ` · ${tag}` : ""}
         </Typography>
       </Box>
+      <NewsButton p={p} />
       {action}
     </Stack>
   );
@@ -132,6 +138,23 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [players, state, query, pos]);
 
+  // Dropdown suggestions as you type: names starting with what you typed first
+  // (first or last name), then names that merely contain it.
+  const suggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q || !state) return [];
+    const rank = (p: BetaPlayer) => {
+      const n = p.name.toLowerCase();
+      if (n.startsWith(q)) return 0;
+      if (n.split(" ").some((w) => w.startsWith(q))) return 1;
+      return n.includes(q) ? 2 : p.team.toLowerCase() === q ? 3 : 9;
+    };
+    return players
+      .filter((p) => !ownerOf(state, p.id) && (pos === "ALL" || p.pos === pos) && rank(p) < 9)
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+      .slice(0, 8);
+  }, [players, state, query, pos]);
+
   if (!state || !me) return null;
   const team = state.teams[me];
   const now = Date.now();
@@ -147,7 +170,29 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           </Typography>
         ) : null}
         <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, alignItems: "center" }}>
-          <TextField size="small" label="Search players or team" value={query} onChange={(e) => setQuery(e.target.value)} sx={{ minWidth: 220 }} />
+          <Autocomplete
+            freeSolo
+            autoComplete
+            size="small"
+            options={suggestions}
+            filterOptions={(o) => o}
+            getOptionLabel={(o) => (typeof o === "string" ? o : o.name)}
+            getOptionKey={(o) => (typeof o === "string" ? o : o.id)}
+            inputValue={query}
+            onInputChange={(_, v) => setQuery(v)}
+            renderOption={({ key, ...props }, o) => (
+              <li key={key} {...props}>
+                <Box>
+                  <Typography sx={{ fontWeight: 600 }}>{o.name}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {o.pos} · {o.team}
+                  </Typography>
+                </Box>
+              </li>
+            )}
+            renderInput={(params) => <TextField {...params} label="Search players or team" />}
+            sx={{ minWidth: 240 }}
+          />
           {(["ALL", ...POSITIONS] as const).map((p) => (
             <Chip key={p} label={p === "ALL" ? "All" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} />
           ))}

@@ -18,7 +18,7 @@ export default function Header() {
       elevation={0}
     >
       <Container maxWidth="md">
-        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5 }}>
+        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
           <Link
             href="/"
             underline="none"
@@ -34,6 +34,8 @@ export default function Header() {
               // On a phone the league name can take two lines so the greeting and buttons fit.
               whiteSpace: { xs: "normal", sm: "nowrap" },
               minWidth: 0,
+              // Takes the room that's left; below ~11rem the buttons wrap to their own row instead.
+              flex: "1 1 11rem",
               display: "inline-flex",
               alignItems: "center",
               gap: 1,
@@ -42,7 +44,7 @@ export default function Header() {
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
             Live Defined = Live Racist
           </Link>
-          <Stack direction="row" spacing={{ xs: 1, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0 }}>
+          <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
             <Link
               href="https://isaiahofalt.com"
               underline="hover"
@@ -59,7 +61,15 @@ export default function Header() {
               variant="outlined"
               color="inherit"
               aria-label="Try the Yahoo replacement beta"
-              sx={{ whiteSpace: "nowrap", minWidth: 0 }}
+              sx={{
+                whiteSpace: "nowrap",
+                minWidth: 0,
+                // Tight on phones, where the title, greeting and buttons share one row.
+                px: { xs: 0.75, sm: 1.25 },
+                py: { xs: 0, sm: 0.25 },
+                fontSize: { xs: "0.7rem", sm: "0.8125rem" },
+                lineHeight: { xs: 1.6, sm: 1.75 },
+              }}
             >
               Beta
             </Button>

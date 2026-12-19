@@ -11,12 +11,13 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import { InjuryTag, NewsButton, injuryLabel } from "./PlayerNews";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 const fmt = (n: number) => n.toFixed(2);
 
 export default function TeamPanel() {
-  const { me, state, run, busy, pointsOf } = useBeta();
+  const { me, state, run, busy, pointsOf, injuryOf } = useBeta();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
   const mine = viewing === me;
@@ -55,6 +56,10 @@ export default function TeamPanel() {
 
   const starters = team.roster.filter((r) => slotOf(r) !== "BN" && slotOf(r) !== "IR");
   const pts = starters.reduce((s, r) => s + (pointsOf(r) ?? 0), 0);
+  const hurt = starters.filter((r) => {
+    const i = injuryOf(r);
+    return i && /out|injured reserve|doubtful|questionable|suspend/i.test(i.status);
+  });
   const anyPts = team.roster.some((r) => pointsOf(r) !== null);
 
   const rows = SLOT_ORDER.flatMap((slot) => {
@@ -80,6 +85,14 @@ export default function TeamPanel() {
         {state.settings.lineupsLocked && <Chip color="warning" label="Lineups locked" />}
       </Stack>
 
+      {hurt.length > 0 && (
+        <Typography variant="body2" color="warning.main">
+          {mine ? "Check your lineup: " : `${viewing} has `}
+          {hurt.map((r) => `${r.name} (${injuryLabel(r, injuryOf)})`).join(", ")}
+          {mine ? " in your starting lineup." : " hurt in the starting lineup."}
+        </Typography>
+      )}
+
       {!mine && (
         <Typography variant="body2" color="text.secondary">
           You&apos;re looking at {viewing}&apos;s team. Only {viewing} can change it.
@@ -101,13 +114,17 @@ export default function TeamPanel() {
             {r ? (
               <>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 600 }}>
-                    {r.name}
-                  </Typography>
+                  <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
+                    <Typography noWrap sx={{ fontWeight: 600 }}>
+                      {r.name}
+                    </Typography>
+                    <InjuryTag p={r} />
+                  </Stack>
                   <Typography variant="body2" color="text.secondary">
                     {r.pos} · {r.team}
                   </Typography>
                 </Box>
+                <NewsButton p={r} />
                 {pointsOf(r) !== null && (
                   <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{fmt(pointsOf(r)!)}</Typography>
                 )}

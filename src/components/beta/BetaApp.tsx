@@ -314,8 +314,8 @@ function Header() {
   return (
     <AppBar position="static" color="inherit" elevation={0}>
       <Container maxWidth="md">
-        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0, flex: "1 1 11rem" }}>
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
             <Typography
               component="h1"
@@ -332,9 +332,9 @@ function Header() {
             </Typography>
             <Chip label="Beta" size="small" color="warning" />
           </Stack>
-          <Stack direction="row" spacing={{ xs: 1, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0 }}>
-            <Link href="/" underline="hover" color="text.secondary" variant="body2" sx={{ whiteSpace: "nowrap" }}>
-              ← League site
+          <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
+            <Link href="/" underline="hover" color="text.secondary" variant="body2" aria-label="Back to the league site" sx={{ whiteSpace: "nowrap" }}>
+              ←<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> League site</Box>
             </Link>
             <AccountMenu />
             <ColorModeToggle />

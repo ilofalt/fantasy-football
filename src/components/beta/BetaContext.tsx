@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadLive, loadPool, type PoolPlayer } from "@/lib/beta/client";
+import { act, fetchBeta, loadInjuries, loadLive, loadPool, nameKey, type Injury, type PoolPlayer } from "@/lib/beta/client";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 
@@ -23,6 +23,10 @@ interface BetaContextValue {
   players: PoolPlayer[];
   poolLoaded: boolean;
   live: LivePoints | null;
+  /** His injury status from ESPN, or null if he isn't on the report. */
+  injuryOf: (p: BetaPlayer) => Injury | null;
+  /** ESPN's id for him (from the player list), used to look up news. */
+  espnIdOf: (p: BetaPlayer) => string | null;
   /** Points this week for a rostered player, or null if his game hasn't started. */
   pointsOf: (p: BetaPlayer) => number | null;
 }
@@ -44,6 +48,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [pool, setPool] = useState<PoolPlayer[]>([]);
   const [poolLoaded, setPoolLoaded] = useState(false);
   const [live, setLive] = useState<LivePoints | null>(null);
+  const [injuries, setInjuries] = useState<Record<string, Injury>>({});
 
   const reload = useCallback(async () => {
     const res = await fetchBeta();
@@ -63,6 +68,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       return;
     }
     reload();
+    loadInjuries().then(setInjuries);
     // Waivers and trade reviews settle with time, so refresh now and then.
     const t = setInterval(reload, 60_000);
     return () => clearInterval(t);
@@ -103,6 +109,10 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     return [...byId.values()];
   }, [pool, state]);
 
+  const espnIds = useMemo(() => new Map(pool.filter((p) => p.espn).map((p) => [p.id, p.espn!])), [pool]);
+  const injuryOf = useCallback((p: BetaPlayer) => (p.pos === "DEF" ? null : (injuries[nameKey(p.name)] ?? null)), [injuries]);
+  const espnIdOf = useCallback((p: BetaPlayer) => espnIds.get(p.id) ?? null, [espnIds]);
+
   const pointsOf = useCallback(
     (p: BetaPlayer): number | null => {
       if (!live || !state || live.seasonType !== 2 || live.week !== state.week) return null;
@@ -127,6 +137,8 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     players,
     poolLoaded,
     live,
+    injuryOf,
+    espnIdOf,
     pointsOf,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

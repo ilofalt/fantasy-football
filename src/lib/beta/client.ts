@@ -34,8 +34,52 @@ async function json<T>(url: string, fallback: T): Promise<T> {
   }
 }
 
-export type PoolPlayer = BetaPlayer & { status?: string };
+export type PoolPlayer = BetaPlayer & { status?: string; /** ESPN's id for him, used to look up news. */ espn?: string };
 /** Every NFL player to pick from (public/beta/players.json, made by `npm run beta:players`). */
 export const loadPool = () => json<PoolPlayer[]>("/beta/players.json", []);
 export const loadSeed = () => json<BetaSeed | null>("/beta/seed.json", null);
 export const loadLive = () => json<LivePoints | null>("/data/live-points.json", null);
+
+export interface Injury {
+  status: string;
+  detail: string;
+  comment: string;
+}
+export interface NewsItem {
+  headline: string;
+  body: string;
+  published: string;
+  link: string | null;
+}
+
+/** The league-wide injury report, keyed by name (see nameKey in lambda/auth/beta-news.ts). */
+export async function loadInjuries(): Promise<Record<string, Injury>> {
+  try {
+    const res = await fetch("/api/beta/injuries", { credentials: "same-origin" });
+    return res.ok ? ((await res.json()).injuries ?? {}) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function loadNews(espnId: string): Promise<{ news: NewsItem[]; unavailable: boolean }> {
+  try {
+    const res = await fetch(`/api/beta/news/${espnId}`, { credentials: "same-origin" });
+    if (!res.ok) return { news: [], unavailable: true };
+    const data = await res.json();
+    return { news: data.news ?? [], unavailable: !!data.unavailable };
+  } catch {
+    return { news: [], unavailable: true };
+  }
+}
+
+/** Same matching as the Lambda: case, accents, punctuation and Jr./III don't matter. */
+export const nameKey = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[.'’-]/g, "")
+    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
