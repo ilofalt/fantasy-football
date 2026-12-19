@@ -16,16 +16,19 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import type { Theme } from "@mui/material/styles";
+import { alpha, type Theme } from "@mui/material/styles";
 import { isOutStatus } from "@/lib/beta/engine";
 import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
-import { gameStatus, MatchupStrip } from "./Matchups";
+import { gameLabel, MatchupStrip } from "./Matchups";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
+// A starter who's Out (or on IR) gets a red edge and a light red tint, so the hole in the lineup is hard to miss.
+const outTint = (t: Theme) => alpha(t.palette.error.main, t.palette.mode === "dark" ? 0.16 : 0.07);
+const outEdge = (t: Theme) => `inset 3px 0 0 ${t.palette.error.main}`;
 const fmt = (n: number) => n.toFixed(2);
 
 const cell = (v: number | null, digits = 1) => (v === null ? "–" : v.toFixed(digits));
@@ -36,7 +39,7 @@ const SECTIONS: { label: string; slots: string[] }[] = [
 ];
 
 export default function TeamPanel() {
-  const { me, state, run, busy, pointsOf, projOf, injuryOf, lockedOf, live } = useBeta();
+  const { me, state, run, busy, pointsOf, projOf, injuryOf, lockedOf, gameOf } = useBeta();
   const { value: statOf } = useStatValue();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
@@ -231,9 +234,9 @@ export default function TeamPanel() {
                   const key = r ? r.id : `${slot}-empty-${section.label}-${i}`;
                   const dragging = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
                   const locked = !!r && lockedOf(r);
+                  const out = !!r && section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
                   const canDrop =
                     mine && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id && !locked;
-                  const game = r && live && live.week === state.week ? live.games[r.team] : undefined;
                   return (
                     <TableRow
                       key={key}
@@ -269,7 +272,8 @@ export default function TeamPanel() {
                       sx={{
                         opacity: dragId === r?.id ? 0.4 : 1,
                         cursor: mine && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
-                        bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : undefined,
+                        bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : out ? outTint : undefined,
+                        boxShadow: out ? outEdge : undefined,
                         outline: over === key ? "2px dashed" : undefined,
                         outlineColor: "primary.main",
                         outlineOffset: -2,
@@ -296,7 +300,7 @@ export default function TeamPanel() {
                             </Stack>
                           </TableCell>
                           <TableCell sx={{ color: "text.secondary" }}>
-                            <Typography variant="caption">{game ? gameStatus(game) : live && live.week === state.week ? "Bye" : ""}</Typography>
+                            <Typography variant="caption">{r ? gameLabel(gameOf(r.team)) : ""}</Typography>
                           </TableCell>
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
                             {cell(projOf(r))}
@@ -393,11 +397,11 @@ export default function TeamPanel() {
                   );
                 }
                 const locked = lockedOf(r);
-                const game = live && live.week === state.week ? live.games[r.team] : undefined;
-                const status = game ? gameStatus(game) : live && live.week === state.week ? "Bye" : "";
+                const out = section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
+                const status = gameLabel(gameOf(r.team), true);
                 const p = pointsOf(r);
                 return (
-                  <Stack key={r.id} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.375, px: 0.5, borderBottom: 1, borderColor: "divider" }}>
+                  <Stack key={r.id} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.375, px: 0.5, borderBottom: 1, borderColor: "divider", bgcolor: out ? outTint : undefined, boxShadow: out ? outEdge : undefined }}>
                     {/* On your own team the slot label is the lineup picker. */}
                     {mine ? (
                       slotPicker(r, locked, { width: 60, flexShrink: 0, "& .MuiSelect-select": { py: 0.25, pl: 0.75, pr: "20px !important" }, "& .MuiSelect-icon": { right: 0 } }, true)
@@ -417,12 +421,24 @@ export default function TeamPanel() {
                       </Stack>
                       <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}>
                         {r.pos} · {r.team}
-                        {status ? ` · ${status}` : ""} · Proj {cell(projOf(r))} · Szn {cell(statOf(r, "fpts"))}
+                        {status ? ` · ${status}` : ""} · Szn {cell(statOf(r, "fpts"))}
                       </Typography>
                     </Box>
-                    <Typography sx={{ fontWeight: 700, fontSize: "0.85rem", fontVariantNumeric: "tabular-nums", flexShrink: 0, minWidth: 40, textAlign: "right" }}>
-                      {p === null ? "–" : p.toFixed(2)}
-                    </Typography>
+                    {/* Points once his game starts; until then his projection, in gray. */}
+                    <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
+                      {p !== null ? (
+                        <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{p.toFixed(2)}</Typography>
+                      ) : (
+                        <>
+                          <Typography color="text.secondary" sx={{ fontWeight: 600, fontSize: "0.8rem", lineHeight: 1.15 }}>
+                            {cell(projOf(r))}
+                          </Typography>
+                          <Typography color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1 }}>
+                            proj
+                          </Typography>
+                        </>
+                      )}
+                    </Box>
                     {mine && <Box sx={{ flexShrink: 0 }}>{dropButton(r, locked)}</Box>}
                   </Stack>
                 );

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadInjuries, loadLive, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type PoolPlayer } from "@/lib/beta/client";
+import { act, fetchBeta, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 
@@ -35,6 +35,8 @@ interface BetaContextValue {
   pointsOf: (p: BetaPlayer) => number | null;
   /** True once his NFL game has kicked off this week: he's locked in his slot and can't be dropped. */
   lockedOf: (p: BetaPlayer) => boolean;
+  /** An NFL team's game this week (opponent, kickoff, status); "bye" if it has none; null if not known yet. */
+  gameOf: (team: string) => NflGame | "bye" | null;
 }
 
 const Ctx = createContext<BetaContextValue | null>(null);
@@ -70,6 +72,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [projections, setProjections] = useState<{ week: number; players: Record<string, number> } | null>(null);
   const [live, setLive] = useState<LivePoints | null>(null);
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
+  const [nfl, setNfl] = useState<Awaited<ReturnType<typeof loadNflSchedule>>>(null);
 
   const apply = useCallback((res: Awaited<ReturnType<typeof fetchBeta>>) => {
     if (res.error !== undefined) setError(res.error);
@@ -103,6 +106,12 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     // Live points and kickoffs (which lock players) change through game day.
     const t = setInterval(() => loadLive().then(setLive), 60_000);
     return () => clearInterval(t);
+  }, [user]);
+
+  // The season's NFL schedule: opponents and kickoffs.
+  useEffect(() => {
+    if (!user) return;
+    loadNflSchedule().then(setNfl);
   }, [user]);
 
   const run = useCallback(
@@ -179,6 +188,19 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     [live, state]
   );
 
+  const gameOf = useCallback(
+    (team: string): NflGame | "bye" | null => {
+      const week = nfl && state && nfl.season === state.season ? nfl.weeks[String(state.week)] : undefined;
+      if (!week) return null;
+      const g = week[team];
+      if (!g) return "bye";
+      // On game days the live file (written every minute) has the status and any moved kickoff.
+      const l = live && state && live.seasonType === 2 && live.week === state.week ? live.games[team] : undefined;
+      return l ? { ...g, state: l.state, detail: l.detail, start: l.start ?? g.start } : g;
+    },
+    [nfl, live, state]
+  );
+
   const value: BetaContextValue = {
     me: user?.manager ?? null,
     commissioner,
@@ -194,6 +216,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     poolLoaded,
     live,
     lockedOf,
+    gameOf,
     injuryOf,
     espnIdOf,
     photoOf,

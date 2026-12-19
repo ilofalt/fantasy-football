@@ -7,6 +7,12 @@ import ResponsiveDialog from "./ResponsiveDialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
+import Avatar from "@mui/material/Avatar";
+import Box from "@mui/material/Box";
+import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
+import ListItemText from "@mui/material/ListItemText";
+import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
@@ -18,7 +24,11 @@ import { useRecap } from "./WeeklyRecap";
 
 type Mode = "login" | "signup";
 
-export default function AccountMenu() {
+/**
+ * `compact`: on phones, everything folds into one round account button with a menu, so the header
+ * fits on one line. `links` are extra pages listed in that menu (e.g. back to the league site).
+ */
+export default function AccountMenu({ compact = false, links = [] }: { compact?: boolean; links?: { label: string; href: string }[] }) {
   const { user, ready, login, signup, logout, loginOpen: open, openLogin, closeLogin } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -27,12 +37,13 @@ export default function AccountMenu() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const recap = useRecap();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   if (!ready) return null;
 
   if (user) {
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+    const full = (
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: compact ? { xs: "none", sm: "flex" } : "flex" }}>
         <span data-testid="greeting" style={{ whiteSpace: "nowrap" }}>
           Hi, {user.manager}
         </span>
@@ -45,6 +56,47 @@ export default function AccountMenu() {
           Log out
         </Button>
       </Stack>
+    );
+    if (!compact) return full;
+    const close = () => setAnchor(null);
+    return (
+      <>
+        {full}
+        <Box sx={{ display: { xs: "block", sm: "none" } }}>
+          <IconButton size="small" aria-label={`Account menu for ${user.manager}`} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
+            <Avatar sx={{ width: 30, height: 30, fontSize: "0.9rem", fontWeight: 700, bgcolor: "primary.main" }}>{user.manager.slice(0, 1).toUpperCase()}</Avatar>
+          </IconButton>
+          <Menu anchorEl={anchor} open={!!anchor} onClose={close} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+            <MenuItem disabled sx={{ "&.Mui-disabled": { opacity: 1 } }}>
+              <ListItemText primary={`Hi, ${user.manager}`} slotProps={{ primary: { sx: { fontWeight: 700 } } }} />
+            </MenuItem>
+            <Divider />
+            {links.map((l) => (
+              <MenuItem key={l.href} component="a" href={l.href} onClick={close}>
+                {l.label}
+              </MenuItem>
+            ))}
+            {recap.available && (
+              <MenuItem
+                onClick={() => {
+                  close();
+                  recap.openRecap();
+                }}
+              >
+                Weekly recap
+              </MenuItem>
+            )}
+            <MenuItem
+              onClick={() => {
+                close();
+                logout();
+              }}
+            >
+              Log out
+            </MenuItem>
+          </Menu>
+        </Box>
+      </>
     );
   }
 

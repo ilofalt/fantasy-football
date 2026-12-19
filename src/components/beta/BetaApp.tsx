@@ -341,14 +341,17 @@ function Body({ header }: { header?: ReactNode }) {
 const WIDE_TABS: TabId[] = ["team", "players", "schedule"];
 
 function Header() {
+  const { user } = useAuth();
   return (
     <AppBar position="static" color="inherit" elevation={0}>
       <Container maxWidth="xl">
-        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
+        {/* One line on phones too: once you're logged in, the account links fold into one menu button. */}
+        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: { xs: 1, sm: 1.5 }, flexWrap: user ? "nowrap" : "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0, flex: "1 1 11rem" }}>
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
             <Typography
               component="h1"
+              noWrap
               sx={{
                 fontWeight: 700,
                 fontFamily: "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif",
@@ -360,13 +363,20 @@ function Header() {
             >
               Live Defined = Live Racist
             </Typography>
-            <Chip label="Beta" size="small" color="warning" />
+            <Chip label="Beta" size="small" color="warning" sx={{ flexShrink: 0 }} />
           </Stack>
           <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
-            <Link href="/" underline="hover" color="text.secondary" variant="body2" aria-label="Back to the league site" sx={{ whiteSpace: "nowrap" }}>
+            <Link
+              href="/"
+              underline="hover"
+              color="text.secondary"
+              variant="body2"
+              aria-label="Back to the league site"
+              sx={{ whiteSpace: "nowrap", display: { xs: user ? "none" : "inline", sm: "inline" } }}
+            >
               ←<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> League site</Box>
             </Link>
-            <AccountMenu />
+            <AccountMenu compact links={[{ label: "← League site", href: "/" }]} />
             <ColorModeToggle />
           </Stack>
         </Toolbar>

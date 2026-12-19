@@ -1,4 +1,4 @@
-import type { LivePoints } from "@/lib/live/types";
+import type { GameState, LivePoints } from "@/lib/live/types";
 import type { BetaPlayer, BetaSeed, BetaView } from "./types";
 
 export type BetaResponse = { view: BetaView; error?: undefined } | { view?: undefined; error: string };
@@ -43,6 +43,25 @@ export const loadPhotos = () => json<Record<string, string>>("/beta/photos.json"
 export const loadProjections = () => json<{ week: number; players: Record<string, number> } | null>("/beta/projections.json", null);
 export const loadSeed = () => json<BetaSeed | null>("/beta/seed.json", null);
 export const loadLive = () => json<LivePoints | null>("/data/live-points.json", null);
+
+/** One NFL team's game in a week: who it plays, where, and when (or how it's going). */
+export interface NflGame {
+  opp: string;
+  home: boolean;
+  /** Only known on game days, from the live file; the schedule file alone says nothing about it. */
+  state?: GameState;
+  /** ESPN's short status, e.g. "Final", "Q3 4:12" (from the live file). */
+  detail?: string;
+  /** Kickoff, as an ISO timestamp. */
+  start?: string;
+}
+
+/**
+ * The season's NFL schedule (public/beta/nfl-schedule.json, made by `npm run beta:nfl`): for each
+ * week, every team's game keyed by team (Yahoo style). A team missing from a week is on bye.
+ */
+export const loadNflSchedule = () =>
+  json<{ season: number; weeks: Record<string, Record<string, NflGame>> } | null>("/beta/nfl-schedule.json", null);
 
 export interface Injury {
   status: string;

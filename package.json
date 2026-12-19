@@ -15,6 +15,7 @@
     "deploy": "bash infra/deploy.sh",
     "beta:seed": "esbuild scripts/beta-seed.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/beta-seed.mjs --log-level=warning && node node_modules/.cache/beta-seed.mjs",
     "beta:shots": "node scripts/beta-shots.mjs",
+    "beta:nfl": "node scripts/beta-nfl-schedule.mjs",
     "beta:players": "node scripts/beta-players.mjs",
     "yahoo:auth": "node scripts/yahoo-auth.mjs",
     "scoreboard:local": "esbuild scripts/fetch-scoreboard.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/fetch-scoreboard.mjs --log-level=warning && node node_modules/.cache/fetch-scoreboard.mjs"

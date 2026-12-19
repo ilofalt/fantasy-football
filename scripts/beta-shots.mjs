@@ -172,6 +172,9 @@ async function main() {
       };
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       check(sideways <= 1, sideways <= 1 ? "no sideways scrolling" : `page is ${sideways}px wider than the screen`);
+      // The header (title, Beta tag, account button) stays on one line.
+      const header = await page.evaluate(() => document.querySelector("header")?.getBoundingClientRect().height ?? 0);
+      check(header > 0 && header <= 64, `header is ${Math.round(header)}px tall${header > 64 ? " (wrapped onto a second line)" : ""}`);
       if (tab === "team" && device === "phone") {
         // On a phone every starter has to be on the first screen, not cut off or under the bottom bar.
         // (Desktop keeps its roomier rows; a short scroll there is fine.)

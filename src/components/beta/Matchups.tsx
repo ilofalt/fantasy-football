@@ -29,6 +29,7 @@ import { playoffBracket, toiletBowlBracket } from "@/content/postseason";
 import { liveEntryOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
 import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Bracket, type Pos, type RosterEntry } from "@/lib/beta/types";
+import type { NflGame } from "@/lib/beta/client";
 import { playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
@@ -42,10 +43,28 @@ const fmt = (n: number) => n.toFixed(2);
 const BRACKET_LABEL: Record<Bracket, string> = { playoffs: "Playoffs", toiletbowl: "Toilet Bowl" };
 
 /** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
-export function gameStatus(g: { state: string; detail: string; start?: string }): string {
+export function gameStatus(g: { state?: string; detail?: string; start?: string }): string {
   const t = g.start ? Date.parse(g.start) : NaN;
-  if (g.state !== "pre" || Number.isNaN(t)) return g.detail;
+  // No state means only the schedule is known: show the kickoff.
+  if ((g.state && g.state !== "pre") || Number.isNaN(t)) return g.detail ?? "";
   return new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+}
+
+/**
+ * "@ KC · Sun 1:00 PM EST", "vs KC · Q3 4:12", "Bye", or "" while the schedule is loading.
+ * `short` is for phones: "@ KC Sun 1p".
+ */
+export function gameLabel(g: NflGame | "bye" | null, short = false): string {
+  if (!g) return "";
+  if (g === "bye") return "Bye";
+  const where = `${g.home ? "vs" : "@"} ${g.opp}`;
+  if (!short) return `${where} · ${gameStatus(g)}`;
+  const t = g.start ? new Date(g.start) : null;
+  if ((g.state && g.state !== "pre") || !t || Number.isNaN(t.getTime())) return `${where} ${g.detail ?? ""}`.trim();
+  const day = t.toLocaleDateString([], { weekday: "short" });
+  const h = t.getHours();
+  const m = t.getMinutes();
+  return `${where} ${day} ${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "a" : "p"}`;
 }
 
 /** Normal curve, for a rough win probability. */
@@ -659,6 +678,7 @@ export function MatchupStrip({ manager }: { manager: string }) {
   const schedule = useSchedule();
   const open = useOpenMatchup();
   const score = useTeamScore();
+  const projection = useTeamProjection();
   if (!state) return null;
   const sw = schedule.find((w) => w.week === state.week);
   if (!sw) return null;
@@ -673,24 +693,64 @@ export function MatchupStrip({ manager }: { manager: string }) {
   }
   const mine = score(state.week, manager).points;
   const theirs = opp ? score(state.week, opp).points : null;
+  const scored = mine !== null || theirs !== null;
+  // Projected totals and the win chance, the same numbers the matchup window shows.
+  const pa = projection(state.week, manager);
+  const pb = opp ? projection(state.week, opp) : null;
+  const chance = pa && pb ? winChance(pa, pb) : null;
+  const pct = chance === null ? null : Math.round(chance * 100);
+  const text = { fontSize: { xs: "0.85rem", sm: "1rem" }, fontVariantNumeric: "tabular-nums" };
   return (
     <Stack
       direction="row"
       spacing={1.5}
       sx={{ alignItems: "center", flexWrap: "wrap", rowGap: { xs: 0.25, sm: 0.5 }, px: { xs: 1, sm: 1.5 }, py: { xs: 0.25, sm: 1 }, border: 1, borderColor: "divider", borderRadius: 1 }}
     >
-      <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.85rem", sm: "1rem" } }}>
-        Week {state.week} vs {g.sides[1].label}
+      <Typography sx={{ ...text, fontWeight: 700 }}>
+        <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+          Week {state.week}{" "}
+        </Box>
+        vs {g.sides[1].label}
       </Typography>
-      {g.bracket && <Chip size="small" label={BRACKET_LABEL[g.bracket]} />}
-      {(mine !== null || theirs !== null) && (
-        <Typography sx={{ fontVariantNumeric: "tabular-nums", fontSize: { xs: "0.85rem", sm: "1rem" } }}>
+      {/* On a phone the bracket chip makes way for the score once games start, to stay on one line. */}
+      {g.bracket && <Chip size="small" label={BRACKET_LABEL[g.bracket]} sx={{ display: { xs: scored ? "none" : "inline-flex", sm: "inline-flex" } }} />}
+      {scored && (
+        <Typography sx={text}>
           {mine === null ? "–" : fmt(mine)} – {theirs === null ? "–" : fmt(theirs)}
         </Typography>
       )}
+      {pa && pb && (
+        <Typography color="text.secondary" sx={{ ...text, fontSize: "0.85rem", display: { xs: "none", sm: "block" } }}>
+          Proj {fmt(pa.total)} – {fmt(pb.total)}
+        </Typography>
+      )}
+      {pct !== null && (
+        <Stack
+          direction="row"
+          spacing={0.75}
+          role="img"
+          aria-label={`${manager} ${pct}% to win, ${opp} ${100 - pct}%`}
+          title={`${manager} ${pct}% to win`}
+          sx={{ alignItems: "center" }}
+        >
+          <Typography sx={{ ...text, fontWeight: 700, color: pct >= 50 ? "primary.main" : "text.secondary" }}>
+            {pct}%
+            <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, fontWeight: 400, color: "text.secondary" }}>
+              {" "}to win
+            </Box>
+          </Typography>
+          <Box sx={{ display: "flex", width: { xs: 48, sm: 96 }, height: 6, borderRadius: 3, overflow: "hidden", bgcolor: "action.hover" }}>
+            <Box sx={{ width: `${pct}%`, bgcolor: "primary.main" }} />
+            <Box sx={{ flex: 1, bgcolor: "secondary.main" }} />
+          </Box>
+        </Stack>
+      )}
       {opp && (
-        <Button size="small" onClick={() => open(state.week, manager, opp)} sx={{ ml: "auto !important" }}>
-          View matchup
+        <Button size="small" onClick={() => open(state.week, manager, opp)} sx={{ ml: "auto !important", minWidth: 0 }}>
+          View
+          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+            &nbsp;matchup
+          </Box>
         </Button>
       )}
     </Stack>
