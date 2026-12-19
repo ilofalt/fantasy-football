@@ -90,8 +90,41 @@ function put(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean } = {}): b
   return true;
 }
 
+/** Yahoo processes waivers overnight at a set time, 3:00 AM Eastern. */
+const PROCESS_HOUR_ET = 3;
+
+function etParts(ms: number) {
+  const f = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    hourCycle: "h23",
+    weekday: "short",
+  });
+  const o: Record<string, string> = {};
+  for (const x of f.formatToParts(new Date(ms))) o[x.type] = x.value;
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, wd: o.weekday };
+}
+
+/**
+ * When a player dropped at `now` clears waivers: 3:00 AM Eastern, 2 days later. A player dropped on
+ * Sunday (game time through Tuesday, per the league rules) clears Wednesday at 3:00 AM.
+ */
+export function waiverClearTime(now: number): number {
+  const t = etParts(now);
+  const days = WAIVER_PERIOD_MS / 86_400_000 + (t.wd === "Sun" ? 1 : 0);
+  // 3:00 AM Eastern is 07:00 or 08:00 UTC depending on daylight saving: try both.
+  for (const utcHour of [PROCESS_HOUR_ET + 5, PROCESS_HOUR_ET + 4]) {
+    const guess = Date.UTC(t.y, t.m - 1, t.d + days, utcHour);
+    if (etParts(guess).h === PROCESS_HOUR_ET) return guess;
+  }
+  return now + WAIVER_PERIOD_MS;
+}
+
 function putOnWaivers(state: BetaState, player: BetaPlayer, now: number) {
-  state.onWaivers[player.id] = { player: asPlayer(player), until: now + WAIVER_PERIOD_MS };
+  state.onWaivers[player.id] = { player: asPlayer(player), until: waiverClearTime(now) };
 }
 
 function removeFrom(team: BetaTeam, id: string): RosterEntry | null {
@@ -174,6 +207,7 @@ export function addPlayer(state: BetaState, manager: string, input: AddInput, no
   if (waiver && waiver.until > now) {
     const bid = input.bid ?? 0;
     if (!Number.isInteger(bid) || bid < 0 || bid > team.faab) return fail(`Bid a whole number from $0 to $${team.faab}.`);
+    if (!toIr && team.roster.length >= ROSTER_SIZE && !dropId) return fail("Your roster is full. Pick a player to drop if this claim wins.");
     s.claims = s.claims.filter((c) => !(c.manager === manager && c.player.id === player.id));
     s.claims.push({ id: claimId, manager, player, bid, dropId, toIr, createdAt: now });
     log(s, "claim", `${manager} put in a waiver claim for ${player.name}.`, now);
@@ -218,9 +252,11 @@ function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
 }
 
 /**
- * Settles every waiver whose 2 days are up (or all of them, with `force`):
- * highest FAAB bid wins; ties go to whoever is first on the rolling list, and
- * a winner moves to the back of it.
+ * Settles every waiver that has reached its processing time (or all of them, with `force`), the way
+ * Yahoo does: all claims are ranked together, highest FAAB bid first. Ties go to whoever is first on
+ * the rolling list, and a winner drops to the back of it before the next claim is looked at. A claim
+ * that can't be filled (not enough FAAB, no roster spot, drop player gone) is skipped and that team's
+ * next claim is tried. Players nobody claims become free agents.
  */
 export function processWaivers(state: BetaState, now: number, force = false): BetaState {
   const due = Object.values(state.onWaivers)
@@ -228,47 +264,57 @@ export function processWaivers(state: BetaState, now: number, force = false): Be
     .sort((a, b) => a.until - b.until);
   if (!due.length) return state;
   const s = clone(state);
+  const dueIds = new Set(due.map((w) => w.player.id));
+  const total: Record<string, number> = {};
+  let queue = s.claims.filter((c) => dueIds.has(c.player.id));
+  for (const c of queue) total[c.player.id] = (total[c.player.id] ?? 0) + 1;
+  const won = new Set<string>();
+
+  while (queue.length) {
+    const c = claimOrder(s, queue)[0];
+    queue = queue.filter((x) => x.id !== c.id);
+    const player = c.player;
+    const team = s.teams[c.manager];
+    if (!team || ownerOf(s, player.id)) continue;
+    if (c.bid > team.faab) {
+      log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: not enough FAAB.`, now);
+      continue;
+    }
+    let dropped: RosterEntry | null = null;
+    if (!c.toIr && team.roster.length >= ROSTER_SIZE) {
+      if (!c.dropId || !team.roster.some((r) => r.id === c.dropId)) {
+        log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no roster spot.`, now);
+        continue;
+      }
+      dropped = removeFrom(team, c.dropId);
+    } else if (c.dropId && team.roster.some((r) => r.id === c.dropId) && team.roster.length >= ROSTER_SIZE) {
+      dropped = removeFrom(team, c.dropId);
+    }
+    if (!put(team, player, { ir: c.toIr })) {
+      if (dropped) team.roster.push(dropped);
+      log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no open spot.`, now);
+      continue;
+    }
+    team.faab -= c.bid;
+    if (dropped) putOnWaivers(s, dropped, now);
+    s.waiverPriority = [...s.waiverPriority.filter((m) => m !== c.manager), c.manager];
+    won.add(player.id);
+    const n = total[player.id] ?? 1;
+    log(
+      s,
+      "waiver",
+      `${c.manager} won ${player.name} (${player.pos} · ${player.team}) for $${c.bid}${dropped ? `, dropping ${dropped.name}` : ""}. ${n} claim${n === 1 ? "" : "s"}.`,
+      now
+    );
+    // Everyone else's claim on him lost.
+    queue = queue.filter((x) => x.player.id !== player.id);
+  }
 
   for (const { player } of due) {
-    const claims = claimOrder(s, s.claims.filter((c) => c.player.id === player.id));
-    let winner: string | null = null;
-    for (const c of claims) {
-      const team = s.teams[c.manager];
-      if (!team || ownerOf(s, player.id)) continue;
-      if (c.bid > team.faab) {
-        log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: not enough FAAB.`, now);
-        continue;
-      }
-      let dropped: RosterEntry | null = null;
-      if (team.roster.length >= ROSTER_SIZE) {
-        if (!c.dropId || !team.roster.some((r) => r.id === c.dropId)) {
-          log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no roster spot.`, now);
-          continue;
-        }
-        dropped = removeFrom(team, c.dropId);
-      }
-      if (!put(team, player, { ir: c.toIr })) {
-        if (dropped) team.roster.push(dropped);
-        log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no open spot.`, now);
-        continue;
-      }
-      team.faab -= c.bid;
-      if (dropped) putOnWaivers(s, dropped, now);
-      s.waiverPriority = [...s.waiverPriority.filter((m) => m !== c.manager), c.manager];
-      winner = c.manager;
-      log(
-        s,
-        "waiver",
-        `${c.manager} won ${player.name} (${player.pos} · ${player.team}) for $${c.bid}${dropped ? `, dropping ${dropped.name}` : ""}. ${claims.length} claim${claims.length === 1 ? "" : "s"}.`,
-        now
-      );
-      break;
-    }
-    s.claims = s.claims.filter((c) => c.player.id !== player.id);
-    // Unclaimed: he's a free agent now. A winner has already removed him from the wire's reach.
-    if (!winner) log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
+    if (!won.has(player.id) && !ownerOf(s, player.id)) log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
     delete s.onWaivers[player.id];
   }
+  s.claims = s.claims.filter((c) => !dueIds.has(c.player.id));
   return s;
 }
 
