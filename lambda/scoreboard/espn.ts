@@ -57,6 +57,7 @@ export async function buildLivePoints(board: EspnScoreboard, now = new Date()): 
       live.games[yahooTeam(c.team.abbreviation)] = {
         state: e.status.type.state,
         detail: e.status.type.shortDetail ?? "",
+        start: e.date,
       };
     }
   }

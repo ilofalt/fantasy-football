@@ -23,6 +23,13 @@ import { useStatValue } from "./PlayerGrid";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 const fmt = (n: number) => n.toFixed(2);
+
+/** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
+function gameStatus(g: { state: string; detail: string; start?: string }): string {
+  const t = g.start ? Date.parse(g.start) : NaN;
+  if (g.state !== "pre" || Number.isNaN(t)) return g.detail;
+  return new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+}
 const cell = (v: number | null, digits = 1) => (v === null ? "–" : v.toFixed(digits));
 const SECTIONS: { label: string; slots: string[] }[] = [
   { label: "Starters", slots: SLOT_ORDER.filter((x) => x !== "BN" && x !== "IR") },
@@ -231,7 +238,7 @@ export default function TeamPanel() {
                             </Stack>
                           </TableCell>
                           <TableCell sx={{ color: "text.secondary" }}>
-                            <Typography variant="caption">{game ? game.detail : live && live.week === state.week ? "Bye" : ""}</Typography>
+                            <Typography variant="caption">{game ? gameStatus(game) : live && live.week === state.week ? "Bye" : ""}</Typography>
                           </TableCell>
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
                             {cell(projOf(r))}

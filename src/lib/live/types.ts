@@ -7,6 +7,8 @@ export interface LiveGame {
   state: GameState;
   /** ESPN's short status, e.g. "Final", "Q3 4:12", "Sun 11:00 AM". */
   detail: string;
+  /** Kickoff, as an ISO timestamp. Lets the page show it in the viewer's own time zone. */
+  start?: string;
 }
 
 export interface LiveEntry {
