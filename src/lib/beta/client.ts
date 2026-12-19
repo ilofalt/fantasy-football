@@ -37,6 +37,8 @@ async function json<T>(url: string, fallback: T): Promise<T> {
 export type PoolPlayer = BetaPlayer & { status?: string; /** ESPN's id for him, used to look up news. */ espn?: string };
 /** Every NFL player to pick from (public/beta/players.json, made by `npm run beta:players`). */
 export const loadPool = () => json<PoolPlayer[]>("/beta/players.json", []);
+/** Photos the main site already has for rostered players, keyed like the pool ids (public/beta/photos.json). */
+export const loadPhotos = () => json<Record<string, string>>("/beta/photos.json", {});
 export const loadSeed = () => json<BetaSeed | null>("/beta/seed.json", null);
 export const loadLive = () => json<LivePoints | null>("/data/live-points.json", null);
 

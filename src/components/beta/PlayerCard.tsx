@@ -37,20 +37,13 @@ import { ProposeDialog } from "./TradesPanel";
 const OpenCard = createContext<(p: BetaPlayer) => void>(() => {});
 export const useOpenCard = () => useContext(OpenCard);
 
-const headshot = (espn: string | null, p: BetaPlayer) =>
-  p.pos === "DEF"
-    ? `https://a.espncdn.com/i/teamlogos/nfl/500/${(p.team === "WAS" ? "wsh" : p.team).toLowerCase()}.png`
-    : espn
-      ? `https://a.espncdn.com/i/headshots/nfl/players/full/${espn}.png`
-      : undefined;
-
 /** The square picture next to a player's name. Clicking it opens his window. */
 export function PlayerAvatar({ p, size = 40 }: { p: BetaPlayer; size?: number }) {
   const open = useOpenCard();
-  const { espnIdOf } = useBeta();
+  const { photoOf } = useBeta();
   return (
     <ButtonBase onClick={() => open(p)} aria-label={`Open ${p.name}`} sx={{ borderRadius: 1, flexShrink: 0 }}>
-      <Avatar variant="rounded" src={headshot(espnIdOf(p), p)} alt="" sx={{ width: size, height: size, fontSize: size * 0.4, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
+      <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: size, height: size, fontSize: size * 0.4, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
         {p.pos}
       </Avatar>
     </ButtonBase>
@@ -170,7 +163,7 @@ const when = (s: string) => {
 };
 
 function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
-  const { me, state, injuryOf, espnIdOf, pointsOf, lockedOf, run, busy } = useBeta();
+  const { me, state, injuryOf, espnIdOf, photoOf, pointsOf, lockedOf, run, busy } = useBeta();
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
@@ -209,7 +202,7 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
       <Stack direction="row" spacing={2} sx={{ px: 3, pt: 2.5, alignItems: "center" }}>
-        <Avatar variant="rounded" src={headshot(id, p)} alt="" sx={{ width: 72, height: 72, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
+        <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 72, height: 72, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
           {p.pos}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>

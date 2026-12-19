@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadInjuries, loadLive, loadPool, nameKey, type Injury, type PoolPlayer } from "@/lib/beta/client";
+import { act, fetchBeta, loadInjuries, loadLive, loadPhotos, loadPool, nameKey, type Injury, type PoolPlayer } from "@/lib/beta/client";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 
@@ -27,6 +27,8 @@ interface BetaContextValue {
   injuryOf: (p: BetaPlayer) => Injury | null;
   /** ESPN's id for him (from the player list), used to look up news. */
   espnIdOf: (p: BetaPlayer) => string | null;
+  /** A picture for him: the main site's photo if it has one, else ESPN's headshot. */
+  photoOf: (p: BetaPlayer) => string | undefined;
   /** Points this week for a rostered player, or null if his game hasn't started. */
   pointsOf: (p: BetaPlayer) => number | null;
   /** True once his NFL game has kicked off this week: he's locked in his slot and can't be dropped. */
@@ -62,6 +64,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [pool, setPool] = useState<PoolPlayer[]>([]);
   const [poolLoaded, setPoolLoaded] = useState(false);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   const [live, setLive] = useState<LivePoints | null>(null);
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
 
@@ -87,6 +90,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) return;
+    loadPhotos().then(setPhotos);
     loadPool().then((p) => {
       setPool(p);
       setPoolLoaded(true);
@@ -127,6 +131,15 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const espnIds = useMemo(() => new Map(pool.filter((p) => p.espn).map((p) => [p.id, p.espn!])), [pool]);
   const injuryOf = useCallback((p: BetaPlayer) => (p.pos === "DEF" ? null : (injuries[nameKey(p.name)] ?? null)), [injuries]);
   const espnIdOf = useCallback((p: BetaPlayer) => espnIds.get(p.id) ?? null, [espnIds]);
+  const photoOf = useCallback(
+    (p: BetaPlayer) => {
+      if (p.pos === "DEF") return `https://a.espncdn.com/i/teamlogos/nfl/500/${(p.team === "WAS" ? "wsh" : p.team).toLowerCase()}.png`;
+      if (photos[p.id]) return photos[p.id];
+      const espn = espnIds.get(p.id);
+      return espn ? `https://a.espncdn.com/i/headshots/nfl/players/full/${espn}.png` : undefined;
+    },
+    [photos, espnIds]
+  );
 
   const pointsOf = useCallback(
     (p: BetaPlayer): number | null => {
@@ -165,6 +178,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     lockedOf,
     injuryOf,
     espnIdOf,
+    photoOf,
     pointsOf,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
