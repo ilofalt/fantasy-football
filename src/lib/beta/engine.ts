@@ -3,6 +3,7 @@ import { seedTeams, type SeededTeam } from "../playoffs/seed";
 import {
   type Adjustment,
   type BetaPlayer,
+  type BoxEntry,
   type BetaSeed,
   type BetaState,
   type BetaTeam,
@@ -15,6 +16,7 @@ import {
   ELIGIBLE,
   MAX_LOG,
   POSITIONS,
+  REGULAR_SEASON_WEEKS,
   ROSTER_SIZE,
   SLOT_LIMITS,
   TRADE_EXPIRY_MS,
@@ -158,12 +160,21 @@ export function startedFromLive(state: BetaState, live: LivePoints | null | unde
 
 const union = (a: ReadonlySet<string>, b: ReadonlySet<string>) => new Set([...a, ...b]);
 
+/** Whether the injury report lists him as Out or on Injured Reserve. Only those players can go on IR. */
+export type IsOut = (p: BetaPlayer) => boolean;
+
+/** The injury report's statuses that make a player IR-eligible: Out and Injured Reserve. */
+export const isOutStatus = (status: string | undefined | null) => /^(out|injured reserve)$/i.test((status ?? "").trim());
+
+const irMsg = (p: BetaPlayer) => `Only players listed as Out or on injured reserve can go on IR, and ${p.name} isn't.`;
+
 export function setLineup(
   state: BetaState,
   manager: string,
   slots: { id: string; slot: string }[],
   now: number,
-  started: ReadonlySet<string> = NO_GAMES
+  started: ReadonlySet<string> = NO_GAMES,
+  isOut?: IsOut
 ): Result {
   const s = clone(state);
   const team = s.teams[manager];
@@ -179,6 +190,8 @@ export function setLineup(
     if (typeof a.slot !== "string" || !ELIGIBLE[a.slot]) return fail("Unknown lineup slot.");
     if (!ELIGIBLE[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
     if (a.slot !== entry.slot && started.has(entry.team)) return fail(lockedMsg(entry));
+    // Moving someone onto IR needs him listed as Out or on injured reserve. Anyone already there can stay.
+    if (a.slot === "IR" && entry.slot !== "IR" && isOut && !isOut(entry)) return fail(irMsg(entry));
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
     if (counts[a.slot] > SLOT_LIMITS[a.slot]) return fail(`Too many players in ${a.slot}.`);
   }
@@ -219,7 +232,8 @@ export function addPlayer(
   input: AddInput,
   now: number,
   claimId: string,
-  started: ReadonlySet<string> = NO_GAMES
+  started: ReadonlySet<string> = NO_GAMES,
+  isOut?: IsOut
 ): Result {
   const s = clone(state);
   const team = s.teams[manager];
@@ -228,6 +242,7 @@ export function addPlayer(
   const player = asPlayer(input.player);
   const dropId = input.dropId || null;
   const toIr = !!input.toIr;
+  if (toIr && isOut && !isOut(player)) return fail(irMsg(player));
   if (ownerOf(s, player.id)) return fail(`${player.name} is already on a team.`);
   if (dropId && !team.roster.some((r) => r.id === dropId)) return fail("The player you're dropping isn't on your team.");
   const lockedDrop = team.roster.find((r) => r.id === dropId && started.has(r.team));
@@ -599,8 +614,31 @@ export const advance = (state: BetaState, now: number, live?: LivePoints | null,
 
 /** Points a player has scored this week in ESPN's live data. */
 export function livePointsOf(live: LivePoints, p: { name: string; team: string; pos: string }): number {
-  const entry = p.pos === "DEF" ? live.defenses[p.team] : live.players[playerKey(p.name, p.team)];
-  return entry?.points ?? 0;
+  return liveEntryOf(live, p)?.points ?? 0;
+}
+
+/** His line in ESPN's live data this week, if he has one. */
+export function liveEntryOf(live: LivePoints, p: { name: string; team: string; pos: string }) {
+  return p.pos === "DEF" ? live.defenses[p.team] : live.players[playerKey(p.name, p.team)];
+}
+
+/**
+ * Each team's box score for a week that just went final: every rostered player, where he sat and what he
+ * scored. Starters get the points locked in as their games ended (the ones that count); the bench and IR
+ * get ESPN's live points when there are any.
+ */
+function boxScores(state: BetaState, frozen: Record<string, Record<string, number>>, live: LivePoints | null): Record<string, BoxEntry[]> {
+  const out: Record<string, BoxEntry[]> = {};
+  for (const t of Object.values(state.teams)) {
+    const mine = frozen[t.manager] ?? {};
+    out[t.manager] = t.roster.map((r) => {
+      const starter = r.slot !== "BN" && r.slot !== "IR";
+      const entry = live ? liveEntryOf(live, r) : undefined;
+      const points = starter ? (mine[r.id] ?? (live ? 0 : null)) : live ? round2(entry?.points ?? 0) : null;
+      return { ...r, points, ...(entry?.line ? { line: entry.line } : {}) };
+    });
+  }
+  return out;
 }
 
 /** Seeds from the regular season only (weeks 1-14); they don't move once the postseason starts. */
@@ -712,6 +750,7 @@ export function autoScore(state: BetaState, live: LivePoints | null, now: number
     s.scores[wk] = Object.fromEntries(
       Object.values(s.teams).map((t) => [t.manager, round2(Object.values(frozen[t.manager] ?? {}).reduce((x, y) => x + y, 0))])
     );
+    (s.boxes ??= {})[wk] = boxScores(s, frozen, live);
     s.week += 1;
     log(s, "score", `Week ${wk} is final.`, now);
     const next = postseasonGames(s, s.week);
@@ -735,6 +774,8 @@ export function finalizeWeek(state: BetaState, week: number, scores: Record<stri
     clean[m] = round2(v);
   }
   s.scores[String(week)] = clean;
+  // Keep the lineups as they stood, with whatever player points were locked in, unless the week already has a box score.
+  if (!s.boxes?.[String(week)]) (s.boxes ??= {})[String(week)] = boxScores(s, s.frozen?.[String(week)] ?? {}, null);
   s.week = Math.max(s.week, week + 1);
   log(s, "score", `Week ${week} is final.`, now);
   return { ok: true, state: s };
@@ -755,6 +796,56 @@ export function setMatchups(state: BetaState, week: number, games: unknown, now:
   }
   s.matchups[String(week)] = clean;
   log(s, "commish", `Commissioner set the Week ${week} games.`, now);
+  return { ok: true, state: s };
+}
+
+/**
+ * A round-robin schedule: every team plays every other team once in each cycle of n-1 weeks (the circle
+ * method), and the cycle repeats from the start when the season is longer. `order` is the managers in the
+ * order to schedule them (shuffle it for a random schedule). An odd count gives one team a bye each week.
+ */
+export function roundRobin(order: readonly string[], weeks: number): Game[][] {
+  const teams: (string | null)[] = [...order];
+  if (teams.length % 2) teams.push(null);
+  const n = teams.length;
+  const rounds: Game[][] = [];
+  for (let r = 0; r < n - 1; r++) {
+    const games: Game[] = [];
+    for (let i = 0; i < n / 2; i++) {
+      const a = teams[i];
+      const b = teams[n - 1 - i];
+      // Swap home and away on alternate rounds so the fixed team isn't always listed first.
+      if (a && b) games.push(r % 2 && i === 0 ? [b, a] : [a, b]);
+    }
+    rounds.push(games);
+    // Keep the first team fixed and rotate the rest one place.
+    teams.splice(1, 0, teams.pop()!);
+  }
+  return Array.from({ length: weeks }, (_, w) => rounds[w % rounds.length] ?? []);
+}
+
+/**
+ * Commissioner: fill the regular season (through Week 14) with a round-robin schedule. Only weeks that are
+ * still to come and have no games set get filled, unless `replace` is set, which redoes every regular-season
+ * week from the current one on. Finished weeks are never touched.
+ */
+export function generateSchedule(state: BetaState, order: unknown, replace: boolean, now: number): Result {
+  const s = clone(state);
+  const managers = Object.keys(s.teams);
+  if (!Array.isArray(order) || order.length !== managers.length || new Set(order).size !== order.length || !order.every((m) => typeof m === "string" && s.teams[m]))
+    return fail("The schedule needs every manager once.");
+  if (s.week > REGULAR_SEASON_WEEKS) return fail("The regular season is over. The playoff and Toilet Bowl games set themselves up.");
+  const rounds = roundRobin(order as string[], REGULAR_SEASON_WEEKS);
+  const filled: number[] = [];
+  for (let w = s.week; w <= REGULAR_SEASON_WEEKS; w++) {
+    const key = String(w);
+    if (s.scores[key] || (!replace && s.matchups[key]?.length)) continue;
+    s.matchups[key] = rounds[w - 1];
+    filled.push(w);
+  }
+  if (!filled.length) return fail("Every week left in the regular season already has games. Choose to replace them to redo the schedule.");
+  const span = filled.length === 1 ? `Week ${filled[0]}` : `Weeks ${filled[0]}–${filled[filled.length - 1]}`;
+  log(s, "commish", `Commissioner set the regular-season schedule for ${span}.`, now);
   return { ok: true, state: s };
 }
 

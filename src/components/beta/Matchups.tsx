@@ -1,0 +1,698 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardActionArea from "@mui/material/CardActionArea";
+import Chip from "@mui/material/Chip";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import IconButton from "@mui/material/IconButton";
+import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import Tab from "@mui/material/Tab";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Tabs from "@mui/material/Tabs";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { useTheme } from "@mui/material/styles";
+import CloseIcon from "@mui/icons-material/Close";
+import { history } from "@/content/history";
+import { playoffBracket, toiletBowlBracket } from "@/content/postseason";
+import { liveEntryOf, standings, weekScore } from "@/lib/beta/engine";
+import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
+import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Bracket, type Pos, type RosterEntry } from "@/lib/beta/types";
+import { playerKey } from "@/lib/live/types";
+import type { WeekData } from "@/lib/weekly/types";
+import { useBeta } from "./BetaContext";
+import { useTeamProjection, useTeamScore } from "./LeaguePanel";
+import { PlayerAvatar, PlayerName } from "./PlayerCard";
+
+// The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
+// any game with both lineups side by side, slot by slot, scored live during the current week.
+
+const fmt = (n: number) => n.toFixed(2);
+const BRACKET_LABEL: Record<Bracket, string> = { playoffs: "Playoffs", toiletbowl: "Toilet Bowl" };
+
+/** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
+export function gameStatus(g: { state: string; detail: string; start?: string }): string {
+  const t = g.start ? Date.parse(g.start) : NaN;
+  if (g.state !== "pre" || Number.isNaN(t)) return g.detail;
+  return new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+}
+
+/** Normal curve, for a rough win probability. */
+function cdf(z: number) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+/** The first team's chance to win from both projections. Each starter still to play adds about 6.5 points of spread. */
+export function winChance(a: { total: number; left: number }, b: { total: number; left: number }): number {
+  const sd = Math.max(0.75, 6.5 * Math.sqrt(a.left + b.left));
+  return cdf((a.total - b.total) / sd);
+}
+
+/** The whole season's schedule, from the beta, Yahoo's history and the brackets. */
+export function useSchedule(): ScheduleWeek[] {
+  const { state } = useBeta();
+  return useMemo(() => (state ? seasonSchedule(state, history.games, { playoffs: playoffBracket, toiletbowl: toiletBowlBracket }) : []), [state]);
+}
+
+function useRecords() {
+  const { state } = useBeta();
+  return useMemo(() => {
+    const out: Record<string, string> = {};
+    if (state) for (const r of standings(state)) out[r.manager] = `${r.w}-${r.l}${r.t ? `-${r.t}` : ""}`;
+    return out;
+  }, [state]);
+}
+
+// --- Opening a matchup from anywhere -------------------------------------------
+
+type Open = (week: number, a: string, b: string) => void;
+const OpenMatchup = createContext<Open>(() => {});
+export const useOpenMatchup = () => useContext(OpenMatchup);
+
+/** Wraps the page so any tab can open the matchup window. */
+export default function MatchupProvider({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState<{ week: number; a: string; b: string } | null>(null);
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down("sm"));
+  return (
+    <OpenMatchup.Provider value={(week, a, b) => setOpen({ week, a, b })}>
+      {children}
+      <Dialog open={!!open} onClose={() => setOpen(null)} fullScreen={phone} fullWidth maxWidth="md" aria-labelledby="matchup-title">
+        {open && <MatchupView {...open} onClose={() => setOpen(null)} />}
+      </Dialog>
+    </OpenMatchup.Provider>
+  );
+}
+
+// --- One side of a matchup -----------------------------------------------------
+
+interface Row {
+  slot: string;
+  p: BetaPlayer | null;
+  points: number | null;
+  proj: number | null;
+  /** Game time, live clock, "Final" or "Bye". */
+  status: string;
+  line: string;
+}
+
+interface Side {
+  manager: string;
+  total: number | null;
+  proj: number | null;
+  /** Starters still to play, for a week in progress. */
+  left: number | null;
+  final: boolean;
+  /** Null when no lineup was saved for the week, only the score. */
+  rows: Row[] | null;
+}
+
+/** Puts players in lineup order: each starting slot in turn (empty if nobody's in it), then the bench, then IR. */
+function arrange(rows: Row[]): { starters: Row[]; bench: Row[]; ir: Row[] } {
+  const pool = [...rows];
+  const starters = STARTER_SLOTS.map((slot): Row => {
+    const i = pool.findIndex((r) => r.slot === slot);
+    return i >= 0 ? pool.splice(i, 1)[0] : { slot, p: null, points: null, proj: null, status: "", line: "" };
+  });
+  return { starters, bench: pool.filter((r) => r.slot === "BN"), ir: pool.filter((r) => r.slot === "IR") };
+}
+
+/** Weeks 6-14 of Yahoo's lineups, loaded only when someone opens one of those weeks. */
+function useYahooWeek(week: number, needed: boolean): WeekData | null | undefined {
+  const [data, setData] = useState<{ week: number; data: WeekData | null } | null>(null);
+  useEffect(() => {
+    if (!needed) return;
+    let live = true;
+    import("@/content/weekly").then((m) => {
+      if (live) setData({ week, data: m.weeklyData.find((w) => w.week === week) ?? null });
+    });
+    return () => {
+      live = false;
+    };
+  }, [week, needed]);
+  return data?.week === week ? data.data : undefined;
+}
+
+function useSides(week: number, managers: [string, string], game: ScheduleGame | null): { sides: [Side, Side]; loading: boolean } {
+  const { state, live, pointsOf, projOf } = useBeta();
+  const score = useTeamScore();
+  const projection = useTeamProjection();
+  const fromYahoo = game?.source === "yahoo";
+  const yahoo = useYahooWeek(week, fromYahoo);
+  const loading = fromYahoo && yahoo === undefined;
+
+  const side = (m: string): Side => {
+    const fromSchedule = game?.sides.find((s) => s.manager === m)?.score ?? null;
+    if (!state) return { manager: m, total: null, proj: null, left: null, final: false, rows: null };
+    const box = state.boxes?.[String(week)]?.[m];
+    const done = weekScore(state, week, m);
+
+    if (fromYahoo) {
+      const t = yahoo?.teams.find((x) => x.manager === m);
+      const rows = t?.players.map((p): Row => ({
+        slot: p.slot,
+        p: { id: playerKey(p.name, p.nflTeam), name: p.name, pos: p.position as Pos, team: p.nflTeam },
+        points: p.points,
+        proj: p.projected,
+        status: "",
+        line: p.statLine,
+      }));
+      return { manager: m, total: fromSchedule, proj: t?.projected ?? null, left: null, final: true, rows: rows ?? null };
+    }
+    if (done !== null) {
+      const rows = box?.map((e): Row => ({ slot: e.slot, p: e, points: e.points, proj: null, status: "", line: e.line ?? "" }));
+      return { manager: m, total: done, proj: null, left: null, final: true, rows: rows ?? null };
+    }
+    if (week !== state.week) return { manager: m, total: null, proj: null, left: null, final: false, rows: null };
+
+    // The week in progress: the team as it stands, with ESPN's live points.
+    const thisWeek = !!live && live.seasonType === 2 && live.week === state.week;
+    const rows = state.teams[m].roster.map((r: RosterEntry): Row => {
+      const g = thisWeek ? live!.games[r.team] : undefined;
+      const started = !!g && g.state !== "pre";
+      return {
+        slot: r.slot,
+        p: r,
+        points: pointsOf(r),
+        proj: projOf(r),
+        status: g ? gameStatus(g) : thisWeek ? "Bye" : "",
+        line: started ? (liveEntryOf(live!, r)?.line ?? "") : "",
+      };
+    });
+    const pr = projection(week, m);
+    return { manager: m, total: score(week, m).points, proj: pr?.total ?? null, left: pr?.left ?? null, final: false, rows };
+  };
+  return { sides: [side(managers[0]), side(managers[1])], loading };
+}
+
+// --- The matchup window -----------------------------------------------------------
+
+function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: string; onClose: () => void }) {
+  const schedule = useSchedule();
+  const records = useRecords();
+  const projection = useTeamProjection();
+  const sw = schedule.find((w) => w.week === week);
+  const game = sw ? gameFor(sw, a) : null;
+  const { sides, loading } = useSides(week, [a, b], game?.sides[1].manager === b ? game : null);
+  const [left, right] = sides;
+  const pa = projection(week, a);
+  const pb = projection(week, b);
+  const chance = pa && pb ? winChance(pa, pb) : null;
+  const final = left.final && right.final && left.total !== null && right.total !== null;
+  const winner = final ? (left.total! > right.total! ? a : right.total! > left.total! ? b : null) : null;
+
+  return (
+    <>
+      <DialogTitle id="matchup-title" sx={{ pr: 6, pb: 1 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
+          <span>Week {week}</span>
+          {game?.bracket && <Chip size="small" label={BRACKET_LABEL[game.bracket]} color={game.bracket === "playoffs" ? "primary" : "default"} />}
+          {game?.source === "yahoo" && <Chip size="small" variant="outlined" label="Played on Yahoo" />}
+          {final && <Chip size="small" variant="outlined" label="Final" />}
+        </Stack>
+        <IconButton aria-label="Close" onClick={onClose} sx={{ position: "absolute", right: 8, top: 8 }}>
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
+        {/* Scoreboard */}
+        <Box sx={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 1, py: 1 }}>
+          {[left, right].map((s, i) => (
+            <Box key={s.manager} sx={{ textAlign: i ? "right" : "left", gridColumn: i ? 3 : 1, gridRow: 1, minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 700, fontSize: { xs: "1rem", sm: "1.15rem" } }} noWrap>
+                {s.manager}
+                {winner === s.manager ? " ✓" : ""}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {records[s.manager] ?? ""}
+              </Typography>
+              <Typography
+                sx={{ fontWeight: 800, fontSize: { xs: "1.8rem", sm: "2.4rem" }, lineHeight: 1.1, fontVariantNumeric: "tabular-nums", opacity: winner && winner !== s.manager ? 0.55 : 1 }}
+              >
+                {s.total === null ? "–" : fmt(s.total)}
+              </Typography>
+              {s.proj !== null && (
+                <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                  {s.final ? "Yahoo proj" : "Proj"} {fmt(s.proj)}
+                </Typography>
+              )}
+              {s.left !== null && (
+                <Typography variant="caption" color="text.secondary">
+                  {s.left === 0 ? "Everyone has played" : `${s.left} yet to play`}
+                </Typography>
+              )}
+            </Box>
+          ))}
+          <Typography color="text.secondary" sx={{ gridColumn: 2, gridRow: 1, fontWeight: 700 }}>
+            vs
+          </Typography>
+        </Box>
+        {chance !== null && <WinBar a={a} b={b} chance={chance} />}
+
+        {loading ? (
+          <Typography color="text.secondary" sx={{ py: 3 }}>
+            Loading lineups…
+          </Typography>
+        ) : !left.rows || !right.rows ? (
+          <Typography color="text.secondary" sx={{ py: 3 }}>
+            {left.total === null && right.total === null
+              ? "This game hasn't started yet. Lineups show up here once it's the current week."
+              : "Only the final scores were saved for this week, not the lineups."}
+          </Typography>
+        ) : (
+          <Lineups left={left.rows} right={right.rows} showProj={!left.final} />
+        )}
+      </DialogContent>
+    </>
+  );
+}
+
+function WinBar({ a, b, chance }: { a: string; b: string; chance: number }) {
+  const pct = Math.round(chance * 100);
+  return (
+    <Box sx={{ mb: 2 }}>
+      <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.5 }}>
+        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+          {pct}%
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          Win probability
+        </Typography>
+        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+          {100 - pct}%
+        </Typography>
+      </Stack>
+      <Box role="img" aria-label={`${a} ${pct}% to win, ${b} ${100 - pct}%`} sx={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", bgcolor: "action.hover" }}>
+        <Box sx={{ width: `${pct}%`, bgcolor: "primary.main" }} />
+        <Box sx={{ flex: 1, bgcolor: "secondary.main" }} />
+      </Box>
+    </Box>
+  );
+}
+
+function Lineups({ left, right, showProj }: { left: Row[]; right: Row[]; showProj: boolean }) {
+  const l = arrange(left);
+  const r = arrange(right);
+  const pad = (x: Row[], n: number, slot: string) => [...x, ...Array.from({ length: n - x.length }, (): Row => ({ slot, p: null, points: null, proj: null, status: "", line: "" }))];
+  const sections: { label: string; pairs: [Row, Row][] }[] = [{ label: "Starters", pairs: l.starters.map((x, i) => [x, r.starters[i]]) }];
+  for (const [label, xs, ys, slot] of [
+    ["Bench", l.bench, r.bench, "BN"],
+    ["Injured reserve", l.ir, r.ir, "IR"],
+  ] as const) {
+    const n = Math.max(xs.length, ys.length);
+    if (n) sections.push({ label, pairs: pad(xs, n, slot).map((x, i) => [x, pad(ys, n, slot)[i]]) });
+  }
+  return (
+    <Stack spacing={2}>
+      {sections.map((s) => {
+        const sum = (rows: Row[]) => rows.reduce((t, x) => t + (x.points ?? 0), 0);
+        const any = s.pairs.some(([x, y]) => x.points !== null || y.points !== null);
+        // Starters' totals are the big scores up top; the bench and IR get theirs here once anyone has played.
+        const total = (side: 0 | 1) => (s.label === "Starters" ? (showProj ? "Pts / proj" : "") : any ? fmt(sum(s.pairs.map((p) => p[side]))) : "");
+        return (
+          <Box key={s.label}>
+            <Stack direction="row" sx={{ justifyContent: "space-between", bgcolor: "action.hover", px: 1, py: 0.5, borderRadius: 1, fontVariantNumeric: "tabular-nums" }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, minWidth: "4.5rem" }}>
+                {total(0)}
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                {s.label}
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, minWidth: "4.5rem", textAlign: "right" }}>
+                {total(1)}
+              </Typography>
+            </Stack>
+            {s.pairs.map(([x, y], i) => (
+              <Box
+                key={`${s.label}-${i}`}
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "minmax(0,1fr) 2.5rem 2.75rem 2.5rem minmax(0,1fr)", sm: "minmax(0,1fr) 3.5rem 3rem 3.5rem minmax(0,1fr)" },
+                  alignItems: "center",
+                  columnGap: { xs: 0.5, sm: 1 },
+                  py: 1,
+                  borderBottom: 1,
+                  borderColor: "divider",
+                }}
+              >
+                <PlayerCell row={x} side="left" />
+                <Points row={x} other={y} showProj={showProj} align="right" />
+                <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center", fontWeight: 700, fontSize: { xs: "0.65rem", sm: "0.75rem" }, whiteSpace: "nowrap" }}>
+                  {x.slot}
+                </Typography>
+                <Points row={y} other={x} showProj={showProj} align="left" />
+                <PlayerCell row={y} side="right" />
+              </Box>
+            ))}
+          </Box>
+        );
+      })}
+    </Stack>
+  );
+}
+
+function Points({ row, other, showProj, align }: { row: Row; other: Row; showProj: boolean; align: "left" | "right" }) {
+  const ahead = row.points !== null && other.points !== null && row.points > other.points && row.slot !== "BN" && row.slot !== "IR";
+  return (
+    <Box sx={{ textAlign: align, fontVariantNumeric: "tabular-nums" }}>
+      <Typography sx={{ fontWeight: ahead ? 800 : 500, fontSize: { xs: "0.85rem", sm: "0.95rem" } }}>{row.p ? (row.points === null ? "–" : row.points.toFixed(1)) : ""}</Typography>
+      {showProj && row.p && row.proj !== null && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.1 }}>
+          {row.proj.toFixed(1)}
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
+function PlayerCell({ row, side }: { row: Row; side: "left" | "right" }) {
+  if (!row.p) {
+    return (
+      <Typography variant="body2" color="text.disabled" sx={{ textAlign: side, fontStyle: "italic" }}>
+        Empty
+      </Typography>
+    );
+  }
+  const p = row.p;
+  const meta = [`${p.pos} · ${p.team}`, row.status].filter(Boolean).join(" · ");
+  return (
+    <Stack direction={side === "left" ? "row" : "row-reverse"} spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+        <PlayerAvatar p={p} size={36} />
+      </Box>
+      <Box sx={{ minWidth: 0, textAlign: side, flex: 1 }}>
+        <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <PlayerName p={p} />
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {meta}
+        </Typography>
+        {row.line && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", opacity: 0.8 }}>
+            {row.line}
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  );
+}
+
+// --- The Matchups tab: one week's games ------------------------------------------------
+
+export function BetaMatchups() {
+  const { state, me } = useBeta();
+  const schedule = useSchedule();
+  const [week, setWeek] = useState(state ? Math.min(state.week, LAST_WEEK) : 1);
+  const sw = schedule.find((w) => w.week === week);
+  if (!state || !sw) return null;
+  // Your own game first.
+  const games = [...sw.games].sort((x, y) => Number(y.sides.some((s) => s.manager === me)) - Number(x.sides.some((s) => s.manager === me)));
+  return (
+    <Stack spacing={2}>
+      <Tabs
+        value={week}
+        onChange={(_, w: number) => setWeek(w)}
+        variant="scrollable"
+        scrollButtons="auto"
+        allowScrollButtonsMobile
+        aria-label="Week"
+        sx={{ borderBottom: 1, borderColor: "divider", minHeight: 40, "& .MuiTab-root": { minWidth: 44, minHeight: 40, px: 1 } }}
+      >
+        {schedule.map((w) => (
+          <Tab key={w.week} value={w.week} label={w.week} aria-label={`Week ${w.week}${w.week === state.week ? " (this week)" : ""}`} sx={w.week === state.week ? { fontWeight: 800 } : undefined} />
+        ))}
+      </Tabs>
+      <Typography variant="body2" color="text.secondary">
+        <strong>Week {week}{week === state.week ? " (this week)" : ""}.</strong> {sw.kind === "postseason" ? "Playoffs and Toilet Bowl. " : "Regular season. "}
+        {sw.games[0]?.source === "yahoo"
+          ? "Played on Yahoo before the beta started."
+          : sw.games.some((g) => g.source === "tbd")
+            ? "Filled in as the bracket's earlier rounds finish."
+            : week === state.week
+              ? "Scored live. Tap a game to see both lineups."
+              : "Tap a game to see both lineups."}
+      </Typography>
+      {games.length === 0 && <Typography color="text.secondary">No games set up for Week {week} yet.</Typography>}
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
+        {games.map((g, i) => (
+          <GameCard key={`${g.sides[0].label}-${g.sides[1].label}-${i}`} game={g} current={week === state.week} mine={g.sides.some((s) => s.manager === me)} />
+        ))}
+      </Box>
+      {sw.byes.length > 0 && (
+        <Typography variant="body2" color="text.secondary">
+          On a bye (their points still count toward the Most Points prize): {sw.byes.join(", ")}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
+function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolean; mine: boolean }) {
+  const open = useOpenMatchup();
+  const score = useTeamScore();
+  const projection = useTeamProjection();
+  const records = useRecords();
+  const [a, b] = game.sides;
+  const ready = !!a.manager && !!b.manager;
+  const live = (m: string | null) => (m && current ? score(game.week, m) : null);
+  const shown = (s: typeof a) => s.score ?? live(s.manager)?.points ?? null;
+  const pa = a.manager && current ? projection(game.week, a.manager) : null;
+  const pb = b.manager && current ? projection(game.week, b.manager) : null;
+  const chance = pa && pb ? winChance(pa, pb) : null;
+  const result = resultOf(game);
+  const body = (
+    <Box sx={{ p: 1.5 }}>
+      <Stack direction="row" spacing={1} sx={{ mb: game.bracket || mine ? 1 : 0 }}>
+        {game.bracket && <Chip size="small" label={BRACKET_LABEL[game.bracket]} color={game.bracket === "playoffs" ? "primary" : "default"} />}
+        {mine && <Chip size="small" variant="outlined" label="Your game" />}
+      </Stack>
+      {[a, b].map((s, i) => {
+        const pts = shown(s);
+        const won = result && (i === 0 ? result === "W" : result === "L");
+        const p = i === 0 ? pa : pb;
+        return (
+          <Stack key={i} direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", py: 0.25 }}>
+            <Typography sx={{ fontWeight: s.manager ? 600 : 400, fontStyle: s.manager ? "normal" : "italic", color: s.manager ? "text.primary" : "text.secondary", minWidth: 0 }} noWrap>
+              {s.label}
+              {s.manager && records[s.manager] && (
+                <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                  {records[s.manager]}
+                </Typography>
+              )}
+            </Typography>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "baseline", flexShrink: 0 }}>
+              {p && (
+                <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                  proj {fmt(p.total)}
+                </Typography>
+              )}
+              <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: won ? 800 : 600, opacity: result && !won ? 0.6 : 1 }}>{pts === null ? "–" : fmt(pts)}</Typography>
+            </Stack>
+          </Stack>
+        );
+      })}
+      {chance !== null && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {chance >= 0.5 ? a.manager : b.manager} has a {Math.round((chance >= 0.5 ? chance : 1 - chance) * 100)}% chance to win
+        </Typography>
+      )}
+    </Box>
+  );
+  return (
+    <Card variant="outlined" sx={mine ? { borderColor: "primary.main" } : undefined}>
+      {ready ? <CardActionArea onClick={() => open(game.week, a.manager!, b.manager!)}>{body}</CardActionArea> : body}
+    </Card>
+  );
+}
+
+// --- The Schedule tab ---------------------------------------------------------------
+
+const short = (m: string) => m.slice(0, 3);
+
+export function BetaSchedule() {
+  const { state, me } = useBeta();
+  const schedule = useSchedule();
+  const open = useOpenMatchup();
+  const managers = useMemo(() => (state ? Object.keys(state.teams).sort((x, y) => (x === me ? -1 : y === me ? 1 : x.localeCompare(y))) : []), [state, me]);
+  const [team, setTeam] = useState(me ?? managers[0] ?? "");
+  if (!state) return null;
+
+  /** What a manager's cell says for a week, and the game behind it. */
+  const entry = (w: ScheduleWeek, m: string): { text: string; game: ScheduleGame | null } => {
+    const g = gameFor(w, m);
+    if (g) return { text: g.sides[1].manager ?? "TBD", game: g };
+    if (w.byes.includes(m)) return { text: "Bye", game: null };
+    if (w.games.some((x) => x.source === "tbd")) return { text: "TBD", game: null };
+    return { text: "–", game: null };
+  };
+  const tone = (g: ScheduleGame | null) => {
+    const r = g && resultOf(g);
+    return r === "W" ? "success.main" : r === "L" ? "error.main" : undefined;
+  };
+
+  return (
+    <Stack spacing={4}>
+      <Box>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 1, flexWrap: "wrap", rowGap: 1 }}>
+          <TextField select size="small" label="Team" value={team} onChange={(e) => setTeam(e.target.value)} sx={{ minWidth: 150 }}>
+            {managers.map((m) => (
+              <MenuItem key={m} value={m}>
+                {m}
+                {m === me ? " (you)" : ""}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Stack>
+        <Table size="small" sx={{ "& td, & th": { fontVariantNumeric: "tabular-nums", px: { xs: 0.75, sm: 2 } } }}>
+          <TableHead>
+            <TableRow>
+              <TableCell>Week</TableCell>
+              <TableCell>Opponent</TableCell>
+              <TableCell align="center">Result</TableCell>
+              <TableCell align="right">Score</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {schedule.map((w) => {
+              const { text, game } = entry(w, team);
+              const r = game && resultOf(game);
+              const ready = !!game?.sides[1].manager;
+              const [mine, theirs] = game ? game.sides.map((s) => s.score) : [null, null];
+              return (
+                <TableRow
+                  key={w.week}
+                  hover={ready}
+                  onClick={ready ? () => open(w.week, team, game!.sides[1].manager!) : undefined}
+                  selected={w.week === state.week}
+                  sx={{ cursor: ready ? "pointer" : "default" }}
+                >
+                  <TableCell>
+                    {w.week}
+                    {w.kind === "postseason" && (
+                      <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, display: { xs: "none", sm: "inline" } }}>
+                        {game?.bracket ? BRACKET_LABEL[game.bracket] : "Postseason"}
+                      </Typography>
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontStyle: game?.sides[1].manager ? "normal" : "italic" }}>{game ? game.sides[1].label : text}</TableCell>
+                  <TableCell align="center" sx={{ color: tone(game), fontWeight: 700 }}>
+                    {r ?? (w.week === state.week && game ? "Live" : "")}
+                  </TableCell>
+                  <TableCell align="right">{mine !== null && theirs !== null ? `${fmt(mine)} – ${fmt(theirs)}` : ""}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Box>
+
+      <Box>
+        <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
+          League schedule
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Every team&apos;s opponent each week. Green is a win, red a loss. Tap a game to open it.
+        </Typography>
+        <Box sx={{ overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
+          <Table size="small" sx={{ "& td, & th": { px: 0.75, whiteSpace: "nowrap", textAlign: "center" } }}>
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ position: "sticky", left: 0, bgcolor: "background.paper", zIndex: 1, textAlign: "left !important" }}>Team</TableCell>
+                {schedule.map((w) => (
+                  <TableCell key={w.week} sx={{ fontWeight: w.week === state.week ? 800 : 500 }}>
+                    {w.week}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {managers.map((m) => (
+                <TableRow key={m}>
+                  <TableCell sx={{ position: "sticky", left: 0, bgcolor: "background.paper", zIndex: 1, fontWeight: 700, textAlign: "left !important" }}>{m}</TableCell>
+                  {schedule.map((w) => {
+                    const { text, game } = entry(w, m);
+                    const opp = game?.sides[1].manager;
+                    return (
+                      <TableCell
+                        key={w.week}
+                        title={game ? `Week ${w.week}: ${m} vs ${game.sides[1].label}` : undefined}
+                        onClick={opp ? () => open(w.week, m, opp) : undefined}
+                        sx={{
+                          cursor: opp ? "pointer" : "default",
+                          color: tone(game) ?? (opp ? "text.primary" : "text.secondary"),
+                          fontWeight: game && resultOf(game) ? 700 : 400,
+                          bgcolor: w.week === state.week ? "action.selected" : undefined,
+                          "&:hover": opp ? { bgcolor: "action.hover" } : undefined,
+                        }}
+                      >
+                        {opp ? short(opp) : text}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
+      </Box>
+    </Stack>
+  );
+}
+
+/** A strip for My Team: this week's opponent and score, with a button that opens the matchup. */
+export function MatchupStrip({ manager }: { manager: string }) {
+  const { state } = useBeta();
+  const schedule = useSchedule();
+  const open = useOpenMatchup();
+  const score = useTeamScore();
+  if (!state) return null;
+  const sw = schedule.find((w) => w.week === state.week);
+  if (!sw) return null;
+  const g = gameFor(sw, manager);
+  const opp = g?.sides[1].manager;
+  if (!g) {
+    return sw.byes.includes(manager) ? (
+      <Typography variant="body2" color="text.secondary">
+        {manager} is on a bye in Week {state.week}. Points still count toward the Most Points prize.
+      </Typography>
+    ) : null;
+  }
+  const mine = score(state.week, manager).points;
+  const theirs = opp ? score(state.week, opp).points : null;
+  return (
+    <Stack
+      direction="row"
+      spacing={1.5}
+      sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5, px: 1.5, py: 1, border: 1, borderColor: "divider", borderRadius: 1 }}
+    >
+      <Typography sx={{ fontWeight: 700 }}>
+        Week {state.week} vs {g.sides[1].label}
+      </Typography>
+      {g.bracket && <Chip size="small" label={BRACKET_LABEL[g.bracket]} />}
+      {(mine !== null || theirs !== null) && (
+        <Typography sx={{ fontVariantNumeric: "tabular-nums" }}>
+          {mine === null ? "–" : fmt(mine)} – {theirs === null ? "–" : fmt(theirs)}
+        </Typography>
+      )}
+      {opp && (
+        <Button size="small" onClick={() => open(state.week, manager, opp)} sx={{ ml: "auto !important" }}>
+          View matchup
+        </Button>
+      )}
+    </Stack>
+  );
+}

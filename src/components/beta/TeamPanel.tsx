@@ -15,21 +15,17 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { isOutStatus } from "@/lib/beta/engine";
 import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
+import { gameStatus, MatchupStrip } from "./Matchups";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 const fmt = (n: number) => n.toFixed(2);
 
-/** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
-function gameStatus(g: { state: string; detail: string; start?: string }): string {
-  const t = g.start ? Date.parse(g.start) : NaN;
-  if (g.state !== "pre" || Number.isNaN(t)) return g.detail;
-  return new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
-}
 const cell = (v: number | null, digits = 1) => (v === null ? "–" : v.toFixed(digits));
 const SECTIONS: { label: string; slots: string[] }[] = [
   { label: "Starters", slots: SLOT_ORDER.filter((x) => x !== "BN" && x !== "IR") },
@@ -78,12 +74,17 @@ export default function TeamPanel() {
       setNote(`${r.name} can't play ${SLOT_LABEL[to] ?? to}.`);
       return;
     }
+    // Only players listed as Out or on injured reserve can go on IR (anyone already there can stay).
+    if (to === "IR" && r.slot !== "IR" && !isOutStatus(injuryOf(r)?.status)) {
+      setNote(`Only players listed as Out or on injured reserve can go on IR, and ${r.name} isn't.`);
+      return;
+    }
     const next = { ...draft, [r.id]: to };
     const others = team.roster.filter((x) => x.id !== r.id);
     const inTo = others.filter((x) => next[x.id] === to);
     const parking = to === "BN" || to === "IR";
     if (inTo.length >= SLOT_LIMITS[to]) {
-      const other = inTo.find((x) => ELIGIBLE[from].includes(x.pos) && !lockedOf(x));
+      const other = inTo.find((x) => ELIGIBLE[from].includes(x.pos) && !lockedOf(x) && (from !== "IR" || x.slot === "IR" || isOutStatus(injuryOf(x)?.status)));
       if (!other) {
         setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !ELIGIBLE[from].includes(x.pos)) ? `${SLOT_LABEL[to] ?? to} is held by a player whose game has started.` : parking ? "Your IR spot is taken." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
         return;
@@ -131,6 +132,8 @@ export default function TeamPanel() {
         {anyPts && <Chip color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip color="warning" label="Lineups locked" />}
       </Stack>
+
+      <MatchupStrip manager={viewing} />
 
       {hurt.length > 0 && (
         <Typography variant="body2" color="warning.main">
@@ -268,7 +271,7 @@ export default function TeamPanel() {
                                   sx={{ minWidth: 92, "& .MuiSelect-select": { py: 0.5 } }}
                                 >
                                   {[...new Set(SLOT_ORDER)]
-                                    .filter((x) => ELIGIBLE[x].includes(r.pos))
+                                    .filter((x) => ELIGIBLE[x].includes(r.pos) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
                                     .map((x) => (
                                       <MenuItem key={x} value={x}>
                                         {SLOT_LABEL[x] ?? x}
@@ -394,7 +397,7 @@ export default function TeamPanel() {
                           sx={{ minWidth: 110, "& .MuiSelect-select": { py: 0.5 } }}
                         >
                           {[...new Set(SLOT_ORDER)]
-                            .filter((x) => ELIGIBLE[x].includes(r.pos))
+                            .filter((x) => ELIGIBLE[x].includes(r.pos) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
                             .map((x) => (
                               <MenuItem key={x} value={x}>
                                 {SLOT_LABEL[x] ?? x}
@@ -421,7 +424,7 @@ export default function TeamPanel() {
 
       {mine && !state.settings.lineupsLocked && (
         <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
-          Drag a player onto another spot, the bench or IR, then save. A starter you bench leaves his spot empty. Players whose game has started are locked.
+          Drag a player onto another spot, the bench or IR (only players listed as Out or on injured reserve), then save. A starter you bench leaves his spot empty. Players whose game has started are locked.
         </Typography>
       )}
 

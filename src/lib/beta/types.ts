@@ -120,6 +120,8 @@ export interface BetaState {
   /** Players each manager has put on the trade block: manager, then player ids. */
   block?: Record<string, string[]>;
   frozen?: Record<string, Record<string, Record<string, number>>>;
+  /** Each team's lineup and player points for a finished week, saved when the week goes final: week, then manager. */
+  boxes?: Record<string, Record<string, BoxEntry[]>>;
   adjustments: Adjustment[];
   log: LogEntry[];
 }
@@ -131,6 +133,17 @@ export interface BetaSeed {
   teams: Record<string, { faab: number; record: { w: number; l: number; t: number }; roster: RosterEntry[] }>;
   matchups: Record<string, Game[]>;
 }
+
+/** A player in a finished week's box score, where he sat and what he scored (null when it wasn't recorded). */
+export interface BoxEntry extends RosterEntry {
+  points: number | null;
+  /** Short stat line, e.g. "212 Pass Yds, 2 Pass TD". */
+  line?: string;
+}
+
+/** Weeks 1-14 are the regular season; 15-17 the playoffs and Toilet Bowl. */
+export const REGULAR_SEASON_WEEKS = 14;
+export const LAST_WEEK = 17;
 
 export const ROSTER_SIZE = 15;
 export const WAIVER_PERIOD_MS = 2 * 24 * 60 * 60 * 1000;

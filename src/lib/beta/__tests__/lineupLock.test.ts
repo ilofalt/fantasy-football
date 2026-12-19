@@ -1,4 +1,4 @@
-import { addPlayer, dropPlayer, setLineup } from "../engine";
+import { addPlayer, dropPlayer, isOutStatus, setLineup } from "../engine";
 import type { BetaState, RosterEntry } from "../types";
 
 // Lineups lock player by player at kickoff: once his NFL game starts, he stays where he is.
@@ -63,5 +63,40 @@ describe("benching on a full roster", () => {
   it("IR still holds only one player", () => {
     const r = setLineup(fullState, "Isaiah", full.map((p) => ({ id: p.id, slot: p.id === "p9|T9" ? "IR" : p.slot })), 0);
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("IR is only for players listed as Out or on injured reserve", () => {
+  const out = (ids: string[]) => (p: { id: string }) => ids.includes(p.id);
+
+  it("reads only an Out status as Out", () => {
+    expect(isOutStatus("Out")).toBe(true);
+    expect(isOutStatus(" out ")).toBe(true);
+    expect(isOutStatus("Injured Reserve")).toBe(true);
+    expect(isOutStatus("injured reserve")).toBe(true);
+    for (const s of ["Questionable", "Doubtful", "Suspension", "Day-To-Day", "Out For Season?", "Active", "", null, undefined]) expect(isOutStatus(s)).toBe(false);
+  });
+
+  it("won't move a player who isn't Out onto IR", () => {
+    const r = setLineup(state, "Isaiah", slots({ "rb3|ATL": "IR" }), 0, undefined, out([]));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/Bijan Robinson isn't/);
+  });
+
+  it("moves a player listed as Out onto IR", () => {
+    expect(setLineup(state, "Isaiah", slots({ "rb3|ATL": "IR" }), 0, undefined, out(["rb3|ATL"])).ok).toBe(true);
+  });
+
+  it("leaves a player already on IR alone", () => {
+    const onIr = { ...state, teams: { Isaiah: { ...state.teams.Isaiah, roster: roster.map((r) => (r.id === "rb3|ATL" ? { ...r, slot: "IR" } : r)) } } } as unknown as BetaState;
+    const keep = onIr.teams.Isaiah.roster.map((r) => ({ id: r.id, slot: r.id === "rb2|BUF" ? "BN" : r.slot }));
+    expect(setLineup(onIr, "Isaiah", keep, 0, undefined, out([])).ok).toBe(true);
+  });
+
+  it("won't add a free agent to IR unless he's Out", () => {
+    const fa = { id: "puka nacua|LAR", name: "Puka Nacua", pos: "WR" as const, team: "LAR" };
+    expect(addPlayer(state, "Isaiah", { player: fa, toIr: true }, 0, "c1", undefined, out([])).ok).toBe(false);
+    const r = addPlayer(state, "Isaiah", { player: fa, toIr: true }, 0, "c1", undefined, out([fa.id]));
+    expect(r.ok && r.state.teams.Isaiah.roster.find((x) => x.id === fa.id)?.slot).toBe("IR");
   });
 });

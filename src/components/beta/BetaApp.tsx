@@ -29,7 +29,8 @@ import ColorModeToggle from "@/components/ColorModeToggle";
 import FootballIcon from "@/components/FootballIcon";
 import BetaProvider, { useBeta } from "./BetaContext";
 import CommissionerPanel from "./CommissionerPanel";
-import { BetaActivity, BetaMatchups, BetaRules, BetaStandings } from "./LeaguePanel";
+import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
+import MatchupProvider, { BetaMatchups, BetaSchedule } from "./Matchups";
 import MarketPanels from "./MarketPanels";
 import PlayerCardProvider from "./PlayerCard";
 import { BetaBrackets, BetaPower } from "./Postseason";
@@ -46,7 +47,8 @@ const TITLES = {
     "FAAB waivers with a rolling priority list as the tiebreak. Dropped players clear after 2 days; the highest bid wins and the winner moves to the back of the list.",
   ],
   trades: ["Trades", "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window."],
-  matchups: ["Matchups", "Each week's games, scored live with the league's own scoring."],
+  matchups: ["Matchups", "Each week's games, Week 1 through 17, scored live with the league's own scoring. Open any game to see both lineups."],
+  schedule: ["Schedule", "The whole season for every team: who they play each week and how it went."],
   standings: ["Standings", "Records and the Most Points race."],
   power: ["Power Rankings", "Every team ranked by record and how it is scoring."],
   bracket: ["Playoffs & Toilet Bowl", "The postseason brackets, filled in as the games are played."],
@@ -61,7 +63,7 @@ const NAV_BASE: readonly NavItem[] = [
   { id: "team", label: "My Team", tabs: ["team"] },
   { id: "players", label: "Players", tabs: ["players"] },
   { id: "transactions", label: "Transactions", tabs: ["waivers", "trades"] },
-  { id: "league", label: "League", tabs: ["matchups", "standings", "power", "bracket", "activity", "rules"] },
+  { id: "league", label: "League", tabs: ["matchups", "schedule", "standings", "power", "bracket", "activity", "rules"] },
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
 
@@ -96,7 +98,9 @@ function Panel({ tab }: { tab: TabId }) {
     case "trades":
       return <TradesPanel />;
     case "matchups":
-      return <BetaMatchups state={state} />;
+      return <BetaMatchups />;
+    case "schedule":
+      return <BetaSchedule />;
     case "standings":
       return <BetaStandings state={state} />;
     case "power":
@@ -319,7 +323,7 @@ function Body({ header }: { header?: ReactNode }) {
   );
 }
 
-const WIDE_TABS: TabId[] = ["team", "players"];
+const WIDE_TABS: TabId[] = ["team", "players", "schedule"];
 
 function Header() {
   return (
@@ -360,7 +364,9 @@ export default function BetaApp() {
   return (
     <BetaProvider>
       <PlayerCardProvider>
-        <Body header={<Header />} />
+        <MatchupProvider>
+          <Body header={<Header />} />
+        </MatchupProvider>
       </PlayerCardProvider>
     </BetaProvider>
   );

@@ -10,6 +10,7 @@ import {
   setTradeBlock,
   dropPlayer,
   finalizeWeek,
+  generateSchedule,
   newState,
   proposeTrade,
   respondTrade,
@@ -18,10 +19,13 @@ import {
   setMatchups,
   viewFor,
   processWaivers,
+  isOutStatus,
+  type IsOut,
   type Result,
 } from "../../src/lib/beta/engine";
 import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
 import { startedTeams } from "./beta-games";
+import { loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
@@ -31,6 +35,16 @@ import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
 const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
 const id = () => randomBytes(6).toString("hex");
+
+/** The managers in a random order, for a random schedule. */
+function shuffled<T>(items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randomBytes(4).readUInt32BE(0) % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 
 function respond(manager: string, state: BetaState | null, version: number): AuthResult {
   return {
@@ -72,6 +86,23 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
   return fail(409, "Lots of changes at once. Try again.");
 }
 
+/**
+ * Who the injury report lists as Out, for the IR rule. If ESPN can't be reached, nobody counts as Out
+ * and `down` says so, so an IR move gets a "try again" instead of a wrong answer.
+ */
+async function outChecker(): Promise<{ isOut: IsOut; down: boolean }> {
+  try {
+    const injuries = await loadInjuries();
+    return { isOut: (p) => p.pos !== "DEF" && isOutStatus(injuries[nameKey(p.name)]?.status), down: false };
+  } catch {
+    return { isOut: () => false, down: true };
+  }
+}
+
+/** Swaps the IR refusal for a "try again" when the injury report couldn't be checked. */
+const irDown = (r: Result, down: boolean): Result =>
+  !r.ok && down && r.error.startsWith("Only players listed as Out") ? { ok: false, error: "Couldn't check the injury report just now, so IR moves have to wait. Try again in a minute." } : r;
+
 type Body = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : NaN);
@@ -96,13 +127,16 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
   // Every change gets `started` (whose games have kicked off) from change(): those players are locked.
 
   switch (action) {
-    case "lineup":
+    case "lineup": {
+      const { isOut, down } = await outChecker();
       return change(store, manager, (s, t, started) =>
-        setLineup(s, manager, Array.isArray(body.slots) ? (body.slots as { id: string; slot: string }[]) : [], t, started)
+        irDown(setLineup(s, manager, Array.isArray(body.slots) ? (body.slots as { id: string; slot: string }[]) : [], t, started, isOut), down)
       );
-    case "add":
+    }
+    case "add": {
+      const { isOut, down } = body.toIr === true ? await outChecker() : { isOut: undefined, down: false };
       return change(store, manager, (s, t, started) =>
-        addPlayer(
+        irDown(addPlayer(
           s,
           manager,
           {
@@ -113,9 +147,11 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
           },
           t,
           id(),
-          started
-        )
+          started,
+          isOut
+        ), down)
       );
+    }
     case "drop":
       return change(store, manager, (s, t, started) => dropPlayer(s, manager, str(body.playerId), t, started));
     case "trade-block":
@@ -165,6 +201,8 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       );
     case "set-matchups":
       return change(store, manager, (s, t) => setMatchups(s, Number(body.week), body.games, t));
+    case "generate-schedule":
+      return change(store, manager, (s, t) => generateSchedule(s, shuffled(Object.keys(s.teams)), body.replace === true, t));
     case "adjust-points":
       return change(store, manager, (s, t) =>
         adjustPoints(s, { week: Number(body.week), manager: str(body.manager), delta: num(body.delta), note: str(body.note) }, t)

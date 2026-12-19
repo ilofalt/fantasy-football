@@ -1,16 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { standings, weekScore } from "@/lib/beta/engine";
 import type { BetaState, LogEntry } from "@/lib/beta/types";
@@ -37,14 +33,6 @@ export function useTeamScore() {
   };
 }
 
-/** Normal curve, for a rough win probability. */
-function cdf(z: number) {
-  const t = 1 / (1 + 0.2316419 * Math.abs(z));
-  const d = 0.3989423 * Math.exp((-z * z) / 2);
-  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-  return z > 0 ? 1 - p : p;
-}
-
 /**
  * A team's projected week total: points from players whose games have started, projections for the
  * rest. `left` counts starters still to play, which is what keeps the win probability honest.
@@ -59,69 +47,6 @@ export function useTeamProjection() {
     const total = starters.reduce((s, r) => s + (pointsOf(r) ?? projOf(r) ?? 0), 0) + adj;
     return { total, left: starters.filter((r) => pointsOf(r) === null).length };
   };
-}
-
-export function BetaMatchups({ state }: { state: BetaState }) {
-  const weeks = [...new Set([...Object.keys(state.matchups).map(Number), state.week])].sort((a, b) => a - b);
-  const [week, setWeek] = useState(state.week);
-  const score = useTeamScore();
-  const projection = useTeamProjection();
-  const games = state.matchups[String(week)] ?? [];
-  const playing = new Set(games.flatMap(([a, b]) => [a, b]));
-  const byes = Object.keys(state.teams).filter((m) => !playing.has(m));
-  const cell = (m: string) => {
-    const s = score(week, m);
-    return s.points === null ? "–" : fmt(s.points);
-  };
-  return (
-    <Stack spacing={2}>
-      <TextField select size="small" label="Week" value={week} onChange={(e) => setWeek(Number(e.target.value))} sx={{ width: 140 }}>
-        {weeks.map((w) => (
-          <MenuItem key={w} value={w}>
-            Week {w}
-          </MenuItem>
-        ))}
-      </TextField>
-      {games.length === 0 && <Typography color="text.secondary">No games set up for Week {week} yet.</Typography>}
-      {games.map(([a, b, bracket]) => (
-        <Box key={`${a}-${b}`} sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
-          {bracket && <Chip size="small" sx={{ mb: 1 }} label={bracket === "playoffs" ? "Playoffs" : "Toilet Bowl"} />}
-          {[a, b].map((m) => (
-            <Stack key={m} direction="row" sx={{ justifyContent: "space-between", py: 0.25 }}>
-              <Typography sx={{ fontWeight: 600 }}>{m}</Typography>
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: "baseline" }}>
-                {projection(week, m) && (
-                  <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                    proj {fmt(projection(week, m)!.total)}
-                  </Typography>
-                )}
-                <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{cell(m)}</Typography>
-              </Stack>
-            </Stack>
-          ))}
-          {(() => {
-            const pa = projection(week, a);
-            const pb = projection(week, b);
-            if (!pa || !pb) return null;
-            // Each starter still to play adds roughly 6.5 points of spread to the difference.
-            const sd = Math.max(0.75, 6.5 * Math.sqrt(pa.left + pb.left));
-            const winA = cdf((pa.total - pb.total) / sd);
-            const [lead, pct] = winA >= 0.5 ? [a, winA] : [b, 1 - winA];
-            return (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                {lead} has a {Math.round(pct * 100)}% chance to win
-              </Typography>
-            );
-          })()}
-        </Box>
-      ))}
-      {games.length > 0 && byes.length > 0 && (
-        <Typography variant="body2" color="text.secondary">
-          On a bye (their points still count toward the Most Points prize): {byes.join(", ")}
-        </Typography>
-      )}
-    </Stack>
-  );
 }
 
 export function BetaStandings({ state }: { state: BetaState }) {

@@ -38,6 +38,8 @@ interface Group {
   cols: Col[];
   /** Which position filters show this group. */
   for: (Pos | "ALL" | "FLEX")[];
+  /** Positions these stats belong to. Anyone else shows a blank instead of a 0 (a receiver has no passing line). */
+  pos: Pos[];
 }
 
 const ALL_POS: (Pos | "ALL" | "FLEX")[] = ["ALL", "QB", "RB", "WR", "TE", "FLEX", "K", "DEF"];
@@ -46,6 +48,7 @@ export const GROUPS: Group[] = [
   {
     label: "Fantasy",
     for: ALL_POS,
+    pos: ["QB", "RB", "WR", "TE", "K", "DEF"],
     cols: [
       { id: "proj", label: "Proj", title: "Projected points this week", digits: 1 },
       { id: "wk", label: "Wk", title: "Points so far this week", digits: 2 },
@@ -56,6 +59,7 @@ export const GROUPS: Group[] = [
   {
     label: "Passing",
     for: ["ALL", "QB"],
+    pos: ["QB"],
     cols: [
       { id: "completions", label: "Cmp", title: "Completions" },
       { id: "passingAttempts", label: "Att", title: "Pass attempts" },
@@ -67,6 +71,7 @@ export const GROUPS: Group[] = [
   {
     label: "Rushing",
     for: ["ALL", "QB", "RB", "WR", "TE", "FLEX"],
+    pos: ["QB", "RB", "WR", "TE"],
     cols: [
       { id: "rushingAttempts", label: "Car", title: "Carries" },
       { id: "rushingYards", label: "Yds", title: "Rushing yards" },
@@ -77,6 +82,7 @@ export const GROUPS: Group[] = [
   {
     label: "Receiving",
     for: ["ALL", "RB", "WR", "TE", "FLEX"],
+    pos: ["RB", "WR", "TE"],
     cols: [
       { id: "receivingTargets", label: "Tgt", title: "Targets" },
       { id: "receptions", label: "Rec", title: "Receptions" },
@@ -88,12 +94,14 @@ export const GROUPS: Group[] = [
   },
   {
     label: "Misc",
-    for: ["ALL", "QB", "RB", "WR", "TE", "FLEX"],
+    for: ["QB", "RB", "WR", "TE"],
+    pos: ["QB", "RB", "WR", "TE"],
     cols: [{ id: "fumblesLost", label: "FumL", title: "Fumbles lost" }],
   },
   {
     label: "Kicking",
     for: ["ALL", "K"],
+    pos: ["K"],
     cols: [
       { id: "fieldGoalsMade", label: "FGM", title: "Field goals made" },
       { id: "fieldGoalAttempts", label: "FGA", title: "Field goal attempts" },
@@ -279,6 +287,22 @@ function PhoneCard({
   );
 }
 
+/** The stats "All" and "Flex" show (besides the fantasy ones): the ones that score points. */
+const MIXED_COLS = [
+  "passingYards",
+  "passingTouchdowns",
+  "interceptions",
+  "rushingAttempts",
+  "rushingYards",
+  "rushingTouchdowns",
+  "receivingTargets",
+  "receptions",
+  "receivingYards",
+  "receivingTouchdowns",
+  "fieldGoalsMade",
+  "fieldGoalAttempts",
+];
+
 const fmt = (v: number | null, digits = 0) => (v === null ? "–" : digits ? v.toFixed(digits) : String(Math.round(v)));
 
 export default function PlayerGrid({
@@ -300,16 +324,24 @@ export default function PlayerGrid({
   status: (p: BetaPlayer) => string;
   actions: (p: BetaPlayer) => ReactNode;
 }) {
-  // Every column has to fit without sideways scrolling. On screens narrower than xl, the "All" view
-  // leaves out kicking (pick K to see it); everything else fits from a normal laptop up.
+  // Every column has to fit without sideways scrolling. "All" and "Flex" mix positions, so they show a short
+  // set of the stats that matter for fantasy; pick a position to see all of its stats. Small laptops (below lg)
+  // also drop completions, yards after catch and fumbles lost from the position views.
   const theme = useTheme();
-  // Below lg (small laptops) it also drops completions, yards after catch and fumbles lost.
-  const xl = useMediaQuery(theme.breakpoints.up("xl"));
   const lg = useMediaQuery(theme.breakpoints.up("lg"));
+  const mixed = pos === "ALL" || pos === "FLEX";
   const SMALL_SCREEN_SKIP = ["completions", "receivingYardsAfterCatch", "fumblesLost"];
-  const groups = GROUPS.filter((g) => g.for.includes(pos) && !(pos === "ALL" && g.label === "Kicking" && !xl))
-    .map((g) => (pos === "ALL" && !lg ? { ...g, cols: g.cols.filter((c) => !SMALL_SCREEN_SKIP.includes(c.id)) } : g))
+  const groups = GROUPS.filter((g) => g.for.includes(pos))
+    .map((g) => ({
+      ...g,
+      cols: g.cols.filter((c) => (mixed ? g.label === "Fantasy" || MIXED_COLS.includes(c.id) : lg || !SMALL_SCREEN_SKIP.includes(c.id))),
+    }))
     .filter((g) => g.cols.length > 0);
+  /** A stat cell: blank when the stat isn't his position's and he has none of it, so rows aren't walls of zeros. */
+  const shown = (p: BetaPlayer, g: Group, c: Col) => {
+    const v = value(p, c.id);
+    return !g.pos.includes(p.pos) && !v ? "" : fmt(v, c.digits);
+  };
   const sticky = { position: "sticky", left: 0, zIndex: 2, bgcolor: "background.paper" } as const;
   const cols = groups.flatMap((g) => g.cols);
   return (
@@ -409,7 +441,7 @@ export default function PlayerGrid({
                       color: c.id === "fpts" ? "primary.main" : undefined,
                     }}
                   >
-                    {fmt(value(p, c.id), c.digits)}
+                    {shown(p, g, c)}
                   </TableCell>
                 ))
               )}

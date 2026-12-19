@@ -20,7 +20,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { ownerOf } from "@/lib/beta/engine";
+import { isOutStatus, ownerOf } from "@/lib/beta/engine";
 import { POSITIONS, ROSTER_SIZE, type BetaPlayer, type Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
 import { TransactionList } from "./LeaguePanel";
@@ -37,7 +37,7 @@ const fmtUntil = (ms: number, now: number) => {
 };
 
 export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: () => void }) {
-  const { me, state, run, busy, lockedOf } = useBeta();
+  const { me, state, run, busy, lockedOf, injuryOf } = useBeta();
   const now = useNow();
   const [bid, setBid] = useState("0");
   const [dropId, setDropId] = useState("");
@@ -47,13 +47,14 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   const waiver = state.onWaivers[player.id];
   const onWaivers = !!waiver && waiver.until > now;
   const full = team.roster.length >= ROSTER_SIZE;
-  const needDrop = full && !toIr;
+  const canIr = isOutStatus(injuryOf(player)?.status);
+  const needDrop = full && !(toIr && canIr);
 
   const submit = async () => {
     const ok = await run("add", {
       player,
       dropId: dropId || null,
-      toIr,
+      toIr: toIr && canIr,
       ...(onWaivers ? { bid: Number(bid) } : {}),
     });
     if (ok) onClose();
@@ -82,8 +83,8 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
             />
           )}
           <FormControlLabel
-            control={<Checkbox checked={toIr} onChange={(e) => setToIr(e.target.checked)} />}
-            label="Put him in my IR spot"
+            control={<Checkbox checked={toIr && canIr} disabled={!canIr} onChange={(e) => setToIr(e.target.checked)} />}
+            label={canIr ? "Put him in my IR spot" : "Put him in my IR spot (only players listed as Out or on injured reserve)"}
           />
           <TextField
             select

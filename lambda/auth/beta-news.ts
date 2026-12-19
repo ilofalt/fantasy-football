@@ -49,26 +49,29 @@ export interface Injury {
   comment: string;
 }
 
-/** The league-wide injury report, keyed by player name. */
+/** The league-wide injury report, keyed by player name. Throws if ESPN can't be reached. */
+export function loadInjuries(): Promise<Record<string, Injury>> {
+  return cached("injuries", async () => {
+    const data = await getJson(`${SITE}/injuries`);
+    const out: Record<string, Injury> = {};
+    for (const team of data.injuries ?? []) {
+      for (const i of team.injuries ?? []) {
+        const name = i.athlete?.displayName ?? i.athlete?.fullName;
+        if (!name || !i.status) continue;
+        out[nameKey(name)] = {
+          status: String(i.status),
+          detail: String(i.details?.type ?? i.type?.description ?? i.details?.detail ?? ""),
+          comment: String(i.shortComment ?? "").slice(0, 300),
+        };
+      }
+    }
+    return out;
+  });
+}
+
 export async function getInjuries(): Promise<AuthResult> {
   try {
-    const injuries = await cached("injuries", async () => {
-      const data = await getJson(`${SITE}/injuries`);
-      const out: Record<string, Injury> = {};
-      for (const team of data.injuries ?? []) {
-        for (const i of team.injuries ?? []) {
-          const name = i.athlete?.displayName ?? i.athlete?.fullName;
-          if (!name || !i.status) continue;
-          out[nameKey(name)] = {
-            status: String(i.status),
-            detail: String(i.details?.type ?? i.type?.description ?? i.details?.detail ?? ""),
-            comment: String(i.shortComment ?? "").slice(0, 300),
-          };
-        }
-      }
-      return out;
-    });
-    return { status: 200, body: { injuries } };
+    return { status: 200, body: { injuries: await loadInjuries() } };
   } catch {
     return { status: 200, body: { injuries: {}, unavailable: true } };
   }

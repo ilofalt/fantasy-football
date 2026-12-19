@@ -11,6 +11,7 @@ import seed from "../../../public/beta/seed.json";
 import pool from "../../../public/beta/players.json";
 import type { BetaSeed, BetaState, RosterEntry } from "../../../src/lib/beta/types";
 import { betaAction } from "../beta";
+import { nameKey } from "../beta-news";
 import { createMemoryStore } from "../memory";
 import type { AuthStore } from "../core";
 
@@ -18,6 +19,18 @@ import type { AuthStore } from "../core";
 let startedNow = new Set<string>();
 jest.mock("../beta-games", () => ({ startedTeams: async () => startedNow }));
 jest.mock("../beta-live", () => ({ getLive: async () => null }));
+// The injury report is controlled by the test too: keyed by nameKey(name), or null when ESPN is down.
+let mockInjuries: Record<string, { status: string; detail: string; comment: string }> | null = {};
+jest.mock("../beta-news", () => ({
+  ...jest.requireActual("../beta-news"),
+  loadInjuries: async () => {
+    if (!mockInjuries) throw new Error("ESPN is down");
+    return mockInjuries;
+  },
+}));
+const listAs = (name: string, status: string) => {
+  mockInjuries![nameKey(name)] = { status, detail: "Knee", comment: "" };
+};
 
 const COMMISH = "Isaiah";
 const ME = "Isaiah";
@@ -57,6 +70,7 @@ function freeAgent(s: BetaState, pos: string) {
 
 beforeEach(async () => {
   startedNow = new Set();
+  mockInjuries = {};
   store = createMemoryStore();
   const r = await act(COMMISH, "init", { seed: seed as unknown as BetaSeed, draftYear: 2027 });
   expect(ok(r)).toBe(true);
@@ -236,6 +250,7 @@ describe("rule 3: once his game starts, a player can't be moved at all", () => {
 
   it("can't move him to IR or another starting spot", async () => {
     const { mine, starter } = await lockStarter();
+    listAs(starter.name, "Out"); // IR-eligible, so only the lock can stop the move
     for (const slot of ["IR", "W/R/T", starter.pos === "RB" ? "WR" : "RB"]) {
       await act(ME, "lineup", { slots: lineup(mine, { [starter.id]: slot }) });
     }
@@ -324,5 +339,107 @@ describe("rule 3: once his game starts, a player can't be moved at all", () => {
     const free = mine.find((r) => ["RB", "WR"].includes(r.slot) && r.team !== locked.team)!;
     expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [free.id]: "BN" }) }))).toBe(true);
     expect((await team(ME)).roster.find((r) => r.id === locked.id)!.slot).toBe("QB");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+describe("rule 4: only players listed as Out or on injured reserve can go on IR", () => {
+  /** Empties my IR spot (its player goes to the bench) and returns my roster. */
+  async function clearIr() {
+    const mine = (await team(ME)).roster;
+    const inIr = mine.find((r) => r.slot === "IR");
+    if (inIr) {
+      listAs(inIr.name, "Out");
+      expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [inIr.id]: "BN" }) }))).toBe(true);
+    }
+    return (await team(ME)).roster;
+  }
+  const benchOf = (roster: RosterEntry[]) => roster.filter((r) => r.slot === "BN" && r.pos !== "DEF");
+
+  it("won't move a healthy, questionable or doubtful player to IR", async () => {
+    const mine = await clearIr();
+    const [a, b] = benchOf(mine);
+    listAs(b.name, "Questionable");
+    for (const p of [a, b]) {
+      const before = await snapshotOf(ME);
+      const r = await act(ME, "lineup", { slots: lineup(mine, { [p.id]: "IR" }) });
+      expect(ok(r)).toBe(false);
+      expect((r.body as { error: string }).error).toMatch(/listed as Out/);
+      expect(await snapshotOf(ME)).toBe(before);
+    }
+  });
+
+  it("won't take Doubtful, Suspension or Day-To-Day as Out", async () => {
+    const mine = await clearIr();
+    const p = benchOf(mine)[0];
+    for (const status of ["Doubtful", "Suspension", "Day-To-Day"]) {
+      listAs(p.name, status);
+      expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [p.id]: "IR" }) }))).toBe(false);
+    }
+  });
+
+  it("moves a player on injured reserve to IR", async () => {
+    const mine = await clearIr();
+    const p = benchOf(mine)[0];
+    listAs(p.name, "Injured Reserve");
+    expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [p.id]: "IR" }) }))).toBe(true);
+    expect((await team(ME)).roster.find((r) => r.id === p.id)!.slot).toBe("IR");
+  });
+
+  it("moves a player listed as Out to IR", async () => {
+    const mine = await clearIr();
+    const p = benchOf(mine)[0];
+    listAs(p.name, "Out");
+    expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [p.id]: "IR" }) }))).toBe(true);
+    expect((await team(ME)).roster.find((r) => r.id === p.id)!.slot).toBe("IR");
+  });
+
+  it("lets a player already on IR stay there after he's no longer Out", async () => {
+    const mine = await clearIr();
+    const p = benchOf(mine)[0];
+    listAs(p.name, "Out");
+    expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [p.id]: "IR" }) }))).toBe(true);
+    mockInjuries = {}; // he's healthy now
+    const now = (await team(ME)).roster;
+    const starter = now.find((r) => r.slot !== "BN" && r.slot !== "IR")!;
+    expect(ok(await act(ME, "lineup", { slots: lineup(now, { [starter.id]: "BN" }) }))).toBe(true);
+    expect((await team(ME)).roster.find((r) => r.id === p.id)!.slot).toBe("IR");
+  });
+
+  it("won't add a free agent straight to IR unless he's Out", async () => {
+    const mine = await clearIr();
+    const fa = freeAgent(await state(), "WR");
+    const drop = benchOf(mine)[0].id;
+    const before = await snapshotOf(ME);
+    expect(ok(await act(ME, "add", { player: fa, toIr: true, dropId: drop }))).toBe(false);
+    expect(await snapshotOf(ME)).toBe(before);
+    listAs(fa.name, "Out");
+    expect(ok(await act(ME, "add", { player: fa, toIr: true, dropId: drop }))).toBe(true);
+    expect((await team(ME)).roster.find((r) => r.id === fa.id)!.slot).toBe("IR");
+  });
+
+  it("won't put in a waiver claim to IR unless he's Out", async () => {
+    await clearIr();
+    const mine = (await team(ME)).roster;
+    const victim = benchOf((await team(OTHER)).roster)[0];
+    expect(ok(await act(OTHER, "drop", { playerId: victim.id }))).toBe(true);
+    const drop = benchOf(mine)[0].id;
+    expect(ok(await act(ME, "add", { player: victim, toIr: true, bid: 0, dropId: drop }))).toBe(false);
+    expect((await state()).claims).toHaveLength(0);
+    listAs(victim.name, "Out");
+    expect(ok(await act(ME, "add", { player: victim, toIr: true, bid: 0, dropId: drop }))).toBe(true);
+    expect((await state()).claims[0]?.toIr).toBe(true);
+  });
+
+  it("says to try again, and moves nobody, when the injury report can't be reached", async () => {
+    const mine = await clearIr();
+    const p = benchOf(mine)[0];
+    mockInjuries = null;
+    const r = await act(ME, "lineup", { slots: lineup(mine, { [p.id]: "IR" }) });
+    expect(ok(r)).toBe(false);
+    expect((r.body as { error: string }).error).toMatch(/try again/i);
+    // Lineup changes that don't touch IR still work while ESPN is down.
+    const starter = mine.find((r) => r.slot !== "BN" && r.slot !== "IR")!;
+    expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [starter.id]: "BN" }) }))).toBe(true);
   });
 });
