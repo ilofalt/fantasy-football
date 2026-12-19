@@ -4,6 +4,7 @@
 //   npm run beta:shots                      # My Team, Players and Waivers, desktop and phone
 //   npm run beta:shots -- waivers trades    # just these tabs ("home" is the main site's front page)
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
+//   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
 // and a dev server on port 3100 (its build in .next-shots), so a `npm run dev` you already have
@@ -28,6 +29,7 @@ const WEB = `http://localhost:${WEB_PORT}`;
 const DATA_FILE = "node_modules/.cache/beta-shots-auth.json";
 const OUT = "test-results/beta-shots";
 const args = process.argv.slice(2);
+const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
 const tabArgs = args.filter((a) => !a.startsWith("--"));
 const tabs = tabArgs.length ? tabArgs : ["team", "players", "waivers"];
 // --as=Name: whose account the pictures are taken from (default Isaiah).
@@ -204,6 +206,15 @@ async function main() {
       await page.screenshot({ path: `${base}.png` });
       await page.screenshot({ path: `${base}-full.png`, fullPage: true });
       shots.push(`${base}.png`, `${base}-full.png`);
+      // --card="Player Name": on the Players tab, also open that player's window at its History tab.
+      if (tab === "players" && CARD) {
+        await page.getByText(CARD, { exact: true }).locator("visible=true").first().click();
+        await page.getByRole("tab", { name: "History" }).click();
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: `${OUT}/card-${device}.png` });
+        shots.push(`${OUT}/card-${device}.png`);
+        await page.keyboard.press("Escape");
+      }
     }
     results.push({ ok: errors.length === 0, what: `${device}: ${errors.length ? `page errors: ${errors.join(" | ")}` : "no page errors"}` });
     await context.close();

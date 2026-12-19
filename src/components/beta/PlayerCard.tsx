@@ -27,7 +27,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
 import { loadNews, loadProfile, type NewsItem, type Profile, type ProfileTable } from "@/lib/beta/client";
-import type { BetaPlayer, Pos } from "@/lib/beta/types";
+import type { BetaPlayer, LogEntry, Pos } from "@/lib/beta/types";
 import { trades } from "@/content/trades";
 import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/waivers";
 import { useBeta, useNow } from "./BetaContext";
@@ -104,28 +104,68 @@ export function LinkedText({ text }: { text: string }) {
   return <>{parts.map((x, i) => (typeof x === "string" ? <Fragment key={`t${i}`}>{x}</Fragment> : x))}</>;
 }
 
-const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { month: "short", day: "numeric" });
 
 /** His moves in the real (Yahoo) league this season, from the site's trade and waiver trackers. */
-function yahooMoves(name: string): string[] {
-  const out: string[] = [];
+/** One line of a player's history: when, and who moved him. No points, just the moves. */
+type Move = { at: number; text: string };
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Dec 9" from the trackers, with the year worked out from the season (Jan and Feb are the next year). */
+function trackerDate(d: string, season: number): number {
+  const m = MONTHS.indexOf(d.slice(0, 3));
+  const day = Number(d.replace(/\D+/g, "")) || 1;
+  if (m < 0) return 0;
+  return new Date(m < 2 ? season + 1 : season, m, day, 12).getTime();
+}
+
+/** His trades, pickups and drops in the real (Yahoo) league this season, from the site's trackers. */
+function yahooMoves(name: string, season: number): Move[] {
+  const out: Move[] = [];
   for (const t of trades) {
     const [a, b] = t.sides;
     for (const [side, other] of [[a, b], [b, a]] as const)
-      if (side.received.some((x) => x.name === name)) out.push(`${shortDate(t.date)}: traded from ${other.manager} to ${side.manager}.`);
+      if (side.received.some((x) => x.name === name))
+        out.push({ at: new Date(`${t.date}T12:00:00`).getTime(), text: `Traded from ${other.manager} to ${side.manager}` });
   }
   const seen = new Set<string>();
   for (const p of [...weekPickups, ...seasonPickups]) {
     const k = `add|${p.manager}|${p.added}`;
     if (p.player !== name || seen.has(k)) continue;
     seen.add(k);
-    out.push(`${p.added}: ${p.manager} picked him up (${p.method === "Waiver" ? `$${p.cost} waiver claim` : "free agent"}). ${p.points} pts in ${p.weeksOnRoster} weeks there.`);
+    out.push({ at: trackerDate(p.added, season), text: `${p.manager} picked him up${p.method === "Waiver" ? " off waivers" : ""}` });
   }
   for (const d of [...weekDrops, ...seasonDrops]) {
     const k = `drop|${d.manager}|${d.dropped}`;
     if (d.player !== name || seen.has(k)) continue;
     seen.add(k);
-    out.push(`${d.dropped}: ${d.manager} dropped him. ${d.whereNow}.`);
+    out.push({ at: trackerDate(d.dropped, season), text: `${d.manager} dropped him` });
+  }
+  return out;
+}
+
+/** The beta's own log, boiled down to the moves that changed where he is. */
+function betaMoves(log: LogEntry[], name: string): Move[] {
+  const out: Move[] = [];
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const l of log) {
+    if (!l.text.includes(name)) continue;
+    const t = l.text;
+    let m: RegExpMatchArray | null;
+    if (l.kind === "add") {
+      if ((m = t.match(new RegExp(`^(.+?) added ${esc} \\(`)))) out.push({ at: l.at, text: `${m[1]} picked him up` });
+      else if ((m = t.match(new RegExp(`^(.+?) added .* and dropped ${esc}\\.$`)))) out.push({ at: l.at, text: `${m[1]} dropped him` });
+    } else if (l.kind === "drop") {
+      if ((m = t.match(/^(.+?) dropped /))) out.push({ at: l.at, text: `${m[1]} dropped him` });
+    } else if (l.kind === "waiver") {
+      if ((m = t.match(new RegExp(`^(.+?) won ${esc} \\(`)))) out.push({ at: l.at, text: `${m[1]} picked him up off waivers` });
+      else if ((m = t.match(new RegExp(`^(.+?) won .*, dropping ${esc}\\.`)))) out.push({ at: l.at, text: `${m[1]} dropped him` });
+      else if (t.startsWith(`${name} cleared waivers`)) out.push({ at: l.at, text: "Cleared waivers, free agent" });
+    } else if (l.kind === "trade") {
+      if ((m = t.match(/^Trade done: (.+?) sent (.*) to (.+?) for (.*)\.$/))) {
+        const fromFirst = m[2].split(", ").includes(name);
+        out.push({ at: l.at, text: fromFirst ? `Traded from ${m[1]} to ${m[3]}` : `Traded from ${m[3]} to ${m[1]}` });
+      }
+    }
   }
   return out;
 }
@@ -226,9 +266,8 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
   const news = id ? loadedNews : [];
 
   if (!state || !me) return null;
-  // Every add, drop, claim and trade in the beta that names him, newest first.
-  const history = state.log.filter((l) => l.kind !== "lineup" && l.text.includes(p.name));
-  const yahoo = yahooMoves(p.name);
+  // Every time he changed hands this season, the real league first and then the beta, oldest first.
+  const moves = [...yahooMoves(p.name, state.season), ...betaMoves(state.log, p.name)].sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
   const wire = state.onWaivers[p.id];
   const onWire = !!wire && wire.until > now;
@@ -277,32 +316,23 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
 
         {tab === "history" && (
           <Stack spacing={1}>
-            <Typography variant="subtitle2">In this league</Typography>
-            {history.length === 0 ? (
-              <Typography color="text.secondary">No moves involving him yet.</Typography>
+            {moves.length === 0 ? (
+              <Typography color="text.secondary">No trades, pickups or drops this season.</Typography>
             ) : (
-              <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-                {history.map((l, i) => (
-                  <Box component="li" key={`${l.at}-${i}`} sx={{ py: 1, borderBottom: 1, borderColor: "divider" }}>
-                    <Typography variant="body2">{l.text}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {new Date(l.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              <Box component="ol" sx={{ listStyle: "none", p: 0, m: 0, position: "relative" }}>
+                {moves.map((mv, i) => (
+                  <Box
+                    component="li"
+                    key={`${mv.at}-${i}`}
+                    sx={{ display: "flex", gap: 1.5, alignItems: "baseline", py: 0.75, borderBottom: i < moves.length - 1 ? 1 : 0, borderColor: "divider" }}
+                  >
+                    <Typography variant="body2" color="text.secondary" sx={{ width: 52, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                      {mv.at ? new Date(mv.at).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}
                     </Typography>
+                    <Typography variant="body2">{mv.text}</Typography>
                   </Box>
                 ))}
               </Box>
-            )}
-            <Typography variant="subtitle2" sx={{ pt: 1 }}>
-              In the real league this season
-            </Typography>
-            {yahoo.length === 0 ? (
-              <Typography color="text.secondary">No trades or notable pickups or drops on the site&apos;s trackers.</Typography>
-            ) : (
-              yahoo.map((t) => (
-                <Typography key={t} variant="body2">
-                  {t}
-                </Typography>
-              ))
             )}
           </Stack>
         )}
