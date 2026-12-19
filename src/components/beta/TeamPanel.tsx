@@ -116,10 +116,49 @@ export default function TeamPanel() {
     return [...have.map((r) => ({ slot, r })), ...Array.from({ length: empties }, () => ({ slot, r: null }))];
   });
 
+  // The lineup picker for one player: the slot names he can move to.
+  const slotPicker = (r: RosterEntry, locked: boolean, sx: object, short = false) => (
+    <Select
+      size="small"
+      value={slotOf(r)}
+      renderValue={short ? (v) => v : undefined}
+      onChange={(e) => move(r, e.target.value)}
+      disabled={state.settings.lineupsLocked || locked}
+      inputProps={{ "aria-label": `Slot for ${r.name}` }}
+      sx={{ fontSize: "0.75rem", "& .MuiSelect-select": { py: 0.25, pl: 1 }, ...sx }}
+    >
+      {[...new Set(SLOT_ORDER)]
+        .filter((x) => ELIGIBLE[x].includes(r.pos) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
+        .map((x) => (
+          <MenuItem key={x} value={x} dense>
+            {SLOT_LABEL[x] ?? x}
+          </MenuItem>
+        ))}
+    </Select>
+  );
+  const dropButton = (r: RosterEntry, locked: boolean) => (
+    <Button
+      size="small"
+      color="error"
+      disabled={busy || locked}
+      onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
+      sx={{ minWidth: 0, px: 0.75, py: 0, fontSize: "0.72rem", lineHeight: 1.6 }}
+    >
+      Drop
+    </Button>
+  );
+
   return (
-    <Stack spacing={2}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
-        <TextField select size="small" label="Team" value={viewing} onChange={(e) => setViewing(e.target.value)} sx={{ minWidth: 150 }}>
+    <Stack spacing={1}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.75 }}>
+        <TextField
+          select
+          size="small"
+          label="Team"
+          value={viewing}
+          onChange={(e) => setViewing(e.target.value)}
+          sx={{ minWidth: 140, "& .MuiSelect-select": { py: 0.5, fontSize: "0.85rem" } }}
+        >
           {Object.keys(state.teams).map((m) => (
             <MenuItem key={m} value={m}>
               {m}
@@ -127,16 +166,16 @@ export default function TeamPanel() {
             </MenuItem>
           ))}
         </TextField>
-        <Chip label={`FAAB $${team.faab}`} variant="outlined" />
-        <Chip label={`${team.roster.length}/15 players`} variant="outlined" />
-        {anyPts && <Chip color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
-        {state.settings.lineupsLocked && <Chip color="warning" label="Lineups locked" />}
+        <Chip size="small" label={`FAAB $${team.faab}`} variant="outlined" />
+        <Chip size="small" label={`${team.roster.length}/15 players`} variant="outlined" />
+        {anyPts && <Chip size="small" color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
+        {state.settings.lineupsLocked && <Chip size="small" color="warning" label="Lineups locked" />}
       </Stack>
 
       <MatchupStrip manager={viewing} />
 
       {hurt.length > 0 && (
-        <Typography variant="body2" color="warning.main">
+        <Typography variant="body2" color="warning.main" sx={{ fontSize: "0.8rem" }}>
           {mine ? "Check your lineup: " : `${viewing} has `}
           {hurt.map((r, i) => (
             <span key={r.id}>
@@ -149,13 +188,16 @@ export default function TeamPanel() {
       )}
 
       {!mine && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8rem" }}>
           You&apos;re looking at {viewing}&apos;s team. Only {viewing} can change it.
         </Typography>
       )}
 
       <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
-        <Table size="small" sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, fontVariantNumeric: "tabular-nums" } }}>
+        <Table
+          size="small"
+          sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, py: 0.25, fontSize: "0.78rem", lineHeight: 1.3, fontVariantNumeric: "tabular-nums" } }}
+        >
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, width: 56 }}>Slot</TableCell>
@@ -178,7 +220,7 @@ export default function TeamPanel() {
               const sectionRows = rows.filter((x) => section.slots.includes(x.slot));
               return [
                 <TableRow key={`${section.label}-head`}>
-                  <TableCell colSpan={mine ? 7 : 6} sx={{ bgcolor: "action.hover", fontWeight: 700, py: 0.5 }}>
+                  <TableCell colSpan={mine ? 7 : 6} sx={{ bgcolor: "action.hover", fontWeight: 700, fontSize: "0.72rem !important", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                     {section.label}
                   </TableCell>
                 </TableRow>,
@@ -233,24 +275,20 @@ export default function TeamPanel() {
                       {r ? (
                         <>
                           <TableCell>
-                            <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-                              <PlayerAvatar p={r} size={32} />
-                              <Box sx={{ minWidth: 0 }}>
-                                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                                  <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis" }}>
-                                    <PlayerName p={r} />
-                                  </Typography>
-                                  <InjuryTag p={r} />
-                                  {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 15, color: "text.secondary" }} />}
-                                </Stack>
-                                <Typography variant="caption" color="text.secondary">
-                                  {r.pos} · {r.team}
-                                </Typography>
+                            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
+                              <PlayerAvatar p={r} size={22} />
+                              <Box component="span" sx={{ fontWeight: 600, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis" }}>
+                                <PlayerName p={r} />
                               </Box>
+                              <Box component="span" sx={{ color: "text.secondary", fontSize: "0.7rem" }}>
+                                {r.pos} · {r.team}
+                              </Box>
+                              <InjuryTag p={r} />
+                              {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 13, color: "text.secondary" }} />}
                             </Stack>
                           </TableCell>
-                          <TableCell sx={{ color: "text.secondary" }}>
-                            <Typography variant="caption">{game ? gameStatus(game) : live && live.week === state.week ? "Bye" : ""}</Typography>
+                          <TableCell sx={{ color: "text.secondary", fontSize: "0.72rem !important" }}>
+                            {game ? gameStatus(game) : live && live.week === state.week ? "Bye" : ""}
                           </TableCell>
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
                             {cell(projOf(r))}
@@ -262,31 +300,8 @@ export default function TeamPanel() {
                           {mine && (
                             <TableCell>
                               <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                                <Select
-                                  size="small"
-                                  value={slotOf(r)}
-                                  onChange={(e) => move(r, e.target.value)}
-                                  disabled={state.settings.lineupsLocked || locked}
-                                  inputProps={{ "aria-label": `Slot for ${r.name}` }}
-                                  sx={{ minWidth: 92, "& .MuiSelect-select": { py: 0.5 } }}
-                                >
-                                  {[...new Set(SLOT_ORDER)]
-                                    .filter((x) => ELIGIBLE[x].includes(r.pos) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
-                                    .map((x) => (
-                                      <MenuItem key={x} value={x}>
-                                        {SLOT_LABEL[x] ?? x}
-                                      </MenuItem>
-                                    ))}
-                                </Select>
-                                <Button
-                                  size="small"
-                                  color="error"
-                                  disabled={busy || locked}
-                                  onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
-                                  sx={{ minWidth: 0 }}
-                                >
-                                  Drop
-                                </Button>
+                                {slotPicker(r, locked, { minWidth: 84 })}
+                                {dropButton(r, locked)}
                               </Stack>
                             </TableCell>
                           )}
@@ -324,13 +339,11 @@ export default function TeamPanel() {
       {/* Phones: one card per player instead of a wide table, so nothing scrolls sideways. */}
       <Box sx={{ display: { xs: "block", md: "none" } }}>
         {SECTIONS.map((section) => (
-          <Box key={section.label} sx={{ mb: 2 }}>
-            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", bgcolor: "action.hover", px: 1.5, py: 0.5, borderRadius: 1 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                {section.label}
-              </Typography>
+          <Box key={section.label} sx={{ mb: 1 }}>
+            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", bgcolor: "action.hover", px: 1, py: 0.25, borderRadius: 1 }}>
+              <Typography sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>{section.label}</Typography>
               {section.label === "Starters" && (
-                <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                <Typography sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums" }}>
                   {anyPts ? `${fmt(pts)} pts` : ""}
                   {anyPts && anyProj ? " · " : ""}
                   {anyProj ? `proj ${fmt(proj)}` : ""}
@@ -342,13 +355,9 @@ export default function TeamPanel() {
               .map(({ slot, r }, i) => {
                 if (!r) {
                   return (
-                    <Stack key={`${slot}-m-empty-${section.label}-${i}`} direction="row" spacing={1.5} sx={{ py: 1.25, px: 1, borderBottom: 1, borderColor: "divider" }}>
-                      <Typography variant="body2" color="text.secondary" sx={{ width: 38, fontWeight: 700 }}>
-                        {slot}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        (empty)
-                      </Typography>
+                    <Stack key={`${slot}-m-empty-${section.label}-${i}`} direction="row" spacing={1} sx={{ py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary" }}>
+                      <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slot}</Box>
+                      <Box>(empty)</Box>
                     </Stack>
                   );
                 }
@@ -357,65 +366,34 @@ export default function TeamPanel() {
                 const status = game ? gameStatus(game) : live && live.week === state.week ? "Bye" : "";
                 const p = pointsOf(r);
                 return (
-                  <Box key={r.id} sx={{ py: 1, px: 1, borderBottom: 1, borderColor: "divider" }}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                      <Typography variant="body2" color="text.secondary" sx={{ width: 30, fontWeight: 700, flexShrink: 0 }}>
+                  <Stack key={r.id} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider" }}>
+                    {/* On your own team the slot label is the lineup picker. */}
+                    {mine ? (
+                      slotPicker(r, locked, { width: 52, flexShrink: 0, "& .MuiSelect-select": { py: 0.25, pl: 0.75, pr: "20px !important" }, "& .MuiSelect-icon": { right: 0 } }, true)
+                    ) : (
+                      <Typography color="text.secondary" sx={{ width: 40, fontWeight: 700, flexShrink: 0, fontSize: "0.75rem", pl: 0.5 }}>
                         {slot}
                       </Typography>
-                      <PlayerAvatar p={r} size={40} />
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
-                          <Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
-                            <PlayerName p={r} />
-                          </Typography>
-                          <InjuryTag p={r} />
-                          {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 15, color: "text.secondary", flexShrink: 0 }} />}
-                        </Stack>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                          {r.pos} · {r.team}
-                          {status ? ` · ${status}` : ""}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                          Proj {cell(projOf(r))} · Season {cell(statOf(r, "fpts"))}
-                        </Typography>
-                      </Box>
-                      <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                        <Typography sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{p === null ? "–" : p.toFixed(2)}</Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          pts
-                        </Typography>
-                      </Box>
-                    </Stack>
-                    {mine && (
-                      <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end", alignItems: "center", mt: 0.75 }}>
-                        <Select
-                          size="small"
-                          value={slotOf(r)}
-                          onChange={(e) => move(r, e.target.value)}
-                          disabled={state.settings.lineupsLocked || locked}
-                          inputProps={{ "aria-label": `Slot for ${r.name}` }}
-                          sx={{ minWidth: 110, "& .MuiSelect-select": { py: 0.5 } }}
-                        >
-                          {[...new Set(SLOT_ORDER)]
-                            .filter((x) => ELIGIBLE[x].includes(r.pos) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
-                            .map((x) => (
-                              <MenuItem key={x} value={x}>
-                                {SLOT_LABEL[x] ?? x}
-                              </MenuItem>
-                            ))}
-                        </Select>
-                        <Button
-                          size="small"
-                          color="error"
-                          disabled={busy || locked}
-                          onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
-                          sx={{ minWidth: 0 }}
-                        >
-                          Drop
-                        </Button>
-                      </Stack>
                     )}
-                  </Box>
+                    <PlayerAvatar p={r} size={26} />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+                        <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, fontSize: "0.82rem", lineHeight: 1.25 }}>
+                          <PlayerName p={r} />
+                        </Typography>
+                        <InjuryTag p={r} />
+                        {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 13, color: "text.secondary", flexShrink: 0 }} />}
+                      </Stack>
+                      <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}>
+                        {r.pos} · {r.team}
+                        {status ? ` · ${status}` : ""} · Proj {cell(projOf(r))} · Szn {cell(statOf(r, "fpts"))}
+                      </Typography>
+                    </Box>
+                    <Typography sx={{ fontWeight: 700, fontSize: "0.85rem", fontVariantNumeric: "tabular-nums", flexShrink: 0, minWidth: 40, textAlign: "right" }}>
+                      {p === null ? "–" : p.toFixed(2)}
+                    </Typography>
+                    {mine && <Box sx={{ flexShrink: 0 }}>{dropButton(r, locked)}</Box>}
+                  </Stack>
                 );
               })}
           </Box>
@@ -423,7 +401,7 @@ export default function TeamPanel() {
       </Box>
 
       {mine && !state.settings.lineupsLocked && (
-        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
+        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" }, fontSize: "0.75rem" }}>
           Drag a player onto another spot, the bench or IR (only players listed as Out or on injured reserve), then save. A starter you bench leaves his spot empty. Players whose game has started are locked.
         </Typography>
       )}
@@ -436,13 +414,14 @@ export default function TeamPanel() {
       {mine && (
         <Stack direction="row" spacing={1}>
           <Button
+            size="small"
             variant="contained"
             disabled={!dirty || busy || state.settings.lineupsLocked}
             onClick={() => run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: slotOf(r) })) })}
           >
             Save lineup
           </Button>
-          <Button disabled={!dirty} onClick={() => setDraft(saved)}>
+          <Button size="small" disabled={!dirty} onClick={() => setDraft(saved)}>
             Undo
           </Button>
         </Stack>

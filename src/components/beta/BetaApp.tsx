@@ -258,7 +258,7 @@ function Body({ header }: { header?: ReactNode }) {
         >
           {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
           <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
-            <Alert severity="info" icon={false} sx={{ mb: 3 }}>
+            <Alert severity="info" icon={false} sx={{ mb: 1.5, py: 0, fontSize: "0.78rem" }}>
               <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
               trades on Yahoo or on the league site&apos;s other pages.
             </Alert>
@@ -279,8 +279,8 @@ function Body({ header }: { header?: ReactNode }) {
               <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
             ) : (
               <>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between", alignItems: { sm: "baseline" }, mb: 1 }}>
-                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 0.5 }}>
+                  <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
                     {title}
                   </Typography>
                   {state && (
@@ -289,9 +289,12 @@ function Body({ header }: { header?: ReactNode }) {
                     </Typography>
                   )}
                 </Stack>
-                <Typography color="text.secondary" sx={{ mb: 3 }}>
-                  {description}
-                </Typography>
+                {/* My Team skips the blurb so the whole starting lineup fits on one screen. */}
+                {current !== "team" && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    {description}
+                  </Typography>
+                )}
                 {busy && <LinearProgress sx={{ mb: 1 }} />}
                 {error && (
                   <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
