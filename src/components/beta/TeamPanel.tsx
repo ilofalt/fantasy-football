@@ -121,7 +121,7 @@ export default function TeamPanel() {
     <Select
       size="small"
       value={slotOf(r)}
-      renderValue={short ? (v) => v : undefined}
+      renderValue={short ? (v) => (v === "W/R/T" ? "FLEX" : v) : undefined}
       onChange={(e) => move(r, e.target.value)}
       disabled={state.settings.lineupsLocked || locked}
       inputProps={{ "aria-label": `Slot for ${r.name}` }}
@@ -175,7 +175,8 @@ export default function TeamPanel() {
       <MatchupStrip manager={viewing} />
 
       {hurt.length > 0 && (
-        <Typography variant="body2" color="warning.main" sx={{ fontSize: "0.8rem" }}>
+        // Phones skip this line: each row already carries its injury tag, and the lineup has to fit.
+        <Typography variant="body2" color="warning.main" sx={{ fontSize: "0.8rem", display: { xs: "none", md: "block" } }}>
           {mine ? "Check your lineup: " : `${viewing} has `}
           {hurt.map((r, i) => (
             <span key={r.id}>
@@ -234,6 +235,7 @@ export default function TeamPanel() {
                   return (
                     <TableRow
                       key={key}
+                      data-starter={section.label === "Starters" ? slot : undefined}
                       hover
                       draggable={mine && !!r && !locked && !state.settings.lineupsLocked}
                       onDragStart={(e) => {
@@ -355,7 +357,7 @@ export default function TeamPanel() {
               .map(({ slot, r }, i) => {
                 if (!r) {
                   return (
-                    <Stack key={`${slot}-m-empty-${section.label}-${i}`} direction="row" spacing={1} sx={{ py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary" }}>
+                    <Stack key={`${slot}-m-empty-${section.label}-${i}`} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={1} sx={{ py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary" }}>
                       <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slot}</Box>
                       <Box>(empty)</Box>
                     </Stack>
@@ -366,10 +368,10 @@ export default function TeamPanel() {
                 const status = game ? gameStatus(game) : live && live.week === state.week ? "Bye" : "";
                 const p = pointsOf(r);
                 return (
-                  <Stack key={r.id} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider" }}>
+                  <Stack key={r.id} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.375, px: 0.5, borderBottom: 1, borderColor: "divider" }}>
                     {/* On your own team the slot label is the lineup picker. */}
                     {mine ? (
-                      slotPicker(r, locked, { width: 52, flexShrink: 0, "& .MuiSelect-select": { py: 0.25, pl: 0.75, pr: "20px !important" }, "& .MuiSelect-icon": { right: 0 } }, true)
+                      slotPicker(r, locked, { width: 60, flexShrink: 0, "& .MuiSelect-select": { py: 0.25, pl: 0.75, pr: "20px !important" }, "& .MuiSelect-icon": { right: 0 } }, true)
                     ) : (
                       <Typography color="text.secondary" sx={{ width: 40, fontWeight: 700, flexShrink: 0, fontSize: "0.75rem", pl: 0.5 }}>
                         {slot}

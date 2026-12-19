@@ -1,0 +1,209 @@
+// Screenshots of the beta with a realistic league in it, so a change can be checked in a real
+// browser without logging in to the live site.
+//
+//   npm run beta:shots                      # My Team, Players and Waivers, desktop and phone
+//   npm run beta:shots -- waivers trades    # just these tabs
+//   npm run beta:shots -- --as=Raymond      # seen from another manager's account
+//
+// It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
+// and a dev server on port 3100 (its build in .next-shots), so a `npm run dev` you already have
+// running is left alone. The league is started fresh from public/beta/seed.json every time, as
+// Isaiah (the commissioner), with a few players dropped onto waivers and claims put in on them.
+// Live scores, injuries and stats still come from ESPN, as they do on the real page.
+//
+// Pictures go to test-results/beta-shots/: <tab>-<desktop|phone>.png is the first screen (what
+// you see without scrolling) and <tab>-<desktop|phone>-full.png is the whole page.
+//
+// It also checks each tab on both sizes and prints PASS/FAIL (exiting 1 on any FAIL): no sideways
+// scrolling, no page errors, and on My Team every starter on the first screen, not under the bottom bar.
+
+import { spawn, execSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { chromium, devices } from "@playwright/test";
+
+const AUTH_PORT = 8788;
+const WEB_PORT = 3100;
+const AUTH = `http://localhost:${AUTH_PORT}`;
+const WEB = `http://localhost:${WEB_PORT}`;
+const DATA_FILE = "node_modules/.cache/beta-shots-auth.json";
+const OUT = "test-results/beta-shots";
+const args = process.argv.slice(2);
+const tabArgs = args.filter((a) => !a.startsWith("--"));
+const tabs = tabArgs.length ? tabArgs : ["team", "players", "waivers"];
+// --as=Name: whose account the pictures are taken from (default Isaiah).
+const AS = args.find((a) => a.startsWith("--as="))?.slice(5) ?? "Isaiah";
+// The weekly recap and the "get the app" prompt open by themselves; mark them as already closed.
+const RECAP_WEEK = Number(readFileSync("src/content/recaps.ts", "utf8").match(/RECAP_WEEK = (\d+)/)?.[1] ?? 0);
+
+const children = [];
+function start(cmd, env) {
+  const child = spawn(cmd, { shell: true, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  let log = "";
+  child.stdout.on("data", (d) => (log += d));
+  child.stderr.on("data", (d) => (log += d));
+  child.log = () => log;
+  children.push(child);
+  return child;
+}
+function stopAll() {
+  for (const c of children) {
+    try {
+      if (process.platform === "win32") execSync(`taskkill /pid ${c.pid} /T /F`, { stdio: "ignore" });
+      else process.kill(-c.pid);
+    } catch {}
+  }
+}
+process.on("exit", stopAll);
+process.on("SIGINT", () => process.exit(130));
+
+async function waitFor(url, child, what, ms = 180_000) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    if (child.exitCode !== null) throw new Error(`${what} stopped:\n${child.log()}`);
+    try {
+      await fetch(url);
+      return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`${what} didn't start in time:\n${child.log()}`);
+}
+
+/** Calls the auth server as one manager. */
+async function api(cookie, path, body) {
+  const res = await fetch(`${AUTH}/api/${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  return { ok: res.ok, json, cookie: res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") };
+}
+
+async function signup(manager) {
+  const r = await api(null, "auth/signup", { email: `${manager.toLowerCase()}@beta-shots.test`, password: "beta-shots-password", manager });
+  if (!r.ok) throw new Error(`Sign-up for ${manager} failed: ${JSON.stringify(r.json)}`);
+  return r.cookie;
+}
+
+/** Drops bench players until `count` are on waivers (players whose game has started can't be dropped). */
+async function dropBench(cookie, state, manager, count) {
+  const dropped = [];
+  for (const r of state.teams[manager].roster.filter((x) => x.slot === "BN")) {
+    if (dropped.length === count) break;
+    const res = await api(cookie, "beta/drop", { playerId: r.id });
+    if (res.ok) dropped.push(r);
+  }
+  return dropped;
+}
+
+async function seed() {
+  // The commissioner starts the league; another manager puts players on waivers.
+  const isaiah = await signup("Isaiah");
+  const other = AS === "Nicholas" ? "Andrew" : "Nicholas";
+  const otherCookie = await signup(other);
+  const me = AS === "Isaiah" ? isaiah : await signup(AS);
+  const init = await api(isaiah, "beta/init", { seed: JSON.parse(readFileSync("public/beta/seed.json", "utf8")) });
+  if (!init.ok) throw new Error(`Starting the beta failed: ${JSON.stringify(init.json)}`);
+  const state = init.json.state;
+  if (!state.teams[AS]) throw new Error(`${AS} has no team in the beta.`);
+
+  // Their players on waivers, plus one of yours, then claims on theirs.
+  const theirs = await dropBench(otherCookie, state, other, 3);
+  await dropBench(me, state, AS, 1);
+  const faab = state.teams[AS].faab;
+  const bench = state.teams[AS].roster.filter((x) => x.slot === "BN");
+  let claims = 0;
+  for (const [i, p] of theirs.slice(0, 2).entries()) {
+    const body = { player: { id: p.id, name: p.name, pos: p.pos, team: p.team }, bid: Math.min([7, 2][i], faab) };
+    // The first claim fits in the spot the drop opened; the second drops a bench player.
+    if (i > 0 && bench.at(-1)) body.dropId = bench.at(-1).id;
+    const res = await api(me, "beta/add", body);
+    if (res.ok) claims++;
+    else console.log(`Couldn't claim ${p.name}: ${res.json.error}`);
+  }
+  console.log(`League ready as ${AS}: ${theirs.length + 1} players on waivers, ${claims} claims in.`);
+  return me;
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  rmSync(DATA_FILE, { force: true });
+  console.log("Starting the auth server and the dev server…");
+  const auth = start("npm run auth:local", { AUTH_PORT: String(AUTH_PORT), DEV_AUTH_FILE: DATA_FILE });
+  const web = start(`npx next dev -p ${WEB_PORT}`, { AUTH_PORT: String(AUTH_PORT), NEXT_DIST_DIR: ".next-shots" });
+  await waitFor(`${AUTH}/api/auth/me`, auth, "The auth server");
+  const cookie = await seed();
+  await waitFor(WEB, web, "The dev server");
+
+  const browser = await chromium.launch();
+  const shots = [];
+  const results = [];
+  for (const [device, opts] of [
+    ["desktop", { viewport: { width: 1440, height: 900 } }],
+    ["phone", devices["iPhone 13"]],
+  ]) {
+    const context = await browser.newContext(opts);
+    await context.addCookies(
+      cookie.split("; ").map((c) => {
+        const [name, ...rest] = c.split("=");
+        return { name, value: rest.join("="), domain: "localhost", path: "/" };
+      })
+    );
+    await context.addInitScript(
+      ([manager, week]) => {
+        localStorage.setItem("ff-install-dismissed", "1");
+        localStorage.setItem("ff:recap-dismissed", JSON.stringify({ [manager]: week }));
+      },
+      [AS, RECAP_WEEK]
+    );
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    for (const tab of tabs) {
+      // The first visit compiles the page, which can take a while.
+      await page.goto(`${WEB}/beta${tab === "team" ? "" : `#${tab}`}`, { timeout: 180_000 });
+      await page.locator(`section#${tab}`).waitFor({ timeout: 120_000 });
+      await page.waitForLoadState("networkidle").catch(() => {});
+      await page.waitForTimeout(1500);
+      // Checks, on desktop and phone alike.
+      const check = (ok, what) => {
+        results.push({ ok, what: `${tab} · ${device}: ${what}` });
+      };
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      check(sideways <= 1, sideways <= 1 ? "no sideways scrolling" : `page is ${sideways}px wider than the screen`);
+      if (tab === "team") {
+        // Every starter has to be on the first screen, not cut off or under the bottom bar.
+        const rows = await page.evaluate(() =>
+          [...document.querySelectorAll("[data-starter]")]
+            .filter((el) => el.getClientRects().length > 0)
+            .map((el) => {
+              const r = el.getBoundingClientRect();
+              const y = r.bottom - 3;
+              const top = document.elementFromPoint(r.left + r.width / 2, y);
+              return { slot: el.getAttribute("data-starter"), shown: y < window.innerHeight && !!top && el.contains(top) };
+            })
+        );
+        const hidden = rows.filter((r) => !r.shown).map((r) => r.slot);
+        check(rows.length >= 9 && hidden.length === 0, hidden.length ? `starters off the first screen: ${hidden.join(", ")}` : `all ${rows.length} starters on the first screen`);
+      }
+      const base = `${OUT}/${tab}-${device}`;
+      await page.screenshot({ path: `${base}.png` });
+      await page.screenshot({ path: `${base}-full.png`, fullPage: true });
+      shots.push(`${base}.png`, `${base}-full.png`);
+    }
+    results.push({ ok: errors.length === 0, what: `${device}: ${errors.length ? `page errors: ${errors.join(" | ")}` : "no page errors"}` });
+    await context.close();
+  }
+  await browser.close();
+  console.log(`Saved:\n  ${shots.join("\n  ")}`);
+  console.log(`\nChecks:\n${results.map((r) => `  ${r.ok ? "PASS" : "FAIL"}  ${r.what}`).join("\n")}`);
+  if (results.some((r) => !r.ok)) process.exitCode = 1;
+}
+
+main()
+  .catch((e) => {
+    console.error(e.message ?? e);
+    process.exitCode = 1;
+  })
+  .finally(() => process.exit());

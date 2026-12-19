@@ -258,9 +258,15 @@ function Body({ header }: { header?: ReactNode }) {
         >
           {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
           <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
-            <Alert severity="info" icon={false} sx={{ mb: 1.5, py: 0, fontSize: "0.78rem" }}>
-              <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
-              trades on Yahoo or on the league site&apos;s other pages.
+            <Alert severity="info" icon={false} sx={{ mb: { xs: 1, sm: 1.5 }, py: 0, fontSize: "0.78rem" }}>
+              <strong>Beta test.</strong>{" "}
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or trades on Yahoo or on the
+                league site&apos;s other pages.
+              </Box>
+              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
+                Doesn&apos;t change Yahoo.
+              </Box>
             </Alert>
 
             {!ready || !loaded ? (
@@ -279,7 +285,12 @@ function Body({ header }: { header?: ReactNode }) {
               <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
             ) : (
               <>
-                <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 0.5 }}>
+                {/* On a phone, My Team drops the title (the bottom bar names the tab, the matchup bar the week) to fit the lineup. */}
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 0.5, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
+                >
                   <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
                     {title}
                   </Typography>

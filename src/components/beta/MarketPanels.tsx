@@ -497,13 +497,13 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           </Section>
 
           <Section title="Recent transactions">
-            <Box sx={{ maxHeight: 360, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li:last-child": { borderBottom: 0 }, "& > ul > p": { px: 1.5, py: 1 } }}>
+            <Box sx={{ maxHeight: 360, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li .MuiTypography-body2": { fontSize: "0.8rem" }, "& li:last-child": { borderBottom: 0 }, "& > ul > p": { px: 1.5, py: 1 } }}>
               <TransactionList entries={recent} empty="Nothing yet in the beta." />
             </Box>
             <Box sx={{ px: 1.5, py: 0.5, bgcolor: "action.hover", borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
               <Typography sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>Earlier this season (Yahoo)</Typography>
             </Box>
-            <Box sx={{ maxHeight: 280, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li:last-child": { borderBottom: 0 } }}>
+            <Box sx={{ maxHeight: 280, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li .MuiTypography-body2": { fontSize: "0.8rem" }, "& li:last-child": { borderBottom: 0 } }}>
               <TransactionList entries={yahooActivity().slice(0, 25)} dateOnly />
             </Box>
           </Section>

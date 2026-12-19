@@ -9,7 +9,8 @@ import { createMemoryStore, type MemoryData } from "../lambda/auth/memory";
 // proxies /api/* here (see next.config.mjs).
 
 const PORT = Number(process.env.AUTH_PORT ?? 8787);
-const FILE = "node_modules/.cache/dev-auth.json";
+// DEV_AUTH_FILE lets a second copy (the beta screenshot script) keep its own throwaway data.
+const FILE = process.env.DEV_AUTH_FILE ?? "node_modules/.cache/dev-auth.json";
 
 const data: MemoryData = existsSync(FILE)
   ? JSON.parse(readFileSync(FILE, "utf8"))
