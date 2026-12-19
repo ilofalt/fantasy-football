@@ -39,7 +39,9 @@ for (const t of teams) {
   const roster = await get(`${SITE}/teams/${t.id}/roster`);
   for (const group of roster.athletes ?? []) {
     for (const a of group.items ?? []) {
-      const pos = a.position?.abbreviation;
+      // ESPN calls kickers "PK".
+      const raw = a.position?.abbreviation;
+      const pos = raw === "PK" ? "K" : raw;
       if (!POS.has(pos)) continue;
       players.push({ id: key(a.fullName, abbr), name: a.fullName, pos, team: abbr, espn: a.id, status: a.injuries?.[0]?.status });
     }
