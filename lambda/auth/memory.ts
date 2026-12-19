@@ -1,4 +1,5 @@
 import type { Bet } from "../../src/lib/bets/types";
+import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
 import type { AuthStore, Session, User } from "./core";
@@ -10,6 +11,7 @@ export interface MemoryData {
   suggestions: Record<string, Suggestion>;
   ballots: Record<string, Picks>;
   superlativesRevealed?: boolean;
+  beta?: { state: BetaState; version: number };
 }
 
 /**
@@ -91,6 +93,15 @@ export function createMemoryStore(
     async setSuperlativesRevealed(revealed) {
       data.superlativesRevealed = revealed;
       changed();
+    },
+    async getBeta() {
+      return data.beta ? JSON.parse(JSON.stringify(data.beta)) : null;
+    },
+    async putBeta(state, expectedVersion) {
+      if ((data.beta?.version ?? 0) !== expectedVersion) return false;
+      data.beta = { state: JSON.parse(JSON.stringify(state)), version: expectedVersion + 1 };
+      changed();
+      return true;
     },
   };
 }

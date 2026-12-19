@@ -1,0 +1,259 @@
+"use client";
+
+import { useState } from "react";
+import Autocomplete from "@mui/material/Autocomplete";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import ResponsiveDialog from "@/components/ResponsiveDialog";
+import { ROSTER_SIZE, type BetaTrade, type BetaTeam, type TradeAssets } from "@/lib/beta/types";
+import { useBeta } from "./BetaContext";
+
+const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+const label = (t: BetaTrade, a: TradeAssets) =>
+  [...a.players.map((id) => t.names[id] ?? id.split("|")[0]), ...a.picks, ...(a.faab ? [`$${a.faab} FAAB`] : [])].join(", ") || "nothing";
+
+const STATUS: Record<BetaTrade["status"], string> = {
+  proposed: "Waiting for a reply",
+  review: "Accepted · commissioner review",
+  completed: "Done",
+  rejected: "Turned down",
+  cancelled: "Withdrawn",
+  vetoed: "Vetoed",
+  failed: "Fell through",
+};
+
+type Opt = { id: string; label: string };
+const playerOpts = (team: BetaTeam): Opt[] => team.roster.map((r) => ({ id: r.id, label: `${r.name} (${r.pos} · ${r.team})` }));
+
+function Picker({ label: lbl, options, value, onChange }: { label: string; options: Opt[]; value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <Autocomplete
+      multiple
+      size="small"
+      options={options}
+      value={options.filter((o) => value.includes(o.id))}
+      getOptionLabel={(o) => o.label}
+      isOptionEqualToValue={(a, b) => a.id === b.id}
+      onChange={(_, v) => onChange(v.map((o) => o.id))}
+      renderInput={(params) => <TextField {...params} label={lbl} />}
+    />
+  );
+}
+
+function ProposeDialog({ onClose }: { onClose: () => void }) {
+  const { me, state, run, busy } = useBeta();
+  const [to, setTo] = useState("");
+  const [givePlayers, setGivePlayers] = useState<string[]>([]);
+  const [getPlayers, setGetPlayers] = useState<string[]>([]);
+  const [givePicks, setGivePicks] = useState<string[]>([]);
+  const [getPicks, setGetPicks] = useState<string[]>([]);
+  const [giveFaab, setGiveFaab] = useState("0");
+  const [getFaab, setGetFaab] = useState("0");
+  const [drops, setDrops] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  if (!me || !state) return null;
+  const mine = state.teams[me];
+  const theirs = to ? state.teams[to] : null;
+  const over = mine.roster.length - givePlayers.length + getPlayers.length - ROSTER_SIZE;
+
+  const submit = async () => {
+    const ok = await run("trade", {
+      to,
+      give: { players: givePlayers, picks: givePicks, faab: Number(giveFaab) || 0 },
+      get: { players: getPlayers, picks: getPicks, faab: Number(getFaab) || 0 },
+      fromDrops: drops,
+      note,
+    });
+    if (ok) onClose();
+  };
+
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Propose a trade</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <TextField select size="small" label="Trade with" value={to} onChange={(e) => { setTo(e.target.value); setGetPlayers([]); setGetPicks([]); }}>
+            {Object.keys(state.teams).filter((m) => m !== me).map((m) => (
+              <MenuItem key={m} value={m}>{m}</MenuItem>
+            ))}
+          </TextField>
+          <Typography variant="subtitle2">You send</Typography>
+          <Picker label="Players" options={playerOpts(mine)} value={givePlayers} onChange={setGivePlayers} />
+          <Picker label="Draft picks" options={mine.picks.map((p) => ({ id: p, label: p }))} value={givePicks} onChange={setGivePicks} />
+          <TextField size="small" type="number" label={`FAAB (you have $${mine.faab})`} value={giveFaab} onChange={(e) => setGiveFaab(e.target.value)} />
+          {theirs && (
+            <>
+              <Typography variant="subtitle2">You get from {to}</Typography>
+              <Picker label="Players" options={playerOpts(theirs)} value={getPlayers} onChange={setGetPlayers} />
+              <Picker label="Draft picks" options={theirs.picks.map((p) => ({ id: p, label: p }))} value={getPicks} onChange={setGetPicks} />
+              <TextField size="small" type="number" label={`FAAB (${to} has $${theirs.faab})`} value={getFaab} onChange={(e) => setGetFaab(e.target.value)} />
+            </>
+          )}
+          {over > 0 && (
+            <Picker
+              label={`Drop ${over} to make room`}
+              options={playerOpts(mine).filter((o) => !givePlayers.includes(o.id))}
+              value={drops}
+              onChange={setDrops}
+            />
+          )}
+          <TextField size="small" label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { maxLength: 280 } }} />
+          <Typography variant="body2" color="text.secondary">
+            If {to || "they"} accept, the commissioner has {state.settings.tradeReviewHours} hours to reject it before it goes through.
+          </Typography>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" disabled={busy || !to || (over > 0 && drops.length < over)} onClick={submit}>
+          Send offer
+        </Button>
+      </DialogActions>
+    </ResponsiveDialog>
+  );
+}
+
+function AcceptDialog({ trade, onClose }: { trade: BetaTrade; onClose: () => void }) {
+  const { me, state, run, busy } = useBeta();
+  const [drops, setDrops] = useState<string[]>([]);
+  if (!me || !state) return null;
+  const mine = state.teams[me];
+  const over = mine.roster.length - trade.get.players.length + trade.give.players.length - ROSTER_SIZE;
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
+      <DialogTitle>Accept {trade.from}&apos;s offer</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <Typography>
+            You get {label(trade, trade.give)}. You send {label(trade, trade.get)}.
+          </Typography>
+          {over > 0 && (
+            <Picker label={`Drop ${over} to make room`} options={playerOpts(mine).filter((o) => !trade.get.players.includes(o.id))} value={drops} onChange={setDrops} />
+          )}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="contained"
+          disabled={busy || (over > 0 && drops.length < over)}
+          onClick={async () => (await run("trade-respond", { tradeId: trade.id, action: "accept", drops })) && onClose()}
+        >
+          Accept
+        </Button>
+      </DialogActions>
+    </ResponsiveDialog>
+  );
+}
+
+export default function TradesPanel() {
+  const { me, state, commissioner, run, busy } = useBeta();
+  const [proposing, setProposing] = useState(false);
+  const [accepting, setAccepting] = useState<BetaTrade | null>(null);
+  if (!state || !me) return null;
+
+  const open = state.trades.filter((t) => t.status === "proposed" || t.status === "review");
+  const done = state.trades.filter((t) => t.status !== "proposed" && t.status !== "review");
+  const deadline = state.settings.tradeDeadline ? Date.parse(state.settings.tradeDeadline) : null;
+  const closed = deadline !== null && Date.now() > deadline;
+
+  const card = (t: BetaTrade) => (
+    <Box key={t.id} sx={{ py: 1.5, borderBottom: 1, borderColor: "divider" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
+        <Typography sx={{ fontWeight: 700 }}>
+          {t.from} ⇄ {t.to}
+        </Typography>
+        <Chip size="small" label={STATUS[t.status]} color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"} />
+        <Typography variant="body2" color="text.secondary">
+          {when(t.createdAt)}
+        </Typography>
+      </Stack>
+      <Typography variant="body2" sx={{ mt: 0.5 }}>
+        {t.from} sends: {label(t, t.give)}
+      </Typography>
+      <Typography variant="body2">
+        {t.to} sends: {label(t, t.get)}
+      </Typography>
+      {t.note && (
+        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic" }}>
+          “{t.note}”
+        </Typography>
+      )}
+      {t.reason && (
+        <Typography variant="body2" color="text.secondary">
+          {t.reason}
+        </Typography>
+      )}
+      {t.status === "review" && t.reviewUntil && (
+        <Typography variant="body2" color="text.secondary">
+          Goes through {when(t.reviewUntil)} unless the commissioner rejects it.
+        </Typography>
+      )}
+      <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+        {t.status === "proposed" && t.to === me && (
+          <>
+            <Button size="small" variant="contained" disabled={busy} onClick={() => setAccepting(t)}>
+              Accept
+            </Button>
+            <Button size="small" disabled={busy} onClick={() => run("trade-respond", { tradeId: t.id, action: "reject" })}>
+              Reject
+            </Button>
+          </>
+        )}
+        {t.status === "proposed" && t.from === me && (
+          <Button size="small" disabled={busy} onClick={() => run("trade-respond", { tradeId: t.id, action: "cancel" })}>
+            Withdraw
+          </Button>
+        )}
+        {t.status === "review" && commissioner && (
+          <>
+            <Button size="small" variant="contained" disabled={busy} onClick={() => run("trade-review", { tradeId: t.id, action: "approve" })}>
+              Approve now
+            </Button>
+            <Button size="small" color="error" disabled={busy} onClick={() => run("trade-review", { tradeId: t.id, action: "veto" })}>
+              Reject
+            </Button>
+          </>
+        )}
+      </Stack>
+    </Box>
+  );
+
+  return (
+    <Stack spacing={2}>
+      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 520 }}>
+          Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner&apos;s{" "}
+          {state.settings.tradeReviewHours}-hour reject window.
+          {deadline !== null && ` Trade deadline: ${new Date(deadline).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}${closed ? " (passed)" : ""}.`}
+        </Typography>
+        <Button variant="contained" disabled={closed} onClick={() => setProposing(true)}>
+          Propose trade
+        </Button>
+      </Stack>
+      <Box>
+        <Typography variant="h6" component="h2">
+          Open
+        </Typography>
+        {open.length ? open.map(card) : <Typography color="text.secondary">No open trades.</Typography>}
+      </Box>
+      <Box>
+        <Typography variant="h6" component="h2">
+          History
+        </Typography>
+        {done.length ? done.map(card) : <Typography color="text.secondary">Nothing yet.</Typography>}
+      </Box>
+      {proposing && <ProposeDialog onClose={() => setProposing(false)} />}
+      {accepting && <AcceptDialog trade={accepting} onClose={() => setAccepting(null)} />}
+    </Stack>
+  );
+}

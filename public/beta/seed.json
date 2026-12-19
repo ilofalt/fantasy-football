@@ -1,0 +1,1361 @@
+{
+ "season": 2026,
+ "week": 15,
+ "teams": {
+  "Jonathan": {
+   "faab": 35,
+   "record": {
+    "w": 8,
+    "l": 6,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "joe burrow|CIN",
+     "name": "Joe Burrow",
+     "pos": "QB",
+     "team": "CIN",
+     "slot": "QB"
+    },
+    {
+     "id": "rhamondre stevenson|NE",
+     "name": "Rhamondre Stevenson",
+     "pos": "RB",
+     "team": "NE",
+     "slot": "RB"
+    },
+    {
+     "id": "derrick henry|BAL",
+     "name": "Derrick Henry",
+     "pos": "RB",
+     "team": "BAL",
+     "slot": "RB"
+    },
+    {
+     "id": "drake london|ATL",
+     "name": "Drake London",
+     "pos": "WR",
+     "team": "ATL",
+     "slot": "WR"
+    },
+    {
+     "id": "tee higgins|CIN",
+     "name": "Tee Higgins",
+     "pos": "WR",
+     "team": "CIN",
+     "slot": "WR"
+    },
+    {
+     "id": "dalton kincaid|BUF",
+     "name": "Dalton Kincaid",
+     "pos": "TE",
+     "team": "BUF",
+     "slot": "TE"
+    },
+    {
+     "id": "khalil shakir|BUF",
+     "name": "Khalil Shakir",
+     "pos": "WR",
+     "team": "BUF",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "samaje perine|CIN",
+     "name": "Samaje Perine",
+     "pos": "RB",
+     "team": "CIN",
+     "slot": "BN"
+    },
+    {
+     "id": "elic ayomanor|TEN",
+     "name": "Elic Ayomanor",
+     "pos": "WR",
+     "team": "TEN",
+     "slot": "BN"
+    },
+    {
+     "id": "baker mayfield|TB",
+     "name": "Baker Mayfield",
+     "pos": "QB",
+     "team": "TB",
+     "slot": "BN"
+    },
+    {
+     "id": "eddy pineiro|SF",
+     "name": "Eddy Pineiro",
+     "pos": "K",
+     "team": "SF",
+     "slot": "K"
+    },
+    {
+     "id": "brandon aubrey|DAL",
+     "name": "Brandon Aubrey",
+     "pos": "K",
+     "team": "DAL",
+     "slot": "BN"
+    },
+    {
+     "id": "commanders|WAS",
+     "name": "Commanders",
+     "pos": "DEF",
+     "team": "WAS",
+     "slot": "DEF"
+    },
+    {
+     "id": "bills|BUF",
+     "name": "Bills",
+     "pos": "DEF",
+     "team": "BUF",
+     "slot": "BN"
+    }
+   ]
+  },
+  "Nicholas": {
+   "faab": 0,
+   "record": {
+    "w": 8,
+    "l": 6,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "brock purdy|SF",
+     "name": "Brock Purdy",
+     "pos": "QB",
+     "team": "SF",
+     "slot": "QB"
+    },
+    {
+     "id": "christian mccaffrey|SF",
+     "name": "Christian McCaffrey",
+     "pos": "RB",
+     "team": "SF",
+     "slot": "RB"
+    },
+    {
+     "id": "quinshon judkins|CLE",
+     "name": "Quinshon Judkins",
+     "pos": "RB",
+     "team": "CLE",
+     "slot": "RB"
+    },
+    {
+     "id": "garrett wilson|NYJ",
+     "name": "Garrett Wilson",
+     "pos": "WR",
+     "team": "NYJ",
+     "slot": "WR"
+    },
+    {
+     "id": "zay flowers|BAL",
+     "name": "Zay Flowers",
+     "pos": "WR",
+     "team": "BAL",
+     "slot": "WR"
+    },
+    {
+     "id": "brock bowers|LV",
+     "name": "Brock Bowers",
+     "pos": "TE",
+     "team": "LV",
+     "slot": "TE"
+    },
+    {
+     "id": "stefon diggs|WAS",
+     "name": "Stefon Diggs",
+     "pos": "WR",
+     "team": "WAS",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "konata mumpfield|LAR",
+     "name": "Konata Mumpfield",
+     "pos": "WR",
+     "team": "LAR",
+     "slot": "BN"
+    },
+    {
+     "id": "kaelon black|SF",
+     "name": "Kaelon Black",
+     "pos": "RB",
+     "team": "SF",
+     "slot": "BN"
+    },
+    {
+     "id": "caleb douglas|MIA",
+     "name": "Caleb Douglas",
+     "pos": "WR",
+     "team": "MIA",
+     "slot": "BN"
+    },
+    {
+     "id": "raheim sanders|CLE",
+     "name": "Raheim Sanders",
+     "pos": "RB",
+     "team": "CLE",
+     "slot": "BN"
+    },
+    {
+     "id": "ted hurst|TB",
+     "name": "Ted Hurst III",
+     "pos": "WR",
+     "team": "TB",
+     "slot": "BN"
+    },
+    {
+     "id": "treveyon henderson|NE",
+     "name": "TreVeyon Henderson",
+     "pos": "RB",
+     "team": "NE",
+     "slot": "IR"
+    },
+    {
+     "id": "jason sanders|NYJ",
+     "name": "Jason Sanders",
+     "pos": "K",
+     "team": "NYJ",
+     "slot": "K"
+    },
+    {
+     "id": "buccaneers|TB",
+     "name": "Buccaneers",
+     "pos": "DEF",
+     "team": "TB",
+     "slot": "DEF"
+    }
+   ]
+  },
+  "Zachary": {
+   "faab": 2,
+   "record": {
+    "w": 8,
+    "l": 6,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "jayden daniels|WAS",
+     "name": "Jayden Daniels",
+     "pos": "QB",
+     "team": "WAS",
+     "slot": "QB"
+    },
+    {
+     "id": "james cook|BUF",
+     "name": "James Cook III",
+     "pos": "RB",
+     "team": "BUF",
+     "slot": "RB"
+    },
+    {
+     "id": "tony pollard|TEN",
+     "name": "Tony Pollard",
+     "pos": "RB",
+     "team": "TEN",
+     "slot": "RB"
+    },
+    {
+     "id": "malik nabers|NYG",
+     "name": "Malik Nabers",
+     "pos": "WR",
+     "team": "NYG",
+     "slot": "WR"
+    },
+    {
+     "id": "pat bryant|DEN",
+     "name": "Pat Bryant",
+     "pos": "WR",
+     "team": "DEN",
+     "slot": "WR"
+    },
+    {
+     "id": "tyler warren|IND",
+     "name": "Tyler Warren",
+     "pos": "TE",
+     "team": "IND",
+     "slot": "TE"
+    },
+    {
+     "id": "dk metcalf|PIT",
+     "name": "DK Metcalf",
+     "pos": "WR",
+     "team": "PIT",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "antonio williams|WAS",
+     "name": "Antonio Williams",
+     "pos": "WR",
+     "team": "WAS",
+     "slot": "BN"
+    },
+    {
+     "id": "patrick mahomes|KC",
+     "name": "Patrick Mahomes",
+     "pos": "QB",
+     "team": "KC",
+     "slot": "BN"
+    },
+    {
+     "id": "bucky irving|TB",
+     "name": "Bucky Irving",
+     "pos": "RB",
+     "team": "TB",
+     "slot": "BN"
+    },
+    {
+     "id": "jakobi meyers|JAX",
+     "name": "Jakobi Meyers",
+     "pos": "WR",
+     "team": "JAX",
+     "slot": "BN"
+    },
+    {
+     "id": "josh williams|TB",
+     "name": "Josh Williams",
+     "pos": "RB",
+     "team": "TB",
+     "slot": "BN"
+    },
+    {
+     "id": "will reichard|MIN",
+     "name": "Will Reichard",
+     "pos": "K",
+     "team": "MIN",
+     "slot": "K"
+    },
+    {
+     "id": "49ers|SF",
+     "name": "49ers",
+     "pos": "DEF",
+     "team": "SF",
+     "slot": "DEF"
+    }
+   ]
+  },
+  "lanny": {
+   "faab": 50,
+   "record": {
+    "w": 8,
+    "l": 6,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "jordan love|GB",
+     "name": "Jordan Love",
+     "pos": "QB",
+     "team": "GB",
+     "slot": "QB"
+    },
+    {
+     "id": "bijan robinson|ATL",
+     "name": "Bijan Robinson",
+     "pos": "RB",
+     "team": "ATL",
+     "slot": "RB"
+    },
+    {
+     "id": "sean tucker|TB",
+     "name": "Sean Tucker",
+     "pos": "RB",
+     "team": "TB",
+     "slot": "RB"
+    },
+    {
+     "id": "jameson williams|DET",
+     "name": "Jameson Williams",
+     "pos": "WR",
+     "team": "DET",
+     "slot": "WR"
+    },
+    {
+     "id": "jalen coker|CAR",
+     "name": "Jalen Coker",
+     "pos": "WR",
+     "team": "CAR",
+     "slot": "WR"
+    },
+    {
+     "id": "travis kelce|KC",
+     "name": "Travis Kelce",
+     "pos": "TE",
+     "team": "KC",
+     "slot": "TE"
+    },
+    {
+     "id": "chase brown|CIN",
+     "name": "Chase Brown",
+     "pos": "RB",
+     "team": "CIN",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "justice hill|BAL",
+     "name": "Justice Hill",
+     "pos": "RB",
+     "team": "BAL",
+     "slot": "BN"
+    },
+    {
+     "id": "rashee rice|KC",
+     "name": "Rashee Rice",
+     "pos": "WR",
+     "team": "KC",
+     "slot": "BN"
+    },
+    {
+     "id": "kyren williams|LAR",
+     "name": "Kyren Williams",
+     "pos": "RB",
+     "team": "LAR",
+     "slot": "BN"
+    },
+    {
+     "id": "bryce young|CAR",
+     "name": "Bryce Young",
+     "pos": "QB",
+     "team": "CAR",
+     "slot": "BN"
+    },
+    {
+     "id": "jaylen waddle|DEN",
+     "name": "Jaylen Waddle",
+     "pos": "WR",
+     "team": "DEN",
+     "slot": "BN"
+    },
+    {
+     "id": "cam little|JAX",
+     "name": "Cam Little",
+     "pos": "K",
+     "team": "JAX",
+     "slot": "K"
+    },
+    {
+     "id": "broncos|DEN",
+     "name": "Broncos",
+     "pos": "DEF",
+     "team": "DEN",
+     "slot": "DEF"
+    }
+   ]
+  },
+  "Isaiah": {
+   "faab": 0,
+   "record": {
+    "w": 6,
+    "l": 8,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "trevor lawrence|JAX",
+     "name": "Trevor Lawrence",
+     "pos": "QB",
+     "team": "JAX",
+     "slot": "QB"
+    },
+    {
+     "id": "omarion hampton|LAC",
+     "name": "Omarion Hampton",
+     "pos": "RB",
+     "team": "LAC",
+     "slot": "RB"
+    },
+    {
+     "id": "kyle monangai|CHI",
+     "name": "Kyle Monangai",
+     "pos": "RB",
+     "team": "CHI",
+     "slot": "RB"
+    },
+    {
+     "id": "tetairoa mcmillan|CAR",
+     "name": "Tetairoa McMillan",
+     "pos": "WR",
+     "team": "CAR",
+     "slot": "WR"
+    },
+    {
+     "id": "matthew golden|GB",
+     "name": "Matthew Golden",
+     "pos": "WR",
+     "team": "GB",
+     "slot": "WR"
+    },
+    {
+     "id": "george kittle|SF",
+     "name": "George Kittle",
+     "pos": "TE",
+     "team": "SF",
+     "slot": "TE"
+    },
+    {
+     "id": "josh jacobs|GB",
+     "name": "Josh Jacobs",
+     "pos": "RB",
+     "team": "GB",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "bhayshul tuten|JAX",
+     "name": "Bhayshul Tuten",
+     "pos": "RB",
+     "team": "JAX",
+     "slot": "BN"
+    },
+    {
+     "id": "adonai mitchell|NYJ",
+     "name": "Adonai Mitchell",
+     "pos": "WR",
+     "team": "NYJ",
+     "slot": "BN"
+    },
+    {
+     "id": "braelon allen|NYJ",
+     "name": "Braelon Allen",
+     "pos": "RB",
+     "team": "NYJ",
+     "slot": "BN"
+    },
+    {
+     "id": "rj harvey|DEN",
+     "name": "RJ Harvey",
+     "pos": "RB",
+     "team": "DEN",
+     "slot": "BN"
+    },
+    {
+     "id": "geno smith|NYJ",
+     "name": "Geno Smith",
+     "pos": "QB",
+     "team": "NYJ",
+     "slot": "BN"
+    },
+    {
+     "id": "chris boswell|PIT",
+     "name": "Chris Boswell",
+     "pos": "K",
+     "team": "PIT",
+     "slot": "K"
+    },
+    {
+     "id": "chargers|LAC",
+     "name": "Chargers",
+     "pos": "DEF",
+     "team": "LAC",
+     "slot": "DEF"
+    }
+   ]
+  },
+  "Daniel": {
+   "faab": 0,
+   "record": {
+    "w": 5,
+    "l": 9,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "sam darnold|SEA",
+     "name": "Sam Darnold",
+     "pos": "QB",
+     "team": "SEA",
+     "slot": "QB"
+    },
+    {
+     "id": "zach charbonnet|SEA",
+     "name": "Zach Charbonnet",
+     "pos": "RB",
+     "team": "SEA",
+     "slot": "RB"
+    },
+    {
+     "id": "tyler allgeier|ARI",
+     "name": "Tyler Allgeier",
+     "pos": "RB",
+     "team": "ARI",
+     "slot": "RB"
+    },
+    {
+     "id": "jamarr chase|CIN",
+     "name": "Ja'Marr Chase",
+     "pos": "WR",
+     "team": "CIN",
+     "slot": "WR"
+    },
+    {
+     "id": "luther burden|CHI",
+     "name": "Luther Burden III",
+     "pos": "WR",
+     "team": "CHI",
+     "slot": "WR"
+    },
+    {
+     "id": "tj hockenson|MIN",
+     "name": "T.J. Hockenson",
+     "pos": "TE",
+     "team": "MIN",
+     "slot": "TE"
+    },
+    {
+     "id": "george pickens|DAL",
+     "name": "George Pickens",
+     "pos": "WR",
+     "team": "DAL",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "rashid shaheed|SEA",
+     "name": "Rashid Shaheed",
+     "pos": "WR",
+     "team": "SEA",
+     "slot": "BN"
+    },
+    {
+     "id": "sione vaki|DET",
+     "name": "Sione Vaki",
+     "pos": "RB",
+     "team": "DET",
+     "slot": "BN"
+    },
+    {
+     "id": "emanuel wilson|SEA",
+     "name": "Emanuel Wilson",
+     "pos": "RB",
+     "team": "SEA",
+     "slot": "BN"
+    },
+    {
+     "id": "dak prescott|DAL",
+     "name": "Dak Prescott",
+     "pos": "QB",
+     "team": "DAL",
+     "slot": "BN"
+    },
+    {
+     "id": "rico dowdle|PIT",
+     "name": "Rico Dowdle",
+     "pos": "RB",
+     "team": "PIT",
+     "slot": "BN"
+    },
+    {
+     "id": "jake bates|DET",
+     "name": "Jake Bates",
+     "pos": "K",
+     "team": "DET",
+     "slot": "K"
+    },
+    {
+     "id": "seahawks|SEA",
+     "name": "Seahawks",
+     "pos": "DEF",
+     "team": "SEA",
+     "slot": "DEF"
+    }
+   ]
+  },
+  "Chris": {
+   "faab": 0,
+   "record": {
+    "w": 6,
+    "l": 8,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "caleb williams|CHI",
+     "name": "Caleb Williams",
+     "pos": "QB",
+     "team": "CHI",
+     "slot": "QB"
+    },
+    {
+     "id": "blake corum|LAR",
+     "name": "Blake Corum",
+     "pos": "RB",
+     "team": "LAR",
+     "slot": "RB"
+    },
+    {
+     "id": "jonathan taylor|IND",
+     "name": "Jonathan Taylor",
+     "pos": "RB",
+     "team": "IND",
+     "slot": "RB"
+    },
+    {
+     "id": "dj moore|BUF",
+     "name": "DJ Moore",
+     "pos": "WR",
+     "team": "BUF",
+     "slot": "WR"
+    },
+    {
+     "id": "deebo samuel|SF",
+     "name": "Deebo Samuel Sr.",
+     "pos": "WR",
+     "team": "SF",
+     "slot": "WR"
+    },
+    {
+     "id": "trey mcbride|ARI",
+     "name": "Trey McBride",
+     "pos": "TE",
+     "team": "ARI",
+     "slot": "TE"
+    },
+    {
+     "id": "jacory croskeymerritt|WAS",
+     "name": "Jacory Croskey-Merritt",
+     "pos": "RB",
+     "team": "WAS",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "parker washington|JAX",
+     "name": "Parker Washington",
+     "pos": "WR",
+     "team": "JAX",
+     "slot": "BN"
+    },
+    {
+     "id": "josh downs|KC",
+     "name": "Josh Downs",
+     "pos": "WR",
+     "team": "KC",
+     "slot": "BN"
+    },
+    {
+     "id": "ollie gordon|MIA",
+     "name": "Ollie Gordon II",
+     "pos": "RB",
+     "team": "MIA",
+     "slot": "BN"
+    },
+    {
+     "id": "harrison wallace|ARI",
+     "name": "Harrison Wallace III",
+     "pos": "WR",
+     "team": "ARI",
+     "slot": "BN"
+    },
+    {
+     "id": "spencer shrader|IND",
+     "name": "Spencer Shrader",
+     "pos": "K",
+     "team": "IND",
+     "slot": "K"
+    },
+    {
+     "id": "packers|GB",
+     "name": "Packers",
+     "pos": "DEF",
+     "team": "GB",
+     "slot": "DEF"
+    },
+    {
+     "id": "chiefs|KC",
+     "name": "Chiefs",
+     "pos": "DEF",
+     "team": "KC",
+     "slot": "BN"
+    }
+   ]
+  },
+  "Raymond": {
+   "faab": 0,
+   "record": {
+    "w": 5,
+    "l": 9,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "josh allen|BUF",
+     "name": "Josh Allen",
+     "pos": "QB",
+     "team": "BUF",
+     "slot": "QB"
+    },
+    {
+     "id": "javonte williams|DAL",
+     "name": "Javonte Williams",
+     "pos": "RB",
+     "team": "DAL",
+     "slot": "RB"
+    },
+    {
+     "id": "cam skattebo|NYG",
+     "name": "Cam Skattebo",
+     "pos": "RB",
+     "team": "NYG",
+     "slot": "RB"
+    },
+    {
+     "id": "amonra st brown|DET",
+     "name": "Amon-Ra St. Brown",
+     "pos": "WR",
+     "team": "DET",
+     "slot": "WR"
+    },
+    {
+     "id": "chris olave|NO",
+     "name": "Chris Olave",
+     "pos": "WR",
+     "team": "NO",
+     "slot": "WR"
+    },
+    {
+     "id": "isaiah likely|NYG",
+     "name": "Isaiah Likely",
+     "pos": "TE",
+     "team": "NYG",
+     "slot": "TE"
+    },
+    {
+     "id": "rome odunze|CHI",
+     "name": "Rome Odunze",
+     "pos": "WR",
+     "team": "CHI",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "jordan mason|MIN",
+     "name": "Jordan Mason",
+     "pos": "RB",
+     "team": "MIN",
+     "slot": "BN"
+    },
+    {
+     "id": "audric estime|NO",
+     "name": "Audric Estime",
+     "pos": "RB",
+     "team": "NO",
+     "slot": "BN"
+    },
+    {
+     "id": "jared goff|DET",
+     "name": "Jared Goff",
+     "pos": "QB",
+     "team": "DET",
+     "slot": "BN"
+    },
+    {
+     "id": "isiah pacheco|DET",
+     "name": "Isiah Pacheco",
+     "pos": "RB",
+     "team": "DET",
+     "slot": "BN"
+    },
+    {
+     "id": "david montgomery|HOU",
+     "name": "David Montgomery",
+     "pos": "RB",
+     "team": "HOU",
+     "slot": "IR"
+    },
+    {
+     "id": "kaimi fairbairn|HOU",
+     "name": "Ka'imi Fairbairn",
+     "pos": "K",
+     "team": "HOU",
+     "slot": "K"
+    },
+    {
+     "id": "jets|NYJ",
+     "name": "Jets",
+     "pos": "DEF",
+     "team": "NYJ",
+     "slot": "DEF"
+    },
+    {
+     "id": "bears|CHI",
+     "name": "Bears",
+     "pos": "DEF",
+     "team": "CHI",
+     "slot": "BN"
+    }
+   ]
+  },
+  "Matthew": {
+   "faab": 17,
+   "record": {
+    "w": 12,
+    "l": 2,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "jj mccarthy|NYG",
+     "name": "J.J. McCarthy",
+     "pos": "QB",
+     "team": "NYG",
+     "slot": "QB"
+    },
+    {
+     "id": "kenneth walker|KC",
+     "name": "Kenneth Walker III",
+     "pos": "RB",
+     "team": "KC",
+     "slot": "RB"
+    },
+    {
+     "id": "jahmyr gibbs|DET",
+     "name": "Jahmyr Gibbs",
+     "pos": "RB",
+     "team": "DET",
+     "slot": "RB"
+    },
+    {
+     "id": "nico collins|HOU",
+     "name": "Nico Collins",
+     "pos": "WR",
+     "team": "HOU",
+     "slot": "WR"
+    },
+    {
+     "id": "kc concepcion|CLE",
+     "name": "KC Concepcion Jr.",
+     "pos": "WR",
+     "team": "CLE",
+     "slot": "WR"
+    },
+    {
+     "id": "cade otton|TB",
+     "name": "Cade Otton",
+     "pos": "TE",
+     "team": "TB",
+     "slot": "TE"
+    },
+    {
+     "id": "carnell tate|TEN",
+     "name": "Carnell Tate",
+     "pos": "WR",
+     "team": "TEN",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "devonta smith|PHI",
+     "name": "DeVonta Smith",
+     "pos": "WR",
+     "team": "PHI",
+     "slot": "BN"
+    },
+    {
+     "id": "jaylen wright|MIA",
+     "name": "Jaylen Wright",
+     "pos": "RB",
+     "team": "MIA",
+     "slot": "BN"
+    },
+    {
+     "id": "emmett johnson|KC",
+     "name": "Emmett Johnson",
+     "pos": "RB",
+     "team": "KC",
+     "slot": "BN"
+    },
+    {
+     "id": "rachaad white|WAS",
+     "name": "Rachaad White",
+     "pos": "RB",
+     "team": "WAS",
+     "slot": "BN"
+    },
+    {
+     "id": "jk dobbins|JAX",
+     "name": "J.K. Dobbins",
+     "pos": "RB",
+     "team": "JAX",
+     "slot": "BN"
+    },
+    {
+     "id": "cairo santos|CHI",
+     "name": "Cairo Santos",
+     "pos": "K",
+     "team": "CHI",
+     "slot": "K"
+    },
+    {
+     "id": "browns|CLE",
+     "name": "Browns",
+     "pos": "DEF",
+     "team": "CLE",
+     "slot": "DEF"
+    }
+   ]
+  },
+  "Ethan": {
+   "faab": 0,
+   "record": {
+    "w": 9,
+    "l": 5,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "cam ward|TEN",
+     "name": "Cam Ward",
+     "pos": "QB",
+     "team": "TEN",
+     "slot": "QB"
+    },
+    {
+     "id": "chuba hubbard|CAR",
+     "name": "Chuba Hubbard",
+     "pos": "RB",
+     "team": "CAR",
+     "slot": "RB"
+    },
+    {
+     "id": "saquon barkley|PHI",
+     "name": "Saquon Barkley",
+     "pos": "RB",
+     "team": "PHI",
+     "slot": "RB"
+    },
+    {
+     "id": "jaxon smithnjigba|SEA",
+     "name": "Jaxon Smith-Njigba",
+     "pos": "WR",
+     "team": "SEA",
+     "slot": "WR"
+    },
+    {
+     "id": "christian watson|GB",
+     "name": "Christian Watson",
+     "pos": "WR",
+     "team": "GB",
+     "slot": "WR"
+    },
+    {
+     "id": "sam laporta|DET",
+     "name": "Sam LaPorta",
+     "pos": "TE",
+     "team": "DET",
+     "slot": "TE"
+    },
+    {
+     "id": "dandre swift|CHI",
+     "name": "D'Andre Swift",
+     "pos": "RB",
+     "team": "CHI",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "anthony gould|IND",
+     "name": "Anthony Gould",
+     "pos": "WR",
+     "team": "IND",
+     "slot": "BN"
+    },
+    {
+     "id": "aaron jones|MIN",
+     "name": "Aaron Jones Sr.",
+     "pos": "RB",
+     "team": "MIN",
+     "slot": "BN"
+    },
+    {
+     "id": "myles price|MIN",
+     "name": "Myles Price",
+     "pos": "WR",
+     "team": "MIN",
+     "slot": "BN"
+    },
+    {
+     "id": "xavier gipson|NYG",
+     "name": "Xavier Gipson",
+     "pos": "WR",
+     "team": "NYG",
+     "slot": "BN"
+    },
+    {
+     "id": "shedeur sanders|CLE",
+     "name": "Shedeur Sanders",
+     "pos": "QB",
+     "team": "CLE",
+     "slot": "BN"
+    },
+    {
+     "id": "davante adams|LAR",
+     "name": "Davante Adams",
+     "pos": "WR",
+     "team": "LAR",
+     "slot": "IR"
+    },
+    {
+     "id": "chase mclaughlin|TB",
+     "name": "Chase McLaughlin",
+     "pos": "K",
+     "team": "TB",
+     "slot": "K"
+    },
+    {
+     "id": "vikings|MIN",
+     "name": "Vikings",
+     "pos": "DEF",
+     "team": "MIN",
+     "slot": "DEF"
+    }
+   ]
+  },
+  "Andrew": {
+   "faab": 75,
+   "record": {
+    "w": 5,
+    "l": 9,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "cj stroud|HOU",
+     "name": "C.J. Stroud",
+     "pos": "QB",
+     "team": "HOU",
+     "slot": "QB"
+    },
+    {
+     "id": "jaylen warren|PIT",
+     "name": "Jaylen Warren",
+     "pos": "RB",
+     "team": "PIT",
+     "slot": "RB"
+    },
+    {
+     "id": "breece hall|NYJ",
+     "name": "Breece Hall",
+     "pos": "RB",
+     "team": "NYJ",
+     "slot": "RB"
+    },
+    {
+     "id": "mike evans|SF",
+     "name": "Mike Evans",
+     "pos": "WR",
+     "team": "SF",
+     "slot": "WR"
+    },
+    {
+     "id": "ceedee lamb|DAL",
+     "name": "CeeDee Lamb",
+     "pos": "WR",
+     "team": "DAL",
+     "slot": "WR"
+    },
+    {
+     "id": "harold fannin|CLE",
+     "name": "Harold Fannin Jr.",
+     "pos": "TE",
+     "team": "CLE",
+     "slot": "TE"
+    },
+    {
+     "id": "woody marks|HOU",
+     "name": "Woody Marks",
+     "pos": "RB",
+     "team": "HOU",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "denzel boston|CLE",
+     "name": "Denzel Boston",
+     "pos": "WR",
+     "team": "CLE",
+     "slot": "BN"
+    },
+    {
+     "id": "jordyn tyson|NO",
+     "name": "Jordyn Tyson",
+     "pos": "WR",
+     "team": "NO",
+     "slot": "BN"
+    },
+    {
+     "id": "chig okonkwo|WAS",
+     "name": "Chig Okonkwo",
+     "pos": "TE",
+     "team": "WAS",
+     "slot": "BN"
+    },
+    {
+     "id": "romeo doubs|NE",
+     "name": "Romeo Doubs",
+     "pos": "WR",
+     "team": "NE",
+     "slot": "BN"
+    },
+    {
+     "id": "jeremiyah love|ARI",
+     "name": "Jeremiyah Love",
+     "pos": "RB",
+     "team": "ARI",
+     "slot": "IR"
+    },
+    {
+     "id": "cameron dicker|LAC",
+     "name": "Cameron Dicker",
+     "pos": "K",
+     "team": "LAC",
+     "slot": "K"
+    },
+    {
+     "id": "ravens|BAL",
+     "name": "Ravens",
+     "pos": "DEF",
+     "team": "BAL",
+     "slot": "DEF"
+    },
+    {
+     "id": "eagles|PHI",
+     "name": "Eagles",
+     "pos": "DEF",
+     "team": "PHI",
+     "slot": "BN"
+    }
+   ]
+  },
+  "Noah": {
+   "faab": 0,
+   "record": {
+    "w": 4,
+    "l": 10,
+    "t": 0
+   },
+   "roster": [
+    {
+     "id": "kirk cousins|MIN",
+     "name": "Kirk Cousins",
+     "pos": "QB",
+     "team": "MIN",
+     "slot": "QB"
+    },
+    {
+     "id": "jonah coleman|DEN",
+     "name": "Jonah Coleman",
+     "pos": "RB",
+     "team": "DEN",
+     "slot": "RB"
+    },
+    {
+     "id": "ashton jeanty|LV",
+     "name": "Ashton Jeanty",
+     "pos": "RB",
+     "team": "LV",
+     "slot": "RB"
+    },
+    {
+     "id": "justin jefferson|MIN",
+     "name": "Justin Jefferson",
+     "pos": "WR",
+     "team": "MIN",
+     "slot": "WR"
+    },
+    {
+     "id": "ladd mcconkey|LAC",
+     "name": "Ladd McConkey",
+     "pos": "WR",
+     "team": "LAC",
+     "slot": "WR"
+    },
+    {
+     "id": "aj barner|SEA",
+     "name": "AJ Barner",
+     "pos": "TE",
+     "team": "SEA",
+     "slot": "TE"
+    },
+    {
+     "id": "travis etienne|NO",
+     "name": "Travis Etienne Jr.",
+     "pos": "RB",
+     "team": "NO",
+     "slot": "W/R/T"
+    },
+    {
+     "id": "emeka egbuka|TB",
+     "name": "Emeka Egbuka",
+     "pos": "WR",
+     "team": "TB",
+     "slot": "BN"
+    },
+    {
+     "id": "colston loveland|CHI",
+     "name": "Colston Loveland",
+     "pos": "TE",
+     "team": "CHI",
+     "slot": "BN"
+    },
+    {
+     "id": "mike washington|LV",
+     "name": "Mike Washington Jr.",
+     "pos": "RB",
+     "team": "LV",
+     "slot": "BN"
+    },
+    {
+     "id": "justin herbert|LAC",
+     "name": "Justin Herbert",
+     "pos": "QB",
+     "team": "LAC",
+     "slot": "BN"
+    },
+    {
+     "id": "drake maye|NE",
+     "name": "Drake Maye",
+     "pos": "QB",
+     "team": "NE",
+     "slot": "IR"
+    },
+    {
+     "id": "tyler bass|BUF",
+     "name": "Tyler Bass",
+     "pos": "K",
+     "team": "BUF",
+     "slot": "K"
+    },
+    {
+     "id": "jaguars|JAX",
+     "name": "Jaguars",
+     "pos": "DEF",
+     "team": "JAX",
+     "slot": "DEF"
+    },
+    {
+     "id": "texans|HOU",
+     "name": "Texans",
+     "pos": "DEF",
+     "team": "HOU",
+     "slot": "BN"
+    }
+   ]
+  }
+ },
+ "matchups": {
+  "15": [
+   [
+    "Jonathan",
+    "Nicholas",
+    "playoffs"
+   ],
+   [
+    "Zachary",
+    "lanny",
+    "playoffs"
+   ],
+   [
+    "Isaiah",
+    "Daniel",
+    "toiletbowl"
+   ],
+   [
+    "Chris",
+    "Raymond",
+    "toiletbowl"
+   ]
+  ]
+ }
+}

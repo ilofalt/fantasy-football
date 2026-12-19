@@ -1,0 +1,249 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { loadSeed } from "@/lib/beta/client";
+import type { BetaSeed, Game } from "@/lib/beta/types";
+import { useBeta } from "./BetaContext";
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Box sx={{ py: 2, borderBottom: 1, borderColor: "divider" }}>
+      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+        {title}
+      </Typography>
+      <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
+        {children}
+      </Stack>
+    </Box>
+  );
+}
+
+function Start() {
+  const { state, run, busy } = useBeta();
+  const [seed, setSeed] = useState<BetaSeed | null | undefined>(undefined);
+  useEffect(() => {
+    loadSeed().then(setSeed);
+  }, []);
+  return (
+    <Section title={state ? "Restart the beta" : "Start the beta"}>
+      <Typography variant="body2" color="text.secondary">
+        Copies each team&apos;s roster, record and FAAB from the league site&apos;s own data (Week {seed?.week ?? "?"}). Yahoo isn&apos;t touched.
+        {state && " Restarting wipes everything done in the beta so far."}
+      </Typography>
+      {seed === null && <Typography color="error">public/beta/seed.json is missing. Run npm run beta:seed and deploy.</Typography>}
+      <Button
+        variant="contained"
+        color={state ? "error" : "primary"}
+        disabled={busy || !seed}
+        onClick={() => {
+          if (state && !window.confirm("Wipe the beta and start over from the seed?")) return;
+          run("init", { seed, confirmReset: !!state });
+        }}
+      >
+        {state ? "Wipe and restart" : "Start the beta"}
+      </Button>
+    </Section>
+  );
+}
+
+export default function CommissionerPanel() {
+  const { state, run, busy, pointsOf } = useBeta();
+  const managers = state ? Object.keys(state.teams) : [];
+
+  const [review, setReview] = useState("48");
+  const [deadline, setDeadline] = useState("");
+  const [week, setWeek] = useState("");
+  const [fWeek, setFWeek] = useState("");
+  const [scores, setScores] = useState<Record<string, string>>({});
+  const [aMgr, setAMgr] = useState("");
+  const [aWeek, setAWeek] = useState("");
+  const [aDelta, setADelta] = useState("1");
+  const [aNote, setANote] = useState("");
+  const [fMgr, setFMgr] = useState("");
+  const [fAmt, setFAmt] = useState("");
+  const [gWeek, setGWeek] = useState("");
+  const [games, setGames] = useState<Game[]>([]);
+
+  useEffect(() => {
+    if (!state) return;
+    setReview(String(state.settings.tradeReviewHours));
+    setDeadline(state.settings.tradeDeadline ? state.settings.tradeDeadline.slice(0, 10) : "");
+    setWeek(String(state.week));
+    setFWeek((w) => w || String(state.week));
+    setAWeek((w) => w || String(state.week));
+    setGWeek((w) => w || String(state.week + 1));
+  }, [state]);
+
+  // Fill the finalize form from this week's live points.
+  useEffect(() => {
+    if (!state || Number(fWeek) !== state.week) return;
+    setScores(
+      Object.fromEntries(
+        managers.map((m) => [
+          m,
+          String(
+            Math.round(
+              state.teams[m].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR").reduce((s, r) => s + (pointsOf(r) ?? 0), 0) * 100
+            ) / 100
+          ),
+        ])
+      )
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.week, fWeek, pointsOf]);
+
+  if (!state) return <Start />;
+
+  const setGame = (i: number, idx: 0 | 1 | 2, v: string) =>
+    setGames((g) => g.map((x, j) => (j === i ? ((idx === 2 ? [x[0], x[1], v || undefined] : idx === 0 ? [v, x[1], x[2]] : [x[0], v, x[2]]) as Game) : x)));
+
+  return (
+    <Box>
+      <Section title="Waivers">
+        <Typography variant="body2" color="text.secondary">
+          Waivers settle on their own when each 2-day period ends. This settles every player on waivers right now.
+        </Typography>
+        <Button variant="outlined" disabled={busy} onClick={() => run("process-waivers")}>
+          Process waivers now ({Object.keys(state.onWaivers).length} on waivers, {state.claims.length} claims)
+        </Button>
+      </Section>
+
+      <Section title="Settings">
+        <FormControlLabel
+          control={<Switch checked={state.settings.lineupsLocked} onChange={(e) => run("settings", { lineupsLocked: e.target.checked })} />}
+          label="Lock lineups (turn on when games start)"
+        />
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
+          <TextField size="small" label="Current week" type="number" value={week} onChange={(e) => setWeek(e.target.value)} sx={{ width: 130 }} />
+          <TextField size="small" label="Trade review (hours)" type="number" value={review} onChange={(e) => setReview(e.target.value)} sx={{ width: 170 }} />
+          <TextField
+            size="small"
+            label="Trade deadline"
+            type="date"
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
+            helperText="Blank = no deadline"
+          />
+        </Stack>
+        <Button
+          variant="outlined"
+          disabled={busy}
+          onClick={() =>
+            run("settings", {
+              week: Number(week),
+              tradeReviewHours: Number(review),
+              tradeDeadline: deadline ? new Date(`${deadline}T23:59:59-07:00`).toISOString() : null,
+            })
+          }
+        >
+          Save settings
+        </Button>
+      </Section>
+
+      <Section title="Set a week's games">
+        <Typography variant="body2" color="text.secondary">
+          For the playoff and Toilet Bowl rounds. Teams not listed are on a bye.
+        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          <TextField size="small" label="Week" type="number" value={gWeek} onChange={(e) => setGWeek(e.target.value)} sx={{ width: 100 }} />
+          <Button size="small" onClick={() => setGames(state.matchups[gWeek] ? state.matchups[gWeek].map((g) => [...g] as Game) : [])}>
+            Load current
+          </Button>
+          <Button size="small" onClick={() => setGames((g) => [...g, ["", ""]])} disabled={games.length >= 6}>
+            Add game
+          </Button>
+        </Stack>
+        {games.map((g, i) => (
+          <Stack key={i} direction="row" spacing={1}>
+            {([0, 1] as const).map((idx) => (
+              <TextField key={idx} select size="small" value={g[idx]} onChange={(e) => setGame(i, idx, e.target.value)} sx={{ width: 130 }}>
+                {managers.map((m) => (
+                  <MenuItem key={m} value={m}>
+                    {m}
+                  </MenuItem>
+                ))}
+              </TextField>
+            ))}
+            <TextField select size="small" value={g[2] ?? ""} onChange={(e) => setGame(i, 2, e.target.value)} sx={{ width: 130 }}>
+              <MenuItem value="">Regular</MenuItem>
+              <MenuItem value="playoffs">Playoffs</MenuItem>
+              <MenuItem value="toiletbowl">Toilet Bowl</MenuItem>
+            </TextField>
+          </Stack>
+        ))}
+        <Button variant="outlined" disabled={busy || !games.length} onClick={() => run("set-matchups", { week: Number(gWeek), games })}>
+          Save games
+        </Button>
+      </Section>
+
+      <Section title="Finish a week">
+        <Typography variant="body2" color="text.secondary">
+          Locks in each team&apos;s score (starters&apos; points). For the current week it starts from the live ESPN points; check them against
+          Yahoo, then close the week.
+        </Typography>
+        <TextField size="small" label="Week" type="number" value={fWeek} onChange={(e) => setFWeek(e.target.value)} sx={{ width: 100 }} />
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 1, width: "100%" }}>
+          {managers.map((m) => (
+            <TextField key={m} size="small" label={m} type="number" value={scores[m] ?? ""} onChange={(e) => setScores((s) => ({ ...s, [m]: e.target.value }))} />
+          ))}
+        </Box>
+        <Button
+          variant="contained"
+          disabled={busy}
+          onClick={() => run("finalize-week", { week: Number(fWeek), scores: Object.fromEntries(managers.map((m) => [m, Number(scores[m])])) })}
+        >
+          Close week
+        </Button>
+      </Section>
+
+      <Section title="Edit team points">
+        <Typography variant="body2" color="text.secondary">
+          Like Yahoo&apos;s Commissioner → Edit Team Points. Beta scoring already uses −1 for a missed 50+ yard field goal, so the Yahoo
+          double-charge fix isn&apos;t needed here.
+        </Typography>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
+          <TextField select size="small" label="Manager" value={aMgr} onChange={(e) => setAMgr(e.target.value)} sx={{ width: 140 }}>
+            {managers.map((m) => (
+              <MenuItem key={m} value={m}>
+                {m}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField size="small" label="Week" type="number" value={aWeek} onChange={(e) => setAWeek(e.target.value)} sx={{ width: 90 }} />
+          <TextField size="small" label="Points (+/−)" type="number" value={aDelta} onChange={(e) => setADelta(e.target.value)} sx={{ width: 120 }} />
+          <TextField size="small" label="Note" value={aNote} onChange={(e) => setANote(e.target.value)} />
+        </Stack>
+        <Button variant="outlined" disabled={busy || !aMgr} onClick={() => run("adjust-points", { manager: aMgr, week: Number(aWeek), delta: Number(aDelta), note: aNote })}>
+          Apply
+        </Button>
+      </Section>
+
+      <Section title="Set a manager's FAAB">
+        <Stack direction="row" spacing={1}>
+          <TextField select size="small" label="Manager" value={fMgr} onChange={(e) => { setFMgr(e.target.value); setFAmt(String(state.teams[e.target.value]?.faab ?? "")); }} sx={{ width: 140 }}>
+            {managers.map((m) => (
+              <MenuItem key={m} value={m}>
+                {m}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField size="small" label="FAAB $" type="number" value={fAmt} onChange={(e) => setFAmt(e.target.value)} sx={{ width: 110 }} />
+        </Stack>
+        <Button variant="outlined" disabled={busy || !fMgr} onClick={() => run("set-faab", { manager: fMgr, faab: Number(fAmt) })}>
+          Save FAAB
+        </Button>
+      </Section>
+
+      <Start />
+    </Box>
+  );
+}

@@ -1,0 +1,166 @@
+// Types for the Yahoo-replacement beta (/beta.html). Everything here is
+// separate from the live league pages, which keep showing Yahoo's lineups.
+// The beta's league state lives in its own DynamoDB item and never touches Yahoo.
+
+export type Pos = "QB" | "RB" | "WR" | "TE" | "K" | "DEF";
+export const POSITIONS: readonly Pos[] = ["QB", "RB", "WR", "TE", "K", "DEF"];
+
+export interface BetaPlayer {
+  /** playerKey(name, team), e.g. "joe burrow|CIN". */
+  id: string;
+  name: string;
+  pos: Pos;
+  /** Yahoo-style team abbreviation. */
+  team: string;
+}
+
+/** A player on a team, with the lineup slot he sits in. */
+export interface RosterEntry extends BetaPlayer {
+  /** QB, RB, WR, TE, W/R/T, K, DEF, BN or IR. */
+  slot: string;
+}
+
+export type Bracket = "playoffs" | "toiletbowl";
+export type Game = [string, string, Bracket?];
+
+export interface BetaTeam {
+  manager: string;
+  /** FAAB dollars left. */
+  faab: number;
+  roster: RosterEntry[];
+  /** Draft picks owned, e.g. "2027 R3 (Daniel)". */
+  picks: string[];
+  /** Record carried over from Yahoo when the beta started. */
+  base: { w: number; l: number; t: number };
+}
+
+/** A waiver claim. Bids stay hidden from everyone but the bidder until it processes. */
+export interface Claim {
+  id: string;
+  manager: string;
+  player: BetaPlayer;
+  bid: number;
+  /** Who to drop if the roster is full when the claim wins. */
+  dropId: string | null;
+  toIr: boolean;
+  createdAt: number;
+}
+
+export interface TradeAssets {
+  players: string[];
+  picks: string[];
+  faab: number;
+}
+
+export type TradeStatus = "proposed" | "review" | "completed" | "rejected" | "cancelled" | "vetoed" | "failed";
+
+export interface BetaTrade {
+  id: string;
+  from: string;
+  to: string;
+  /** What `from` sends. */
+  give: TradeAssets;
+  /** What `to` sends. */
+  get: TradeAssets;
+  /** Players each side drops to make room. */
+  fromDrops: string[];
+  toDrops: string[];
+  note: string;
+  status: TradeStatus;
+  createdAt: number;
+  /** When the commissioner's reject window ends and the trade goes through. */
+  reviewUntil?: number;
+  resolvedAt?: number;
+  reason?: string;
+  /** Player names, kept so history still reads after the players move. */
+  names: Record<string, string>;
+}
+
+export interface LogEntry {
+  at: number;
+  kind: "add" | "drop" | "claim" | "waiver" | "trade" | "lineup" | "commish" | "score";
+  text: string;
+}
+
+export interface Adjustment {
+  week: number;
+  manager: string;
+  delta: number;
+  note: string;
+  at: number;
+}
+
+export interface BetaSettings {
+  /** Commissioner's reject window on accepted trades, in hours. 0 skips review. */
+  tradeReviewHours: number;
+  /** ISO date after which trades are blocked, or null for none. */
+  tradeDeadline: string | null;
+  /** True while games are on: nobody can change lineups. */
+  lineupsLocked: boolean;
+}
+
+export interface BetaState {
+  season: number;
+  week: number;
+  settings: BetaSettings;
+  teams: Record<string, BetaTeam>;
+  /** Dropped players, claimable by waiver until `until` (epoch ms). */
+  onWaivers: Record<string, { player: BetaPlayer; until: number }>;
+  claims: Claim[];
+  /** Continual rolling list: first has priority on tied bids. */
+  waiverPriority: string[];
+  trades: BetaTrade[];
+  /** Pairings per week, as [manager, manager] (a week not listed has no games). */
+  matchups: Record<string, Game[]>;
+  /** Final scores for finished weeks, before commissioner adjustments. */
+  scores: Record<string, Record<string, number>>;
+  adjustments: Adjustment[];
+  log: LogEntry[];
+}
+
+/** The shape of public/beta/seed.json, used to start the beta from the site's own roster data. */
+export interface BetaSeed {
+  season: number;
+  week: number;
+  teams: Record<string, { faab: number; record: { w: number; l: number; t: number }; roster: RosterEntry[] }>;
+  matchups: Record<string, Game[]>;
+}
+
+export const ROSTER_SIZE = 15;
+export const WAIVER_PERIOD_MS = 2 * 24 * 60 * 60 * 1000;
+export const TRADE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+export const MAX_LOG = 300;
+
+/** Starting lineup slots, in display order. */
+export const STARTER_SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T", "K", "DEF"] as const;
+export const SLOT_LIMITS: Record<string, number> = {
+  QB: 1,
+  RB: 2,
+  WR: 2,
+  TE: 1,
+  "W/R/T": 1,
+  K: 1,
+  DEF: 1,
+  BN: 5,
+  IR: 1,
+};
+export const SLOT_ORDER = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF", "BN", "IR"] as const;
+
+export const ELIGIBLE: Record<string, readonly Pos[]> = {
+  QB: ["QB"],
+  RB: ["RB"],
+  WR: ["WR"],
+  TE: ["TE"],
+  "W/R/T": ["RB", "WR", "TE"],
+  K: ["K"],
+  DEF: ["DEF"],
+  BN: POSITIONS,
+  IR: POSITIONS,
+};
+
+/** What the client gets back for the beta's state: everything, minus other managers' waiver bids. */
+export interface BetaView {
+  me: string;
+  commissioner: boolean;
+  state: BetaState | null;
+}

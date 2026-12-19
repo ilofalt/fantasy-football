@@ -70,6 +70,16 @@ The deploy sync excludes `data/*` so deploys never delete the live points.
 
 The old Yahoo API path (`scripts/yahoo-auth.mjs`, `lambda/scoreboard/yahoo.ts`, `npm run scoreboard:local`) is still in the repo but no longer used by the Lambda.
 
+## Yahoo replacement beta
+
+The **Beta** button in the header opens `/beta.html`, a separate trial of a league platform that follows the league's own rules ([`rules/`](rules/README.md)): lineups, free agents, FAAB waivers with a rolling list, trades with commissioner review, matchups, standings and the Most Points race. It has its own data (one `BETA#STATE` item in the auth table, served by `/api/beta/*` in [`lambda/auth/beta.ts`](lambda/auth/beta.ts)) and never reads or writes Yahoo. The rest of the site is unchanged and still shows Yahoo's lineups.
+
+- Rules live in [`src/lib/beta/engine.ts`](src/lib/beta/engine.ts); the pages are in [`src/components/beta/`](src/components/beta/).
+- `npm run beta:seed` copies rosters, records and FAAB from the site's own Week data into `public/beta/seed.json`. The commissioner presses **Start the beta** on the Commissioner tab to load it.
+- `npm run beta:players` builds `public/beta/players.json` (all NFL players) from ESPN, for the Players tab. Run it on your own computer.
+- Scores use the same ESPN live points as the Matchups tab. The commissioner closes each week on the Commissioner tab.
+- After changing `lambda/`: `npm run build:lambda`, then `terraform apply` in `infra/`. No new infrastructure is needed.
+
 ## Weekly updates
 
 After each NFL week is final, follow [`WEEKLY_UPDATE.md`](WEEKLY_UPDATE.md). It lists every file that changes: scores, standings and the Playoff Picture, trades, waivers, FAAB, news, the personal recaps, and the running jokes.

@@ -1,3 +1,4 @@
+import { betaAction, getBeta } from "./beta";
 import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from "./bets";
 import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
@@ -65,6 +66,12 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/bets") return respond(await listBets(store));
   }
 
+  if (path === "/api/beta" || path.startsWith("/api/beta/")) {
+    const user = await currentUser(store, token);
+    if (!user) return json(401, { error: "Log in to use the beta." });
+    if (method === "GET" && path === "/api/beta/state") return respond(await getBeta(store, user.manager));
+  }
+
   if (path === "/api/suggestions" || path.startsWith("/api/suggestions/")) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to use the suggestion box." });
@@ -97,6 +104,11 @@ export async function route(store: AuthStore, event: HttpEvent) {
       if (action === "counter") return respond(await counterBet(store, user.manager, id, body));
       if (action === "cancel") return respond(await cancelBet(store, user.manager, id));
       if (action === "settle") return respond(await settleBet(store, user.manager, id, body.winner));
+    }
+
+    if (path.startsWith("/api/beta/")) {
+      const user = (await currentUser(store, token))!; // checked above
+      return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
     }
 
     if (path.startsWith("/api/suggestions")) {

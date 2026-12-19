@@ -5,6 +5,7 @@ import Toolbar from "@mui/material/Toolbar";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Link from "@mui/material/Link";
+import Button from "@mui/material/Button";
 import AccountMenu from "./AccountMenu";
 import ColorModeToggle from "./ColorModeToggle";
 import FootballIcon from "./FootballIcon";
@@ -51,6 +52,17 @@ export default function Header() {
             >
               isaiahofalt.com
             </Link>
+            {/* Switch to the Yahoo-replacement beta: its own page, separate from everything on this one. */}
+            <Button
+              href="/beta.html"
+              size="small"
+              variant="outlined"
+              color="inherit"
+              aria-label="Try the Yahoo replacement beta"
+              sx={{ whiteSpace: "nowrap", minWidth: 0 }}
+            >
+              Beta
+            </Button>
             <AccountMenu />
             <ColorModeToggle />
           </Stack>

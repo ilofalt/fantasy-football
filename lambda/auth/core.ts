@@ -2,6 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { MANAGERS_BY_TEAM } from "../../src/content/managers";
 import type { Bet } from "../../src/lib/bets/types";
+import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
 
@@ -50,6 +51,10 @@ export interface AuthStore {
   putBallot(manager: string, picks: Picks): Promise<void>;
   getSuperlativesRevealed(): Promise<boolean>;
   setSuperlativesRevealed(revealed: boolean): Promise<void>;
+  /** The Yahoo-replacement beta's league state (its own item; Yahoo is never touched). */
+  getBeta(): Promise<{ state: BetaState; version: number } | null>;
+  /** Saves only if the stored version is still `expectedVersion` (0 = not created yet). False if someone saved first. */
+  putBeta(state: BetaState, expectedVersion: number): Promise<boolean>;
 }
 
 export interface AuthResult {

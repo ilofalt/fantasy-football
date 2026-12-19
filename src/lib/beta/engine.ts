@@ -1,0 +1,581 @@
+import {
+  type Adjustment,
+  type BetaPlayer,
+  type BetaSeed,
+  type BetaState,
+  type BetaTeam,
+  type BetaTrade,
+  type Claim,
+  type Game,
+  type LogEntry,
+  type RosterEntry,
+  type TradeAssets,
+  ELIGIBLE,
+  MAX_LOG,
+  POSITIONS,
+  ROSTER_SIZE,
+  SLOT_LIMITS,
+  TRADE_EXPIRY_MS,
+  WAIVER_PERIOD_MS,
+} from "./types";
+
+// The league's rules as pure functions over BetaState. The Lambda runs these
+// against the stored state; the page imports the same helpers to show who can
+// do what. Nothing here talks to Yahoo.
+
+/** The league's deadline: end of Nov 28, 2026, Mountain time. The commissioner can move it to test trades. */
+export const LEAGUE_TRADE_DEADLINE = "2026-11-29T06:59:59Z";
+
+export type Result = { ok: true; state: BetaState } | { ok: false; error: string };
+
+const fail = (error: string): Result => ({ ok: false, error });
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function log(state: BetaState, kind: LogEntry["kind"], text: string, at: number) {
+  state.log.unshift({ at, kind, text });
+  if (state.log.length > MAX_LOG) state.log.length = MAX_LOG;
+}
+
+export function ownerOf(state: BetaState, playerId: string): string | null {
+  for (const t of Object.values(state.teams)) if (t.roster.some((r) => r.id === playerId)) return t.manager;
+  return null;
+}
+
+export function isPlayer(p: unknown): p is BetaPlayer {
+  const o = p as BetaPlayer;
+  return (
+    !!o &&
+    typeof o.id === "string" &&
+    o.id.length > 0 &&
+    o.id.length <= 80 &&
+    typeof o.name === "string" &&
+    o.name.length > 0 &&
+    o.name.length <= 60 &&
+    POSITIONS.includes(o.pos) &&
+    typeof o.team === "string" &&
+    /^[A-Z]{2,4}$/.test(o.team)
+  );
+}
+
+const asPlayer = (p: BetaPlayer): BetaPlayer => ({ id: p.id, name: p.name, pos: p.pos, team: p.team });
+
+function slotCount(team: BetaTeam, slot: string, except?: string) {
+  return team.roster.filter((r) => r.slot === slot && r.id !== except).length;
+}
+
+const STARTER_KINDS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"];
+
+/** New players land on the bench (or IR if asked), like Yahoo; the manager moves them up. */
+function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean }): string | null {
+  const order = opts.ir ? ["IR"] : ["BN", ...STARTER_KINDS];
+  for (const slot of order) {
+    if (!ELIGIBLE[slot].includes(player.pos)) continue;
+    if (slotCount(team, slot) < SLOT_LIMITS[slot]) return slot;
+  }
+  return null;
+}
+
+function put(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean } = {}): boolean {
+  const slot = openSlot(team, player, opts);
+  if (!slot) return false;
+  team.roster.push({ ...asPlayer(player), slot });
+  return true;
+}
+
+function putOnWaivers(state: BetaState, player: BetaPlayer, now: number) {
+  state.onWaivers[player.id] = { player: asPlayer(player), until: now + WAIVER_PERIOD_MS };
+}
+
+function removeFrom(team: BetaTeam, id: string): RosterEntry | null {
+  const i = team.roster.findIndex((r) => r.id === id);
+  return i < 0 ? null : team.roster.splice(i, 1)[0];
+}
+
+/** Players still on waivers (their period hasn't ended). */
+export const isOnWaivers = (state: BetaState, id: string, now: number) => {
+  const w = state.onWaivers[id];
+  return !!w && w.until > now;
+};
+
+// --- Lineup -----------------------------------------------------------------
+
+export function setLineup(
+  state: BetaState,
+  manager: string,
+  slots: { id: string; slot: string }[],
+  now: number
+): Result {
+  const s = clone(state);
+  const team = s.teams[manager];
+  if (!team) return fail("You don't have a team in the beta.");
+  if (s.settings.lineupsLocked) return fail("Lineups are locked right now.");
+  if (!Array.isArray(slots) || slots.length !== team.roster.length) return fail("That lineup doesn't match your roster.");
+  const counts: Record<string, number> = {};
+  const seen = new Set<string>();
+  for (const a of slots) {
+    const entry = team.roster.find((r) => r.id === a?.id);
+    if (!entry || seen.has(entry.id)) return fail("That lineup doesn't match your roster.");
+    seen.add(entry.id);
+    if (typeof a.slot !== "string" || !ELIGIBLE[a.slot]) return fail("Unknown lineup slot.");
+    if (!ELIGIBLE[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
+    counts[a.slot] = (counts[a.slot] ?? 0) + 1;
+    if (counts[a.slot] > SLOT_LIMITS[a.slot]) return fail(`Too many players in ${a.slot}.`);
+  }
+  for (const a of slots) team.roster.find((r) => r.id === a.id)!.slot = a.slot;
+  log(s, "lineup", `${manager} set a lineup.`, now);
+  return { ok: true, state: s };
+}
+
+// --- Adds, drops and waivers ------------------------------------------------
+
+export function dropPlayer(state: BetaState, manager: string, playerId: string, now: number): Result {
+  const s = clone(state);
+  const team = s.teams[manager];
+  if (!team) return fail("You don't have a team in the beta.");
+  const dropped = removeFrom(team, playerId);
+  if (!dropped) return fail("That player isn't on your team.");
+  putOnWaivers(s, dropped, now);
+  log(s, "drop", `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). He's on waivers for 2 days.`, now);
+  return { ok: true, state: s };
+}
+
+export interface AddInput {
+  player: BetaPlayer;
+  dropId?: string | null;
+  bid?: number;
+  toIr?: boolean;
+}
+
+/**
+ * Adds a free agent right away, or enters a waiver claim if he's on waivers.
+ * Dropped players go on waivers for 2 days (the league's rule).
+ */
+export function addPlayer(state: BetaState, manager: string, input: AddInput, now: number, claimId: string): Result {
+  const s = clone(state);
+  const team = s.teams[manager];
+  if (!team) return fail("You don't have a team in the beta.");
+  if (!isPlayer(input.player)) return fail("Pick a player.");
+  const player = asPlayer(input.player);
+  const dropId = input.dropId || null;
+  const toIr = !!input.toIr;
+  if (ownerOf(s, player.id)) return fail(`${player.name} is already on a team.`);
+  if (dropId && !team.roster.some((r) => r.id === dropId)) return fail("The player you're dropping isn't on your team.");
+
+  const waiver = s.onWaivers[player.id];
+  if (waiver && waiver.until > now) {
+    const bid = input.bid ?? 0;
+    if (!Number.isInteger(bid) || bid < 0 || bid > team.faab) return fail(`Bid a whole number from $0 to $${team.faab}.`);
+    s.claims = s.claims.filter((c) => !(c.manager === manager && c.player.id === player.id));
+    s.claims.push({ id: claimId, manager, player, bid, dropId, toIr, createdAt: now });
+    log(s, "claim", `${manager} put in a waiver claim for ${player.name}.`, now);
+    return { ok: true, state: s };
+  }
+
+  // Free agent: immediate.
+  delete s.onWaivers[player.id];
+  let dropped: RosterEntry | null = null;
+  if (team.roster.length >= ROSTER_SIZE) {
+    if (!dropId) return fail("Your roster is full. Pick a player to drop.");
+    dropped = removeFrom(team, dropId);
+  } else if (dropId) {
+    dropped = removeFrom(team, dropId);
+  }
+  if (!put(team, player, { ir: toIr })) {
+    return fail(toIr ? "Your IR spot is taken." : "No open roster spot for him. Drop someone first.");
+  }
+  if (dropped) putOnWaivers(s, dropped, now);
+  log(
+    s,
+    "add",
+    `${manager} added ${player.name} (${player.pos} · ${player.team})${dropped ? ` and dropped ${dropped.name}` : ""}.`,
+    now
+  );
+  return { ok: true, state: s };
+}
+
+export function cancelClaim(state: BetaState, manager: string, claimId: string): Result {
+  const s = clone(state);
+  const before = s.claims.length;
+  s.claims = s.claims.filter((c) => !(c.id === claimId && c.manager === manager));
+  return s.claims.length === before ? fail("That claim doesn't exist.") : { ok: true, state: s };
+}
+
+function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
+  const rank = (m: string) => {
+    const i = state.waiverPriority.indexOf(m);
+    return i < 0 ? 999 : i;
+  };
+  return [...claims].sort((a, b) => b.bid - a.bid || rank(a.manager) - rank(b.manager) || a.createdAt - b.createdAt);
+}
+
+/**
+ * Settles every waiver whose 2 days are up (or all of them, with `force`):
+ * highest FAAB bid wins; ties go to whoever is first on the rolling list, and
+ * a winner moves to the back of it.
+ */
+export function processWaivers(state: BetaState, now: number, force = false): BetaState {
+  const due = Object.values(state.onWaivers)
+    .filter((w) => force || w.until <= now)
+    .sort((a, b) => a.until - b.until);
+  if (!due.length) return state;
+  const s = clone(state);
+
+  for (const { player } of due) {
+    const claims = claimOrder(s, s.claims.filter((c) => c.player.id === player.id));
+    let winner: string | null = null;
+    for (const c of claims) {
+      const team = s.teams[c.manager];
+      if (!team || ownerOf(s, player.id)) continue;
+      if (c.bid > team.faab) {
+        log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: not enough FAAB.`, now);
+        continue;
+      }
+      let dropped: RosterEntry | null = null;
+      if (team.roster.length >= ROSTER_SIZE) {
+        if (!c.dropId || !team.roster.some((r) => r.id === c.dropId)) {
+          log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no roster spot.`, now);
+          continue;
+        }
+        dropped = removeFrom(team, c.dropId);
+      }
+      if (!put(team, player, { ir: c.toIr })) {
+        if (dropped) team.roster.push(dropped);
+        log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no open spot.`, now);
+        continue;
+      }
+      team.faab -= c.bid;
+      if (dropped) putOnWaivers(s, dropped, now);
+      s.waiverPriority = [...s.waiverPriority.filter((m) => m !== c.manager), c.manager];
+      winner = c.manager;
+      log(
+        s,
+        "waiver",
+        `${c.manager} won ${player.name} (${player.pos} · ${player.team}) for $${c.bid}${dropped ? `, dropping ${dropped.name}` : ""}. ${claims.length} claim${claims.length === 1 ? "" : "s"}.`,
+        now
+      );
+      break;
+    }
+    s.claims = s.claims.filter((c) => c.player.id !== player.id);
+    // Unclaimed: he's a free agent now. A winner has already removed him from the wire's reach.
+    if (!winner) log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
+    delete s.onWaivers[player.id];
+  }
+  return s;
+}
+
+// --- Trades -----------------------------------------------------------------
+
+export interface ProposeInput {
+  to: string;
+  give: Partial<TradeAssets>;
+  get: Partial<TradeAssets>;
+  fromDrops?: string[];
+  note?: string;
+}
+
+const cleanAssets = (a: Partial<TradeAssets> | undefined): TradeAssets => ({
+  players: Array.isArray(a?.players) ? a.players.filter((x) => typeof x === "string") : [],
+  picks: Array.isArray(a?.picks) ? a.picks.filter((x) => typeof x === "string") : [],
+  faab: Number.isInteger(a?.faab) ? (a!.faab as number) : 0,
+});
+
+function assetsProblem(state: BetaState, manager: string, a: TradeAssets): string | null {
+  const team = state.teams[manager];
+  if (a.faab < 0 || a.faab > team.faab) return `${manager} doesn't have $${a.faab} FAAB.`;
+  for (const id of a.players) if (!team.roster.some((r) => r.id === id)) return `${manager} no longer has every player in this trade.`;
+  for (const p of a.picks) if (!team.picks.includes(p)) return `${manager} no longer owns ${p}.`;
+  return null;
+}
+
+export function proposeTrade(state: BetaState, manager: string, input: ProposeInput, now: number, id: string): Result {
+  const s = clone(state);
+  if (!s.teams[manager] || !s.teams[input.to] || manager === input.to) return fail("Pick another manager to trade with.");
+  if (s.settings.tradeDeadline && now > Date.parse(s.settings.tradeDeadline)) return fail("The trade deadline has passed.");
+  const give = cleanAssets(input.give);
+  const get = cleanAssets(input.get);
+  const total = (a: TradeAssets) => a.players.length + a.picks.length + (a.faab > 0 ? 1 : 0);
+  if (!total(give) && !total(get)) return fail("Add something to the trade.");
+  const problem = assetsProblem(s, manager, give) ?? assetsProblem(s, input.to, get);
+  if (problem) return fail(problem);
+  const names: Record<string, string> = {};
+  for (const m of [manager, input.to]) for (const r of s.teams[m].roster) names[r.id] = r.name;
+  s.trades.unshift({
+    id,
+    from: manager,
+    to: input.to,
+    give,
+    get,
+    fromDrops: Array.isArray(input.fromDrops) ? input.fromDrops.filter((x) => typeof x === "string") : [],
+    toDrops: [],
+    note: typeof input.note === "string" ? input.note.slice(0, 280) : "",
+    status: "proposed",
+    createdAt: now,
+    names,
+  });
+  log(s, "trade", `${manager} proposed a trade to ${input.to}.`, now);
+  return { ok: true, state: s };
+}
+
+function describe(t: BetaTrade, a: TradeAssets) {
+  const bits = [
+    ...a.players.map((id) => t.names[id] ?? id.split("|")[0]),
+    ...a.picks,
+    ...(a.faab ? [`$${a.faab} FAAB`] : []),
+  ];
+  return bits.join(", ") || "nothing";
+}
+
+function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
+  const a = s.teams[t.from];
+  const b = s.teams[t.to];
+  const problem = assetsProblem(s, t.from, t.give) ?? assetsProblem(s, t.to, t.get);
+  if (problem) return problem;
+  const dropsOk = (team: BetaTeam, drops: string[]) => drops.every((id) => team.roster.some((r) => r.id === id) && !t.give.players.includes(id) && !t.get.players.includes(id));
+  if (!dropsOk(a, t.fromDrops) || !dropsOk(b, t.toDrops)) return "A player dropped for this trade isn't available.";
+  const size = (team: BetaTeam, out: TradeAssets, inn: TradeAssets, drops: string[]) =>
+    team.roster.length - out.players.length - drops.length + inn.players.length;
+  if (size(a, t.give, t.get, t.fromDrops) > ROSTER_SIZE) return `${t.from}'s roster would be over ${ROSTER_SIZE}.`;
+  if (size(b, t.get, t.give, t.toDrops) > ROSTER_SIZE) return `${t.to}'s roster would be over ${ROSTER_SIZE}.`;
+
+  const moved: Record<string, BetaPlayer[]> = { [t.from]: [], [t.to]: [] };
+  for (const id of t.give.players) moved[t.to].push(removeFrom(a, id)!);
+  for (const id of t.get.players) moved[t.from].push(removeFrom(b, id)!);
+  for (const [team, drops] of [[a, t.fromDrops], [b, t.toDrops]] as const) {
+    for (const id of drops) {
+      const d = removeFrom(team, id);
+      if (d) putOnWaivers(s, d, now);
+    }
+  }
+  for (const p of moved[t.to]) if (!put(b, p, {})) return `No spot for ${p.name} on ${t.to}.`;
+  for (const p of moved[t.from]) if (!put(a, p, {})) return `No spot for ${p.name} on ${t.from}.`;
+  a.picks = [...a.picks.filter((p) => !t.give.picks.includes(p)), ...t.get.picks];
+  b.picks = [...b.picks.filter((p) => !t.get.picks.includes(p)), ...t.give.picks];
+  a.faab += t.get.faab - t.give.faab;
+  b.faab += t.give.faab - t.get.faab;
+  return null;
+}
+
+function finishTrade(s: BetaState, t: BetaTrade, now: number) {
+  const snapshot = clone(s);
+  const error = executeTrade(s, t, now);
+  if (error) {
+    // Undo any half-applied moves.
+    s.teams = snapshot.teams;
+    s.onWaivers = snapshot.onWaivers;
+    t.status = "failed";
+    t.reason = error;
+    log(s, "trade", `The ${t.from}–${t.to} trade fell through: ${error}`, now);
+  } else {
+    t.status = "completed";
+    log(s, "trade", `Trade done: ${t.from} sent ${describe(t, t.give)} to ${t.to} for ${describe(t, t.get)}.`, now);
+  }
+  t.resolvedAt = now;
+}
+
+/** The receiving manager answers a proposal (or the sender takes it back). */
+export function respondTrade(
+  state: BetaState,
+  manager: string,
+  id: string,
+  action: "accept" | "reject" | "cancel",
+  opts: { drops?: string[] },
+  now: number
+): Result {
+  const s = clone(state);
+  const t = s.trades.find((x) => x.id === id);
+  if (!t || t.status !== "proposed") return fail("That trade isn't open anymore.");
+  if (action === "cancel") {
+    if (manager !== t.from) return fail("Only the sender can take it back.");
+    t.status = "cancelled";
+    t.resolvedAt = now;
+    log(s, "trade", `${t.from} withdrew a trade offer to ${t.to}.`, now);
+    return { ok: true, state: s };
+  }
+  if (manager !== t.to) return fail("Only the manager it was sent to can answer.");
+  if (action === "reject") {
+    t.status = "rejected";
+    t.resolvedAt = now;
+    log(s, "trade", `${t.to} turned down ${t.from}'s trade offer.`, now);
+    return { ok: true, state: s };
+  }
+  if (s.settings.tradeDeadline && now > Date.parse(s.settings.tradeDeadline)) return fail("The trade deadline has passed.");
+  t.toDrops = Array.isArray(opts.drops) ? opts.drops.filter((x) => typeof x === "string") : [];
+  const problem = assetsProblem(s, t.from, t.give) ?? assetsProblem(s, t.to, t.get);
+  if (problem) return fail(problem);
+  if (s.settings.tradeReviewHours > 0) {
+    t.status = "review";
+    t.reviewUntil = now + s.settings.tradeReviewHours * 3_600_000;
+    log(s, "trade", `${t.to} accepted ${t.from}'s trade. The commissioner has ${s.settings.tradeReviewHours} hours to reject it.`, now);
+  } else {
+    finishTrade(s, t, now);
+  }
+  return { ok: true, state: s };
+}
+
+/** Commissioner: approve a trade in review now, or veto it. */
+export function reviewTrade(state: BetaState, id: string, action: "approve" | "veto", now: number): Result {
+  const s = clone(state);
+  const t = s.trades.find((x) => x.id === id);
+  if (!t || t.status !== "review") return fail("That trade isn't in review.");
+  if (action === "veto") {
+    t.status = "vetoed";
+    t.resolvedAt = now;
+    log(s, "trade", `The commissioner vetoed the ${t.from}–${t.to} trade.`, now);
+  } else {
+    finishTrade(s, t, now);
+  }
+  return { ok: true, state: s };
+}
+
+/** Runs trades whose review window ended and expires stale offers. */
+export function processTrades(state: BetaState, now: number): BetaState {
+  const need = state.trades.some(
+    (t) => (t.status === "review" && (t.reviewUntil ?? 0) <= now) || (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS)
+  );
+  if (!need) return state;
+  const s = clone(state);
+  for (const t of s.trades) {
+    if (t.status === "review" && (t.reviewUntil ?? 0) <= now) finishTrade(s, t, now);
+    else if (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS) {
+      t.status = "cancelled";
+      t.resolvedAt = now;
+      t.reason = "Expired after 7 days.";
+    }
+  }
+  return s;
+}
+
+/** Everything that happens on its own as time passes. */
+export const advance = (state: BetaState, now: number) => processTrades(processWaivers(state, now), now);
+
+// --- Scores and standings ---------------------------------------------------
+
+export function finalizeWeek(state: BetaState, week: number, scores: Record<string, number>, now: number): Result {
+  const s = clone(state);
+  const games = s.matchups[String(week)];
+  if (!games?.length) return fail(`Week ${week} has no games set up.`);
+  const clean: Record<string, number> = {};
+  for (const m of Object.keys(s.teams)) {
+    const v = scores[m];
+    if (typeof v !== "number" || !Number.isFinite(v)) return fail(`Missing a score for ${m}.`);
+    clean[m] = round2(v);
+  }
+  s.scores[String(week)] = clean;
+  s.week = Math.max(s.week, week + 1);
+  log(s, "score", `Week ${week} is final.`, now);
+  return { ok: true, state: s };
+}
+
+/** Commissioner: set a week's games (for example the playoff and Toilet Bowl rounds). */
+export function setMatchups(state: BetaState, week: number, games: unknown, now: number): Result {
+  const s = clone(state);
+  if (!Number.isInteger(week) || week < 1 || week > 30 || !Array.isArray(games)) return fail("Pick a week and its games.");
+  const clean: Game[] = [];
+  const used = new Set<string>();
+  for (const g of games) {
+    const [a, b, bracket] = g as Game;
+    if (!s.teams[a] || !s.teams[b] || a === b || used.has(a) || used.has(b)) return fail("Each manager can play once a week.");
+    used.add(a);
+    used.add(b);
+    clean.push(bracket === "playoffs" || bracket === "toiletbowl" ? [a, b, bracket] : [a, b]);
+  }
+  s.matchups[String(week)] = clean;
+  log(s, "commish", `Commissioner set the Week ${week} games.`, now);
+  return { ok: true, state: s };
+}
+
+export function adjustPoints(state: BetaState, adj: Omit<Adjustment, "at">, now: number): Result {
+  const s = clone(state);
+  if (!s.teams[adj.manager]) return fail("Unknown manager.");
+  if (!Number.isFinite(adj.delta) || Math.abs(adj.delta) > 100) return fail("Adjust by a number between -100 and 100.");
+  s.adjustments.push({ ...adj, delta: round2(adj.delta), note: adj.note.slice(0, 120), at: now });
+  log(s, "commish", `Commissioner adjusted ${adj.manager}'s Week ${adj.week} points by ${adj.delta > 0 ? "+" : ""}${round2(adj.delta)}${adj.note ? ` (${adj.note.slice(0, 120)})` : ""}.`, now);
+  return { ok: true, state: s };
+}
+
+export interface StandingRow {
+  manager: string;
+  w: number;
+  l: number;
+  t: number;
+  /** Points in the beta from Week 1 to 17, byes included (the Most Points prize), with commissioner adjustments. */
+  pf: number;
+}
+
+export const weekScore = (state: BetaState, week: number, manager: string): number | null => {
+  const base = state.scores[String(week)]?.[manager];
+  if (base === undefined) return null;
+  return round2(base + state.adjustments.filter((a) => a.week === week && a.manager === manager).reduce((x, a) => x + a.delta, 0));
+};
+
+export function standings(state: BetaState): StandingRow[] {
+  const rows: Record<string, StandingRow> = {};
+  for (const t of Object.values(state.teams)) rows[t.manager] = { manager: t.manager, ...t.base, pf: 0 };
+  // The Most Points prize counts every team's score from Week 1 through Week 17, byes included.
+  for (const wk of Object.keys(state.scores)) {
+    if (Number(wk) > 17) continue;
+    for (const m of Object.keys(rows)) rows[m].pf = round2(rows[m].pf + (weekScore(state, Number(wk), m) ?? 0));
+  }
+  for (const [wk, games] of Object.entries(state.matchups)) {
+    const week = Number(wk);
+    for (const [a, b] of games) {
+      const sa = weekScore(state, week, a);
+      const sb = weekScore(state, week, b);
+      if (sa === null || sb === null || !rows[a] || !rows[b]) continue;
+      if (sa === sb) {
+        rows[a].t++;
+        rows[b].t++;
+      } else {
+        rows[sa > sb ? a : b].w++;
+        rows[sa > sb ? b : a].l++;
+      }
+    }
+  }
+  return Object.values(rows).sort((x, y) => y.w - x.w || x.l - y.l || y.pf - x.pf);
+}
+
+// --- Starting the beta ------------------------------------------------------
+
+export function newState(seed: BetaSeed, managers: string[], draftYear: number, now: number): BetaState | string {
+  if (!seed?.teams || typeof seed.week !== "number") return "That seed isn't valid.";
+  const teams: Record<string, BetaTeam> = {};
+  for (const m of managers) {
+    const t = seed.teams[m];
+    if (!t || !Array.isArray(t.roster)) return `The seed has no roster for ${m}.`;
+    const roster: RosterEntry[] = [];
+    for (const r of t.roster) {
+      if (!isPlayer(r) || typeof r.slot !== "string" || !ELIGIBLE[r.slot]) return `A player on ${m} isn't valid.`;
+      roster.push({ ...asPlayer(r), slot: r.slot });
+    }
+    const w = t.record?.w ?? 0;
+    const l = t.record?.l ?? 0;
+    const tie = t.record?.t ?? 0;
+    teams[m] = {
+      manager: m,
+      faab: Number.isInteger(t.faab) ? t.faab : 0,
+      roster,
+      picks: Array.from({ length: 5 }, (_, i) => `${draftYear} R${i + 1} (${m})`),
+      base: { w, l, t: tie },
+    };
+  }
+  return {
+    season: seed.season,
+    week: seed.week,
+    settings: { tradeReviewHours: 48, tradeDeadline: LEAGUE_TRADE_DEADLINE, lineupsLocked: false },
+    teams,
+    onWaivers: {},
+    claims: [],
+    waiverPriority: [...managers].sort((a, b) => teams[a].base.w - teams[b].base.w),
+    trades: [],
+    matchups: seed.matchups ?? {},
+    scores: {},
+    adjustments: [],
+    log: [{ at: now, kind: "commish", text: "The beta started from the league's Yahoo rosters. Nothing here changes Yahoo." }],
+  };
+}
+
+/** Hides every manager's waiver bids but their own. */
+export function viewFor(state: BetaState, manager: string): BetaState {
+  return { ...state, claims: state.claims.filter((c) => c.manager === manager) };
+}

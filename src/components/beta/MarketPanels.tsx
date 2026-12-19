@@ -1,0 +1,261 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import Chip from "@mui/material/Chip";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import ResponsiveDialog from "@/components/ResponsiveDialog";
+import { ownerOf } from "@/lib/beta/engine";
+import { POSITIONS, ROSTER_SIZE, type BetaPlayer, type Pos } from "@/lib/beta/types";
+import { useBeta } from "./BetaContext";
+
+const fmtUntil = (ms: number) => {
+  const left = ms - Date.now();
+  if (left <= 0) return "clearing now";
+  const h = Math.ceil(left / 3_600_000);
+  return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`;
+};
+
+function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: () => void }) {
+  const { me, state, run, busy } = useBeta();
+  const [bid, setBid] = useState("0");
+  const [dropId, setDropId] = useState("");
+  const [toIr, setToIr] = useState(false);
+  const team = me && state ? state.teams[me] : null;
+  if (!player || !state || !team) return null;
+  const waiver = state.onWaivers[player.id];
+  const onWaivers = !!waiver && waiver.until > Date.now();
+  const full = team.roster.length >= ROSTER_SIZE;
+  const needDrop = full && !toIr;
+
+  const submit = async () => {
+    const ok = await run("add", {
+      player,
+      dropId: dropId || null,
+      toIr,
+      ...(onWaivers ? { bid: Number(bid) } : {}),
+    });
+    if (ok) onClose();
+  };
+
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
+      <DialogTitle>
+        {onWaivers ? "Waiver claim" : "Add"} {player.name}
+      </DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <Typography color="text.secondary">
+            {player.pos} · {player.team}
+            {onWaivers
+              ? `. He's on waivers for ${fmtUntil(waiver.until)}; the highest FAAB bid wins when it ends, and ties go to whoever is first on the rolling list.`
+              : ". He's a free agent, so he joins your team right away."}
+          </Typography>
+          {onWaivers && (
+            <TextField
+              label={`FAAB bid ($0 to $${team.faab})`}
+              type="number"
+              value={bid}
+              onChange={(e) => setBid(e.target.value)}
+              slotProps={{ htmlInput: { min: 0, max: team.faab, step: 1 } }}
+            />
+          )}
+          <FormControlLabel
+            control={<Checkbox checked={toIr} onChange={(e) => setToIr(e.target.checked)} />}
+            label="Put him in my IR spot"
+          />
+          <TextField
+            select
+            label={needDrop ? "Drop (your roster is full)" : "Drop (optional)"}
+            value={dropId}
+            onChange={(e) => setDropId(e.target.value)}
+            required={needDrop}
+          >
+            <MenuItem value="">{needDrop ? "Pick a player" : "No one"}</MenuItem>
+            {team.roster.map((r) => (
+              <MenuItem key={r.id} value={r.id}>
+                {r.name} ({r.pos} · {r.team})
+              </MenuItem>
+            ))}
+          </TextField>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" onClick={submit} disabled={busy || (needDrop && !dropId)}>
+          {onWaivers ? "Place claim" : "Add player"}
+        </Button>
+      </DialogActions>
+    </ResponsiveDialog>
+  );
+}
+
+function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: React.ReactNode }) {
+  return (
+    <Stack component="li" direction="row" spacing={1.5} sx={{ alignItems: "center", py: 1, borderBottom: 1, borderColor: "divider" }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography noWrap sx={{ fontWeight: 600 }}>
+          {p.name}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {p.pos} · {p.team}
+          {tag ? ` · ${tag}` : ""}
+        </Typography>
+      </Box>
+      {action}
+    </Stack>
+  );
+}
+
+export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
+  const { me, state, players, poolLoaded, run, busy } = useBeta();
+  const [query, setQuery] = useState("");
+  const [pos, setPos] = useState<Pos | "ALL">("ALL");
+  const [adding, setAdding] = useState<BetaPlayer | null>(null);
+
+  const available = useMemo(() => {
+    if (!state) return [];
+    const q = query.trim().toLowerCase();
+    return players
+      .filter((p) => !ownerOf(state, p.id))
+      .filter((p) => pos === "ALL" || p.pos === pos)
+      .filter((p) => !q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [players, state, query, pos]);
+
+  if (!state || !me) return null;
+  const team = state.teams[me];
+  const now = Date.now();
+  const onWire = Object.values(state.onWaivers).filter((w) => w.until > now).sort((a, b) => a.until - b.until);
+
+  if (mode === "players") {
+    return (
+      <Stack spacing={2}>
+        {!poolLoaded || players.length < 40 ? (
+          <Typography variant="body2" color="text.secondary">
+            The full NFL player list isn&apos;t loaded yet, so only players already in the league show here. The
+            commissioner builds it with <code>npm run beta:players</code>.
+          </Typography>
+        ) : null}
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, alignItems: "center" }}>
+          <TextField size="small" label="Search players or team" value={query} onChange={(e) => setQuery(e.target.value)} sx={{ minWidth: 220 }} />
+          {(["ALL", ...POSITIONS] as const).map((p) => (
+            <Chip key={p} label={p === "ALL" ? "All" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} />
+          ))}
+        </Stack>
+        <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+          {available.slice(0, 60).map((p) => {
+            const w = state.onWaivers[p.id];
+            const wired = !!w && w.until > now;
+            return (
+              <PlayerRow
+                key={p.id}
+                p={p}
+                tag={wired ? `On waivers · ${fmtUntil(w.until)}` : "Free agent"}
+                action={
+                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)}>
+                    {wired ? "Claim" : "Add"}
+                  </Button>
+                }
+              />
+            );
+          })}
+        </Box>
+        {available.length > 60 && (
+          <Typography variant="body2" color="text.secondary">
+            Showing 60 of {available.length}. Search to narrow it down.
+          </Typography>
+        )}
+        {available.length === 0 && <Typography color="text.secondary">No players match.</Typography>}
+        {adding && <AddDialog key={adding.id} player={adding} onClose={() => setAdding(null)} />}
+      </Stack>
+    );
+  }
+
+  const mine = state.claims.filter((c) => c.manager === me);
+  return (
+    <Stack spacing={3}>
+      <Typography variant="body2" color="text.secondary">
+        FAAB waivers with a rolling priority list as the tiebreak. Dropped players clear waivers after 2 days; the
+        highest bid wins and the winner moves to the back of the list. Free agents who aren&apos;t on waivers can be
+        added right away on the Players tab.
+      </Typography>
+
+      <Box>
+        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+          Your claims
+        </Typography>
+        {mine.length === 0 ? (
+          <Typography color="text.secondary">No claims in. Find a player on waivers below or on the Players tab.</Typography>
+        ) : (
+          <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+            {mine.map((c) => (
+              <PlayerRow
+                key={c.id}
+                p={c.player}
+                tag={`$${c.bid} bid${c.dropId ? ` · drops ${team.roster.find((r) => r.id === c.dropId)?.name ?? "a player"}` : ""}${c.toIr ? " · to IR" : ""}`}
+                action={
+                  <Button size="small" disabled={busy} onClick={() => run("cancel-claim", { claimId: c.id })}>
+                    Cancel
+                  </Button>
+                }
+              />
+            ))}
+          </Box>
+        )}
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          Your FAAB: ${team.faab}. Other managers can&apos;t see your bids.
+        </Typography>
+      </Box>
+
+      <Box>
+        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+          On waivers now
+        </Typography>
+        {onWire.length === 0 ? (
+          <Typography color="text.secondary">Nobody is on waivers.</Typography>
+        ) : (
+          <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+            {onWire.map((w) => (
+              <PlayerRow
+                key={w.player.id}
+                p={w.player}
+                tag={`clears in ${fmtUntil(w.until)}`}
+                action={
+                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(w.player)}>
+                    {mine.some((c) => c.player.id === w.player.id) ? "Change claim" : "Claim"}
+                  </Button>
+                }
+              />
+            ))}
+          </Box>
+        )}
+      </Box>
+
+      <Box>
+        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+          Waiver order and FAAB
+        </Typography>
+        <Box component="ol" sx={{ m: 0, pl: 3 }}>
+          {state.waiverPriority.map((m) => (
+            <li key={m}>
+              <Typography sx={{ fontWeight: m === me ? 700 : 400 }}>
+                {m} · ${state.teams[m]?.faab ?? 0}
+              </Typography>
+            </li>
+          ))}
+        </Box>
+      </Box>
+      {adding && <AddDialog key={adding.id} player={adding} onClose={() => setAdding(null)} />}
+    </Stack>
+  );
+}

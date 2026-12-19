@@ -9,6 +9,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import type { Bet } from "../../src/lib/bets/types";
+import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
 import type { AuthStore, Session, User } from "./core";
@@ -35,6 +36,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   SUGGESTION#<id>   a suggestion-box entry (also few enough to scan)
 //   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
+//   BETA#STATE        the Yahoo-replacement beta's whole league state (JSON in `state`) and a `version` for safe saves
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
   async function scan(prefix: string) {
     const items: Record<string, unknown>[] = [];
@@ -182,6 +184,28 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
 
     async setSuperlativesRevealed(revealed) {
       await client.send(new PutCommand({ TableName: table, Item: { pk: "CONFIG#superlatives", revealed } }));
+    },
+
+    async getBeta() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "BETA#STATE" } }));
+      return Item ? { state: JSON.parse(Item.state as string) as BetaState, version: Item.version as number } : null;
+    },
+
+    async putBeta(state, expectedVersion) {
+      try {
+        await client.send(
+          new PutCommand({
+            TableName: table,
+            Item: { pk: "BETA#STATE", version: expectedVersion + 1, state: JSON.stringify(state) },
+            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
+            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
+          })
+        );
+        return true;
+      } catch (err) {
+        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
+        throw err;
+      }
     },
   };
 }
