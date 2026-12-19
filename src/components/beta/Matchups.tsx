@@ -677,14 +677,14 @@ export function MatchupStrip({ manager }: { manager: string }) {
     <Stack
       direction="row"
       spacing={1.5}
-      sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.25, px: 1, py: 0.25, border: 1, borderColor: "divider", borderRadius: 1 }}
+      sx={{ alignItems: "center", flexWrap: "wrap", rowGap: { xs: 0.25, sm: 0.5 }, px: { xs: 1, sm: 1.5 }, py: { xs: 0.25, sm: 1 }, border: 1, borderColor: "divider", borderRadius: 1 }}
     >
-      <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>
+      <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.85rem", sm: "1rem" } }}>
         Week {state.week} vs {g.sides[1].label}
       </Typography>
       {g.bracket && <Chip size="small" label={BRACKET_LABEL[g.bracket]} />}
       {(mine !== null || theirs !== null) && (
-        <Typography sx={{ fontVariantNumeric: "tabular-nums", fontSize: "0.85rem" }}>
+        <Typography sx={{ fontVariantNumeric: "tabular-nums", fontSize: { xs: "0.85rem", sm: "1rem" } }}>
           {mine === null ? "–" : fmt(mine)} – {theirs === null ? "–" : fmt(theirs)}
         </Typography>
       )}

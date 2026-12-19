@@ -15,7 +15,7 @@
 // you see without scrolling) and <tab>-<desktop|phone>-full.png is the whole page.
 //
 // It also checks each tab on both sizes and prints PASS/FAIL (exiting 1 on any FAIL): no sideways
-// scrolling, no page errors, and on My Team every starter on the first screen, not under the bottom bar.
+// scrolling, no page errors, and on a phone's My Team every starter on the first screen, not under the bottom bar.
 
 import { spawn, execSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -172,8 +172,9 @@ async function main() {
       };
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       check(sideways <= 1, sideways <= 1 ? "no sideways scrolling" : `page is ${sideways}px wider than the screen`);
-      if (tab === "team") {
-        // Every starter has to be on the first screen, not cut off or under the bottom bar.
+      if (tab === "team" && device === "phone") {
+        // On a phone every starter has to be on the first screen, not cut off or under the bottom bar.
+        // (Desktop keeps its roomier rows; a short scroll there is fine.)
         const rows = await page.evaluate(() =>
           [...document.querySelectorAll("[data-starter]")]
             .filter((el) => el.getClientRects().length > 0)

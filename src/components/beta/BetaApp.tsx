@@ -258,7 +258,7 @@ function Body({ header }: { header?: ReactNode }) {
         >
           {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
           <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
-            <Alert severity="info" icon={false} sx={{ mb: { xs: 1, sm: 1.5 }, py: 0, fontSize: "0.78rem" }}>
+            <Alert severity="info" icon={false} sx={{ mb: { xs: 1, sm: 3 }, py: { xs: 0, sm: "6px" }, fontSize: { xs: "0.78rem", sm: "0.875rem" } }}>
               <strong>Beta test.</strong>{" "}
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
                 This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or trades on Yahoo or on the
@@ -289,9 +289,9 @@ function Body({ header }: { header?: ReactNode }) {
                 <Stack
                   direction="row"
                   spacing={1}
-                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 0.5, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
+                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
                 >
-                  <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
+                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
                     {title}
                   </Typography>
                   {state && (
@@ -300,12 +300,13 @@ function Body({ header }: { header?: ReactNode }) {
                     </Typography>
                   )}
                 </Stack>
-                {/* My Team skips the blurb so the whole starting lineup fits on one screen. */}
-                {current !== "team" && (
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    {description}
-                  </Typography>
-                )}
+                {/* On a phone, My Team skips the blurb so the whole starting lineup fits on one screen. */}
+                <Typography
+                  color="text.secondary"
+                  sx={{ mb: { xs: 2, sm: 3 }, fontSize: { xs: "0.875rem", sm: "1rem" }, display: { xs: current === "team" ? "none" : "block", sm: "block" } }}
+                >
+                  {description}
+                </Typography>
                 {busy && <LinearProgress sx={{ mb: 1 }} />}
                 {error && (
                   <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
