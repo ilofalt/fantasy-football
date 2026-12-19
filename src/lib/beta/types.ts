@@ -141,9 +141,11 @@ export const SLOT_LIMITS: Record<string, number> = {
   "W/R/T": 1,
   K: 1,
   DEF: 1,
-  BN: 5,
+  BN: 6,
   IR: 1,
 };
+/** Bench and IR share these 6 spots (15 players minus 9 starters), so an open IR spot can hold a bench player. */
+export const BENCH_AND_IR = 6;
 export const SLOT_ORDER = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF", "BN", "IR"] as const;
 
 export const ELIGIBLE: Record<string, readonly Pos[]> = {

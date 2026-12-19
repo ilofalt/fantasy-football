@@ -49,11 +49,11 @@ function Picker({ label: lbl, options, value, onChange }: { label: string; optio
   );
 }
 
-function ProposeDialog({ onClose }: { onClose: () => void }) {
+export function ProposeDialog({ onClose, initial }: { onClose: () => void; initial?: { to: string; getPlayers: string[] } }) {
   const { me, state, run, busy } = useBeta();
-  const [to, setTo] = useState("");
+  const [to, setTo] = useState(initial?.to ?? "");
   const [givePlayers, setGivePlayers] = useState<string[]>([]);
-  const [getPlayers, setGetPlayers] = useState<string[]>([]);
+  const [getPlayers, setGetPlayers] = useState<string[]>(initial?.getPlayers ?? []);
   const [givePicks, setGivePicks] = useState<string[]>([]);
   const [getPicks, setGetPicks] = useState<string[]>([]);
   const [giveFaab, setGiveFaab] = useState("0");

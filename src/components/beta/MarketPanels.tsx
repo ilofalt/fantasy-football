@@ -18,6 +18,7 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
 import { POSITIONS, ROSTER_SIZE, type BetaPlayer, type Pos } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import { PlayerAvatar } from "./PlayerCard";
 import { InjuryTag, NewsButton } from "./PlayerNews";
 
 const fmtUntil = (ms: number) => {
@@ -27,7 +28,7 @@ const fmtUntil = (ms: number) => {
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`;
 };
 
-function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: () => void }) {
+export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: () => void }) {
   const { me, state, run, busy } = useBeta();
   const [bid, setBid] = useState("0");
   const [dropId, setDropId] = useState("");
@@ -104,6 +105,7 @@ function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: ()
 function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: React.ReactNode }) {
   return (
     <Stack component="li" direction="row" spacing={1.5} sx={{ alignItems: "center", py: 1, borderBottom: 1, borderColor: "divider" }}>
+      <PlayerAvatar p={p} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
           <Typography noWrap sx={{ fontWeight: 600 }}>

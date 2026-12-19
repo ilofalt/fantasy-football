@@ -11,7 +11,7 @@ const TTL_MS = 10 * 60 * 1000;
 
 const cache = new Map<string, { at: number; value: unknown }>();
 
-async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+export async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value as T;
   const value = await load();
@@ -20,7 +20,7 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
-async function getJson(url: string): Promise<Record<string, any>> {
+export async function getJson(url: string): Promise<Record<string, any>> {
   const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
   if (!res.ok) throw new Error(`${res.status} from ${url}`);
   return (await res.json()) as Record<string, any>;

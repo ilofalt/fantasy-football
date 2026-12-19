@@ -75,12 +75,13 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   }, [ready, user, reload]);
 
   useEffect(() => {
+    if (!user) return;
     loadPool().then((p) => {
       setPool(p);
       setPoolLoaded(true);
     });
     loadLive().then(setLive);
-  }, []);
+  }, [user]);
 
   const run = useCallback(
     async (action: string, body: Record<string, unknown> = {}) => {

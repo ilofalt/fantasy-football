@@ -9,8 +9,9 @@ import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
+import { BENCH_AND_IR, ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import { PlayerAvatar } from "./PlayerCard";
 import { InjuryTag, NewsButton, injuryLabel } from "./PlayerNews";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
@@ -23,6 +24,9 @@ export default function TeamPanel() {
   const mine = viewing === me;
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
+  // Desktop drag and drop: the player being dragged and the row he is over.
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
 
   // Start from the saved lineup whenever the team or the saved roster changes.
   const saved = useMemo(() => Object.fromEntries((team?.roster ?? []).map((r) => [r.id, r.slot])), [team]);
@@ -36,16 +40,24 @@ export default function TeamPanel() {
   const dirty = team.roster.some((r) => draft[r.id] !== r.slot);
   const slotOf = (r: RosterEntry) => draft[r.id] ?? r.slot;
 
-  // Move a player to a slot; if it's full, the player there trades places with him.
+  // Move a player to a slot. A starter can go to the bench and leave his spot empty. If the
+  // slot is full, someone in it who fits the old spot trades places with him.
   const move = (r: RosterEntry, to: string) => {
     const from = slotOf(r);
     if (from === to) return;
+    if (!ELIGIBLE[to].includes(r.pos)) {
+      setNote(`${r.name} can't play ${SLOT_LABEL[to] ?? to}.`);
+      return;
+    }
     const next = { ...draft, [r.id]: to };
-    const inTo = team.roster.filter((x) => x.id !== r.id && next[x.id] === to);
-    if (inTo.length >= SLOT_LIMITS[to]) {
-      const other = inTo[0];
-      if (!ELIGIBLE[from].includes(other.pos)) {
-        setNote(`${other.name} can't move to ${SLOT_LABEL[from] ?? from}, so he can't swap with ${r.name}.`);
+    const others = team.roster.filter((x) => x.id !== r.id);
+    const inTo = others.filter((x) => next[x.id] === to);
+    const parking = to === "BN" || to === "IR";
+    const parked = others.filter((x) => next[x.id] === "BN" || next[x.id] === "IR").length;
+    if (inTo.length >= SLOT_LIMITS[to] || (parking && parked >= BENCH_AND_IR)) {
+      const other = inTo.find((x) => ELIGIBLE[from].includes(x.pos));
+      if (!other) {
+        setNote(parking ? "Your bench and IR are full. Drop someone first." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
         return;
       }
       next[other.id] = from;
@@ -64,7 +76,8 @@ export default function TeamPanel() {
 
   const rows = SLOT_ORDER.flatMap((slot) => {
     const have = team.roster.filter((r) => slotOf(r) === slot);
-    const empties = Math.max(0, (slot === "BN" || slot === "IR" ? 0 : SLOT_LIMITS[slot]) - have.length);
+    // Show the bench's 5 spots and the IR spot even when open, so there's somewhere to drop a player.
+    const empties = Math.max(0, (slot === "BN" ? 5 : SLOT_LIMITS[slot]) - have.length);
     return [...have.map((r) => ({ slot, r })), ...Array.from({ length: empties }, () => ({ slot, r: null }))];
   });
 
@@ -100,19 +113,60 @@ export default function TeamPanel() {
       )}
 
       <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-        {rows.map(({ slot, r }, i) => (
+        {rows.map(({ slot, r }, i) => {
+          const key = r ? r.id : `${slot}-empty-${i}`;
+          const dragging = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
+          const canDrop = mine && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id;
+          return (
           <Stack
             component="li"
-            key={r ? r.id : `${slot}-empty-${i}`}
+            key={key}
             direction="row"
             spacing={1.5}
-            sx={{ alignItems: "center", py: 1, borderBottom: 1, borderColor: "divider", opacity: slot === "BN" || slot === "IR" ? 0.85 : 1 }}
+            draggable={mine && !!r && !state.settings.lineupsLocked}
+            onDragStart={(e) => {
+              if (!r) return;
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", r.id);
+              setDragId(r.id);
+            }}
+            onDragEnd={() => {
+              setDragId(null);
+              setOver(null);
+            }}
+            onDragOver={(e) => {
+              if (!canDrop) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              if (over !== key) setOver(key);
+            }}
+            onDragLeave={() => over === key && setOver(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (dragging && canDrop) move(dragging, slot);
+              setDragId(null);
+              setOver(null);
+            }}
+            sx={{
+              alignItems: "center",
+              py: 1,
+              px: 0.5,
+              borderBottom: 1,
+              borderColor: "divider",
+              opacity: dragId === r?.id ? 0.4 : slot === "BN" || slot === "IR" ? 0.85 : 1,
+              cursor: mine && r && !state.settings.lineupsLocked ? "grab" : undefined,
+              bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : undefined,
+              outline: over === key ? "2px dashed" : undefined,
+              outlineColor: "primary.main",
+              outlineOffset: -2,
+            }}
           >
             <Typography sx={{ width: 52, fontWeight: 700, flexShrink: 0 }} color="text.secondary" variant="body2">
               {slot}
             </Typography>
             {r ? (
               <>
+                <PlayerAvatar p={r} size={36} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
                     <Typography noWrap sx={{ fontWeight: 600 }}>
@@ -162,8 +216,15 @@ export default function TeamPanel() {
               </Typography>
             )}
           </Stack>
-        ))}
+          );
+        })}
       </Box>
+
+      {mine && !state.settings.lineupsLocked && (
+        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
+          Drag a player onto another spot, the bench or IR, then save. A starter you bench leaves his spot empty.
+        </Typography>
+      )}
 
       {note && (
         <Typography variant="body2" color="error">

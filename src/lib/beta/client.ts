@@ -83,3 +83,27 @@ export const nameKey = (name: string) =>
     .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
     .replace(/\s+/g, " ")
     .trim();
+
+export interface ProfileTable {
+  title: string;
+  labels: string[];
+  rows: { key: string; cells: string[] }[];
+}
+export interface Profile {
+  bio: [string, string][];
+  stats: ProfileTable[];
+  gamelog: ProfileTable | null;
+  unavailable: boolean;
+}
+
+/** Bio, season stats and game log for one player, by his ESPN id. Null if ESPN didn't answer. */
+export async function loadProfile(espnId: string): Promise<Profile | null> {
+  try {
+    const res = await fetch(`/api/beta/player/${espnId}`, { credentials: "same-origin" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as Profile;
+    return data.unavailable ? null : data;
+  } catch {
+    return null;
+  }
+}

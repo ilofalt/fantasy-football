@@ -7,10 +7,13 @@ import Stack from "@mui/material/Stack";
 import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import AccountMenu from "./AccountMenu";
+import { useAuth } from "./AuthProvider";
 import ColorModeToggle from "./ColorModeToggle";
 import FootballIcon from "./FootballIcon";
 
 export default function Header() {
+  // The beta is for logged-in managers only, so the switch only shows once you are.
+  const { user } = useAuth();
   return (
     <AppBar
       position="static"
@@ -55,6 +58,7 @@ export default function Header() {
               isaiahofalt.com
             </Link>
             {/* Switch to the Yahoo-replacement beta: its own page, separate from everything on this one. */}
+            {user && (
             <Button
               href="/beta.html"
               size="small"
@@ -73,6 +77,7 @@ export default function Header() {
             >
               Beta
             </Button>
+            )}
             <AccountMenu />
             <ColorModeToggle />
           </Stack>

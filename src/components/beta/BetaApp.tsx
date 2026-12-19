@@ -31,6 +31,7 @@ import BetaProvider, { useBeta } from "./BetaContext";
 import CommissionerPanel from "./CommissionerPanel";
 import { BetaActivity, BetaMatchups, BetaRules, BetaStandings } from "./LeaguePanel";
 import MarketPanels from "./MarketPanels";
+import PlayerCardProvider from "./PlayerCard";
 import TeamPanel from "./TeamPanel";
 import TradesPanel from "./TradesPanel";
 
@@ -348,7 +349,9 @@ function Header() {
 export default function BetaApp() {
   return (
     <BetaProvider>
-      <Body header={<Header />} />
+      <PlayerCardProvider>
+        <Body header={<Header />} />
+      </PlayerCardProvider>
     </BetaProvider>
   );
 }

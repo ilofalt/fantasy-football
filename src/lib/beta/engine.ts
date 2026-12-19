@@ -1,3 +1,4 @@
+import { playerKey } from "../live/types";
 import {
   type Adjustment,
   type BetaPlayer,
@@ -10,6 +11,7 @@ import {
   type LogEntry,
   type RosterEntry,
   type TradeAssets,
+  BENCH_AND_IR,
   ELIGIBLE,
   MAX_LOG,
   POSITIONS,
@@ -46,6 +48,10 @@ export function isPlayer(p: unknown): p is BetaPlayer {
   const o = p as BetaPlayer;
   return (
     !!o &&
+    // The id has to be the one made from his name and team, so a made-up player can't use another's id.
+    typeof o.name === "string" &&
+    typeof o.team === "string" &&
+    o.id === playerKey(o.name, o.team) &&
     typeof o.id === "string" &&
     o.id.length > 0 &&
     o.id.length <= 80 &&
@@ -71,7 +77,8 @@ function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean }): s
   const order = opts.ir ? ["IR"] : ["BN", ...STARTER_KINDS];
   for (const slot of order) {
     if (!ELIGIBLE[slot].includes(player.pos)) continue;
-    if (slotCount(team, slot) < SLOT_LIMITS[slot]) return slot;
+    const parked = slot === "BN" || slot === "IR" ? slotCount(team, "BN") + slotCount(team, "IR") : 0;
+    if (slotCount(team, slot) < SLOT_LIMITS[slot] && parked < (slot === "BN" || slot === "IR" ? BENCH_AND_IR : 1)) return slot;
   }
   return null;
 }
@@ -122,6 +129,7 @@ export function setLineup(
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
     if (counts[a.slot] > SLOT_LIMITS[a.slot]) return fail(`Too many players in ${a.slot}.`);
   }
+  if ((counts.BN ?? 0) + (counts.IR ?? 0) > BENCH_AND_IR) return fail("Your bench and IR are full.");
   for (const a of slots) team.roster.find((r) => r.id === a.id)!.slot = a.slot;
   log(s, "lineup", `${manager} set a lineup.`, now);
   return { ok: true, state: s };
@@ -298,6 +306,9 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
   if (!total(give) && !total(get)) return fail("Add something to the trade.");
   const problem = assetsProblem(s, manager, give) ?? assetsProblem(s, input.to, get);
   if (problem) return fail(problem);
+  const fromDrops = Array.isArray(input.fromDrops) ? input.fromDrops.filter((x) => typeof x === "string") : [];
+  if (fromDrops.some((id) => !s.teams[manager].roster.some((r) => r.id === id) || give.players.includes(id)))
+    return fail("You can only drop players who are on your own team.");
   const names: Record<string, string> = {};
   for (const m of [manager, input.to]) for (const r of s.teams[m].roster) names[r.id] = r.name;
   s.trades.unshift({
@@ -306,7 +317,7 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
     to: input.to,
     give,
     get,
-    fromDrops: Array.isArray(input.fromDrops) ? input.fromDrops.filter((x) => typeof x === "string") : [],
+    fromDrops,
     toDrops: [],
     note: typeof input.note === "string" ? input.note.slice(0, 280) : "",
     status: "proposed",
@@ -401,6 +412,8 @@ export function respondTrade(
   }
   if (s.settings.tradeDeadline && now > Date.parse(s.settings.tradeDeadline)) return fail("The trade deadline has passed.");
   t.toDrops = Array.isArray(opts.drops) ? opts.drops.filter((x) => typeof x === "string") : [];
+  if (t.toDrops.some((id) => !s.teams[manager].roster.some((r) => r.id === id) || t.get.players.includes(id)))
+    return fail("You can only drop players who are on your own team.");
   const problem = assetsProblem(s, t.from, t.give) ?? assetsProblem(s, t.to, t.get);
   if (problem) return fail(problem);
   if (s.settings.tradeReviewHours > 0) {

@@ -1,5 +1,6 @@
 import { betaAction, getBeta } from "./beta";
 import { getInjuries, getPlayerNews } from "./beta-news";
+import { getPlayerProfile } from "./beta-profile";
 import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from "./bets";
 import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
@@ -72,6 +73,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (!user) return json(401, { error: "Log in to use the beta." });
     if (method === "GET" && path === "/api/beta/state") return respond(await getBeta(store, user.manager));
     if (method === "GET" && path === "/api/beta/injuries") return respond(await getInjuries());
+    if (method === "GET" && path.startsWith("/api/beta/player/")) return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
     if (method === "GET" && path.startsWith("/api/beta/news/")) return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
   }
 
