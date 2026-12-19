@@ -16,6 +16,7 @@ import { standings, weekScore } from "@/lib/beta/engine";
 import type { BetaState, LogEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { LinkedText } from "./PlayerCard";
+import { yahooActivity } from "@/lib/beta/yahoo";
 
 const fmt = (n: number) => n.toFixed(2);
 const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -184,21 +185,36 @@ export function BetaStandings({ state }: { state: BetaState }) {
 }
 
 export function BetaActivity({ state }: { state: BetaState }) {
-  return <TransactionList entries={state.log} />;
+  return (
+    <Stack spacing={3}>
+      <TransactionList entries={state.log} empty="Nothing yet in the beta." />
+      <Box>
+        <Typography variant="h6" component="h2" sx={{ mb: 0.5 }}>
+          Earlier this season (Yahoo)
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Adds, drops and trades from before the beta started.
+        </Typography>
+        <TransactionList entries={yahooActivity().slice(0, 60)} dateOnly />
+      </Box>
+    </Stack>
+  );
 }
 
 /** A list of league log lines, newest first, with player names clickable. */
-export function TransactionList({ entries }: { entries: LogEntry[] }) {
+const day = (t: number) => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
+
+export function TransactionList({ entries, dateOnly, empty = "Nothing yet." }: { entries: LogEntry[]; dateOnly?: boolean; empty?: string }) {
   return (
     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-      {entries.length === 0 && <Typography color="text.secondary">Nothing yet.</Typography>}
+      {entries.length === 0 && <Typography color="text.secondary">{empty}</Typography>}
       {entries.map((l, i) => (
         <Box component="li" key={`${l.at}-${i}`} sx={{ py: 1, borderBottom: 1, borderColor: "divider" }}>
           <Typography variant="body2">
             <LinkedText text={l.text} />
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {when(l.at)}
+            {dateOnly ? day(l.at) : when(l.at)}
           </Typography>
         </Box>
       ))}

@@ -24,6 +24,7 @@ import { ownerOf } from "@/lib/beta/engine";
 import { POSITIONS, ROSTER_SIZE, type BetaPlayer, type Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
 import { TransactionList } from "./LeaguePanel";
+import { yahooActivity } from "@/lib/beta/yahoo";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, NewsButton } from "./PlayerNews";
 
@@ -373,7 +374,11 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
           Recent transactions
         </Typography>
-        <TransactionList entries={state.log.filter((l) => (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") && !l.text.includes("failed")).slice(0, 25)} />
+        <TransactionList entries={state.log.filter((l) => (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") && !l.text.includes("failed")).slice(0, 25)} empty="Nothing yet in the beta." />
+        <Typography variant="subtitle2" sx={{ mt: 2 }}>
+          Earlier this season (Yahoo)
+        </Typography>
+        <TransactionList entries={yahooActivity().slice(0, 25)} dateOnly />
       </Box>
 
       <Box>
