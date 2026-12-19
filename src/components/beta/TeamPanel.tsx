@@ -19,7 +19,7 @@ const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 const fmt = (n: number) => n.toFixed(2);
 
 export default function TeamPanel() {
-  const { me, state, run, busy, pointsOf, injuryOf, lockedOf } = useBeta();
+  const { me, state, run, busy, pointsOf, projOf, injuryOf, lockedOf } = useBeta();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
   const mine = viewing === me;
@@ -80,6 +80,9 @@ export default function TeamPanel() {
     return i && /out|injured reserve|doubtful|questionable|suspend/i.test(i.status);
   });
   const anyPts = team.roster.some((r) => pointsOf(r) !== null);
+  // Projected total: points already scored plus projections for players who haven't played.
+  const proj = starters.reduce((s, r) => s + (pointsOf(r) ?? projOf(r) ?? 0), 0);
+  const anyProj = starters.some((r) => projOf(r) !== null);
 
   const rows = SLOT_ORDER.flatMap((slot) => {
     const have = team.roster.filter((r) => slotOf(r) === slot);
@@ -102,6 +105,7 @@ export default function TeamPanel() {
         <Chip label={`FAAB $${team.faab}`} variant="outlined" />
         <Chip label={`${team.roster.length}/15 players`} variant="outlined" />
         {anyPts && <Chip color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
+        {anyProj && <Chip variant="outlined" label={`Projected ${fmt(proj)}`} />}
         {state.settings.lineupsLocked && <Chip color="warning" label="Lineups locked" />}
       </Stack>
 
@@ -189,8 +193,14 @@ export default function TeamPanel() {
                   </Typography>
                 </Box>
                 <NewsButton p={r} />
-                {pointsOf(r) !== null && (
+                {pointsOf(r) !== null ? (
                   <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{fmt(pointsOf(r)!)}</Typography>
+                ) : (
+                  projOf(r) !== null && (
+                    <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                      proj {fmt(projOf(r)!)}
+                    </Typography>
+                  )
                 )}
                 {mine && (
                   <>

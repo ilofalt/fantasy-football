@@ -163,7 +163,7 @@ const when = (s: string) => {
 };
 
 function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
-  const { me, state, injuryOf, espnIdOf, photoOf, pointsOf, lockedOf, run, busy } = useBeta();
+  const { me, state, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, run, busy } = useBeta();
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
@@ -190,6 +190,7 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
   const wire = state.onWaivers[p.id];
   const onWire = !!wire && wire.until > now;
   const pts = pointsOf(p);
+  const proj = projOf(p);
 
   const status = owner
     ? owner === me
@@ -216,6 +217,7 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
             <Chip size="small" label={status} color={owner ? "default" : "success"} variant={owner ? "outlined" : "filled"} />
             <InjuryTag p={p} />
             {pts !== null && <Chip size="small" color="primary" label={`${pts.toFixed(2)} pts this week`} />}
+            {pts === null && proj !== null && <Chip size="small" variant="outlined" label={`${proj.toFixed(1)} projected this week`} />}
           </Stack>
         </Box>
       </Stack>

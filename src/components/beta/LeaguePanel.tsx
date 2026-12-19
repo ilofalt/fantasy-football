@@ -36,10 +36,35 @@ export function useTeamScore() {
   };
 }
 
+/** Normal curve, for a rough win probability. */
+function cdf(z: number) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+/**
+ * A team's projected week total: points from players whose games have started, projections for the
+ * rest. `left` counts starters still to play, which is what keeps the win probability honest.
+ */
+export function useTeamProjection() {
+  const { state, pointsOf, projOf } = useBeta();
+  return (week: number, manager: string): { total: number; left: number } | null => {
+    if (!state || week !== state.week || weekScore(state, week, manager) !== null) return null;
+    const starters = state.teams[manager].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR");
+    if (!starters.some((r) => projOf(r) !== null)) return null;
+    const adj = state.adjustments.filter((a) => a.week === week && a.manager === manager).reduce((s, a) => s + a.delta, 0);
+    const total = starters.reduce((s, r) => s + (pointsOf(r) ?? projOf(r) ?? 0), 0) + adj;
+    return { total, left: starters.filter((r) => pointsOf(r) === null).length };
+  };
+}
+
 export function BetaMatchups({ state }: { state: BetaState }) {
   const weeks = [...new Set([...Object.keys(state.matchups).map(Number), state.week])].sort((a, b) => a - b);
   const [week, setWeek] = useState(state.week);
   const score = useTeamScore();
+  const projection = useTeamProjection();
   const games = state.matchups[String(week)] ?? [];
   const playing = new Set(games.flatMap(([a, b]) => [a, b]));
   const byes = Object.keys(state.teams).filter((m) => !playing.has(m));
@@ -63,9 +88,30 @@ export function BetaMatchups({ state }: { state: BetaState }) {
           {[a, b].map((m) => (
             <Stack key={m} direction="row" sx={{ justifyContent: "space-between", py: 0.25 }}>
               <Typography sx={{ fontWeight: 600 }}>{m}</Typography>
-              <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{cell(m)}</Typography>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: "baseline" }}>
+                {projection(week, m) && (
+                  <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    proj {fmt(projection(week, m)!.total)}
+                  </Typography>
+                )}
+                <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{cell(m)}</Typography>
+              </Stack>
             </Stack>
           ))}
+          {(() => {
+            const pa = projection(week, a);
+            const pb = projection(week, b);
+            if (!pa || !pb) return null;
+            // Each starter still to play adds roughly 6.5 points of spread to the difference.
+            const sd = Math.max(0.75, 6.5 * Math.sqrt(pa.left + pb.left));
+            const winA = cdf((pa.total - pb.total) / sd);
+            const [lead, pct] = winA >= 0.5 ? [a, winA] : [b, 1 - winA];
+            return (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {lead} has a {Math.round(pct * 100)}% chance to win
+              </Typography>
+            );
+          })()}
         </Box>
       ))}
       {games.length > 0 && byes.length > 0 && (

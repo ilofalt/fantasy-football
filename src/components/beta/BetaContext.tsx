@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadInjuries, loadLive, loadPhotos, loadPool, nameKey, type Injury, type PoolPlayer } from "@/lib/beta/client";
+import { act, fetchBeta, loadInjuries, loadLive, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type PoolPlayer } from "@/lib/beta/client";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 
@@ -29,6 +29,8 @@ interface BetaContextValue {
   espnIdOf: (p: BetaPlayer) => string | null;
   /** A picture for him: the main site's photo if it has one, else ESPN's headshot. */
   photoOf: (p: BetaPlayer) => string | undefined;
+  /** His projected points for the current week, or null when there is no projection for him. */
+  projOf: (p: BetaPlayer) => number | null;
   /** Points this week for a rostered player, or null if his game hasn't started. */
   pointsOf: (p: BetaPlayer) => number | null;
   /** True once his NFL game has kicked off this week: he's locked in his slot and can't be dropped. */
@@ -65,6 +67,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [pool, setPool] = useState<PoolPlayer[]>([]);
   const [poolLoaded, setPoolLoaded] = useState(false);
   const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [projections, setProjections] = useState<{ week: number; players: Record<string, number> } | null>(null);
   const [live, setLive] = useState<LivePoints | null>(null);
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
 
@@ -91,6 +94,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return;
     loadPhotos().then(setPhotos);
+    loadProjections().then(setProjections);
     loadPool().then((p) => {
       setPool(p);
       setPoolLoaded(true);
@@ -131,6 +135,13 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const espnIds = useMemo(() => new Map(pool.filter((p) => p.espn).map((p) => [p.id, p.espn!])), [pool]);
   const injuryOf = useCallback((p: BetaPlayer) => (p.pos === "DEF" ? null : (injuries[nameKey(p.name)] ?? null)), [injuries]);
   const espnIdOf = useCallback((p: BetaPlayer) => espnIds.get(p.id) ?? null, [espnIds]);
+  const projOf = useCallback(
+    (p: BetaPlayer): number | null => {
+      if (!projections || !state || projections.week !== state.week) return null;
+      return projections.players[p.id] ?? null;
+    },
+    [projections, state]
+  );
   const photoOf = useCallback(
     (p: BetaPlayer) => {
       if (p.pos === "DEF") return `https://a.espncdn.com/i/teamlogos/nfl/500/${(p.team === "WAS" ? "wsh" : p.team).toLowerCase()}.png`;
@@ -179,6 +190,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     injuryOf,
     espnIdOf,
     photoOf,
+    projOf,
     pointsOf,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

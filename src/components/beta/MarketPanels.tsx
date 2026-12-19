@@ -105,6 +105,8 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
 }
 
 function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: React.ReactNode }) {
+  const { projOf } = useBeta();
+  const proj = projOf(p);
   return (
     <Stack component="li" direction="row" spacing={1.5} sx={{ alignItems: "center", py: 1, borderBottom: 1, borderColor: "divider" }}>
       <PlayerAvatar p={p} />
@@ -118,6 +120,7 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
         <Typography variant="body2" color="text.secondary">
           {p.pos} · {p.team}
           {tag ? ` · ${tag}` : ""}
+          {proj !== null ? ` · proj ${proj.toFixed(1)}` : ""}
         </Typography>
       </Box>
       <NewsButton p={p} />

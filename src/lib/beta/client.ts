@@ -39,6 +39,8 @@ export type PoolPlayer = BetaPlayer & { status?: string; /** ESPN's id for him, 
 export const loadPool = () => json<PoolPlayer[]>("/beta/players.json", []);
 /** Photos the main site already has for rostered players, keyed like the pool ids (public/beta/photos.json). */
 export const loadPhotos = () => json<Record<string, string>>("/beta/photos.json", {});
+/** Projected points for the current week (public/beta/projections.json), keyed like the pool ids. */
+export const loadProjections = () => json<{ week: number; players: Record<string, number> } | null>("/beta/projections.json", null);
 export const loadSeed = () => json<BetaSeed | null>("/beta/seed.json", null);
 export const loadLive = () => json<LivePoints | null>("/data/live-points.json", null);
 
