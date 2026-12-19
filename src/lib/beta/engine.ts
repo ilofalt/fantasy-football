@@ -1,4 +1,5 @@
-import { playerKey } from "../live/types";
+import { playerKey, type LivePoints } from "../live/types";
+import { seedTeams, type SeededTeam } from "../playoffs/seed";
 import {
   type Adjustment,
   type BetaPlayer,
@@ -227,8 +228,10 @@ export function addPlayer(
     const bid = input.bid ?? 0;
     if (!Number.isInteger(bid) || bid < 0 || bid > team.faab) return fail(`Bid a whole number from $0 to $${team.faab}.`);
     if (!toIr && team.roster.length >= ROSTER_SIZE && !dropId) return fail("Your roster is full. Pick a player to drop if this claim wins.");
+    const old = s.claims.find((c) => c.manager === manager && c.player.id === player.id);
     s.claims = s.claims.filter((c) => !(c.manager === manager && c.player.id === player.id));
-    s.claims.push({ id: claimId, manager, player, bid, dropId, toIr, createdAt: now });
+    const next = Math.max(-1, ...s.claims.filter((c) => c.manager === manager).map((c) => c.priority ?? 0)) + 1;
+    s.claims.push({ id: claimId, manager, player, bid, dropId, toIr, createdAt: now, priority: old?.priority ?? next });
     log(s, "claim", `${manager} put in a waiver claim for ${player.name}.`, now);
     return { ok: true, state: s };
   }
@@ -262,6 +265,17 @@ export function cancelClaim(state: BetaState, manager: string, claimId: string):
   return s.claims.length === before ? fail("That claim doesn't exist.") : { ok: true, state: s };
 }
 
+/** Put a manager's own claims in the order they choose: the first is settled before the second, and so on. */
+export function reorderClaims(state: BetaState, manager: string, ids: unknown): Result {
+  const s = clone(state);
+  const mine = s.claims.filter((c) => c.manager === manager);
+  if (!Array.isArray(ids) || ids.length !== mine.length || !mine.every((c) => ids.includes(c.id))) return fail("Those aren't your claims.");
+  ids.forEach((id, i) => {
+    s.claims.find((c) => c.id === id)!.priority = i;
+  });
+  return { ok: true, state: s };
+}
+
 function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
   const rank = (m: string) => {
     const i = state.waiverPriority.indexOf(m);
@@ -290,7 +304,10 @@ export function processWaivers(state: BetaState, now: number, force = false): Be
   const won = new Set<string>();
 
   while (queue.length) {
-    const c = claimOrder(s, queue)[0];
+    // A team's claims go in the order it set: its first one has to be settled before its next is looked at.
+    const first = new Map<string, number>();
+    for (const x of queue) first.set(x.manager, Math.min(first.get(x.manager) ?? Infinity, x.priority ?? x.createdAt));
+    const c = claimOrder(s, queue.filter((x) => (x.priority ?? x.createdAt) === first.get(x.manager)))[0];
     queue = queue.filter((x) => x.id !== c.id);
     const player = c.player;
     const team = s.teams[c.manager];
@@ -525,7 +542,135 @@ export function processTrades(state: BetaState, now: number): BetaState {
 }
 
 /** Everything that happens on its own as time passes. */
-export const advance = (state: BetaState, now: number) => processTrades(processWaivers(state, now), now);
+export const advance = (state: BetaState, now: number, live?: LivePoints | null) =>
+  processTrades(processWaivers(autoScore(state, live ?? null, now), now), now);
+
+// --- Automatic scoring and the postseason ----------------------------------
+
+/** Points a player has scored this week in ESPN's live data. */
+export function livePointsOf(live: LivePoints, p: { name: string; team: string; pos: string }): number {
+  const entry = p.pos === "DEF" ? live.defenses[p.team] : live.players[playerKey(p.name, p.team)];
+  return entry?.points ?? 0;
+}
+
+/** Seeds from the regular season only (weeks 1-14); they don't move once the postseason starts. */
+export function seedingOf(state: BetaState): SeededTeam[] {
+  const early: BetaState = {
+    ...state,
+    scores: Object.fromEntries(Object.entries(state.scores).filter(([w]) => Number(w) <= 14)),
+    matchups: Object.fromEntries(Object.entries(state.matchups).filter(([w]) => Number(w) <= 14)),
+    adjustments: state.adjustments.filter((a) => a.week <= 14),
+  };
+  return seedTeams(
+    standings(early).map((r) => ({ manager: r.manager, wins: r.w, losses: r.l, ties: r.t, pointsFor: r.pf, pointsAgainst: 0, streak: "" }))
+  );
+}
+
+/**
+ * The league's postseason pairings for a week (15-17), once the rounds before it are final. Playoffs: 3v6
+ * and 4v5, then the 1 seed plays the lowest remaining seed, then the championship. Toilet Bowl: 7v10 and
+ * 8v9, the losers play 11 and 12, then the two losers of that round meet. A tied game goes to the higher seed.
+ */
+export function postseasonGames(state: BetaState, week: number): Game[] | null {
+  const seeded = seedingOf(state);
+  const m = (seed: number) => seeded.find((t) => t.seed === seed)?.manager;
+  const seedOf = (name: string) => seeded.find((t) => t.manager === name)!.seed;
+  const pair = (a: number, b: number, bracket: "playoffs" | "toiletbowl"): Game | null => {
+    const x = m(a);
+    const y = m(b);
+    return x && y ? [x, y, bracket] : null;
+  };
+  if (seeded.length < 12) return null;
+  // Winner and loser of each game in a finished week and bracket (a tie goes to the higher seed).
+  const results = (wk: number, bracket: string) => {
+    const games = (state.matchups[String(wk)] ?? []).filter((g) => g[2] === bracket);
+    if (!games.length) return null;
+    const out: { win: string; lose: string }[] = [];
+    for (const [a, b] of games) {
+      const sa = weekScore(state, wk, a);
+      const sb = weekScore(state, wk, b);
+      if (sa === null || sb === null) return null;
+      const aWins = sa !== sb ? sa > sb : seedOf(a) < seedOf(b);
+      out.push(aWins ? { win: a, lose: b } : { win: b, lose: a });
+    }
+    return out;
+  };
+  const clean = (g: (Game | null)[]) => (g.every((x) => x) ? (g as Game[]) : null);
+  if (week === 15) {
+    return clean([pair(3, 6, "playoffs"), pair(4, 5, "playoffs"), pair(7, 10, "toiletbowl"), pair(8, 9, "toiletbowl")]);
+  }
+  if (week === 16) {
+    const p = results(15, "playoffs");
+    const t = results(15, "toiletbowl");
+    if (!p || !t) return null;
+    const alive = p.map((r) => seedOf(r.win)).sort((a, b) => a - b); // two Round 1 winners, best first
+    const losers = t.map((r) => seedOf(r.lose)).sort((a, b) => a - b); // two Round 1 losers, higher seed first
+    return clean([
+      pair(1, alive[1], "playoffs"),
+      pair(2, alive[0], "playoffs"),
+      pair(12, losers[0], "toiletbowl"),
+      pair(11, losers[1], "toiletbowl"),
+    ]);
+  }
+  if (week === 17) {
+    const p = results(16, "playoffs");
+    const t = results(16, "toiletbowl");
+    if (!p || !t) return null;
+    const final: (Game | null)[] = [
+      p.length === 2 ? [p[0].win, p[1].win, "playoffs"] : null,
+      t.length === 2 ? [t[0].lose, t[1].lose, "toiletbowl"] : null,
+    ];
+    return clean(final);
+  }
+  return null;
+}
+
+/**
+ * Scores the week from ESPN's live data, with no one entering anything. As each NFL game ends, the points of the
+ * starters in it are locked in. When every game of the week is over the week is final: scores are saved, the week
+ * advances, and the next postseason round is set up.
+ */
+export function autoScore(state: BetaState, live: LivePoints | null, now: number): BetaState {
+  if (!live || live.seasonType === 1 || live.week !== state.week || live.season !== state.season) return state;
+  const s = clone(state);
+  const wk = String(s.week);
+  let changed = false;
+
+  if (!s.matchups[wk]?.length) {
+    const games = postseasonGames(s, s.week);
+    if (games) {
+      s.matchups[wk] = games;
+      changed = true;
+    }
+  }
+
+  const frozen = ((s.frozen ??= {})[wk] ??= {});
+  for (const t of Object.values(s.teams)) {
+    const mine = (frozen[t.manager] ??= {});
+    for (const r of t.roster) {
+      if (r.slot === "BN" || r.slot === "IR" || mine[r.id] !== undefined) continue;
+      if (live.games[r.team]?.state === "post") {
+        mine[r.id] = round2(livePointsOf(live, r));
+        changed = true;
+      }
+    }
+  }
+
+  const games = Object.values(live.games);
+  const over = games.length > 0 && games.every((g) => g.state === "post");
+  if (over && s.matchups[wk]?.length && !s.scores[wk]) {
+    s.scores[wk] = Object.fromEntries(
+      Object.values(s.teams).map((t) => [t.manager, round2(Object.values(frozen[t.manager] ?? {}).reduce((x, y) => x + y, 0))])
+    );
+    s.week += 1;
+    log(s, "score", `Week ${wk} is final.`, now);
+    const next = postseasonGames(s, s.week);
+    if (next && !s.matchups[String(s.week)]?.length) s.matchups[String(s.week)] = next;
+    delete s.frozen![wk];
+    changed = true;
+  }
+  return changed ? s : state;
+}
 
 // --- Scores and standings ---------------------------------------------------
 

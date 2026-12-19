@@ -44,6 +44,8 @@ export interface Claim {
   dropId: string | null;
   toIr: boolean;
   createdAt: number;
+  /** Where this sits in the manager's own list of claims (0 is first). Earlier claims are settled first. */
+  priority?: number;
 }
 
 export interface TradeAssets {
@@ -114,6 +116,8 @@ export interface BetaState {
   matchups: Record<string, Game[]>;
   /** Final scores for finished weeks, before commissioner adjustments. */
   scores: Record<string, Record<string, number>>;
+  /** Points locked in for the current week as each NFL game ends: week, then manager, then player id. */
+  frozen?: Record<string, Record<string, Record<string, number>>>;
   adjustments: Adjustment[];
   log: LogEntry[];
 }

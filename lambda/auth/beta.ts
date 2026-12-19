@@ -5,6 +5,7 @@ import {
   adjustPoints,
   advance,
   cancelClaim,
+  reorderClaims,
   dropPlayer,
   finalizeWeek,
   newState,
@@ -19,6 +20,7 @@ import {
 } from "../../src/lib/beta/engine";
 import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
 import { startedTeams } from "./beta-games";
+import { getLive } from "./beta-live";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
 // The Yahoo-replacement beta. Its league state is one item of its own in the
@@ -44,7 +46,7 @@ function respond(manager: string, state: BetaState | null, version: number): Aut
 export async function getBeta(store: AuthStore, manager: string, now = Date.now()): Promise<AuthResult> {
   const stored = await store.getBeta();
   if (!stored) return respond(manager, null, 0);
-  const next = advance(stored.state, now);
+  const next = advance(stored.state, now, await getLive(now));
   if (next === stored.state) return respond(manager, next, stored.version);
   // Save it if we can; if someone else saved first, theirs is as current as ours.
   const saved = await store.putBeta(next, stored.version);
@@ -58,7 +60,7 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
   for (let attempt = 0; attempt < 4; attempt++) {
     const stored = await store.getBeta();
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
-    const result = run(advance(stored.state, now), now);
+    const result = run(advance(stored.state, now, await getLive(now)), now);
     if (!result.ok) return fail(400, result.error);
     if (await store.putBeta(result.state, stored.version)) return respond(manager, result.state, stored.version + 1);
   }
@@ -113,6 +115,8 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       );
     case "drop":
       return change(store, manager, (s, t) => dropPlayer(s, manager, str(body.playerId), t, started));
+    case "reorder-claims":
+      return change(store, manager, (s) => reorderClaims(s, manager, body.ids));
     case "cancel-claim":
       return change(store, manager, (s) => cancelClaim(s, manager, str(body.claimId)));
     case "trade":

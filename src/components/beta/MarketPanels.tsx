@@ -11,6 +11,9 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
+import IconButton from "@mui/material/IconButton";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -233,7 +236,12 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
     );
   }
 
-  const mine = state.claims.filter((c) => c.manager === me);
+  const mine = state.claims.filter((c) => c.manager === me).sort((a, b) => (a.priority ?? a.createdAt) - (b.priority ?? b.createdAt));
+  const move = (i: number, d: number) => {
+    const ids = mine.map((c) => c.id);
+    [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
+    run("reorder-claims", { ids });
+  };
   return (
     <Stack spacing={3}>
       <Box>
@@ -244,19 +252,32 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           <Typography color="text.secondary">No claims in. Find a player on waivers below or on the Players tab.</Typography>
         ) : (
           <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-            {mine.map((c) => (
+            {mine.map((c, i) => (
               <PlayerRow
                 key={c.id}
                 p={c.player}
-                tag={`$${c.bid} bid${c.dropId ? ` · drops ${team.roster.find((r) => r.id === c.dropId)?.name ?? "a player"}` : ""}${c.toIr ? " · to IR" : ""}`}
+                tag={`#${i + 1} · $${c.bid} bid${c.dropId ? ` · drops ${team.roster.find((r) => r.id === c.dropId)?.name ?? "a player"}` : ""}${c.toIr ? " · to IR" : ""}`}
                 action={
-                  <Button size="small" disabled={busy} onClick={() => run("cancel-claim", { claimId: c.id })}>
-                    Cancel
-                  </Button>
+                  <Stack direction="row" sx={{ alignItems: "center" }}>
+                    <IconButton size="small" aria-label="Move claim up" disabled={busy || i === 0} onClick={() => move(i, -1)}>
+                      <KeyboardArrowUpIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton size="small" aria-label="Move claim down" disabled={busy || i === mine.length - 1} onClick={() => move(i, 1)}>
+                      <KeyboardArrowDownIcon fontSize="small" />
+                    </IconButton>
+                    <Button size="small" disabled={busy} onClick={() => run("cancel-claim", { claimId: c.id })}>
+                      Cancel
+                    </Button>
+                  </Stack>
                 }
               />
             ))}
           </Box>
+        )}
+        {mine.length > 1 && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            Claims are settled in this order. If #1 wins, it’s done before #2 is looked at, so put the claim you care about most (and any that drop the same player) first.
+          </Typography>
         )}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Your FAAB: ${team.faab}. Other managers can&apos;t see your bids.

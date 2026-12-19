@@ -32,6 +32,7 @@ import CommissionerPanel from "./CommissionerPanel";
 import { BetaActivity, BetaMatchups, BetaRules, BetaStandings } from "./LeaguePanel";
 import MarketPanels from "./MarketPanels";
 import PlayerCardProvider from "./PlayerCard";
+import { BetaBrackets, BetaPower } from "./Postseason";
 import TeamPanel from "./TeamPanel";
 import TradesPanel from "./TradesPanel";
 
@@ -47,6 +48,8 @@ const TITLES = {
   trades: ["Trades", "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window."],
   matchups: ["Matchups", "Each week's games, scored live with the league's own scoring."],
   standings: ["Standings", "Records and the Most Points race."],
+  power: ["Power Rankings", "Every team ranked by record and how it is scoring."],
+  bracket: ["Playoffs & Toilet Bowl", "The postseason brackets, filled in as the games are played."],
   activity: ["Activity", "Every add, drop, claim, trade and lineup change in the beta."],
   rules: ["League Rules", "The beta follows the league's own settings."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
@@ -58,7 +61,7 @@ const NAV_BASE: readonly NavItem[] = [
   { id: "team", label: "My Team", tabs: ["team"] },
   { id: "players", label: "Players", tabs: ["players"] },
   { id: "transactions", label: "Transactions", tabs: ["waivers", "trades"] },
-  { id: "league", label: "League", tabs: ["matchups", "standings", "activity", "rules"] },
+  { id: "league", label: "League", tabs: ["matchups", "standings", "power", "bracket", "activity", "rules"] },
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
 
@@ -96,6 +99,10 @@ function Panel({ tab }: { tab: TabId }) {
       return <BetaMatchups state={state} />;
     case "standings":
       return <BetaStandings state={state} />;
+    case "power":
+      return <BetaPower state={state} />;
+    case "bracket":
+      return <BetaBrackets state={state} />;
     case "activity":
       return <BetaActivity state={state} />;
     case "rules":
