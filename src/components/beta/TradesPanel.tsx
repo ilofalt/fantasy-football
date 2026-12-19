@@ -15,7 +15,7 @@ import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ROSTER_SIZE, type BetaTrade, type BetaTeam, type TradeAssets } from "@/lib/beta/types";
 import { Fragment } from "react";
-import { useBeta, useNow } from "./BetaContext";
+import { useBeta } from "./BetaContext";
 import { bodyText, Empty, Section } from "./ui";
 import { PlayerById } from "./PlayerCard";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
@@ -191,15 +191,12 @@ function AcceptDialog({ trade, onClose }: { trade: BetaTrade; onClose: () => voi
 
 export default function TradesPanel() {
   const { me, state, commissioner, run, busy } = useBeta();
-  const now = useNow();
   const [proposing, setProposing] = useState<ProposeInitial | boolean>(false);
   const [accepting, setAccepting] = useState<BetaTrade | null>(null);
   if (!state || !me) return null;
 
   const open = state.trades.filter((t) => t.status === "proposed" || t.status === "review");
   const done = state.trades.filter((t) => t.status !== "proposed" && t.status !== "review");
-  const deadline = state.settings.tradeDeadline ? Date.parse(state.settings.tradeDeadline) : null;
-  const closed = deadline !== null && now > deadline;
 
   const card = (t: BetaTrade) => (
     <Box key={t.id} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1, sm: 1.25 }, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 }, "& .MuiTypography-body2": { fontSize: bodyText } }}>
@@ -241,7 +238,7 @@ export default function TradesPanel() {
             </Button>
             <Button
               size="small"
-              disabled={busy || closed}
+              disabled={busy}
               onClick={() =>
                 setProposing({
                   to: t.from,
@@ -283,18 +280,9 @@ export default function TradesPanel() {
 
   return (
     <Stack spacing={1.5}>
-      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-        <Chip
-          size="small"
-          variant={closed ? "filled" : "outlined"}
-          color={closed ? "warning" : "default"}
-          label={
-            deadline !== null
-              ? `Deadline ${new Date(deadline).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}${closed ? " (passed)" : ""}`
-              : "No trade deadline"
-          }
-        />
-        <Button size="small" variant="contained" disabled={closed} onClick={() => setProposing(true)} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+      {/* No trade deadline in the beta: trades are open all season. */}
+      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: 2 }}>
+        <Button size="small" variant="contained" onClick={() => setProposing(true)} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
           Propose trade
         </Button>
       </Stack>

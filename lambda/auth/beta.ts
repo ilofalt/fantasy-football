@@ -14,6 +14,7 @@ import {
   newState,
   proposeTrade,
   respondTrade,
+  resetRosters,
   reviewTrade,
   setLineup,
   setMatchups,
@@ -193,6 +194,8 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       if (act !== "approve" && act !== "veto") return fail(400, "Approve or veto.");
       return change(store, manager, (s, t, started) => reviewTrade(s, str(body.tradeId), act, t, started));
     }
+    case "reset-rosters":
+      return change(store, manager, (s, t) => resetRosters(s, body.seed as BetaSeed, t));
     case "process-waivers":
       return change(store, manager, (s, t, started) => ({ ok: true, state: processWaivers(s, t, true, started) }));
     case "finalize-week":
@@ -213,8 +216,6 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
         if (typeof body.lineupsLocked === "boolean") next.settings.lineupsLocked = body.lineupsLocked;
         if (Number.isInteger(body.tradeReviewHours) && (body.tradeReviewHours as number) >= 0 && (body.tradeReviewHours as number) <= 168)
           next.settings.tradeReviewHours = body.tradeReviewHours as number;
-        if (body.tradeDeadline === null || (typeof body.tradeDeadline === "string" && !Number.isNaN(Date.parse(body.tradeDeadline))))
-          next.settings.tradeDeadline = body.tradeDeadline as string | null;
         if (Number.isInteger(body.week) && (body.week as number) >= 1 && (body.week as number) <= 30) next.week = body.week as number;
         return { ok: true, state: next };
       });

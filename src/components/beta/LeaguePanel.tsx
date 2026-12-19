@@ -146,7 +146,7 @@ export function BetaRules() {
     ["Roster", "QB, 2 RB, 2 WR, TE, W/R/T, K, DEF, 5 bench and 1 IR. 15 players total."],
     ["Scoring", "Not PPR. 1 point per 25 passing yards, 4 for a passing TD, 1 per 10 rushing or receiving yards, 6 per TD, 0.5 per rushing or receiving first down, −2 per fumble lost. Kickers get 1 per 10 yards on made field goals and −1 for any miss. The Yahoo double-charge on 50+ yard misses is not copied. Scores use the same ESPN-based live scoring as the Matchups tab."],
     ["Waivers", "FAAB with a continual rolling list as the tiebreak. 2-day waiver period for dropped players. No limit on adds."],
-    ["Trades", "Players, picks and FAAB. The commissioner has a 2-day window to reject an accepted trade. Deadline Nov 28, 2026 unless the commissioner moves it."],
+    ["Trades", "Players, picks and FAAB. The commissioner has a 2-day window to reject an accepted trade. No trade deadline."],
     ["Playoffs", "Top 6 make it, Weeks 15–17. Seeds 1–2 get byes; Round 1 is 3 vs 6 and 4 vs 5. The bottom 6 play the Toilet Bowl: 7 vs 10 and 8 vs 9, with seeds 11–12 on a bye."],
     ["Prize", "Most total points from Week 1 through Week 17, byes included, gets their dues back."],
   ];

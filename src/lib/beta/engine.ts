@@ -27,8 +27,6 @@ import {
 // against the stored state; the page imports the same helpers to show who can
 // do what. Nothing here talks to Yahoo.
 
-/** The league's deadline: end of Nov 28, 2026, Mountain time. The commissioner can move it to test trades. */
-export const LEAGUE_TRADE_DEADLINE = "2026-11-29T06:59:59Z";
 
 export type Result = { ok: true; state: BetaState } | { ok: false; error: string };
 
@@ -422,7 +420,6 @@ function assetsProblem(state: BetaState, manager: string, a: TradeAssets): strin
 export function proposeTrade(state: BetaState, manager: string, input: ProposeInput, now: number, id: string): Result {
   const s = clone(state);
   if (!s.teams[manager] || !s.teams[input.to] || manager === input.to) return fail("Pick another manager to trade with.");
-  if (s.settings.tradeDeadline && now > Date.parse(s.settings.tradeDeadline)) return fail("The trade deadline has passed.");
   const give = cleanAssets(input.give);
   const get = cleanAssets(input.get);
   const total = (a: TradeAssets) => a.players.length + a.picks.length + (a.faab > 0 ? 1 : 0);
@@ -542,7 +539,6 @@ export function respondTrade(
     log(s, "trade", `${t.to} turned down ${t.from}'s trade offer.`, now);
     return { ok: true, state: s };
   }
-  if (s.settings.tradeDeadline && now > Date.parse(s.settings.tradeDeadline)) return fail("The trade deadline has passed.");
   t.toDrops = Array.isArray(opts.drops) ? opts.drops.filter((x) => typeof x === "string") : [];
   if (t.toDrops.some((id) => !s.teams[manager].roster.some((r) => r.id === id) || t.get.players.includes(id)))
     return fail("You can only drop players who are on your own team.");
@@ -926,7 +922,7 @@ export function newState(seed: BetaSeed, managers: string[], draftYear: number, 
   return {
     season: seed.season,
     week: seed.week,
-    settings: { tradeReviewHours: 48, tradeDeadline: LEAGUE_TRADE_DEADLINE, lineupsLocked: false },
+    settings: { tradeReviewHours: 48, tradeDeadline: null, lineupsLocked: false },
     teams,
     onWaivers: {},
     claims: [],
@@ -937,6 +933,32 @@ export function newState(seed: BetaSeed, managers: string[], draftYear: number, 
     adjustments: [],
     log: [{ at: now, kind: "commish", text: "The beta started from the league's Yahoo rosters. Nothing here changes Yahoo." }],
   };
+}
+
+/**
+ * The commissioner puts every roster back to Yahoo's (the seed: the league site's own copy of the
+ * Yahoo rosters). Records, scores, schedule, FAAB, picks and the log stay. Anything that would move
+ * players around afterwards goes: players on waivers, waiver claims, the trade block and open trades.
+ */
+export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Result {
+  if (!seed?.teams) return fail("That seed isn't valid.");
+  const s = clone(state);
+  for (const m of Object.keys(s.teams)) {
+    const t = seed.teams[m];
+    if (!t || !Array.isArray(t.roster)) return fail(`The seed has no roster for ${m}.`);
+    const roster: RosterEntry[] = [];
+    for (const r of t.roster) {
+      if (!isPlayer(r) || typeof r.slot !== "string" || !ELIGIBLE[r.slot]) return fail(`A player on ${m} isn't valid.`);
+      roster.push({ ...asPlayer(r), slot: r.slot });
+    }
+    s.teams[m].roster = roster;
+  }
+  s.onWaivers = {};
+  s.claims = [];
+  s.block = {};
+  for (const t of s.trades) if (t.status === "proposed" || t.status === "review") t.status = "cancelled";
+  log(s, "commish", `Commissioner reset every roster to Yahoo's (Week ${seed.week}). Waivers, claims and open trades were cleared.`, now);
+  return { ok: true, state: s };
 }
 
 /** Hides every manager's waiver bids but their own. */

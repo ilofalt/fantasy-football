@@ -26,6 +26,35 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Puts every roster back to Yahoo's, keeping records, scores, schedule and FAAB. */
+function ResetRosters() {
+  const { run, busy } = useBeta();
+  const [seed, setSeed] = useState<BetaSeed | null | undefined>(undefined);
+  useEffect(() => {
+    loadSeed().then(setSeed);
+  }, []);
+  return (
+    <Section title="Reset rosters to Yahoo">
+      <Typography variant="body2" color="text.secondary">
+        Puts every team&apos;s roster back to what Yahoo has, from the league site&apos;s copy (Week {seed?.week ?? "?"}). Records, scores,
+        the schedule and FAAB stay. Players on waivers, waiver claims, trade blocks and open trades are cleared.
+      </Typography>
+      {seed === null && <Typography color="error">public/beta/seed.json is missing. Run npm run beta:seed and deploy.</Typography>}
+      <Button
+        variant="contained"
+        color="warning"
+        disabled={busy || !seed}
+        onClick={() => {
+          if (!window.confirm("Reset every roster to Yahoo's? Adds, drops and trades made in the beta are undone.")) return;
+          run("reset-rosters", { seed });
+        }}
+      >
+        Reset rosters to Yahoo
+      </Button>
+    </Section>
+  );
+}
+
 function Start() {
   const { state, run, busy } = useBeta();
   const [seed, setSeed] = useState<BetaSeed | null | undefined>(undefined);
@@ -59,7 +88,6 @@ export default function CommissionerPanel() {
   const managers = state ? Object.keys(state.teams) : [];
 
   const [review, setReview] = useState("48");
-  const [deadline, setDeadline] = useState("");
   const [week, setWeek] = useState("");
   const [fWeek, setFWeek] = useState("");
   const [scores, setScores] = useState<Record<string, string>>({});
@@ -78,7 +106,6 @@ export default function CommissionerPanel() {
   if (state && state !== syncedState) {
     setSyncedState(state);
     setReview(String(state.settings.tradeReviewHours));
-    setDeadline(state.settings.tradeDeadline ? state.settings.tradeDeadline.slice(0, 10) : "");
     setWeek(String(state.week));
     if (!fWeek) setFWeek(String(state.week));
     if (!aWeek) setAWeek(String(state.week));
@@ -111,6 +138,8 @@ export default function CommissionerPanel() {
 
   return (
     <Box>
+      <ResetRosters />
+
       <Section title="Waivers">
         <Typography variant="body2" color="text.secondary">
           Waivers settle on their own when each 2-day period ends. This settles every player on waivers right now.
@@ -128,15 +157,6 @@ export default function CommissionerPanel() {
         <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
           <TextField size="small" label="Current week" type="number" value={week} onChange={(e) => setWeek(e.target.value)} sx={{ width: 130 }} />
           <TextField size="small" label="Trade review (hours)" type="number" value={review} onChange={(e) => setReview(e.target.value)} sx={{ width: 170 }} />
-          <TextField
-            size="small"
-            label="Trade deadline"
-            type="date"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-            helperText="Blank = no deadline"
-          />
         </Stack>
         <Button
           variant="outlined"
@@ -145,7 +165,6 @@ export default function CommissionerPanel() {
             run("settings", {
               week: Number(week),
               tradeReviewHours: Number(review),
-              tradeDeadline: deadline ? new Date(`${deadline}T23:59:59-07:00`).toISOString() : null,
             })
           }
         >
