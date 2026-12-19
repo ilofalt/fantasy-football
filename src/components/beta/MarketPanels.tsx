@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -145,13 +145,16 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   // Watch list: kept in this browser, per manager.
   const watchKey = `beta-watch-${me ?? ""}`;
   const [watch, setWatch] = useState<string[]>([]);
-  useEffect(() => {
+  // Load the list when the manager changes (while rendering, not in an effect).
+  const [watchFor, setWatchFor] = useState<string | null>(null);
+  if (watchFor !== watchKey) {
+    setWatchFor(watchKey);
+    let saved: string[] = [];
     try {
-      setWatch(JSON.parse(localStorage.getItem(watchKey) ?? "[]"));
-    } catch {
-      setWatch([]);
-    }
-  }, [watchKey]);
+      saved = JSON.parse(localStorage.getItem(watchKey) ?? "[]");
+    } catch {}
+    setWatch(saved);
+  }
   const toggleWatch = (id: string) =>
     setWatch((w) => {
       const next = w.includes(id) ? w.filter((x) => x !== id) : [...w, id];
@@ -166,7 +169,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
     const q = query.trim().toLowerCase();
     return players
       .filter((p) => {
-        const wired = !!state.onWaivers[p.id] && state.onWaivers[p.id].until > Date.now();
+        const wired = !!state.onWaivers[p.id] && state.onWaivers[p.id].until > now;
         if (show === "all") return true;
         if (show === "watch") return watch.includes(p.id);
         if (ownerOf(state, p.id)) return false;
@@ -179,7 +182,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         if (sort === "pts") return (pointsOf(b) ?? -1) - (pointsOf(a) ?? -1) || a.name.localeCompare(b.name);
         return a.name.localeCompare(b.name);
       });
-  }, [players, state, query, pos, show, sort, watch, projOf, pointsOf]);
+  }, [players, state, query, pos, show, sort, watch, projOf, pointsOf, now]);
 
   // Dropdown suggestions as you type: names starting with what you typed first
   // (first or last name), then names that merely contain it.
