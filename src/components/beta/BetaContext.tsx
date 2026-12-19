@@ -133,7 +133,14 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   }, [pool, state]);
 
   const espnIds = useMemo(() => new Map(pool.filter((p) => p.espn).map((p) => [p.id, p.espn!])), [pool]);
-  const injuryOf = useCallback((p: BetaPlayer) => (p.pos === "DEF" ? null : (injuries[nameKey(p.name)] ?? null)), [injuries]);
+  // Active, healthy and probable players have no injury to show.
+  const injuryOf = useCallback(
+    (p: BetaPlayer) => {
+      const i = p.pos === "DEF" ? null : (injuries[nameKey(p.name)] ?? null);
+      return i && !/^(active|healthy|probable)$/i.test(i.status.trim()) ? i : null;
+    },
+    [injuries]
+  );
   const espnIdOf = useCallback((p: BetaPlayer) => espnIds.get(p.id) ?? null, [espnIds]);
   const projOf = useCallback(
     (p: BetaPlayer): number | null => {

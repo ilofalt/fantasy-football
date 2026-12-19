@@ -16,17 +16,19 @@ import type { BetaPlayer } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 
 const SERIOUS = /out|injured reserve|ir\b|suspend|pup|physically/i;
+/** Active, healthy and probable players get no tag at all. */
+const HEALTHY = /^(active|healthy|probable)$/i;
 
 /** Short label: "Questionable · Hamstring". Null if he's healthy. */
 export function injuryLabel(p: BetaPlayer, injuryOf: ReturnType<typeof useBeta>["injuryOf"]): string | null {
   const i = injuryOf(p);
-  return i ? `${i.status}${i.detail ? ` · ${i.detail}` : ""}` : null;
+  return i && !HEALTHY.test(i.status.trim()) ? `${i.status}${i.detail ? ` · ${i.detail}` : ""}` : null;
 }
 
 export function InjuryTag({ p }: { p: BetaPlayer }) {
   const { injuryOf } = useBeta();
   const i = injuryOf(p);
-  if (!i) return null;
+  if (!i || HEALTHY.test(i.status.trim())) return null;
   return (
     <Chip
       size="small"
