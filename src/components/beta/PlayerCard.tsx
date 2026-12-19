@@ -19,6 +19,11 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
+import Drawer from "@mui/material/Drawer";
+import IconButton from "@mui/material/IconButton";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
 import { loadNews, loadProfile, type NewsItem, type Profile, type ProfileTable } from "@/lib/beta/client";
@@ -162,6 +167,39 @@ const when = (s: string) => {
   return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
 };
 
+const PANEL_WIDTH = 440;
+
+/** True on a computer-sized screen, where a player opens in a side panel instead of a popup. */
+function useDesktop() {
+  const theme = useTheme();
+  return useMediaQuery(theme.breakpoints.up("md"), { noSsr: true });
+}
+
+/** A side panel on desktop (the page makes room for it), a bottom sheet on a phone. */
+function CardShell({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const desktop = useDesktop();
+  if (!desktop) {
+    return (
+      <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
+        {children}
+      </ResponsiveDialog>
+    );
+  }
+  return (
+    <Drawer
+      variant="persistent"
+      anchor="right"
+      open
+      slotProps={{ paper: { sx: { width: PANEL_WIDTH, maxWidth: "100vw", backgroundImage: "none", borderLeft: 1, borderColor: "divider", zIndex: (t) => t.zIndex.appBar + 1 } } }}
+    >
+      <IconButton aria-label="Close player" onClick={onClose} size="small" sx={{ position: "absolute", top: 8, right: 8, zIndex: 1 }}>
+        <CloseIcon fontSize="small" />
+      </IconButton>
+      {children}
+    </Drawer>
+  );
+}
+
 function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
   const { me, state, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, run, busy } = useBeta();
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
@@ -201,8 +239,8 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
       : "Free agent";
 
   return (
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
-      <Stack direction="row" spacing={2} sx={{ px: 3, pt: 2.5, alignItems: "center" }}>
+    <CardShell onClose={onClose}>
+      <Stack direction="row" spacing={2} sx={{ px: 3, pt: 2.5, pr: 6, alignItems: "center" }}>
         <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 72, height: 72, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
           {p.pos}
         </Avatar>
@@ -365,15 +403,17 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
 
       {adding && <AddDialog player={p} onClose={() => setAdding(false)} />}
       {trading && owner && <ProposeDialog initial={{ to: owner, getPlayers: [p.id] }} onClose={() => setTrading(false)} />}
-    </ResponsiveDialog>
+    </CardShell>
   );
 }
 
 export default function PlayerCardProvider({ children }: { children: ReactNode }) {
   const [card, setCard] = useState<BetaPlayer | null>(null);
+  const desktop = useDesktop();
   return (
     <OpenCard.Provider value={setCard}>
-      {children}
+      {/* On a computer the whole page, header included, slides over to leave room for the side panel. */}
+      <Box sx={{ pr: card && desktop ? `${PANEL_WIDTH}px` : 0, transition: "padding-right 150ms ease" }}>{children}</Box>
       {card && <CardDialog key={card.id} p={card} onClose={() => setCard(null)} />}
     </OpenCard.Provider>
   );
