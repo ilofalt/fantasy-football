@@ -1,6 +1,11 @@
-import { fantasyPoints, type StatLine } from "../../src/lib/beta/fpts";
+import { seasonTotals } from "../../src/lib/live/season";
+import { nameKey } from "../../src/lib/live/types";
+import type { LivePoints } from "../../src/lib/live/types";
 import type { AuthResult } from "./core";
 import { cached, getJson, type Loose } from "./beta-news";
+import { loadSeasonPoints } from "./beta-profile";
+
+type StatLine = Record<string, number>;
 
 // Season stats for every NFL player, for the Players tab's stat grid. ESPN's "by athlete" list
 // with isqualified=false has everyone who has recorded a stat (about 2,100 players over 3 pages).
@@ -44,6 +49,12 @@ export interface SeasonStats {
 }
 
 async function load(): Promise<SeasonStats> {
+  // FPTS is the league's points summed over scored games: nothing is worked out from these stats.
+  const [sp, live] = await Promise.all([
+    loadSeasonPoints(),
+    getJson("https://ff.isaiahofalt.com/data/live-points.json").catch(() => null) as Promise<LivePoints | null>,
+  ]);
+  const totals = seasonTotals(sp, live);
   const players: SeasonStats["players"] = {};
   let season = 0;
   for (let page = 1; page <= 5; page++) {
@@ -61,7 +72,8 @@ async function load(): Promise<SeasonStats> {
         });
       });
       line.fumblesLost = (line.rushingFumblesLost ?? 0) + (line.receivingFumblesLost ?? 0);
-      line.fpts = fantasyPoints(line).points;
+      const pts = totals.get(nameKey(String(a.athlete?.displayName ?? "")));
+      if (pts !== undefined) line.fpts = Math.round(pts * 100) / 100;
       const id = String(a.athlete?.id ?? "");
       if (id) players[id] = STAT_COLUMNS.map((c) => (c in line ? line[c] : null));
     }

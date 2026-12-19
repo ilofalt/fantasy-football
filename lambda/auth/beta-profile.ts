@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- ESPN's JSON is unofficial and read defensively */
 import { weeklyData } from "../../src/content/weekly";
-import { fantasyPoints, statLine } from "../../src/lib/beta/fpts";
+import { gamePoints, type SeasonPoints } from "../../src/lib/live/season";
 import { playerKey, type LivePoints } from "../../src/lib/live/types";
 import type { AuthResult } from "./core";
 import { cached, getJson, nameKey } from "./beta-news";
@@ -13,8 +13,6 @@ export interface Table {
   title: string;
   labels: string[];
   rows: { key: string; cells: string[] }[];
-  /** A line under the table, e.g. how some numbers were worked out. */
-  note?: string;
 }
 
 // Exact fantasy points per player per week, from the site's final weekly lineups (Yahoo's
@@ -25,6 +23,8 @@ for (const w of weeklyData)
 
 const LIVE_URL = "https://ff.isaiahofalt.com/data/live-points.json";
 const loadLive = () => cached("live-points", () => getJson(LIVE_URL).catch(() => null)) as Promise<LivePoints | null>;
+const SEASON_URL = "https://ff.isaiahofalt.com/data/season-points.json";
+export const loadSeasonPoints = () => cached("season-points", () => getJson(SEASON_URL).catch(() => null)) as Promise<SeasonPoints | null>;
 
 export interface Profile {
   bio: [string, string][];
@@ -83,13 +83,9 @@ function parseGamelog(data: Record<string, any>): GameLog | null {
       const when = meta.gameDate ? new Date(meta.gameDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
       const opp = `${text(meta.atVs)} ${text(meta.opponent?.abbreviation)}`.trim();
       const result = `${text(meta.gameResult)} ${text(meta.score)}`.trim();
-      const line = statLine(data.names ?? [], (e.stats ?? []).map(text));
-      const { points, complete } = fantasyPoints(line);
       rows.push({
         key: text(e.eventId),
         week: Number(meta.week) || 0,
-        calc: points,
-        complete,
         cells: [when, opp, "", result, ...(e.stats ?? []).map(text)],
       });
     }
@@ -110,40 +106,24 @@ interface GameRow {
   key: string;
   cells: string[];
   week: number;
-  /** Points worked out from the game log's stats. */
-  calc: number;
-  /** False if the stats were missing first downs (so `calc` runs low). */
-  complete: boolean;
 }
 
 /**
- * Fills the FPTS column: the official points where the site has them (final weekly lineups, or
- * this week's live scoring), otherwise the points worked out from the game log, marked with *.
+ * Fills the FPTS column with the league's points, all from the one scorer (src/lib/live/scoring.ts):
+ * the final weekly lineups where the site has them, otherwise that game's scored points, otherwise
+ * this week's live scoring. A game the scorer hasn't reached yet shows a dash.
  */
-function fillPoints(log: GameLog, name: string, team: string, live: LivePoints | null): Table {
-  let estimated = false;
+function fillPoints(log: GameLog, name: string, team: string, live: LivePoints | null, season: SeasonPoints | null): Table {
   const rows = log.rows.map((r) => {
-    const official =
+    const points =
       OFFICIAL.get(`${nameKey(name)}|${r.week}`) ??
+      gamePoints(season, r.key, name) ??
       (live && live.seasonType === 2 && live.week === r.week ? live.players[playerKey(name, team)]?.points : undefined);
-    let shown: string;
-    if (official !== undefined) shown = official.toFixed(2);
-    else {
-      shown = `${r.calc.toFixed(2)}${r.complete ? "" : "*"}`;
-      if (!r.complete) estimated = true;
-    }
     const cells = [...r.cells];
-    cells[2] = shown;
+    cells[2] = points === undefined ? "–" : points.toFixed(2);
     return { key: r.key, cells };
   });
-  return {
-    title: log.title,
-    labels: log.labels,
-    rows,
-    note: estimated
-      ? "* Worked out from ESPN's game log, which leaves out first downs (0.5 each), so it runs a little low. Other numbers are the league's official points."
-      : undefined,
-  };
+  return { title: log.title, labels: log.labels, rows };
 }
 
 export async function getPlayerProfile(espnId: string): Promise<AuthResult> {
@@ -159,7 +139,7 @@ export async function getPlayerProfile(espnId: string): Promise<AuthResult> {
       }
     };
     let who = { name: "", team: "" };
-    const [bio, stats, rawLog, live] = await Promise.all([
+    const [bio, stats, rawLog, live, season] = await Promise.all([
       part(
         "",
         (d) => {
@@ -172,8 +152,9 @@ export async function getPlayerProfile(espnId: string): Promise<AuthResult> {
       part("/stats", parseStats, [] as Table[]),
       part("/gamelog", parseGamelog, null as GameLog | null),
       loadLive(),
+      loadSeasonPoints(),
     ]);
-    const gamelog = rawLog ? fillPoints(rawLog, who.name, who.team, live) : null;
+    const gamelog = rawLog ? fillPoints(rawLog, who.name, who.team, live, season) : null;
     return { bio, stats, gamelog, unavailable: failed === 3 };
   });
   return { status: 200, body: { ...profile } };

@@ -39,6 +39,12 @@ async function getPlays(eventId: string): Promise<CorePlay[]> {
   return items;
 }
 
+/** Scores one game with the league's rules. */
+export async function scoreEvent(eventId: string) {
+  const [summary, plays] = await Promise.all([getJson<EspnSummary>(`${SITE}/summary?event=${eventId}`), getPlays(eventId)]);
+  return scoreGame(summary, plays);
+}
+
 /** Fantasy points for every player and defense in the week's started games. */
 export async function buildLivePoints(board: EspnScoreboard, now = new Date()): Promise<LivePoints> {
   const live: LivePoints = {
@@ -68,11 +74,7 @@ export async function buildLivePoints(board: EspnScoreboard, now = new Date()): 
     await Promise.all(
       started.slice(i, i + 4).map(async (e) => {
         try {
-          const [summary, plays] = await Promise.all([
-            getJson<EspnSummary>(`${SITE}/summary?event=${e.id}`),
-            getPlays(e.id),
-          ]);
-          const { players, defenses } = scoreGame(summary, plays);
+          const { players, defenses } = await scoreEvent(e.id);
           for (const p of players) live.players[playerKey(p.name, p.team)] = p;
           for (const d of defenses) live.defenses[d.team] = d;
         } catch (err) {

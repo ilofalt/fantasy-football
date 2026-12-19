@@ -48,7 +48,12 @@ export function yahooTeam(espnAbbr: string): string {
  * player names: case, accents, punctuation, and suffixes like Jr. or III.
  */
 export function playerKey(name: string, team: string): string {
-  const normalized = name
+  return `${nameKey(name)}|${yahooTeam(team)}`;
+}
+
+/** Just the name part of playerKey: for finding a player when his team isn't known. */
+export function nameKey(name: string): string {
+  return name
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
@@ -56,5 +61,4 @@ export function playerKey(name: string, team: string): string {
     .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  return `${normalized}|${yahooTeam(team)}`;
 }
