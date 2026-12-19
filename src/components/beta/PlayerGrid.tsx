@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
+import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -9,6 +10,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
+import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { loadSeasonStats, type SeasonStats } from "@/lib/beta/client";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
@@ -153,8 +155,57 @@ export default function PlayerGrid({
 }) {
   const groups = GROUPS.filter((g) => g.for.includes(pos));
   const sticky = { position: "sticky", left: 0, zIndex: 2, bgcolor: "background.paper" } as const;
+  const cols = groups.flatMap((g) => g.cols);
   return (
-    <Box sx={{ overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
+    <>
+      {/* Phones: a card per player with every stat wrapped under his name, so nothing scrolls sideways. */}
+      <Box sx={{ display: { xs: "block", md: "none" } }}>
+        <TextField
+          select
+          size="small"
+          label="Sort by"
+          value={sortKey}
+          onChange={(e) => e.target.value !== sortKey && onSort(e.target.value)}
+          helperText={sortKey === "name" ? "" : sortDir === "desc" ? "Highest first. Pick it again below to flip." : "Lowest first."}
+          sx={{ mb: 1, minWidth: 180 }}
+        >
+          <MenuItem value="name">Name</MenuItem>
+          {cols.map((c) => (
+            <MenuItem key={c.id} value={c.id}>
+              {c.title}
+            </MenuItem>
+          ))}
+        </TextField>
+        {rows.map((p) => (
+          <Box key={p.id} sx={{ py: 1, borderBottom: 1, borderColor: "divider" }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+              <PlayerAvatar p={p} size={40} />
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+                  <Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
+                    <PlayerName p={p} />
+                  </Typography>
+                  <InjuryTag p={p} />
+                </Stack>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                  {p.pos} · {p.team} · {status(p)}
+                </Typography>
+              </Box>
+              {actions(p)}
+            </Stack>
+            <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 1.5, rowGap: 0.25, mt: 0.5, fontVariantNumeric: "tabular-nums" }}>
+              {cols
+                .filter((c) => value(p, c.id) !== null || c.id === "proj" || c.id === "fpts")
+                .map((c) => (
+                  <Typography key={c.id} variant="caption" color={c.id === sortKey ? "text.primary" : "text.secondary"} sx={{ fontWeight: c.id === "fpts" || c.id === sortKey ? 700 : undefined }}>
+                    {c.label} {fmt(value(p, c.id), c.digits)}
+                  </Typography>
+                ))}
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
       <Table size="small" sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, fontVariantNumeric: "tabular-nums" } }}>
         <TableHead>
           <TableRow>
@@ -229,5 +280,6 @@ export default function PlayerGrid({
         </TableBody>
       </Table>
     </Box>
+    </>
   );
 }

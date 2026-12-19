@@ -142,7 +142,7 @@ export default function TeamPanel() {
         </Typography>
       )}
 
-      <Box sx={{ overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
+      <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
         <Table size="small" sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, fontVariantNumeric: "tabular-nums" } }}>
           <TableHead>
             <TableRow>
@@ -304,6 +304,107 @@ export default function TeamPanel() {
             })}
           </TableBody>
         </Table>
+      </Box>
+
+      {/* Phones: one card per player instead of a wide table, so nothing scrolls sideways. */}
+      <Box sx={{ display: { xs: "block", md: "none" } }}>
+        {SECTIONS.map((section) => (
+          <Box key={section.label} sx={{ mb: 2 }}>
+            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", bgcolor: "action.hover", px: 1.5, py: 0.5, borderRadius: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                {section.label}
+              </Typography>
+              {section.label === "Starters" && (
+                <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                  {anyPts ? `${fmt(pts)} pts` : ""}
+                  {anyPts && anyProj ? " · " : ""}
+                  {anyProj ? `proj ${fmt(proj)}` : ""}
+                </Typography>
+              )}
+            </Stack>
+            {rows
+              .filter((x) => section.slots.includes(x.slot))
+              .map(({ slot, r }, i) => {
+                if (!r) {
+                  return (
+                    <Stack key={`${slot}-m-empty-${section.label}-${i}`} direction="row" spacing={1.5} sx={{ py: 1.25, px: 1, borderBottom: 1, borderColor: "divider" }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ width: 38, fontWeight: 700 }}>
+                        {slot}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        (empty)
+                      </Typography>
+                    </Stack>
+                  );
+                }
+                const locked = lockedOf(r);
+                const game = live && live.week === state.week ? live.games[r.team] : undefined;
+                const status = game ? gameStatus(game) : live && live.week === state.week ? "Bye" : "";
+                const p = pointsOf(r);
+                return (
+                  <Box key={r.id} sx={{ py: 1, px: 1, borderBottom: 1, borderColor: "divider" }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ width: 30, fontWeight: 700, flexShrink: 0 }}>
+                        {slot}
+                      </Typography>
+                      <PlayerAvatar p={r} size={40} />
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+                          <Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
+                            <PlayerName p={r} />
+                          </Typography>
+                          <InjuryTag p={r} />
+                          {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 15, color: "text.secondary", flexShrink: 0 }} />}
+                        </Stack>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                          {r.pos} · {r.team}
+                          {status ? ` · ${status}` : ""}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                          Proj {cell(projOf(r))} · Season {cell(statOf(r, "fpts"))}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ textAlign: "right", flexShrink: 0 }}>
+                        <Typography sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{p === null ? "–" : p.toFixed(2)}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          pts
+                        </Typography>
+                      </Box>
+                    </Stack>
+                    {mine && (
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end", alignItems: "center", mt: 0.75 }}>
+                        <Select
+                          size="small"
+                          value={slotOf(r)}
+                          onChange={(e) => move(r, e.target.value)}
+                          disabled={state.settings.lineupsLocked || locked}
+                          inputProps={{ "aria-label": `Slot for ${r.name}` }}
+                          sx={{ minWidth: 110, "& .MuiSelect-select": { py: 0.5 } }}
+                        >
+                          {[...new Set(SLOT_ORDER)]
+                            .filter((x) => ELIGIBLE[x].includes(r.pos))
+                            .map((x) => (
+                              <MenuItem key={x} value={x}>
+                                {SLOT_LABEL[x] ?? x}
+                              </MenuItem>
+                            ))}
+                        </Select>
+                        <Button
+                          size="small"
+                          color="error"
+                          disabled={busy || locked}
+                          onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
+                          sx={{ minWidth: 0 }}
+                        >
+                          Drop
+                        </Button>
+                      </Stack>
+                    )}
+                  </Box>
+                );
+              })}
+          </Box>
+        ))}
       </Box>
 
       {mine && !state.settings.lineupsLocked && (
