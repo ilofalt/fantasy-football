@@ -234,7 +234,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
 
   if (mode === "players") {
     return (
-      <Stack spacing={2}>
+      <Stack spacing={{ xs: 1, md: 2 }}>
         {!poolLoaded || players.length < 40 ? (
           <Typography variant="body2" color="text.secondary">
             The full NFL player list isn&apos;t loaded yet, so only players already in the league show here. The
@@ -242,6 +242,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           </Typography>
         ) : null}
         <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, alignItems: "center" }}>
+          {/* On phones the search takes its own line and the position chips scroll sideways on one line. */}
           <Autocomplete
             freeSolo
             autoComplete
@@ -263,13 +264,15 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               </li>
             )}
             renderInput={(params) => <TextField {...params} label="Search players or team" />}
-            sx={{ minWidth: 240 }}
+            sx={{ width: { xs: "100%", sm: "auto" }, minWidth: { sm: 240 } }}
           />
-          {(["ALL", ...POSITIONS.flatMap((x) => (x === "TE" ? [x, "FLEX" as const] : [x]))] as const).map((p) => (
-            <Chip key={p} label={p === "ALL" ? "All" : p === "FLEX" ? "Flex" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} />
-          ))}
+          <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ alignItems: "center", ml: { xs: "0 !important", sm: 1 }, overflowX: { xs: "auto", sm: "visible" }, maxWidth: "100%", pb: { xs: 0.25, sm: 0 } }}>
+            {(["ALL", ...POSITIONS.flatMap((x) => (x === "TE" ? [x, "FLEX" as const] : [x]))] as const).map((p) => (
+              <Chip key={p} size="small" label={p === "ALL" ? "All" : p === "FLEX" ? "Flex" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} sx={{ flexShrink: 0 }} />
+            ))}
+          </Stack>
         </Stack>
-        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, alignItems: "center" }}>
+        <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ flexWrap: { xs: "nowrap", sm: "wrap" }, overflowX: { xs: "auto", sm: "visible" }, rowGap: 1, alignItems: "center", "& .MuiChip-root": { flexShrink: 0 } }}>
           {(
             [
               ["free", "Available"],
@@ -281,7 +284,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             <Chip key={k} size="small" label={l} variant={show === k ? "filled" : "outlined"} color={show === k ? "primary" : "default"} onClick={() => setShow(k)} />
           ))}
         </Stack>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.72rem", sm: "0.875rem" } }}>
           {statsLoaded
             ? `${season} season stats from ESPN. FPTS uses the league's scoring. Sort by any stat.`
             : "Loading season stats…"}
@@ -304,11 +307,11 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             const w = state.onWaivers[p.id];
             return (
               <Stack direction="row" sx={{ alignItems: "center" }}>
-                <IconButton size="small" aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"} onClick={() => toggleWatch(p.id)}>
+                <IconButton size="small" aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"} onClick={() => toggleWatch(p.id)} sx={{ p: { xs: 0.25, md: 0.625 } }}>
                   {watch.includes(p.id) ? <StarIcon fontSize="small" color="warning" /> : <StarBorderIcon fontSize="small" />}
                 </IconButton>
                 {!owner && (
-                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)} sx={{ minWidth: 0, px: 1 }}>
+                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)} sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.7rem", md: "0.8125rem" } }}>
                     {w && w.until > now ? "Claim" : "Add"}
                   </Button>
                 )}
@@ -326,7 +329,11 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             </Button>
           </Stack>
         )}
-        {available.length === 0 && <Typography color="text.secondary">No players match.</Typography>}
+        {available.length === 0 && (
+          <Typography color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
+            No players match.
+          </Typography>
+        )}
         {adding && <AddDialog key={adding.id} player={adding} onClose={() => setAdding(null)} />}
       </Stack>
     );
