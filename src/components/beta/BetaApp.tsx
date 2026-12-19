@@ -135,7 +135,7 @@ function Body({ header }: { header?: ReactNode }) {
   function onTouchStart(e: TouchEvent<HTMLDivElement>) {
     const t = e.touches[0];
     const phone = window.matchMedia("(max-width: 599.95px)").matches;
-    swipe.current = { x: t.clientX, y: t.clientY, t: Date.now(), ignore: !phone || e.touches.length > 1 || inHorizontalScroller(e.target, e.currentTarget) };
+    swipe.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, ignore: !phone || e.touches.length > 1 || inHorizontalScroller(e.target, e.currentTarget) };
   }
 
   function onTouchEnd(e: TouchEvent<HTMLDivElement>) {
@@ -145,7 +145,7 @@ function Body({ header }: { header?: ReactNode }) {
     const t = e.changedTouches[0];
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - start.t > 700) return;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || e.timeStamp - start.t > 700) return;
     const next = order[order.indexOf(current) + (dx < 0 ? 1 : -1)];
     if (!next) return;
     setSlide((s) => ({ dir: dx < 0 ? 1 : -1, n: (s?.n ?? 0) + 1, tab: next }));

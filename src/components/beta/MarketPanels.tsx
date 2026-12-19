@@ -17,26 +17,28 @@ import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
 import { POSITIONS, ROSTER_SIZE, type BetaPlayer, type Pos } from "@/lib/beta/types";
-import { useBeta } from "./BetaContext";
-import { PlayerAvatar } from "./PlayerCard";
+import { useBeta, useNow } from "./BetaContext";
+import { TransactionList } from "./LeaguePanel";
+import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, NewsButton } from "./PlayerNews";
 
-const fmtUntil = (ms: number) => {
-  const left = ms - Date.now();
+const fmtUntil = (ms: number, now: number) => {
+  const left = ms - now;
   if (left <= 0) return "clearing now";
   const h = Math.ceil(left / 3_600_000);
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`;
 };
 
 export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: () => void }) {
-  const { me, state, run, busy } = useBeta();
+  const { me, state, run, busy, lockedOf } = useBeta();
+  const now = useNow();
   const [bid, setBid] = useState("0");
   const [dropId, setDropId] = useState("");
   const [toIr, setToIr] = useState(false);
   const team = me && state ? state.teams[me] : null;
   if (!player || !state || !team) return null;
   const waiver = state.onWaivers[player.id];
-  const onWaivers = !!waiver && waiver.until > Date.now();
+  const onWaivers = !!waiver && waiver.until > now;
   const full = team.roster.length >= ROSTER_SIZE;
   const needDrop = full && !toIr;
 
@@ -60,7 +62,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           <Typography color="text.secondary">
             {player.pos} · {player.team}
             {onWaivers
-              ? `. He's on waivers for ${fmtUntil(waiver.until)}; the highest FAAB bid wins when it ends, and ties go to whoever is first on the rolling list.`
+              ? `. He's on waivers for ${fmtUntil(waiver.until, now)}; the highest FAAB bid wins when it ends, and ties go to whoever is first on the rolling list.`
               : ". He's a free agent, so he joins your team right away."}
           </Typography>
           {onWaivers && (
@@ -85,8 +87,8 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           >
             <MenuItem value="">{needDrop ? "Pick a player" : "No one"}</MenuItem>
             {team.roster.map((r) => (
-              <MenuItem key={r.id} value={r.id}>
-                {r.name} ({r.pos} · {r.team})
+              <MenuItem key={r.id} value={r.id} disabled={!onWaivers && lockedOf(r)}>
+                {r.name} ({r.pos} · {r.team}){!onWaivers && lockedOf(r) ? " · game started" : ""}
               </MenuItem>
             ))}
           </TextField>
@@ -109,7 +111,7 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
           <Typography noWrap sx={{ fontWeight: 600 }}>
-            {p.name}
+            <PlayerName p={p} />
           </Typography>
           <InjuryTag p={p} />
         </Stack>
@@ -126,6 +128,7 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
 
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
   const { me, state, players, poolLoaded, run, busy } = useBeta();
+  const now = useNow();
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<Pos | "ALL">("ALL");
   const [adding, setAdding] = useState<BetaPlayer | null>(null);
@@ -159,7 +162,6 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
 
   if (!state || !me) return null;
   const team = state.teams[me];
-  const now = Date.now();
   const onWire = Object.values(state.onWaivers).filter((w) => w.until > now).sort((a, b) => a.until - b.until);
 
   if (mode === "players") {
@@ -207,7 +209,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               <PlayerRow
                 key={p.id}
                 p={p}
-                tag={wired ? `On waivers · ${fmtUntil(w.until)}` : "Free agent"}
+                tag={wired ? `On waivers · ${fmtUntil(w.until, now)}` : "Free agent"}
                 action={
                   <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)}>
                     {wired ? "Claim" : "Add"}
@@ -270,7 +272,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               <PlayerRow
                 key={w.player.id}
                 p={w.player}
-                tag={`clears in ${fmtUntil(w.until)}`}
+                tag={`clears in ${fmtUntil(w.until, now)}`}
                 action={
                   <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(w.player)}>
                     {mine.some((c) => c.player.id === w.player.id) ? "Change claim" : "Claim"}
@@ -280,6 +282,13 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             ))}
           </Box>
         )}
+      </Box>
+
+      <Box>
+        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+          Recent transactions
+        </Typography>
+        <TransactionList entries={state.log.filter((l) => (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") && !l.text.includes("failed")).slice(0, 25)} />
       </Box>
 
       <Box>

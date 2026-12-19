@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -22,8 +22,10 @@ import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
 import { loadNews, loadProfile, type NewsItem, type Profile, type ProfileTable } from "@/lib/beta/client";
-import type { BetaPlayer } from "@/lib/beta/types";
-import { useBeta } from "./BetaContext";
+import type { BetaPlayer, Pos } from "@/lib/beta/types";
+import { trades } from "@/content/trades";
+import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/waivers";
+import { useBeta, useNow } from "./BetaContext";
 import { AddDialog } from "./MarketPanels";
 import { InjuryTag } from "./PlayerNews";
 import { ProposeDialog } from "./TradesPanel";
@@ -53,6 +55,81 @@ export function PlayerAvatar({ p, size = 40 }: { p: BetaPlayer; size?: number })
       </Avatar>
     </ButtonBase>
   );
+}
+
+/** A player's name that opens his window when clicked. Use it anywhere a player is listed. */
+export function PlayerName({ p, label }: { p: BetaPlayer; label?: string }) {
+  const open = useOpenCard();
+  return (
+    <Link
+      component="button"
+      type="button"
+      underline="hover"
+      color="inherit"
+      onClick={() => open(p)}
+      sx={{ font: "inherit", fontWeight: "inherit", textAlign: "left", verticalAlign: "baseline", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "inherit" }}
+    >
+      {label ?? p.name}
+    </Link>
+  );
+}
+
+/** A clickable name for a player known only by id (trades store ids plus names). */
+export function PlayerById({ id, name }: { id: string; name?: string }) {
+  const { players } = useBeta();
+  const found = players.find((x) => x.id === id);
+  const [base, team = ""] = id.split("|");
+  return <PlayerName p={found ?? { id, name: name ?? base, pos: "" as Pos, team }} label={name ?? found?.name ?? base} />;
+}
+
+/** Text (like a transaction line) with every player name in it made clickable. */
+export function LinkedText({ text }: { text: string }) {
+  const { players } = useBeta();
+  const hits = useMemo(() => players.filter((p) => p.name.length > 3 && text.includes(p.name)).sort((a, b) => b.name.length - a.name.length), [players, text]);
+  const parts: ReactNode[] = [];
+  let rest = text;
+  let k = 0;
+  while (rest) {
+    let best: { at: number; p: BetaPlayer } | null = null;
+    for (const p of hits) {
+      const at = rest.indexOf(p.name);
+      if (at >= 0 && (!best || at < best.at)) best = { at, p };
+    }
+    if (!best) {
+      parts.push(rest);
+      break;
+    }
+    if (best.at > 0) parts.push(rest.slice(0, best.at));
+    parts.push(<PlayerName key={k++} p={best.p} />);
+    rest = rest.slice(best.at + best.p.name.length);
+  }
+  return <>{parts.map((x, i) => (typeof x === "string" ? <Fragment key={`t${i}`}>{x}</Fragment> : x))}</>;
+}
+
+const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { month: "short", day: "numeric" });
+
+/** His moves in the real (Yahoo) league this season, from the site's trade and waiver trackers. */
+function yahooMoves(name: string): string[] {
+  const out: string[] = [];
+  for (const t of trades) {
+    const [a, b] = t.sides;
+    for (const [side, other] of [[a, b], [b, a]] as const)
+      if (side.received.some((x) => x.name === name)) out.push(`${shortDate(t.date)}: traded from ${other.manager} to ${side.manager}.`);
+  }
+  const seen = new Set<string>();
+  for (const p of [...weekPickups, ...seasonPickups]) {
+    const k = `add|${p.manager}|${p.added}`;
+    if (p.player !== name || seen.has(k)) continue;
+    seen.add(k);
+    out.push(`${p.added}: ${p.manager} picked him up (${p.method === "Waiver" ? `$${p.cost} waiver claim` : "free agent"}). ${p.points} pts in ${p.weeksOnRoster} weeks there.`);
+  }
+  for (const d of [...weekDrops, ...seasonDrops]) {
+    const k = `drop|${d.manager}|${d.dropped}`;
+    if (d.player !== name || seen.has(k)) continue;
+    seen.add(k);
+    out.push(`${d.dropped}: ${d.manager} dropped him. ${d.whereNow}.`);
+  }
+  return out;
 }
 
 function Grid({ t }: { t: ProfileTable }) {
@@ -93,29 +170,32 @@ const when = (s: string) => {
 };
 
 function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
-  const { me, state, injuryOf, espnIdOf, pointsOf, run, busy } = useBeta();
-  const [tab, setTab] = useState<"overview" | "log" | "stats">("overview");
-  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
-  const [news, setNews] = useState<NewsItem[] | null>(null);
+  const { me, state, injuryOf, espnIdOf, pointsOf, lockedOf, run, busy } = useBeta();
+  const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
+  const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
+  const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
+  const now = useNow();
   const [adding, setAdding] = useState(false);
   const [trading, setTrading] = useState(false);
   const id = espnIdOf(p);
   const injury = injuryOf(p);
 
   useEffect(() => {
-    if (!id) {
-      setProfile(null);
-      setNews([]);
-      return;
-    }
+    if (!id) return;
     loadProfile(id).then(setProfile);
     loadNews(id).then((r) => setNews(r.news));
   }, [id]);
+  // No ESPN id means there is nothing to load.
+  const profile = id ? loadedProfile : null;
+  const news = id ? loadedNews : [];
 
   if (!state || !me) return null;
+  // Every add, drop, claim and trade in the beta that names him, newest first.
+  const history = state.log.filter((l) => l.kind !== "lineup" && l.text.includes(p.name));
+  const yahoo = yahooMoves(p.name);
   const owner = ownerOf(state, p.id);
   const wire = state.onWaivers[p.id];
-  const onWire = !!wire && wire.until > Date.now();
+  const onWire = !!wire && wire.until > now;
   const pts = pointsOf(p);
 
   const status = owner
@@ -151,10 +231,43 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
         <Tab value="overview" label="Overview" />
         <Tab value="log" label="Game log" />
         <Tab value="stats" label="Stats" />
+        <Tab value="history" label="History" />
       </Tabs>
 
       <DialogContent sx={{ minHeight: 220 }}>
-        {tab !== "overview" && profile === undefined && <CircularProgress size={24} />}
+        {(tab === "log" || tab === "stats") && profile === undefined && <CircularProgress size={24} />}
+
+        {tab === "history" && (
+          <Stack spacing={1}>
+            <Typography variant="subtitle2">In this league</Typography>
+            {history.length === 0 ? (
+              <Typography color="text.secondary">No moves involving him yet.</Typography>
+            ) : (
+              <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+                {history.map((l, i) => (
+                  <Box component="li" key={`${l.at}-${i}`} sx={{ py: 1, borderBottom: 1, borderColor: "divider" }}>
+                    <Typography variant="body2">{l.text}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {new Date(l.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            )}
+            <Typography variant="subtitle2" sx={{ pt: 1 }}>
+              In the real league this season
+            </Typography>
+            {yahoo.length === 0 ? (
+              <Typography color="text.secondary">No trades or notable pickups or drops on the site&apos;s trackers.</Typography>
+            ) : (
+              yahoo.map((t) => (
+                <Typography key={t} variant="body2">
+                  {t}
+                </Typography>
+              ))
+            )}
+          </Stack>
+        )}
 
         {tab === "overview" && (
           <Stack spacing={2}>
@@ -237,7 +350,7 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
         {owner === me ? (
           <Button
             color="error"
-            disabled={busy}
+            disabled={busy || lockedOf(p)}
             onClick={async () => {
               if (window.confirm(`Drop ${p.name}? He goes on waivers for 2 days.`) && (await run("drop", { playerId: p.id }))) onClose();
             }}

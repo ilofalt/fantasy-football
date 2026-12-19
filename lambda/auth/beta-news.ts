@@ -20,10 +20,14 @@ export async function cached<T>(key: string, load: () => Promise<T>): Promise<T>
   return value;
 }
 
-export async function getJson(url: string): Promise<Record<string, any>> {
+// ESPN's JSON has no published schema, so its shape is read loosely.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Loose = Record<string, any>;
+
+export async function getJson(url: string): Promise<Loose> {
   const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
   if (!res.ok) throw new Error(`${res.status} from ${url}`);
-  return (await res.json()) as Record<string, any>;
+  return (await res.json()) as Loose;
 }
 
 /** Same name matching as the live scoring: case, accents, punctuation and Jr./III don't matter. */
@@ -92,7 +96,7 @@ export async function getPlayerNews(espnId: string): Promise<AuthResult> {
   try {
     const news = await cached(`news:${espnId}`, async () => {
       const data = await getJson(`${FANTASY}?playerId=${espnId}`);
-      const feed: Record<string, any>[] = data.feed ?? data.articles ?? data.news ?? [];
+      const feed: Loose[] = data.feed ?? data.articles ?? data.news ?? [];
       return feed.slice(0, 8).map(
         (i): NewsItem => ({
           headline: plain(i.headline ?? i.title).slice(0, 200),

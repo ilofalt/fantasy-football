@@ -14,12 +14,27 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ROSTER_SIZE, type BetaTrade, type BetaTeam, type TradeAssets } from "@/lib/beta/types";
-import { useBeta } from "./BetaContext";
+import { Fragment } from "react";
+import { useBeta, useNow } from "./BetaContext";
+import { PlayerById } from "./PlayerCard";
 
 const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-const label = (t: BetaTrade, a: TradeAssets) =>
-  [...a.players.map((id) => t.names[id] ?? id.split("|")[0]), ...a.picks, ...(a.faab ? [`$${a.faab} FAAB`] : [])].join(", ") || "nothing";
+/** What one side of a trade sends, with each player's name clickable. */
+const label = (t: BetaTrade, a: TradeAssets) => {
+  const items = [
+    ...a.players.map((id) => <PlayerById key={id} id={id} name={t.names[id]} />),
+    ...a.picks.map((p) => <span key={p}>{p}</span>),
+    ...(a.faab ? [<span key="faab">${a.faab} FAAB</span>] : []),
+  ];
+  if (items.length === 0) return "nothing";
+  return items.map((x, i) => (
+    <Fragment key={i}>
+      {i > 0 && ", "}
+      {x}
+    </Fragment>
+  ));
+};
 
 const STATUS: Record<BetaTrade["status"], string> = {
   proposed: "Waiting for a reply",
@@ -157,6 +172,7 @@ function AcceptDialog({ trade, onClose }: { trade: BetaTrade; onClose: () => voi
 
 export default function TradesPanel() {
   const { me, state, commissioner, run, busy } = useBeta();
+  const now = useNow();
   const [proposing, setProposing] = useState(false);
   const [accepting, setAccepting] = useState<BetaTrade | null>(null);
   if (!state || !me) return null;
@@ -164,7 +180,7 @@ export default function TradesPanel() {
   const open = state.trades.filter((t) => t.status === "proposed" || t.status === "review");
   const done = state.trades.filter((t) => t.status !== "proposed" && t.status !== "review");
   const deadline = state.settings.tradeDeadline ? Date.parse(state.settings.tradeDeadline) : null;
-  const closed = deadline !== null && Date.now() > deadline;
+  const closed = deadline !== null && now > deadline;
 
   const card = (t: BetaTrade) => (
     <Box key={t.id} sx={{ py: 1.5, borderBottom: 1, borderColor: "divider" }}>

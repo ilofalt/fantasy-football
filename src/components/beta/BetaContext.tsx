@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { act, fetchBeta, loadInjuries, loadLive, loadPool, nameKey, type Injury, type PoolPlayer } from "@/lib/beta/client";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
@@ -29,6 +29,8 @@ interface BetaContextValue {
   espnIdOf: (p: BetaPlayer) => string | null;
   /** Points this week for a rostered player, or null if his game hasn't started. */
   pointsOf: (p: BetaPlayer) => number | null;
+  /** True once his NFL game has kicked off this week: he's locked in his slot and can't be dropped. */
+  lockedOf: (p: BetaPlayer) => boolean;
 }
 
 const Ctx = createContext<BetaContextValue | null>(null);
@@ -37,6 +39,19 @@ export const useBeta = () => {
   if (!v) throw new Error("useBeta outside BetaProvider");
   return v;
 };
+
+// A clock for render code (waiver countdowns, the trade deadline): it ticks every 30 seconds, so
+// components stay pure instead of calling Date.now() while rendering.
+let nowSnap = 0;
+const subscribeNow = (onChange: () => void) => {
+  const t = setInterval(() => {
+    nowSnap = Date.now();
+    onChange();
+  }, 30_000);
+  return () => clearInterval(t);
+};
+const readNow = () => nowSnap || (nowSnap = Date.now());
+export const useNow = () => useSyncExternalStore(subscribeNow, readNow, () => 0);
 
 export default function BetaProvider({ children }: { children: ReactNode }) {
   const { user, ready } = useAuth();
@@ -50,8 +65,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState<LivePoints | null>(null);
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
 
-  const reload = useCallback(async () => {
-    const res = await fetchBeta();
+  const apply = useCallback((res: Awaited<ReturnType<typeof fetchBeta>>) => {
     if (res.error !== undefined) setError(res.error);
     else {
       setState(res.view.state);
@@ -59,20 +73,17 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     }
     setLoaded(true);
   }, []);
+  const reload = useCallback(() => fetchBeta().then(apply), [apply]);
 
   useEffect(() => {
     if (!ready) return;
-    if (!user) {
-      setState(null);
-      setLoaded(true);
-      return;
-    }
-    reload();
+    if (!user) return;
+    fetchBeta().then(apply);
     loadInjuries().then(setInjuries);
     // Waivers and trade reviews settle with time, so refresh now and then.
     const t = setInterval(reload, 60_000);
     return () => clearInterval(t);
-  }, [ready, user, reload]);
+  }, [ready, user, apply, reload]);
 
   useEffect(() => {
     if (!user) return;
@@ -81,6 +92,9 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       setPoolLoaded(true);
     });
     loadLive().then(setLive);
+    // Live points and kickoffs (which lock players) change through game day.
+    const t = setInterval(() => loadLive().then(setLive), 60_000);
+    return () => clearInterval(t);
   }, [user]);
 
   const run = useCallback(
@@ -125,11 +139,21 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     [live, state]
   );
 
+  const lockedOf = useCallback(
+    (p: BetaPlayer) => {
+      if (!live || !state || live.seasonType !== 2 || live.week !== state.week) return false;
+      const game = live.games[p.team];
+      return !!game && game.state !== "pre";
+    },
+    [live, state]
+  );
+
   const value: BetaContextValue = {
     me: user?.manager ?? null,
     commissioner,
-    state,
-    loaded,
+    // Signed out: no league to show, and nothing left to load.
+    state: user ? state : null,
+    loaded: loaded || (ready && !user),
     error,
     busy,
     clearError: () => setError(null),
@@ -138,6 +162,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     players,
     poolLoaded,
     live,
+    lockedOf,
     injuryOf,
     espnIdOf,
     pointsOf,

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import LockIcon from "@mui/icons-material/Lock";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -11,14 +12,14 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { BENCH_AND_IR, ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
-import { PlayerAvatar } from "./PlayerCard";
+import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, NewsButton, injuryLabel } from "./PlayerNews";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 const fmt = (n: number) => n.toFixed(2);
 
 export default function TeamPanel() {
-  const { me, state, run, busy, pointsOf, injuryOf } = useBeta();
+  const { me, state, run, busy, pointsOf, injuryOf, lockedOf } = useBeta();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
   const mine = viewing === me;
@@ -30,10 +31,12 @@ export default function TeamPanel() {
 
   // Start from the saved lineup whenever the team or the saved roster changes.
   const saved = useMemo(() => Object.fromEntries((team?.roster ?? []).map((r) => [r.id, r.slot])), [team]);
-  useEffect(() => {
+  const [prevSaved, setPrevSaved] = useState<typeof saved | null>(null);
+  if (saved !== prevSaved) {
+    setPrevSaved(saved);
     setDraft(saved);
     setNote(null);
-  }, [saved]);
+  }
 
   if (!state || !team) return null;
 
@@ -45,6 +48,10 @@ export default function TeamPanel() {
   const move = (r: RosterEntry, to: string) => {
     const from = slotOf(r);
     if (from === to) return;
+    if (lockedOf(r)) {
+      setNote(`${r.name}'s game has started, so he's locked where he is until next week.`);
+      return;
+    }
     if (!ELIGIBLE[to].includes(r.pos)) {
       setNote(`${r.name} can't play ${SLOT_LABEL[to] ?? to}.`);
       return;
@@ -55,9 +62,9 @@ export default function TeamPanel() {
     const parking = to === "BN" || to === "IR";
     const parked = others.filter((x) => next[x.id] === "BN" || next[x.id] === "IR").length;
     if (inTo.length >= SLOT_LIMITS[to] || (parking && parked >= BENCH_AND_IR)) {
-      const other = inTo.find((x) => ELIGIBLE[from].includes(x.pos));
+      const other = inTo.find((x) => ELIGIBLE[from].includes(x.pos) && !lockedOf(x));
       if (!other) {
-        setNote(parking ? "Your bench and IR are full. Drop someone first." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
+        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !ELIGIBLE[from].includes(x.pos)) ? `${SLOT_LABEL[to] ?? to} is held by a player whose game has started.` : parking ? "Your bench and IR are full. Drop someone first." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
         return;
       }
       next[other.id] = from;
@@ -116,14 +123,16 @@ export default function TeamPanel() {
         {rows.map(({ slot, r }, i) => {
           const key = r ? r.id : `${slot}-empty-${i}`;
           const dragging = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
-          const canDrop = mine && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id;
+          const locked = !!r && lockedOf(r);
+          const canDrop =
+            mine && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id && !locked;
           return (
           <Stack
             component="li"
             key={key}
             direction="row"
             spacing={1.5}
-            draggable={mine && !!r && !state.settings.lineupsLocked}
+            draggable={mine && !!r && !locked && !state.settings.lineupsLocked}
             onDragStart={(e) => {
               if (!r) return;
               e.dataTransfer.effectAllowed = "move";
@@ -154,7 +163,7 @@ export default function TeamPanel() {
               borderBottom: 1,
               borderColor: "divider",
               opacity: dragId === r?.id ? 0.4 : slot === "BN" || slot === "IR" ? 0.85 : 1,
-              cursor: mine && r && !state.settings.lineupsLocked ? "grab" : undefined,
+              cursor: mine && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
               bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : undefined,
               outline: over === key ? "2px dashed" : undefined,
               outlineColor: "primary.main",
@@ -170,9 +179,10 @@ export default function TeamPanel() {
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
                     <Typography noWrap sx={{ fontWeight: 600 }}>
-                      {r.name}
+                      <PlayerName p={r} />
                     </Typography>
                     <InjuryTag p={r} />
+                    {locked && <LockIcon titleAccess="Game started: locked" sx={{ fontSize: 16, color: "text.secondary" }} />}
                   </Stack>
                   <Typography variant="body2" color="text.secondary">
                     {r.pos} · {r.team}
@@ -188,7 +198,7 @@ export default function TeamPanel() {
                       size="small"
                       value={slotOf(r)}
                       onChange={(e) => move(r, e.target.value)}
-                      disabled={state.settings.lineupsLocked}
+                      disabled={state.settings.lineupsLocked || locked}
                       inputProps={{ "aria-label": `Slot for ${r.name}` }}
                     >
                       {[...new Set(SLOT_ORDER)]
@@ -202,7 +212,7 @@ export default function TeamPanel() {
                     <Button
                       size="small"
                       color="error"
-                      disabled={busy}
+                      disabled={busy || locked}
                       onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
                     >
                       Drop
@@ -222,7 +232,7 @@ export default function TeamPanel() {
 
       {mine && !state.settings.lineupsLocked && (
         <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
-          Drag a player onto another spot, the bench or IR, then save. A starter you bench leaves his spot empty.
+          Drag a player onto another spot, the bench or IR, then save. A starter you bench leaves his spot empty. Players whose game has started are locked.
         </Typography>
       )}
 

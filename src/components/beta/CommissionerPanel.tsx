@@ -72,33 +72,37 @@ export default function CommissionerPanel() {
   const [gWeek, setGWeek] = useState("");
   const [games, setGames] = useState<Game[]>([]);
 
-  useEffect(() => {
-    if (!state) return;
+  // Refill the settings forms whenever the league state changes (adjusting state while rendering,
+  // rather than in an effect, so React doesn't render twice).
+  const [syncedState, setSyncedState] = useState<typeof state>(null);
+  if (state && state !== syncedState) {
+    setSyncedState(state);
     setReview(String(state.settings.tradeReviewHours));
     setDeadline(state.settings.tradeDeadline ? state.settings.tradeDeadline.slice(0, 10) : "");
     setWeek(String(state.week));
-    setFWeek((w) => w || String(state.week));
-    setAWeek((w) => w || String(state.week));
-    setGWeek((w) => w || String(state.week + 1));
-  }, [state]);
+    if (!fWeek) setFWeek(String(state.week));
+    if (!aWeek) setAWeek(String(state.week));
+    if (!gWeek) setGWeek(String(state.week + 1));
+  }
 
   // Fill the finalize form from this week's live points.
-  useEffect(() => {
-    if (!state || Number(fWeek) !== state.week) return;
-    setScores(
-      Object.fromEntries(
-        managers.map((m) => [
-          m,
-          String(
-            Math.round(
-              state.teams[m].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR").reduce((s, r) => s + (pointsOf(r) ?? 0), 0) * 100
-            ) / 100
-          ),
-        ])
-      )
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.week, fWeek, pointsOf]);
+  const [scoresFor, setScoresFor] = useState<{ week?: number; fWeek: string; pointsOf: typeof pointsOf } | null>(null);
+  if (!scoresFor || scoresFor.week !== state?.week || scoresFor.fWeek !== fWeek || scoresFor.pointsOf !== pointsOf) {
+    setScoresFor({ week: state?.week, fWeek, pointsOf });
+    if (state && Number(fWeek) === state.week)
+      setScores(
+        Object.fromEntries(
+          managers.map((m) => [
+            m,
+            String(
+              Math.round(
+                state.teams[m].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR").reduce((s, r) => s + (pointsOf(r) ?? 0), 0) * 100
+              ) / 100
+            ),
+          ])
+        )
+      );
+  }
 
   if (!state) return <Start />;
 

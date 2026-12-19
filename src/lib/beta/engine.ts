@@ -140,11 +140,18 @@ export const isOnWaivers = (state: BetaState, id: string, now: number) => {
 
 // --- Lineup -----------------------------------------------------------------
 
+// Lineups lock player by player at kickoff: once a player's NFL game has started this week, he stays
+// in the slot he had and can't be dropped until the next week. `started` is the set of NFL team
+// abbreviations whose game has kicked off (the Lambda gets it from ESPN).
+const NO_GAMES: ReadonlySet<string> = new Set();
+const lockedMsg = (p: RosterEntry) => `${p.name}'s game has started, so he's locked where he is until next week.`;
+
 export function setLineup(
   state: BetaState,
   manager: string,
   slots: { id: string; slot: string }[],
-  now: number
+  now: number,
+  started: ReadonlySet<string> = NO_GAMES
 ): Result {
   const s = clone(state);
   const team = s.teams[manager];
@@ -159,6 +166,7 @@ export function setLineup(
     seen.add(entry.id);
     if (typeof a.slot !== "string" || !ELIGIBLE[a.slot]) return fail("Unknown lineup slot.");
     if (!ELIGIBLE[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
+    if (a.slot !== entry.slot && started.has(entry.team)) return fail(lockedMsg(entry));
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
     if (counts[a.slot] > SLOT_LIMITS[a.slot]) return fail(`Too many players in ${a.slot}.`);
   }
@@ -170,10 +178,12 @@ export function setLineup(
 
 // --- Adds, drops and waivers ------------------------------------------------
 
-export function dropPlayer(state: BetaState, manager: string, playerId: string, now: number): Result {
+export function dropPlayer(state: BetaState, manager: string, playerId: string, now: number, started: ReadonlySet<string> = NO_GAMES): Result {
   const s = clone(state);
   const team = s.teams[manager];
   if (!team) return fail("You don't have a team in the beta.");
+  const locked = team.roster.find((r) => r.id === playerId && started.has(r.team));
+  if (locked) return fail(lockedMsg(locked));
   const dropped = removeFrom(team, playerId);
   if (!dropped) return fail("That player isn't on your team.");
   putOnWaivers(s, dropped, now);
@@ -192,7 +202,14 @@ export interface AddInput {
  * Adds a free agent right away, or enters a waiver claim if he's on waivers.
  * Dropped players go on waivers for 2 days (the league's rule).
  */
-export function addPlayer(state: BetaState, manager: string, input: AddInput, now: number, claimId: string): Result {
+export function addPlayer(
+  state: BetaState,
+  manager: string,
+  input: AddInput,
+  now: number,
+  claimId: string,
+  started: ReadonlySet<string> = NO_GAMES
+): Result {
   const s = clone(state);
   const team = s.teams[manager];
   if (!team) return fail("You don't have a team in the beta.");
@@ -202,6 +219,8 @@ export function addPlayer(state: BetaState, manager: string, input: AddInput, no
   const toIr = !!input.toIr;
   if (ownerOf(s, player.id)) return fail(`${player.name} is already on a team.`);
   if (dropId && !team.roster.some((r) => r.id === dropId)) return fail("The player you're dropping isn't on your team.");
+  const lockedDrop = team.roster.find((r) => r.id === dropId && started.has(r.team));
+  if (lockedDrop && !isOnWaivers(s, player.id, now)) return fail(lockedMsg(lockedDrop));
 
   const waiver = s.onWaivers[player.id];
   if (waiver && waiver.until > now) {

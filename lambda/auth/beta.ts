@@ -18,6 +18,7 @@ import {
   type Result,
 } from "../../src/lib/beta/engine";
 import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
+import { startedTeams } from "./beta-games";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
 // The Yahoo-replacement beta. Its league state is one item of its own in the
@@ -82,12 +83,17 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     return respond(manager, made, (existing?.version ?? 0) + 1);
   }
 
-  if (!(await store.getBeta())) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
+  const current = await store.getBeta();
+  if (!current) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
+
+  // Lineup changes and drops need to know whose games have kicked off (those players are locked).
+  const started =
+    action === "lineup" || action === "add" || action === "drop" ? await startedTeams(current.state.season, current.state.week) : new Set<string>();
 
   switch (action) {
     case "lineup":
       return change(store, manager, (s, t) =>
-        setLineup(s, manager, Array.isArray(body.slots) ? (body.slots as { id: string; slot: string }[]) : [], t)
+        setLineup(s, manager, Array.isArray(body.slots) ? (body.slots as { id: string; slot: string }[]) : [], t, started)
       );
     case "add":
       return change(store, manager, (s, t) =>
@@ -101,11 +107,12 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
             toIr: body.toIr === true,
           },
           t,
-          id()
+          id(),
+          started
         )
       );
     case "drop":
-      return change(store, manager, (s, t) => dropPlayer(s, manager, str(body.playerId), t));
+      return change(store, manager, (s, t) => dropPlayer(s, manager, str(body.playerId), t, started));
     case "cancel-claim":
       return change(store, manager, (s) => cancelClaim(s, manager, str(body.claimId)));
     case "trade":

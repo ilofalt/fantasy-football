@@ -352,7 +352,6 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
       snapshot.matchups.find((m) => m.teams.some((t) => t.manager === me))?.id ??
       snapshot.byes?.find((b) => b.team.manager === me)?.id;
     if (mine) openMatchup(mine);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, me, recapOpen, useSnapshot, snapshot]);
 
   function openMatchup(id: string) {
