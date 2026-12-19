@@ -333,11 +333,11 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
 
         {tab === "log" &&
           profile !== undefined &&
-          (profile?.gamelog ? <Grid t={profile.gamelog} /> : <Typography color="text.secondary">No game log available.</Typography>)}
+          (profile?.gamelog ? <Grid t={profile.gamelog} /> : <Typography color="text.secondary">No game log available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
 
         {tab === "stats" &&
           profile !== undefined &&
-          (profile && profile.stats.length > 0 ? profile.stats.map((t) => <Grid key={t.title} t={t} />) : <Typography color="text.secondary">No season stats available.</Typography>)}
+          (profile && profile.stats.length > 0 ? profile.stats.map((t) => <Grid key={t.title} t={t} />) : <Typography color="text.secondary">No season stats available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2, flexWrap: "wrap", rowGap: 1 }}>
