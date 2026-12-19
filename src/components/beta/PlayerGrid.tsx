@@ -11,6 +11,8 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
 import TextField from "@mui/material/TextField";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import Typography from "@mui/material/Typography";
 import { loadSeasonStats, type SeasonStats } from "@/lib/beta/client";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
@@ -298,7 +300,16 @@ export default function PlayerGrid({
   status: (p: BetaPlayer) => string;
   actions: (p: BetaPlayer) => ReactNode;
 }) {
-  const groups = GROUPS.filter((g) => g.for.includes(pos));
+  // Every column has to fit without sideways scrolling. On screens narrower than xl, the "All" view
+  // leaves out kicking (pick K to see it); everything else fits from a normal laptop up.
+  const theme = useTheme();
+  // Below lg (small laptops) it also drops completions, yards after catch and fumbles lost.
+  const xl = useMediaQuery(theme.breakpoints.up("xl"));
+  const lg = useMediaQuery(theme.breakpoints.up("lg"));
+  const SMALL_SCREEN_SKIP = ["completions", "receivingYardsAfterCatch", "fumblesLost"];
+  const groups = GROUPS.filter((g) => g.for.includes(pos) && !(pos === "ALL" && g.label === "Kicking" && !xl))
+    .map((g) => (pos === "ALL" && !lg ? { ...g, cols: g.cols.filter((c) => !SMALL_SCREEN_SKIP.includes(c.id)) } : g))
+    .filter((g) => g.cols.length > 0);
   const sticky = { position: "sticky", left: 0, zIndex: 2, bgcolor: "background.paper" } as const;
   const cols = groups.flatMap((g) => g.cols);
   return (
@@ -326,7 +337,14 @@ export default function PlayerGrid({
         ))}
       </Box>
     <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
-      <Table size="small" sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, fontVariantNumeric: "tabular-nums" } }}>
+      <Table
+        size="small"
+        sx={{
+          "& td, & th": { whiteSpace: "nowrap", px: 0.75, fontVariantNumeric: "tabular-nums" },
+          // Sort arrows only on the sorted column, so they don't widen every header.
+          "& .MuiTableSortLabel-root:not(.Mui-active) .MuiTableSortLabel-icon": { display: "none" },
+        }}
+      >
         <TableHead>
           <TableRow>
             <TableCell sx={{ ...sticky, zIndex: 3 }} />
@@ -337,7 +355,7 @@ export default function PlayerGrid({
             ))}
           </TableRow>
           <TableRow>
-            <TableCell sx={{ ...sticky, zIndex: 3, fontWeight: 700, minWidth: 220 }}>
+            <TableCell sx={{ ...sticky, zIndex: 3, fontWeight: 700, minWidth: 200 }}>
               <TableSortLabel active={sortKey === "name"} direction={sortKey === "name" ? sortDir : "asc"} onClick={() => onSort("name")}>
                 Player
               </TableSortLabel>

@@ -14,6 +14,7 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { loadNews, type NewsItem } from "@/lib/beta/client";
 import type { BetaPlayer } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import { PlayerName } from "./PlayerCard";
 
 const SERIOUS = /out|injured reserve|ir\b|suspend|pup|physically/i;
 /** Active, healthy and probable players get no tag at all. */
@@ -63,7 +64,7 @@ function NewsDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>
-        {p.name}
+        <PlayerName p={p} />
         <Typography variant="body2" color="text.secondary">
           {p.pos} · {p.team}
         </Typography>

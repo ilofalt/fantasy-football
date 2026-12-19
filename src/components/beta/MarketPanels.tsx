@@ -62,7 +62,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>
-        {onWaivers ? "Waiver claim" : "Add"} {player.name}
+        {onWaivers ? "Waiver claim" : "Add"} <PlayerName p={player} />
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
@@ -111,7 +111,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   );
 }
 
-function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: React.ReactNode }) {
+function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: React.ReactNode; action: React.ReactNode }) {
   const { projOf } = useBeta();
   const proj = projOf(p);
   return (
@@ -126,7 +126,7 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
         </Stack>
         <Typography variant="body2" color="text.secondary">
           {p.pos} · {p.team}
-          {tag ? ` · ${tag}` : ""}
+          {tag ? <> · {tag}</> : null}
           {proj !== null ? ` · proj ${proj.toFixed(1)}` : ""}
         </Typography>
       </Box>
@@ -345,7 +345,21 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               <PlayerRow
                 key={c.id}
                 p={c.player}
-                tag={`#${i + 1} · $${c.bid} bid${c.dropId ? ` · drops ${team.roster.find((r) => r.id === c.dropId)?.name ?? "a player"}` : ""}${c.toIr ? " · to IR" : ""}`}
+                tag={
+                  <>
+                    #{i + 1} · ${c.bid} bid
+                    {c.dropId && (
+                      <>
+                        {" · drops "}
+                        {(() => {
+                          const d = team.roster.find((r) => r.id === c.dropId);
+                          return d ? <PlayerName p={d} /> : "a player";
+                        })()}
+                      </>
+                    )}
+                    {c.toIr ? " · to IR" : ""}
+                  </>
+                }
                 action={
                   <Stack direction="row" sx={{ alignItems: "center" }}>
                     <IconButton size="small" aria-label="Move claim up" disabled={busy || i === 0} onClick={() => move(i, -1)}>

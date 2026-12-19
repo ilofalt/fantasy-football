@@ -135,7 +135,12 @@ export default function TeamPanel() {
       {hurt.length > 0 && (
         <Typography variant="body2" color="warning.main">
           {mine ? "Check your lineup: " : `${viewing} has `}
-          {hurt.map((r) => `${r.name} (${injuryLabel(r, injuryOf)})`).join(", ")}
+          {hurt.map((r, i) => (
+            <span key={r.id}>
+              {i > 0 ? ", " : ""}
+              <PlayerName p={r} /> ({injuryLabel(r, injuryOf)})
+            </span>
+          ))}
           {mine ? " in your starting lineup." : " hurt in the starting lineup."}
         </Typography>
       )}

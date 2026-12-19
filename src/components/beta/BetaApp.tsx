@@ -252,7 +252,8 @@ function Body({ header }: { header?: ReactNode }) {
               : undefined
           }
         >
-          <Container maxWidth="md">
+          {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
+          <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
             <Alert severity="info" icon={false} sx={{ mb: 3 }}>
               <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
               trades on Yahoo or on the league site&apos;s other pages.
@@ -318,10 +319,12 @@ function Body({ header }: { header?: ReactNode }) {
   );
 }
 
+const WIDE_TABS: TabId[] = ["team", "players"];
+
 function Header() {
   return (
     <AppBar position="static" color="inherit" elevation={0}>
-      <Container maxWidth="md">
+      <Container maxWidth="xl">
         <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0, flex: "1 1 11rem" }}>
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
