@@ -26,7 +26,7 @@ import { useBeta, useNow } from "./BetaContext";
 import { TransactionList } from "./LeaguePanel";
 import { yahooActivity } from "@/lib/beta/yahoo";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
-import { InjuryTag, NewsButton } from "./PlayerNews";
+import { InjuryTag } from "./PlayerNews";
 
 const fmtUntil = (ms: number, now: number) => {
   const left = ms - now;
@@ -129,7 +129,6 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
           {proj !== null ? ` · proj ${proj.toFixed(1)}` : ""}
         </Typography>
       </Box>
-      <NewsButton p={p} />
       {action}
     </Stack>
   );

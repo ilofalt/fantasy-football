@@ -13,7 +13,7 @@ import Typography from "@mui/material/Typography";
 import { BENCH_AND_IR, ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
-import { InjuryTag, NewsButton, injuryLabel } from "./PlayerNews";
+import { InjuryTag, injuryLabel } from "./PlayerNews";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 const fmt = (n: number) => n.toFixed(2);
@@ -135,7 +135,7 @@ export default function TeamPanel() {
             component="li"
             key={key}
             direction="row"
-            spacing={1.5}
+            spacing={0}
             draggable={mine && !!r && !locked && !state.settings.lineupsLocked}
             onDragStart={(e) => {
               if (!r) return;
@@ -162,6 +162,9 @@ export default function TeamPanel() {
             }}
             sx={{
               alignItems: "center",
+              flexWrap: "wrap",
+              columnGap: 1,
+              rowGap: 0.5,
               py: 1,
               px: 0.5,
               borderBottom: 1,
@@ -174,7 +177,9 @@ export default function TeamPanel() {
               outlineOffset: -2,
             }}
           >
-            <Typography sx={{ width: 52, fontWeight: 700, flexShrink: 0 }} color="text.secondary" variant="body2">
+            {/* The player: slot, picture, name and points. On a phone the controls drop to a row below. */}
+            <Stack direction="row" sx={{ alignItems: "center", columnGap: { xs: 1, md: 1.5 }, flex: "1 1 220px", minWidth: 0 }}>
+            <Typography sx={{ width: { xs: 38, md: 52 }, fontWeight: 700, flexShrink: 0 }} color="text.secondary" variant="body2">
               {slot}
             </Typography>
             {r ? (
@@ -182,26 +187,36 @@ export default function TeamPanel() {
                 <PlayerAvatar p={r} size={36} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: 600 }}>
+                    <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, flex: "0 1 auto" }}>
                       <PlayerName p={r} />
                     </Typography>
-                    <InjuryTag p={r} />
-                    {locked && <LockIcon titleAccess="Game started: locked" sx={{ fontSize: 16, color: "text.secondary" }} />}
+                    <Box sx={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 0.5 }}>
+                      <InjuryTag p={r} />
+                      {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 16, color: "text.secondary", flexShrink: 0 }} />}
+                    </Box>
                   </Stack>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="text.secondary" noWrap>
                     {r.pos} · {r.team}
                   </Typography>
                 </Box>
-                <NewsButton p={r} />
                 {pointsOf(r) !== null ? (
                   <Typography sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{fmt(pointsOf(r)!)}</Typography>
                 ) : (
                   projOf(r) !== null && (
-                    <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
                       proj {fmt(projOf(r)!)}
                     </Typography>
                   )
                 )}
+              </>
+            ) : (
+              <Typography color="text.secondary" sx={{ flex: 1 }}>
+                (empty)
+              </Typography>
+            )}
+            </Stack>
+            {r && (
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flex: "0 0 auto", ml: { xs: "46px", md: 0 }, minHeight: 0 }}>
                 {mine && (
                   <>
                     <Select
@@ -229,11 +244,7 @@ export default function TeamPanel() {
                     </Button>
                   </>
                 )}
-              </>
-            ) : (
-              <Typography color="text.secondary" sx={{ flex: 1 }}>
-                (empty)
-              </Typography>
+              </Stack>
             )}
           </Stack>
           );
