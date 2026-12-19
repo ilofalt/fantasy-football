@@ -77,7 +77,8 @@ resource "aws_lambda_function" "auth" {
   filename         = data.archive_file.auth.output_path
   source_code_hash = data.archive_file.auth.output_base64sha256
   timeout          = 10
-  memory_size      = 256
+  # The beta's season-stats and injury requests use up to ~240 MB; 512 leaves room and also buys more CPU.
+  memory_size      = 512
 
   environment {
     variables = {
