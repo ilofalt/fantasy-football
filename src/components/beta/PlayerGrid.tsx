@@ -46,7 +46,6 @@ export const GROUPS: Group[] = [
       { id: "proj", label: "Proj", title: "Projected points this week", digits: 1 },
       { id: "wk", label: "Wk", title: "Points so far this week", digits: 2 },
       { id: "fpts", label: "FPTS", title: "Fantasy points this season (league scoring)", digits: 1 },
-      { id: "fptsPerGame", label: "FPTS/G", title: "Fantasy points per game played", digits: 1 },
       { id: "gamesPlayed", label: "GP", title: "Games played" },
     ],
   },

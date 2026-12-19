@@ -158,9 +158,6 @@ export default function TeamPanel() {
               <TableCell align="right" sx={{ fontWeight: 700 }} title="Fantasy points this season">
                 FPTS
               </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700 }} title="Fantasy points per game">
-                FPTS/G
-              </TableCell>
               {mine && <TableCell sx={{ fontWeight: 700 }}>Move</TableCell>}
             </TableRow>
           </TableHead>
@@ -169,7 +166,7 @@ export default function TeamPanel() {
               const sectionRows = rows.filter((x) => section.slots.includes(x.slot));
               return [
                 <TableRow key={`${section.label}-head`}>
-                  <TableCell colSpan={mine ? 8 : 7} sx={{ bgcolor: "action.hover", fontWeight: 700, py: 0.5 }}>
+                  <TableCell colSpan={mine ? 7 : 6} sx={{ bgcolor: "action.hover", fontWeight: 700, py: 0.5 }}>
                     {section.label}
                   </TableCell>
                 </TableRow>,
@@ -247,7 +244,6 @@ export default function TeamPanel() {
                             {cell(pointsOf(r), 2)}
                           </TableCell>
                           <TableCell align="right">{cell(statOf(r, "fpts"))}</TableCell>
-                          <TableCell align="right">{cell(statOf(r, "fptsPerGame"))}</TableCell>
                           {mine && (
                             <TableCell>
                               <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
@@ -281,7 +277,7 @@ export default function TeamPanel() {
                           )}
                         </>
                       ) : (
-                        <TableCell colSpan={mine ? 7 : 6} sx={{ color: "text.secondary" }}>
+                        <TableCell colSpan={mine ? 6 : 5} sx={{ color: "text.secondary" }}>
                           (empty)
                         </TableCell>
                       )}
@@ -300,7 +296,7 @@ export default function TeamPanel() {
                         <TableCell align="right" sx={{ fontWeight: 700 }}>
                           {anyPts ? fmt(pts) : "–"}
                         </TableCell>
-                        <TableCell colSpan={mine ? 3 : 2} />
+                        <TableCell colSpan={mine ? 2 : 1} />
                       </TableRow>,
                     ]
                   : []),
