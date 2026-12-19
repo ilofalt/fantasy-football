@@ -10,6 +10,11 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import LinearProgress from "@mui/material/LinearProgress";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableRow from "@mui/material/TableRow";
 import MenuItem from "@mui/material/MenuItem";
 import IconButton from "@mui/material/IconButton";
 import StarIcon from "@mui/icons-material/Star";
@@ -112,23 +117,24 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   );
 }
 
-function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: React.ReactNode; action: React.ReactNode }) {
+function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.ReactNode; tag?: React.ReactNode; action: React.ReactNode }) {
   const { projOf } = useBeta();
   const proj = projOf(p);
   return (
-    <Stack component="li" direction="row" spacing={1.5} sx={{ alignItems: "center", py: 1, borderBottom: 1, borderColor: "divider" }}>
-      <PlayerAvatar p={p} />
+    <Stack component="li" direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}>
+      {lead}
+      <PlayerAvatar p={p} size={28} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 600 }}>
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+          <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.85rem", lineHeight: 1.3 }}>
             <PlayerName p={p} />
           </Typography>
           <InjuryTag p={p} />
         </Stack>
-        <Typography variant="body2" color="text.secondary">
+        <Typography noWrap color="text.secondary" sx={{ fontSize: "0.7rem", lineHeight: 1.3 }}>
           {p.pos} · {p.team}
-          {tag ? <> · {tag}</> : null}
           {proj !== null ? ` · proj ${proj.toFixed(1)}` : ""}
+          {tag ? <> · {tag}</> : null}
         </Typography>
       </Box>
       {action}
@@ -332,112 +338,209 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
     [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
     run("reorder-claims", { ids });
   };
+  const myPriority = state.waiverPriority.indexOf(me) + 1;
+  const maxFaab = Math.max(1, ...Object.values(state.teams).map((t) => t.faab));
+  const bidOn = (id: string) => mine.find((c) => c.player.id === id);
+  const recent = state.log.filter((l) => (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") && !l.text.includes("failed")).slice(0, 25);
+
   return (
-    <Stack spacing={3}>
-      <Box>
-        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-          Your claims
-        </Typography>
-        {mine.length === 0 ? (
-          <Typography color="text.secondary">No claims in. Find a player on waivers below or on the Players tab.</Typography>
-        ) : (
-          <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-            {mine.map((c, i) => (
-              <PlayerRow
-                key={c.id}
-                p={c.player}
-                tag={
-                  <>
-                    #{i + 1} · ${c.bid} bid
-                    {c.dropId && (
+    <Stack spacing={1.5}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.75 }}>
+        <Chip size="small" color="primary" label={`FAAB $${team.faab}`} />
+        {myPriority > 0 && <Chip size="small" variant="outlined" label={`Waiver priority #${myPriority} of ${state.waiverPriority.length}`} />}
+        <Chip size="small" variant="outlined" label={`${mine.length} claim${mine.length === 1 ? "" : "s"} in`} />
+        <Chip size="small" variant="outlined" label={`${onWire.length} on waivers`} />
+      </Stack>
+
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
+        <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          <Section title="Your claims" meta={mine.length > 0 ? `$${mine.reduce((s, c) => s + c.bid, 0)} bid in total` : undefined}>
+            {mine.length === 0 ? (
+              <Empty>No claims in. Pick someone from On waivers now, or claim from the Players tab.</Empty>
+            ) : (
+              <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+                {mine.map((c, i) => (
+                  <PlayerRow
+                    key={c.id}
+                    p={c.player}
+                    lead={
+                      <Box
+                        sx={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: "50%",
+                          bgcolor: i === 0 ? "primary.main" : "action.selected",
+                          color: i === 0 ? "primary.contrastText" : "text.primary",
+                          fontSize: "0.7rem",
+                          fontWeight: 700,
+                          display: "grid",
+                          placeItems: "center",
+                          flexShrink: 0,
+                        }}
+                        title={`Claim #${i + 1}: settled ${i === 0 ? "first" : `after #${i}`}`}
+                      >
+                        {i + 1}
+                      </Box>
+                    }
+                    tag={
                       <>
-                        {" · drops "}
-                        {(() => {
-                          const d = team.roster.find((r) => r.id === c.dropId);
-                          return d ? <PlayerName p={d} /> : "a player";
-                        })()}
+                        {c.dropId && (
+                          <>
+                            {"drops "}
+                            {(() => {
+                              const d = team.roster.find((r) => r.id === c.dropId);
+                              return d ? <PlayerName p={d} /> : "a player";
+                            })()}
+                          </>
+                        )}
+                        {c.toIr ? `${c.dropId ? " · " : ""}to IR` : ""}
                       </>
-                    )}
-                    {c.toIr ? " · to IR" : ""}
-                  </>
-                }
-                action={
-                  <Stack direction="row" sx={{ alignItems: "center" }}>
-                    <IconButton size="small" aria-label="Move claim up" disabled={busy || i === 0} onClick={() => move(i, -1)}>
-                      <KeyboardArrowUpIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton size="small" aria-label="Move claim down" disabled={busy || i === mine.length - 1} onClick={() => move(i, 1)}>
-                      <KeyboardArrowDownIcon fontSize="small" />
-                    </IconButton>
-                    <Button size="small" disabled={busy} onClick={() => run("cancel-claim", { claimId: c.id })}>
-                      Cancel
-                    </Button>
-                  </Stack>
-                }
-              />
-            ))}
-          </Box>
-        )}
-        {mine.length > 1 && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Claims are settled in this order. If #1 wins, it’s done before #2 is looked at, so put the claim you care about most (and any that drop the same player) first.
-          </Typography>
-        )}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Your FAAB: ${team.faab}. Other managers can&apos;t see your bids.
-        </Typography>
-      </Box>
+                    }
+                    action={
+                      <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>
+                        <Chip size="small" color="success" label={`$${c.bid}`} sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", mr: 0.5 }} />
+                        <IconButton size="small" aria-label="Move claim up" disabled={busy || i === 0} onClick={() => move(i, -1)} sx={{ p: 0.25 }}>
+                          <KeyboardArrowUpIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton size="small" aria-label="Move claim down" disabled={busy || i === mine.length - 1} onClick={() => move(i, 1)} sx={{ p: 0.25 }}>
+                          <KeyboardArrowDownIcon fontSize="small" />
+                        </IconButton>
+                        <Button size="small" color="error" disabled={busy} onClick={() => run("cancel-claim", { claimId: c.id })} sx={{ minWidth: 0, px: 0.75, fontSize: "0.72rem" }}>
+                          Cancel
+                        </Button>
+                      </Stack>
+                    }
+                  />
+                ))}
+              </Box>
+            )}
+            <Note>
+              {mine.length > 1 && "Claims are settled top to bottom: if #1 wins, it’s done before #2 is looked at, so put the one you want most (and any that drop the same player) first. "}
+              Other managers can&apos;t see your bids.
+            </Note>
+          </Section>
 
-      <Box>
-        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-          On waivers now
-        </Typography>
-        {onWire.length === 0 ? (
-          <Typography color="text.secondary">Nobody is on waivers.</Typography>
-        ) : (
-          <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-            {onWire.map((w) => (
-              <PlayerRow
-                key={w.player.id}
-                p={w.player}
-                tag={`clears in ${fmtUntil(w.until, now)}`}
-                action={
-                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(w.player)}>
-                    {mine.some((c) => c.player.id === w.player.id) ? "Change claim" : "Claim"}
-                  </Button>
-                }
-              />
-            ))}
-          </Box>
-        )}
-      </Box>
+          <Section title="On waivers now" meta={onWire.length > 0 ? "Soonest to clear first" : undefined}>
+            {onWire.length === 0 ? (
+              <Empty>Nobody is on waivers. Dropped players sit here for 2 days before they become free agents.</Empty>
+            ) : (
+              <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+                {onWire.map((w) => {
+                  const claim = bidOn(w.player.id);
+                  const soon = w.until - now < 12 * 3_600_000;
+                  return (
+                    <PlayerRow
+                      key={w.player.id}
+                      p={w.player}
+                      action={
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                          <Chip
+                            size="small"
+                            variant={soon ? "filled" : "outlined"}
+                            color={soon ? "warning" : "default"}
+                            label={`clears ${fmtUntil(w.until, now)}`}
+                            sx={{ fontVariantNumeric: "tabular-nums" }}
+                          />
+                          {claim && <Chip size="small" color="success" label={`your bid $${claim.bid}`} sx={{ display: { xs: "none", sm: "inline-flex" } }} />}
+                          <Button
+                            size="small"
+                            variant={claim ? "outlined" : "contained"}
+                            disabled={busy}
+                            onClick={() => setAdding(w.player)}
+                            sx={{ minWidth: 0, px: 1.25, py: 0.25, fontSize: "0.75rem", whiteSpace: "nowrap" }}
+                          >
+                            {claim ? "Change" : "Claim"}
+                          </Button>
+                        </Stack>
+                      }
+                    />
+                  );
+                })}
+              </Box>
+            )}
+          </Section>
+        </Stack>
 
-      <Box>
-        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-          Recent transactions
-        </Typography>
-        <TransactionList entries={state.log.filter((l) => (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") && !l.text.includes("failed")).slice(0, 25)} empty="Nothing yet in the beta." />
-        <Typography variant="subtitle2" sx={{ mt: 2 }}>
-          Earlier this season (Yahoo)
-        </Typography>
-        <TransactionList entries={yahooActivity().slice(0, 25)} dateOnly />
-      </Box>
+        <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          <Section title="Waiver order and FAAB" meta="Ties go to the higher spot">
+            <Table size="small" sx={{ "& td": { py: 0.4, px: 1, fontSize: "0.8rem", fontVariantNumeric: "tabular-nums" }, "& tr:last-child td": { borderBottom: 0 } }}>
+              <TableBody>
+                {state.waiverPriority.map((m, i) => {
+                  const faab = state.teams[m]?.faab ?? 0;
+                  const you = m === me;
+                  return (
+                    <TableRow key={m} sx={{ bgcolor: you ? "action.selected" : undefined }}>
+                      <TableCell sx={{ width: 28, color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
+                      <TableCell sx={{ fontWeight: you ? 700 : 400 }}>
+                        {m}
+                        {you && <Chip size="small" label="you" color="primary" sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }} />}
+                      </TableCell>
+                      <TableCell sx={{ width: { xs: 110, sm: 140 } }}>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                          <LinearProgress
+                            variant="determinate"
+                            value={(faab / maxFaab) * 100}
+                            color={you ? "primary" : "inherit"}
+                            sx={{ flex: 1, height: 6, borderRadius: 3, color: you ? undefined : "text.disabled" }}
+                            aria-hidden
+                          />
+                          <Box component="span" sx={{ minWidth: 34, textAlign: "right", fontWeight: 600 }}>
+                            ${faab}
+                          </Box>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Section>
 
-      <Box>
-        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-          Waiver order and FAAB
-        </Typography>
-        <Box component="ol" sx={{ m: 0, pl: 3 }}>
-          {state.waiverPriority.map((m) => (
-            <li key={m}>
-              <Typography sx={{ fontWeight: m === me ? 700 : 400 }}>
-                {m} · ${state.teams[m]?.faab ?? 0}
-              </Typography>
-            </li>
-          ))}
-        </Box>
+          <Section title="Recent transactions">
+            <Box sx={{ maxHeight: 360, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li:last-child": { borderBottom: 0 }, "& > ul > p": { px: 1.5, py: 1 } }}>
+              <TransactionList entries={recent} empty="Nothing yet in the beta." />
+            </Box>
+            <Box sx={{ px: 1.5, py: 0.5, bgcolor: "action.hover", borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
+              <Typography sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>Earlier this season (Yahoo)</Typography>
+            </Box>
+            <Box sx={{ maxHeight: 280, overflowY: "auto", "& li": { px: 1.5, py: 0.75 }, "& li:last-child": { borderBottom: 0 } }}>
+              <TransactionList entries={yahooActivity().slice(0, 25)} dateOnly />
+            </Box>
+          </Section>
+        </Stack>
       </Box>
       {adding && <AddDialog key={adding.id} player={adding} onClose={() => setAdding(null)} />}
     </Stack>
   );
 }
+
+/** A bordered box with a shaded title bar, the same look as the My Team roster. */
+function Section({ title, meta, children }: { title: string; meta?: string; children: React.ReactNode }) {
+  return (
+    <Box component="section" sx={{ border: 1, borderColor: "divider", borderRadius: 1, overflow: "hidden", "& ul > li:last-of-type": { borderBottom: 0 } }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ justifyContent: "space-between", alignItems: "baseline", px: 1.5, py: 0.5, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider" }}
+      >
+        <Typography component="h3" sx={{ fontWeight: 700, fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+          {title}
+        </Typography>
+        {meta && <Typography sx={{ fontSize: "0.72rem", color: "text.secondary" }}>{meta}</Typography>}
+      </Stack>
+      {children}
+    </Box>
+  );
+}
+
+const Empty = ({ children }: { children: React.ReactNode }) => (
+  <Typography color="text.secondary" sx={{ px: 1.5, py: 1.5, fontSize: "0.82rem" }}>
+    {children}
+  </Typography>
+);
+
+const Note = ({ children }: { children: React.ReactNode }) => (
+  <Typography color="text.secondary" sx={{ px: 1.5, py: 0.75, fontSize: "0.72rem", borderTop: 1, borderColor: "divider" }}>
+    {children}
+  </Typography>
+);
