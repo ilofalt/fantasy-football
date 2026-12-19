@@ -134,11 +134,14 @@ function PlayerRow({ p, tag, action }: { p: BetaPlayer; tag?: string; action: Re
   );
 }
 
+// FLEX is the W/R/T slot: running backs, receivers and tight ends.
+const fits = (p: BetaPlayer, want: Pos | "ALL" | "FLEX") => want === "ALL" || (want === "FLEX" ? p.pos === "RB" || p.pos === "WR" || p.pos === "TE" : p.pos === want);
+
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
   const { me, state, players, poolLoaded, run, busy, projOf, pointsOf } = useBeta();
   const now = useNow();
   const [query, setQuery] = useState("");
-  const [pos, setPos] = useState<Pos | "ALL">("ALL");
+  const [pos, setPos] = useState<Pos | "ALL" | "FLEX">("ALL");
   const [adding, setAdding] = useState<BetaPlayer | null>(null);
   const [show, setShow] = useState<"free" | "wire" | "watch" | "all">("free");
   const [sort, setSort] = useState<"proj" | "pts" | "name">("proj");
@@ -175,7 +178,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         if (ownerOf(state, p.id)) return false;
         return show === "wire" ? wired : true;
       })
-      .filter((p) => pos === "ALL" || p.pos === pos)
+      .filter((p) => fits(p, pos))
       .filter((p) => !q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q)
       .sort((a, b) => {
         if (sort === "proj") return (projOf(b) ?? -1) - (projOf(a) ?? -1) || a.name.localeCompare(b.name);
@@ -196,7 +199,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
       return n.includes(q) ? 2 : p.team.toLowerCase() === q ? 3 : 9;
     };
     return players
-      .filter((p) => !ownerOf(state, p.id) && (pos === "ALL" || p.pos === pos) && rank(p) < 9)
+      .filter((p) => !ownerOf(state, p.id) && (fits(p, pos)) && rank(p) < 9)
       .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
       .slice(0, 8);
   }, [players, state, query, pos]);
@@ -238,8 +241,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             renderInput={(params) => <TextField {...params} label="Search players or team" />}
             sx={{ minWidth: 240 }}
           />
-          {(["ALL", ...POSITIONS] as const).map((p) => (
-            <Chip key={p} label={p === "ALL" ? "All" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} />
+          {(["ALL", ...POSITIONS.flatMap((x) => (x === "TE" ? [x, "FLEX" as const] : [x]))] as const).map((p) => (
+            <Chip key={p} label={p === "ALL" ? "All" : p === "FLEX" ? "Flex" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} />
           ))}
         </Stack>
         <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, alignItems: "center" }}>
