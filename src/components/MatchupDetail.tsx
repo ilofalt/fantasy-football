@@ -131,6 +131,12 @@ function PlayerCell({ player, align }: { player: RosterPlayer | null; align: "le
           {player.position} · {player.nflTeam}
           {player.slot === "IR" ? " · IR" : ""}
         </Typography>
+        {/* His day so far at a glance (targets, catches, yards, TDs), on every screen. */}
+        {player.statLine && (
+          <Typography variant="caption" sx={{ display: "block", fontSize: { xs: "0.68rem", sm: "0.75rem" } }} noWrap title={player.statLine}>
+            {player.statLine}
+          </Typography>
+        )}
         <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }} noWrap>
           {player.game}
         </Typography>

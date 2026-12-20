@@ -21,6 +21,8 @@ export interface LiveEntry {
   points: number;
   /** Short stat line, e.g. "212 Pass Yds, 2 Pass TD, 3 Rush 1st Downs". */
   line: string;
+  /** The box score at a glance, e.g. "18/27, 212 yds, 2 TD · 3 car, 14 yds" or "4 tgt, 3 rec, 56 yds, 1 TD". */
+  box?: string;
 }
 
 export interface LivePoints {

@@ -191,6 +191,14 @@ function defenseLine(d: DefenseStats): string {
   return [...counts, `${d.pointsAllowed} Pts Allow`, `${d.yardsAllowed} Yds Allow`].join(", ");
 }
 
+type BoxPart = "pass" | "rush" | "rec" | "kick" | "fum";
+const BOX_ORDER: BoxPart[] = ["pass", "rush", "rec", "kick", "fum"];
+
+/** "4 tgt, 3 rec, 56 yds, 1 TD": leading text, then counts; `optional` ones only when not 0. */
+function joinBox(lead: string[], ...parts: [number, string, boolean?][]): string {
+  return [...lead, ...parts.filter(([n, , optional]) => !optional || n !== 0).map(([n, label]) => `${n} ${label}`)].join(", ");
+}
+
 // ---------- Reading a game ----------
 
 /** Yards the ball carrier gained on the play itself, before any fumble, return or penalty. */
@@ -223,6 +231,9 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
   const info = new Map<string, { name: string; team: string }>();
   const tfl = new Map<string, number>(); // by team id
   const returnTDs = new Map<string, number>(); // by team id
+  // The box score in words, for a glance at a player's day: "4 tgt, 3 rec, 56 yds, 1 TD".
+  const box = new Map<string, Partial<Record<BoxPart, string>>>();
+  const boxPart = (id: string, part: BoxPart, text: string) => box.set(id, { ...box.get(id), [part]: text });
 
   const get = (id: string) => {
     let s = stats.get(id);
@@ -238,6 +249,7 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
         info.set(id, { name: a.athlete.displayName, team: team.team.abbreviation });
         switch (cat.name) {
           case "passing": {
+            boxPart(id, "pass", joinBox([String(v["completions/passingAttempts"] ?? "0/0")], [num(v.passingYards), "yds"], [num(v.passingTouchdowns), "TD", true], [num(v.interceptions), "INT", true]));
             const s = get(id);
             s.passYds += num(v.passingYards);
             s.passTD += num(v.passingTouchdowns);
@@ -245,18 +257,21 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
             break;
           }
           case "rushing": {
+            boxPart(id, "rush", joinBox([], [num(v.rushingAttempts), "car"], [num(v.rushingYards), "yds"], [num(v.rushingTouchdowns), "TD", true]));
             const s = get(id);
             s.rushYds += num(v.rushingYards);
             s.rushTD += num(v.rushingTouchdowns);
             break;
           }
           case "receiving": {
+            boxPart(id, "rec", joinBox([], [num(v.receivingTargets), "tgt"], [num(v.receptions), "rec"], [num(v.receivingYards), "yds"], [num(v.receivingTouchdowns), "TD", true]));
             const s = get(id);
             s.recYds += num(v.receivingYards);
             s.recTD += num(v.receivingTouchdowns);
             break;
           }
           case "fumbles":
+            if (num(v.fumblesLost)) boxPart(id, "fum", `${num(v.fumblesLost)} fum lost`);
             get(id).fumLost += num(v.fumblesLost);
             break;
           case "kickReturns":
@@ -270,6 +285,7 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
             break;
           }
           case "kicking": {
+            boxPart(id, "kick", `FG ${v["fieldGoalsMade/fieldGoalAttempts"] ?? "0/0"}, XP ${v["extraPointsMade/extraPointAttempts"] ?? "0/0"}`);
             const s = get(id);
             const [made, att] = String(v["extraPointsMade/extraPointAttempts"] ?? "0/0").split("/").map(Number);
             s.patMade += made || 0;
@@ -391,7 +407,9 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
   for (const [id, s] of stats) {
     const who = info.get(id);
     if (!who) continue; // only in the play-by-play (e.g. a long snapper)
-    players.push({ name: who.name, team: yahooTeam(who.team), points: playerPoints(s), line: playerLine(s) });
+    const b = box.get(id);
+    const glance = b ? BOX_ORDER.map((k) => b[k]).filter(Boolean).join(" · ") : "";
+    players.push({ name: who.name, team: yahooTeam(who.team), points: playerPoints(s), line: playerLine(s), ...(glance ? { box: glance } : {}) });
   }
 
   return { players, defenses };

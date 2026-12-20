@@ -24,7 +24,13 @@ function livePlayer(player: RosterPlayer, live: LivePoints): RosterPlayer {
   // had (a name ESPN spells differently keeps the last hand-entered value), else 0.
   // gameLeft lets the live projection keep counting the rest of his game.
   const left = gameLeft(game);
-  return { ...player, points: entry?.points ?? player.points ?? 0, ...(left > 0 ? { gameLeft: left } : {}) };
+  const statLine = entry?.box ?? entry?.line;
+  return {
+    ...player,
+    points: entry?.points ?? player.points ?? 0,
+    ...(left > 0 ? { gameLeft: left } : {}),
+    ...(statLine ? { statLine } : {}),
+  };
 }
 
 function liveTeam(team: RosterTeam, live: LivePoints): RosterTeam {

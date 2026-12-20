@@ -211,7 +211,8 @@ function useSides(week: number, managers: [string, string], game: ScheduleGame |
         points: pointsOf(r),
         proj: projOf(r),
         status: g ? gameStatus(g) : thisWeek ? "Bye" : "",
-        line: started ? (liveEntryOf(live!, r)?.line ?? "") : "",
+        // The box score at a glance ("4 tgt, 3 rec, 56 yds, 1 TD"); a defense's scoring line.
+        line: started ? (() => { const e = liveEntryOf(live!, r); return e?.box ?? e?.line ?? ""; })() : "",
       };
     });
     const pr = projection(week, m);

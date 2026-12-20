@@ -16,6 +16,8 @@ export interface RosterPlayer {
    * with points means his game is over.
    */
   gameLeft?: number;
+  /** His day so far at a glance, from the live file: "4 tgt, 3 rec, 56 yds, 1 TD" (a defense's scoring line). */
+  statLine?: string;
   /** Kickoff or status, e.g. "Sun 2:25 pm vs LAR" or "Bye". */
   game: string;
   imageUrl: string | null;
