@@ -18,6 +18,7 @@ import MenuItem from "@mui/material/MenuItem";
 import IconButton from "@mui/material/IconButton";
 import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import Stack from "@mui/material/Stack";
@@ -32,6 +33,7 @@ import { yahooActivity } from "@/lib/beta/yahoo";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag } from "./PlayerNews";
 import PlayerGrid, { useStatValue, type SortDir } from "./PlayerGrid";
+import { BetaCompare, CompareBar, useCompareList } from "./BetaCompare";
 import { DenseTable, DialogError, Empty, Note, Section } from "./ui";
 
 const fmtUntil = (ms: number, now: number) => {
@@ -157,6 +159,9 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   const [sort, setSort] = useState("proj");
   const [dir, setDir] = useState<SortDir>("desc");
   const [limit, setLimit] = useState(50);
+  // Players picked to compare side by side, and whether the comparison is open.
+  const compare = useCompareList();
+  const [comparing, setComparing] = useState(false);
   const { value: statOf, loaded: statsLoaded, season } = useStatValue();
   const onSort = (id: string) => {
     if (id === sort) setDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -290,6 +295,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             ? `${season} season stats from ESPN. FPTS uses the league's scoring. Sort by any stat.`
             : "Loading season stats…"}
         </Typography>
+        <CompareBar ids={compare.ids} onRemove={compare.remove} onClear={compare.clear} onOpen={() => setComparing(true)} />
         <PlayerGrid
           rows={available.slice(0, limit)}
           pos={pos}
@@ -308,6 +314,17 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             const w = state.onWaivers[p.id];
             return (
               <Stack direction="row" sx={{ alignItems: "center" }}>
+                <IconButton
+                  size="small"
+                  aria-label={compare.ids.includes(p.id) ? `Take ${p.name} out of the comparison` : `Compare ${p.name}`}
+                  aria-pressed={compare.ids.includes(p.id)}
+                  title={compare.ids.includes(p.id) ? "In the comparison" : "Compare"}
+                  onClick={() => compare.toggle(p.id)}
+                  color={compare.ids.includes(p.id) ? "primary" : "default"}
+                  sx={{ p: { xs: 0.25, md: 0.625 } }}
+                >
+                  <CompareArrowsIcon fontSize="small" />
+                </IconButton>
                 <IconButton size="small" aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"} onClick={() => toggleWatch(p.id)} sx={{ p: { xs: 0.25, md: 0.625 } }}>
                   {watch.includes(p.id) ? <StarIcon fontSize="small" color="warning" /> : <StarBorderIcon fontSize="small" />}
                 </IconButton>
@@ -334,6 +351,18 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           <Typography color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
             No players match.
           </Typography>
+        )}
+        {comparing && (
+          <BetaCompare
+            ids={compare.ids}
+            onAdd={compare.add}
+            onRemove={compare.remove}
+            onClose={() => setComparing(false)}
+            onPickup={(p) => {
+              setComparing(false);
+              setAdding(p);
+            }}
+          />
         )}
         {adding && <AddDialog key={adding.id} player={adding} onClose={() => setAdding(null)} />}
       </Stack>

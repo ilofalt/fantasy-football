@@ -73,6 +73,9 @@ export async function route(store: AuthStore, event: HttpEvent) {
   // ESPN data, nothing from the league, so it needs no login (the beta's own routes below do).
   const playerRoute = method === "GET" ? /^\/api\/players\/(\d{1,10})(\/news)?$/.exec(path) : null;
   if (playerRoute) return respond(playerRoute[2] ? await getPlayerNews(playerRoute[1]) : await getPlayerProfile(playerRoute[1]));
+  // Every NFL player's season stats in the league's scoring, for the league site's player comparison.
+  // Also public ESPN data (the beta's grid reads the same numbers from /api/beta/stats).
+  if (method === "GET" && path === "/api/stats") return respond(await getSeasonStats());
 
   if (path === "/api/bets" || path.startsWith("/api/bets/")) {
     const user = await currentUser(store, token);

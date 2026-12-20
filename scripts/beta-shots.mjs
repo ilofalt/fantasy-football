@@ -7,6 +7,7 @@
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
 //   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
+//   npm run beta:shots -- team --problem    # a starter benched, so My Team shows a lineup problem
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
 // and a dev server on port 3100 (its build in .next-shots), so a `npm run dev` you already have
@@ -35,6 +36,7 @@ const DARK = process.argv.includes("--dark");
 const OUT = DARK ? "test-results/beta-shots/dark" : "test-results/beta-shots";
 const args = process.argv.slice(2);
 const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
+const PROBLEM = args.includes("--problem");
 const tabArgs = args.filter((a) => !a.startsWith("--"));
 const tabs = tabArgs.length ? tabArgs : ["team", "players", "waivers"];
 // --as=Name: whose account the pictures are taken from (default Isaiah).
@@ -168,6 +170,19 @@ async function seed() {
       if (id) for (const [who, r] of [[ray, "laugh"], [isaiah, "laugh"], [otherCookie, "skull"]]) await api(who, "beta/chat/react", { id, reaction: r });
     } else console.log(`Couldn't send Nicholas's offer: ${offer.json.error}`);
   }
+  // --problem: bench a starter whose game hasn't started (his spot left empty) for My Team's lineup problem bar.
+  if (PROBLEM) {
+    const team = (await api(me, "beta/state")).json.state.teams[AS];
+    let benched = null;
+    for (const s of team.roster.filter((x) => x.slot !== "BN" && x.slot !== "IR")) {
+      const res = await api(me, "beta/lineup", { slots: team.roster.map((x) => ({ id: x.id, slot: x === s ? "BN" : x.slot })) });
+      if (res.ok) {
+        benched = s;
+        break;
+      }
+    }
+    console.log(benched ? `Benched ${benched.name} (${benched.slot}).` : "Couldn't bench any starter: every game has started.");
+  }
   console.log(`League ready as ${AS}: ${theirs.length + 1} players on waivers, ${claims} claims in${traded ? ", a three-way trade waiting on you" : ""}.`);
   return me;
 }
@@ -208,6 +223,8 @@ async function main() {
     page.on("pageerror", (e) => errors.push(e.message));
     // Console errors (React warnings and the like) are listed after the checks, without failing them.
     page.on("console", (m) => m.type() === "error" && consoleErrors.add(`${device}: ${m.text().slice(0, 300)}`));
+    // A failed request's console error doesn't say which URL; list those too.
+    page.on("response", (r) => r.status() >= 400 && consoleErrors.add(`${device}: ${r.status()} ${r.url().slice(0, 200)}`));
     for (const tab of tabs) {
       // The first visit compiles the page, which can take a while.
       // "home" is the main league site's front page, for checking its header; the rest are beta tabs.
@@ -336,6 +353,62 @@ async function main() {
         }
         await page.keyboard.press("Escape");
         await page.waitForTimeout(300);
+      }
+      // My Team: the best projected lineup's preview, from "Best lineup" (or "Fix" when there are lineup problems).
+      if (tab === "team") {
+        const problems = await page.locator('[data-testid="lineup-problems"]').locator("visible=true").count();
+        const open = page.getByRole("button", { name: problems ? "Fix" : "Best lineup" }).locator("visible=true").first();
+        check((await open.count()) > 0, problems ? "the lineup problem bar shows, with Fix" : "the Best lineup button shows");
+        if (await open.count()) {
+          await open.click();
+          await page.getByRole("dialog").waitFor({ timeout: 5000 }).catch(() => {});
+          await page.waitForTimeout(600);
+          await page.screenshot({ path: `${OUT}/best-${device}.png` });
+          shots.push(`${OUT}/best-${device}.png`);
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(400);
+        }
+      }
+      // Players: tick two players to compare and open the comparison.
+      if (tab === "players") {
+        const pick = page.locator('button[aria-label^="Compare "]').locator("visible=true");
+        await pick.nth(0).click();
+        await pick.nth(0).click(); // the first one is now "Take ... out", so the next "Compare" is the second row
+        await page.getByRole("button", { name: /^Compare 2$/ }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.waitFor({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(1200);
+        const cols = await dialog.locator('[data-testid="compare-player"]').count();
+        check(cols === 2, `comparison shows ${cols} players`);
+        await page.screenshot({ path: `${OUT}/compare-${device}.png` });
+        shots.push(`${OUT}/compare-${device}.png`);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
+      }
+      // The league site's Matchups: the matchup window ("what you need", the all-time record), then a
+      // player's card and the comparison from it.
+      if (tab === "site:matchups") {
+        await page.locator("section#matchups .MuiCardActionArea-root").first().click();
+        const dialog = page.getByRole("dialog");
+        await dialog.waitFor({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        const series = await dialog.locator('[data-testid="series"]').count();
+        check(series > 0, series ? "the matchup window shows the all-time record" : "no all-time record in the matchup window");
+        await page.screenshot({ path: `${OUT}/site-matchup-${device}.png` });
+        shots.push(`${OUT}/site-matchup-${device}.png`);
+        await dialog.locator('button[aria-label^="Open "]').first().click();
+        await page.getByRole("button", { name: "Compare" }).click();
+        await page.waitForTimeout(500);
+        const box = page.getByLabel("Add a player to compare");
+        await box.fill("Kelce");
+        await page.getByRole("option").first().click().catch(() => {});
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: `${OUT}/site-compare-${device}.png` });
+        shots.push(`${OUT}/site-compare-${device}.png`);
+        for (let i = 0; i < 3; i++) {
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(300);
+        }
       }
       // Phones: tapping a starter's slot opens the swap sheet, which lists who he can trade places with.
       if (tab === "team" && device === "phone") {

@@ -20,6 +20,8 @@ import type { RosterPlayer } from "@/lib/matchups/types";
 import LiveGameBox from "./LiveGameBox";
 import PlayerStatTable from "./PlayerStatTable";
 import ResponsiveDialog from "./ResponsiveDialog";
+import MainCompare from "./MainCompare";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 
 // The league site's player card: tap a player in a matchup to see his game this week live (points
 // so far, box score, the stats that scored), his bio and news, his game log and his season stats.
@@ -60,6 +62,8 @@ export default function PlayerSheet({ player, week, onClose }: { player: RosterP
 
 function Sheet({ p, week, onClose }: { p: RosterPlayer; week: number; onClose: () => void }) {
   const [tab, setTab] = useState<"overview" | "log" | "stats">("overview");
+  // Side by side with other players.
+  const [comparing, setComparing] = useState(false);
   // The same live copy the matchup screen shows, refreshed as the card opens so both update together.
   const live = useLivePoints();
   // undefined while loading; null when there's no ESPN id or ESPN didn't answer.
@@ -113,6 +117,7 @@ function Sheet({ p, week, onClose }: { p: RosterPlayer; week: number; onClose: (
           </Typography>
           <Stack direction="row" spacing={0.75} sx={{ mt: 0.5 }}>
             <Chip size="small" variant="outlined" label={p.slot === "BN" ? "Bench" : p.slot === "IR" ? "IR" : `Starting at ${p.slot === "W/R/T" ? "FLEX" : p.slot}`} />
+            <Chip size="small" color="primary" variant="outlined" icon={<CompareArrowsIcon />} label="Compare" onClick={() => setComparing(true)} />
           </Stack>
         </Box>
       </Stack>
@@ -200,6 +205,7 @@ function Sheet({ p, week, onClose }: { p: RosterPlayer; week: number; onClose: (
             <Typography color="text.secondary">No season stats available right now.</Typography>
           ))}
       </DialogContent>
+      {comparing && <MainCompare first={p} onClose={() => setComparing(false)} />}
     </>
   );
 }
