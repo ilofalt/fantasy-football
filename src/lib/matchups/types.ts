@@ -11,6 +11,11 @@ export interface RosterPlayer {
   projected: number;
   /** Actual fantasy points scored, once the game has been played. */
   points?: number;
+  /**
+   * Share of his NFL game still to play (0 to 1), set from the live file while it's on. Missing
+   * with points means his game is over.
+   */
+  gameLeft?: number;
   /** Kickoff or status, e.g. "Sun 2:25 pm vs LAR" or "Bye". */
   game: string;
   imageUrl: string | null;
@@ -67,22 +72,26 @@ export interface WeekMatchups {
 
 export const STARTING_SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T", "K", "DEF"] as const;
 
+/** Share of a starter's game still to play: all of it before kickoff, none once it's over. */
+const leftOf = (p: RosterPlayer) => (p.points === undefined ? 1 : (p.gameLeft ?? 0));
+
 /**
- * Projected final score from what's happened so far: each starter's actual
- * points once his game is played, and his Yahoo projection until then.
+ * Projected final score from what's happened so far, the way Yahoo and Sleeper project live: each
+ * starter's points so far plus his Yahoo projection for the part of his game still to play. A
+ * player with 0 a minute into his game is still projected nearly his full total.
  */
 export function liveProjection(team: RosterTeam): number {
   const total = team.players
     .filter((p) => p.slot !== "BN" && p.slot !== "IR")
-    .reduce((sum, p) => sum + (p.points ?? p.projected), 0);
+    .reduce((sum, p) => sum + (p.points ?? 0) + p.projected * leftOf(p), 0);
   return Math.round(total * 100) / 100;
 }
 
-/** Starters' projected points from games not played yet. */
+/** Starters' projected points still to come, from games not started and the rest of games in progress. */
 export function remainingProjection(team: RosterTeam): number {
   return team.players
-    .filter((p) => p.slot !== "BN" && p.slot !== "IR" && p.points === undefined)
-    .reduce((sum, p) => sum + p.projected, 0);
+    .filter((p) => p.slot !== "BN" && p.slot !== "IR")
+    .reduce((sum, p) => sum + p.projected * leftOf(p), 0);
 }
 
 /** Standard normal CDF (Abramowitz-Stegun 7.1.26 erf approximation). */

@@ -15,6 +15,7 @@ import { ReactButton } from "./Chat";
 import { moveTarget } from "@/lib/beta/chat";
 import { yahooActivity } from "@/lib/beta/yahoo";
 import { bodyText, DenseTable, Empty, Note, Section } from "./ui";
+import { gameLeft } from "@/lib/live/progress";
 
 const fmt = (n: number) => n.toFixed(2);
 const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -36,18 +37,23 @@ export function useTeamScore() {
 }
 
 /**
- * A team's projected week total: points from players whose games have started, projections for the
- * rest. `left` counts starters still to play, which is what keeps the win probability honest.
+ * A team's projected week total: points so far plus projections for what's still to play. `left`
+ * counts starters yet to play; `gamesLeft` adds up the share of each starter's game still to come
+ * (a starter at halftime counts half), which is what keeps the win probability honest.
  */
 export function useTeamProjection() {
-  const { state, pointsOf, projOf } = useBeta();
-  return (week: number, manager: string): { total: number; left: number } | null => {
+  const { state, live, pointsOf, projOf } = useBeta();
+  return (week: number, manager: string): { total: number; left: number; gamesLeft: number } | null => {
     if (!state || week !== state.week || weekScore(state, week, manager) !== null) return null;
     const starters = state.teams[manager].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR");
     if (!starters.some((r) => projOf(r) !== null)) return null;
     const adj = state.adjustments.filter((a) => a.week === week && a.manager === manager).reduce((s, a) => s + a.delta, 0);
-    const total = starters.reduce((s, r) => s + (pointsOf(r) ?? projOf(r) ?? 0), 0) + adj;
-    return { total, left: starters.filter((r) => pointsOf(r) === null).length };
+    // Like Yahoo and Sleeper: points so far plus the projection for the part of his game still to
+    // play, so a starter with 0 a minute in is still projected nearly his full total.
+    const thisWeek = !!live && live.seasonType === 2 && live.week === state.week;
+    const share = (r: (typeof starters)[number]) => (pointsOf(r) === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0);
+    const total = starters.reduce((s, r) => s + (pointsOf(r) ?? 0) + (projOf(r) ?? 0) * share(r), 0) + adj;
+    return { total, left: starters.filter((r) => pointsOf(r) === null).length, gamesLeft: starters.reduce((s, r) => s + share(r), 0) };
   };
 }
 

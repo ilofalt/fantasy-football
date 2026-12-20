@@ -1,4 +1,5 @@
 import type { RosterPlayer, RosterTeam, WeekMatchups } from "@/lib/matchups/types";
+import { gameLeft } from "./progress";
 import { playerKey, type LivePoints } from "./types";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -21,7 +22,9 @@ function livePlayer(player: RosterPlayer, live: LivePoints): RosterPlayer {
   const entry = player.position === "DEF" ? live.defenses[player.nflTeam] : live.players[playerKey(player.name, player.nflTeam)];
   // His game has started: ESPN's points if he's recorded a stat, else what we
   // had (a name ESPN spells differently keeps the last hand-entered value), else 0.
-  return { ...player, points: entry?.points ?? player.points ?? 0 };
+  // gameLeft lets the live projection keep counting the rest of his game.
+  const left = gameLeft(game);
+  return { ...player, points: entry?.points ?? player.points ?? 0, ...(left > 0 ? { gameLeft: left } : {}) };
 }
 
 function liveTeam(team: RosterTeam, live: LivePoints): RosterTeam {

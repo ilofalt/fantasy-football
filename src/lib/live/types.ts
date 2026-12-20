@@ -9,6 +9,9 @@ export interface LiveGame {
   detail: string;
   /** Kickoff, as an ISO timestamp. Lets the page show it in the viewer's own time zone. */
   start?: string;
+  /** Quarter (5 and up is overtime) and seconds left in it, while the game is on. */
+  period?: number;
+  clock?: number;
 }
 
 export interface LiveEntry {

@@ -8,7 +8,7 @@ const CORE = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl";
 export interface ScoreboardEvent {
   id: string;
   date: string;
-  status: { type: { state: GameState; shortDetail?: string } };
+  status: { type: { state: GameState; shortDetail?: string }; period?: number; clock?: number };
   competitions: { competitors: { team: { abbreviation: string } }[] }[];
 }
 
@@ -64,6 +64,9 @@ export async function buildLivePoints(board: EspnScoreboard, now = new Date()): 
         state: e.status.type.state,
         detail: e.status.type.shortDetail ?? "",
         start: e.date,
+        ...(e.status.type.state === "in" && typeof e.status.period === "number" && typeof e.status.clock === "number"
+          ? { period: e.status.period, clock: e.status.clock }
+          : {}),
       };
     }
   }

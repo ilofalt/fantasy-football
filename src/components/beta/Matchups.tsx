@@ -77,9 +77,9 @@ function cdf(z: number) {
   return z > 0 ? 1 - p : p;
 }
 
-/** The first team's chance to win from both projections. Each starter still to play adds about 6.5 points of spread. */
-export function winChance(a: { total: number; left: number }, b: { total: number; left: number }): number {
-  const sd = Math.max(0.75, 6.5 * Math.sqrt(a.left + b.left));
+/** The first team's chance to win from both projections. Each starter's game still to play adds about 6.5 points of spread (half a game, half that variance). */
+export function winChance(a: { total: number; gamesLeft: number }, b: { total: number; gamesLeft: number }): number {
+  const sd = Math.max(0.75, 6.5 * Math.sqrt(a.gamesLeft + b.gamesLeft));
   return cdf((a.total - b.total) / sd);
 }
 
