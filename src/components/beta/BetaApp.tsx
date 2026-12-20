@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
+import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -26,6 +27,7 @@ import SportsFootballIcon from "@mui/icons-material/SportsFootball";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import AccountMenu from "@/components/AccountMenu";
+import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
 import ColorModeToggle from "@/components/ColorModeToggle";
@@ -175,6 +177,10 @@ function Body({ header }: { header?: ReactNode }) {
   }
 
   const [title, description] = TITLES[current];
+  // Red counts on the nav: trades waiting on your answer.
+  const tradesWaiting = state && me ? state.trades.filter((t) => waitingOn(t).includes(me)).length : 0;
+  const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting };
+  const badgeOf = (n: NavItem) => n.tabs.reduce((sum, id) => sum + (badges[id] ?? 0), 0);
   const signedIn = ready && loaded && !!me;
 
   return (
@@ -216,12 +222,21 @@ function Body({ header }: { header?: ReactNode }) {
                   <Tab
                     key={n.id}
                     value={n.id}
-                    label={n.label}
+                    label={
+                      badgeOf(n) ? (
+                        <Badge badgeContent={badgeOf(n)} color="error" sx={{ "& .MuiBadge-badge": { right: -10, top: 2 } }}>
+                          {n.label}
+                        </Badge>
+                      ) : (
+                        n.label
+                      )
+                    }
+                    aria-label={badgeOf(n) ? `${n.label}, ${badgeOf(n)} waiting on you` : undefined}
                     icon={<ArrowDropDownIcon />}
                     iconPosition="end"
                     aria-haspopup="menu"
                     onClick={(e) => setMenu({ nav: n, anchor: e.currentTarget })}
-                    sx={{ minHeight: 48, pr: { xs: 1, md: 1.5 }, "& .MuiTab-icon": { ml: 0 } }}
+                    sx={{ minHeight: 48, pr: { xs: 1, md: 1.5 }, "& .MuiTab-icon": { ml: badgeOf(n) ? 2 : 0 } }}
                   />
                 ),
               )}
@@ -243,6 +258,7 @@ function Body({ header }: { header?: ReactNode }) {
                   }}
                 >
                   {labelOf(id)}
+                  {(badges[id] ?? 0) > 0 && <Badge badgeContent={badges[id]} color="error" sx={{ ml: 2.5 }} />}
                 </MenuItem>
               ))}
             </Menu>
@@ -344,6 +360,7 @@ function Body({ header }: { header?: ReactNode }) {
             nav={nav}
             current={current}
             icons={ICONS}
+            badges={badges}
             labelOf={(id) => labelOf(id as TabId)}
             onSelect={(id) => {
               select(id as TabId);

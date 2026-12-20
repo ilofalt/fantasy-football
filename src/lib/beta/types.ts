@@ -54,6 +54,12 @@ export interface TradeAssets {
   faab: number;
 }
 
+/** One direction of a trade: what `from` sends to `to`. */
+export interface TradeLeg extends TradeAssets {
+  from: string;
+  to: string;
+}
+
 export type TradeStatus = "proposed" | "review" | "completed" | "rejected" | "cancelled" | "vetoed" | "failed";
 
 export interface BetaTrade {
@@ -76,6 +82,20 @@ export interface BetaTrade {
   reason?: string;
   /** Player names, kept so history still reads after the players move. */
   names: Record<string, string>;
+  // Three-way trades (Dec 2026) added the fields below. Every trade made since has them; older trades
+  // don't, so read a trade through partiesOf, legsOf and dropsOf in engine.ts, never these directly.
+  // On newer trades `from` is still the proposer, `to` the first other team, and give/get the
+  // proposer's whole outgoing and incoming side.
+  /** Everyone in the trade (two or three teams), the proposer first. */
+  parties?: string[];
+  /** Who sends what to whom. */
+  legs?: TradeLeg[];
+  /** The teams (besides the proposer) that have accepted so far. */
+  accepted?: string[];
+  /** Players each team drops to make room. */
+  drops?: Record<string, string[]>;
+  /** The offer this one counters (that offer was turned down when this was sent). */
+  counterOf?: string;
 }
 
 export interface LogEntry {

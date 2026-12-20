@@ -129,7 +129,24 @@ async function seed() {
     if (res.ok) claims++;
     else console.log(`Couldn't claim ${p.name}: ${res.json.error}`);
   }
-  console.log(`League ready as ${AS}: ${theirs.length + 1} players on waivers, ${claims} claims in.`);
+  // A three-way trade waiting on you (the red badge on Transactions, and the Trades tab's top section):
+  // a third manager sends you a bench player, you send one to `other`, and `other` sends one back to them.
+  const proposer = [AS, other].includes("Matthew") ? "Zachary" : "Matthew";
+  const proposerCookie = await signup(proposer);
+  const now = (await api(me, "beta/state")).json.state;
+  const benchOf = (m) => now.teams[m].roster.filter((x) => x.slot === "BN");
+  const [mine, theirsBn, propBn] = [benchOf(AS)[0], benchOf(other)[0], benchOf(proposer)[0]];
+  let traded = false;
+  if (mine && theirsBn && propBn) {
+    const leg = (from, to, players) => ({ from, to, players, picks: [], faab: 0 });
+    const res = await api(proposerCookie, "beta/trade", {
+      legs: [leg(proposer, AS, [propBn.id]), leg(AS, other, [mine.id]), leg(other, proposer, [theirsBn.id])],
+      note: "Everybody wins.",
+    });
+    traded = res.ok;
+    if (!res.ok) console.log(`Couldn't propose the three-way trade: ${res.json.error}`);
+  }
+  console.log(`League ready as ${AS}: ${theirs.length + 1} players on waivers, ${claims} claims in${traded ? ", a three-way trade waiting on you" : ""}.`);
   return me;
 }
 
@@ -221,6 +238,22 @@ async function main() {
         await page.screenshot({ path: `${OUT}/card-${device}.png` });
         shots.push(`${OUT}/card-${device}.png`);
         await page.keyboard.press("Escape");
+      }
+      // Trades: the three-way offer waiting on you, its Accept dialog and the trade builder (via Counter).
+      if (tab === "trades") {
+        const badge = await page.locator('[aria-label*="waiting on you"]').locator("visible=true").count();
+        check(badge > 0, badge ? "the nav shows a trade waiting on you" : "no trade badge in the nav");
+        for (const [button, name] of [["Accept", "accept"], ["Counter", "counter"]]) {
+          const b = page.getByRole("button", { name: button, exact: true }).first();
+          if (!(await b.count())) continue;
+          await b.click();
+          await page.getByRole("dialog").waitFor({ timeout: 5000 }).catch(() => {});
+          await page.waitForTimeout(800);
+          await page.screenshot({ path: `${OUT}/${name}-${device}.png` });
+          shots.push(`${OUT}/${name}-${device}.png`);
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(400);
+        }
       }
       // Phones: tapping a starter's slot opens the swap sheet, which lists who he can trade places with.
       if (tab === "team" && device === "phone") {

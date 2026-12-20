@@ -167,11 +167,14 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
           s,
           manager,
           {
+            // Three-way trades send legs (who sends what to whom); the two-team shape still works.
+            legs: body.legs,
             to: str(body.to),
             give: (body.give ?? {}) as never,
             get: (body.get ?? {}) as never,
             fromDrops: body.fromDrops as string[] | undefined,
             note: str(body.note),
+            counterOf: str(body.counterOf) || undefined,
           },
           t,
           id()

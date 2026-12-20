@@ -14,58 +14,58 @@ import { bodyText, Empty, Section, SectionBody } from "./ui";
 import { PlayerById } from "./PlayerCard";
 
 /**
- * What a trade does to each side's best lineup this week, from the projections: your best lineup before
- * and after, theirs the same, and which side comes out ahead. Picks and FAAB aren't priced; they're shown
- * for what they are.
+ * What a trade does to each team's best lineup this week, from the projections: before and after for
+ * every team in it (two or three), and who comes out ahead. Picks and FAAB aren't priced.
  */
 export function TradeAnalyzer({
   me,
-  other,
-  give,
-  get,
+  parties,
+  legs,
 }: {
   me: string;
-  other: string;
-  /** Player ids `me` sends. */
-  give: string[];
-  /** Player ids `me` receives. */
-  get: string[];
+  /** Every team in the trade. */
+  parties: string[];
+  /** Who sends which players to whom (picks and FAAB are ignored). */
+  legs: { from: string; to: string; players: string[] }[];
 }) {
   const { state, projOf } = useBeta();
-  const result = useMemo(() => {
-    if (!state || !state.teams[me] || !state.teams[other]) return null;
-    const list = (m: string, out: string[], inn: string[]) => {
-      const keep = state.teams[m].roster.filter((r) => !out.includes(r.id));
-      const arriving = [...state.teams[me].roster, ...state.teams[other].roster].filter((r) => inn.includes(r.id));
-      return [...keep, ...arriving].map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 }));
-    };
-    const roster = (m: string) => state.teams[m].roster.map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 }));
-    const any = [...state.teams[me].roster, ...state.teams[other].roster].some((r) => projOf(r) !== null);
-    if (!any) return null;
-    return {
-      meBefore: bestLineup(roster(me)),
-      meAfter: bestLineup(list(me, give, get)),
-      otherBefore: bestLineup(roster(other)),
-      otherAfter: bestLineup(list(other, get, give)),
-    };
-  }, [state, projOf, me, other, give, get]);
-  if (!result || (give.length === 0 && get.length === 0)) return null;
-  const mine = Math.round((result.meAfter - result.meBefore) * 10) / 10;
-  const theirs = Math.round((result.otherAfter - result.otherBefore) * 10) / 10;
+  const rows = useMemo(() => {
+    if (!state || parties.some((m) => !state.teams[m])) return null;
+    const everyone = parties.flatMap((m) => state.teams[m].roster);
+    if (!everyone.some((r) => projOf(r) !== null)) return null;
+    const best = (list: typeof everyone) => bestLineup(list.map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 })));
+    return parties.map((m) => {
+      const out = legs.filter((l) => l.from === m).flatMap((l) => l.players);
+      const inn = legs.filter((l) => l.to === m).flatMap((l) => l.players);
+      const before = best(state.teams[m].roster);
+      const after = best([...state.teams[m].roster.filter((r) => !out.includes(r.id)), ...everyone.filter((r) => inn.includes(r.id))]);
+      return { m, before, after, change: Math.round((after - before) * 10) / 10 };
+    });
+  }, [state, projOf, parties, legs]);
+  if (!rows || !legs.some((l) => l.players.length)) return null;
   const sign = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
-  const edge = Math.round((mine - theirs) * 10) / 10;
+  const who = (m: string) => (m === me ? "you" : m);
+  const sorted = [...rows].sort((a, b) => b.change - a.change);
+  const spread = Math.round((sorted[0].change - sorted[sorted.length - 1].change) * 10) / 10;
+  const verdict =
+    spread < 0.5
+      ? "Close to even this week."
+      : rows.length === 2
+        ? `Favors ${who(sorted[0].m)} by ${spread.toFixed(1)} projected points a week.`
+        : `Helps ${who(sorted[0].m)} most (${sign(sorted[0].change)}) and ${who(sorted[2].m)} least (${sign(sorted[2].change)}).`;
   return (
-    <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
+    <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
       <Typography variant="subtitle2">Trade analyzer</Typography>
-      <Typography variant="body2">
-        Your best lineup: {result.meBefore.toFixed(1)} → {result.meAfter.toFixed(1)} ({sign(mine)})
-      </Typography>
-      <Typography variant="body2">
-        {other}&apos;s best lineup: {result.otherBefore.toFixed(1)} → {result.otherAfter.toFixed(1)} ({sign(theirs)})
-      </Typography>
+      {rows.map((r) => (
+        <Typography key={r.m} variant="body2">
+          {r.m === me ? "Your" : `${r.m}'s`} best lineup: {r.before.toFixed(1)} → {r.after.toFixed(1)}{" "}
+          <Box component="span" sx={{ fontWeight: 700, color: r.change > 0.05 ? "success.main" : r.change < -0.05 ? "error.main" : "text.secondary" }}>
+            ({sign(r.change)})
+          </Box>
+        </Typography>
+      ))}
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-        {Math.abs(edge) < 0.5 ? "Close to even this week." : edge > 0 ? `Favors you by ${edge.toFixed(1)} projected points a week.` : `Favors ${other} by ${(-edge).toFixed(1)} projected points a week.`}{" "}
-        Uses this week&apos;s projections only; picks and FAAB aren&apos;t counted.
+        {verdict} Uses this week&apos;s projections only; picks and FAAB aren&apos;t counted.
       </Typography>
     </Box>
   );

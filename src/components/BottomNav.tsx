@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Badge from "@mui/material/Badge";
 import BottomNavigation from "@mui/material/BottomNavigation";
 import BottomNavigationAction from "@mui/material/BottomNavigationAction";
 import List from "@mui/material/List";
@@ -42,6 +43,7 @@ export default function BottomNav({
   labelOf,
   onSelect,
   icons,
+  badges,
 }: {
   nav: readonly NavGroup[];
   /** The selected tab id. */
@@ -50,6 +52,8 @@ export default function BottomNav({
   onSelect: (tabId: string) => void;
   /** Icons by nav id, in place of the league site's own. */
   icons?: Record<string, React.ReactNode>;
+  /** Red counts by tab id (things waiting on you); a group shows the total of its tabs. */
+  badges?: Record<string, number>;
 }) {
   // Which sheet is open: a group's id, "more", or nothing.
   const [sheet, setSheet] = useState<string | null>(null);
@@ -57,7 +61,18 @@ export default function BottomNav({
   const more = nav.slice(MAIN);
   const currentGroup = nav.find((n) => n.tabs.includes(current));
   const value = currentGroup && main.includes(currentGroup) ? currentGroup.id : "more";
-  const iconFor = (id: string) => (icons ?? ICONS)[id];
+  const countOf = (n: NavGroup) => n.tabs.reduce((sum, id) => sum + (badges?.[id] ?? 0), 0);
+  const iconFor = (n: NavGroup) => {
+    const icon = (icons ?? ICONS)[n.id];
+    const count = countOf(n);
+    return count > 0 ? (
+      <Badge badgeContent={count} color="error" max={9}>
+        {icon}
+      </Badge>
+    ) : (
+      icon
+    );
+  };
 
   const pick = (tabId: string) => {
     setSheet(null);
@@ -105,7 +120,8 @@ export default function BottomNav({
               key={n.id}
               value={n.id}
               label={n.label}
-              icon={iconFor(n.id)}
+              aria-label={countOf(n) ? `${n.label}, ${countOf(n)} waiting on you` : undefined}
+              icon={iconFor(n)}
               aria-haspopup={n.tabs.length > 1 ? "dialog" : undefined}
               onClick={() => (n.tabs.length === 1 ? pick(n.tabs[0]) : setSheet(n.id))}
             />
@@ -114,7 +130,15 @@ export default function BottomNav({
             <BottomNavigationAction
               value="more"
               label="More"
-              icon={<MoreHorizIcon />}
+              icon={
+                more.some(countOf) ? (
+                  <Badge variant="dot" color="error">
+                    <MoreHorizIcon />
+                  </Badge>
+                ) : (
+                  <MoreHorizIcon />
+                )
+              }
               aria-haspopup="dialog"
               onClick={() => setSheet("more")}
             />
@@ -134,6 +158,7 @@ export default function BottomNav({
                 {g.tabs.map((id) => (
                   <ListItemButton key={id} selected={id === current} onClick={() => pick(id)} sx={{ px: 2.5, minHeight: 48 }}>
                     <ListItemText primary={labelOf(id)} />
+                    {(badges?.[id] ?? 0) > 0 && <Badge badgeContent={badges![id]} color="error" sx={{ mr: 1 }} />}
                   </ListItemButton>
                 ))}
               </ul>

@@ -13,6 +13,7 @@ import {
   type LogEntry,
   type RosterEntry,
   type TradeAssets,
+  type TradeLeg,
   ELIGIBLE,
   MAX_LOG,
   POSITIONS,
@@ -394,13 +395,56 @@ export function processWaivers(state: BetaState, now: number, force = false, sta
 }
 
 // --- Trades -----------------------------------------------------------------
+// A trade is two or three teams. Each "leg" is what one team sends another, so a two-team trade has
+// up to two legs and a three-way trade up to six. Trades from before three-way trades only have
+// from/to/give/get; the helpers below read both kinds the same way.
 
+/** Everyone in the trade, the proposer first. */
+export const partiesOf = (t: BetaTrade): string[] => t.parties ?? [t.from, t.to];
+
+/** Who sends what to whom. */
+export function legsOf(t: BetaTrade): TradeLeg[] {
+  if (t.legs) return t.legs;
+  return [
+    { from: t.from, to: t.to, ...t.give },
+    { from: t.to, to: t.from, ...t.get },
+  ].filter((l) => sizeOf(l) > 0);
+}
+
+/** The players a team drops to make room for the trade. */
+export const dropsOf = (t: BetaTrade, manager: string): string[] =>
+  t.drops?.[manager] ?? (manager === t.from ? t.fromDrops : manager === t.to ? t.toDrops : []);
+
+/** The teams that still have to accept an open offer. */
+export const waitingOn = (t: BetaTrade): string[] =>
+  t.status !== "proposed" ? [] : partiesOf(t).slice(1).filter((m) => !(t.accepted ?? []).includes(m));
+
+/** Everything a team sends in the trade, to anyone. */
+export const sentBy = (t: BetaTrade, manager: string): TradeAssets => merge(legsOf(t).filter((l) => l.from === manager));
+
+/** Everything a team gets in the trade, from anyone. */
+export const sentTo = (t: BetaTrade, manager: string): TradeAssets => merge(legsOf(t).filter((l) => l.to === manager));
+
+const sizeOf = (a: TradeAssets) => a.players.length + a.picks.length + (a.faab > 0 ? 1 : 0);
+
+function merge(list: TradeAssets[]): TradeAssets {
+  return {
+    players: list.flatMap((a) => a.players),
+    picks: list.flatMap((a) => a.picks),
+    faab: list.reduce((n, a) => n + a.faab, 0),
+  };
+}
+
+/** What `propose` takes: the legs (who sends what to whom). The older two-team shape (to, give, get) still works. */
 export interface ProposeInput {
-  to: string;
-  give: Partial<TradeAssets>;
-  get: Partial<TradeAssets>;
+  legs?: unknown;
+  to?: string;
+  give?: Partial<TradeAssets>;
+  get?: Partial<TradeAssets>;
   fromDrops?: string[];
   note?: string;
+  /** An offer waiting on this manager that this one answers: it's turned down in the same step. */
+  counterOf?: string;
 }
 
 const cleanAssets = (a: Partial<TradeAssets> | undefined): TradeAssets => ({
@@ -411,43 +455,35 @@ const cleanAssets = (a: Partial<TradeAssets> | undefined): TradeAssets => ({
 
 function assetsProblem(state: BetaState, manager: string, a: TradeAssets): string | null {
   const team = state.teams[manager];
+  if (!team) return `${manager} isn't in the league.`;
   if (a.faab < 0 || a.faab > team.faab) return `${manager} doesn't have $${a.faab} FAAB.`;
   for (const id of a.players) if (!team.roster.some((r) => r.id === id)) return `${manager} no longer has every player in this trade.`;
   for (const p of a.picks) if (!team.picks.includes(p)) return `${manager} no longer owns ${p}.`;
   return null;
 }
 
-export function proposeTrade(state: BetaState, manager: string, input: ProposeInput, now: number, id: string): Result {
-  const s = clone(state);
-  if (!s.teams[manager] || !s.teams[input.to] || manager === input.to) return fail("Pick another manager to trade with.");
-  const give = cleanAssets(input.give);
-  const get = cleanAssets(input.get);
-  const total = (a: TradeAssets) => a.players.length + a.picks.length + (a.faab > 0 ? 1 : 0);
-  if (!total(give) && !total(get)) return fail("Add something to the trade.");
-  const problem = assetsProblem(s, manager, give) ?? assetsProblem(s, input.to, get);
-  if (problem) return fail(problem);
-  const fromDrops = Array.isArray(input.fromDrops) ? input.fromDrops.filter((x) => typeof x === "string") : [];
-  if (fromDrops.some((id) => !s.teams[manager].roster.some((r) => r.id === id) || give.players.includes(id)))
-    return fail("You can only drop players who are on your own team.");
-  const names: Record<string, string> = {};
-  for (const m of [manager, input.to]) for (const r of s.teams[m].roster) names[r.id] = r.name;
-  s.trades.unshift({
-    id,
-    from: manager,
-    to: input.to,
-    give,
-    get,
-    fromDrops,
-    toDrops: [],
-    note: typeof input.note === "string" ? input.note.slice(0, 280) : "",
-    status: "proposed",
-    createdAt: now,
-    names,
-  });
-  log(s, "trade", `${manager} proposed a trade to ${input.to}.`, now);
-  return { ok: true, state: s };
+/** Each sender has everything they're sending, and nothing goes to two teams. */
+function legsProblem(s: BetaState, t: Pick<BetaTrade, "legs" | "parties">): string | null {
+  const legs = t.legs ?? [];
+  for (const m of t.parties ?? []) {
+    const problem = assetsProblem(s, m, merge(legs.filter((l) => l.from === m)));
+    if (problem) return problem;
+  }
+  const items = legs.flatMap((l) => [...l.players, ...l.picks]);
+  if (new Set(items).size !== items.length) return "Each player or pick can only go to one team.";
+  return null;
 }
 
+/** How many players a team would have after the trade, with the given drops. */
+const sizeAfter = (s: BetaState, t: BetaTrade, m: string, drops: string[]) =>
+  s.teams[m].roster.length - sentBy(t, m).players.length - drops.length + sentTo(t, m).players.length;
+
+const roomProblem = (s: BetaState, t: BetaTrade, m: string, drops: string[]) => {
+  const over = sizeAfter(s, t, m, drops) - ROSTER_SIZE;
+  return over > 0 ? `That would put you at ${ROSTER_SIZE + over} players. Drop ${over} to make room.` : null;
+};
+
+/** "Kittle, 2027 R3 (Daniel), $10 FAAB" */
 function describe(t: BetaTrade, a: TradeAssets) {
   const bits = [
     ...a.players.map((id) => t.names[id] ?? id.split("|")[0]),
@@ -457,41 +493,119 @@ function describe(t: BetaTrade, a: TradeAssets) {
   return bits.join(", ") || "nothing";
 }
 
+/** "Daniel and Ray", "Daniel, Ray and Zach" */
+const and = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const tradeName = (t: BetaTrade) => `${partiesOf(t).join("–")} trade`;
+
+export function proposeTrade(state: BetaState, manager: string, input: ProposeInput, now: number, id: string): Result {
+  const s = clone(state);
+  if (!s.teams[manager]) return fail("Pick another manager to trade with.");
+  const original = input.counterOf ? s.trades.find((x) => x.id === input.counterOf) : undefined;
+  if (input.counterOf && (!original || original.status !== "proposed" || !partiesOf(original).slice(1).includes(manager)))
+    return fail("You can only counter an open offer that was sent to you.");
+  // The older two-team shape: what you give and what you get from one other team.
+  const raw: unknown[] = Array.isArray(input.legs)
+    ? input.legs
+    : [
+        { from: manager, to: input.to, ...input.give },
+        { from: input.to, to: manager, ...input.get },
+      ];
+  // Clean each leg and fold together any that go the same way.
+  const legs: TradeLeg[] = [];
+  for (const r of raw) {
+    const x = (r ?? {}) as Partial<TradeLeg>;
+    const from = typeof x.from === "string" ? x.from : "";
+    const to = typeof x.to === "string" ? x.to : "";
+    if (!s.teams[from] || !s.teams[to] || from === to) return fail("Pick another manager to trade with.");
+    const a = cleanAssets(x);
+    if (sizeOf(a) === 0) continue;
+    const same = legs.find((l) => l.from === from && l.to === to);
+    if (same) Object.assign(same, merge([same, a]));
+    else legs.push({ from, to, ...a });
+  }
+  if (legs.length === 0) return fail("Add something to the trade.");
+  const parties = [manager, ...new Set(legs.flatMap((l) => [l.from, l.to]).filter((m) => m !== manager))];
+  if (!legs.some((l) => l.from === manager || l.to === manager)) return fail("You have to be one of the teams in the trade.");
+  if (parties.length > 3) return fail("A trade can have at most three teams.");
+  const problem = legsProblem(s, { legs, parties });
+  if (problem) return fail(problem);
+  const fromDrops = Array.isArray(input.fromDrops) ? input.fromDrops.filter((x) => typeof x === "string") : [];
+  const outgoing = legs.flatMap((l) => l.players);
+  if (fromDrops.some((d) => !s.teams[manager].roster.some((r) => r.id === d) || outgoing.includes(d)))
+    return fail("You can only drop players who are on your own team.");
+  const names: Record<string, string> = {};
+  for (const m of parties) for (const r of s.teams[m].roster) names[r.id] = r.name;
+  const t: BetaTrade = {
+    id,
+    from: manager,
+    to: parties[1],
+    give: { players: [], picks: [], faab: 0 },
+    get: { players: [], picks: [], faab: 0 },
+    fromDrops,
+    toDrops: [],
+    note: typeof input.note === "string" ? input.note.slice(0, 280) : "",
+    status: "proposed",
+    createdAt: now,
+    names,
+    parties,
+    legs,
+    accepted: [],
+    drops: { [manager]: fromDrops },
+  };
+  t.give = sentBy(t, manager);
+  t.get = sentTo(t, manager);
+  const room = roomProblem(s, t, manager, fromDrops);
+  if (room) return fail(room);
+  if (original) {
+    // A counter turns the original down and takes its place.
+    t.counterOf = original.id;
+    original.status = "rejected";
+    original.reason = `Countered by ${manager}.`;
+    original.resolvedAt = now;
+  }
+  s.trades.unshift(t);
+  const what = parties.length === 2 ? `a trade to ${parties[1]}` : `a three-way trade with ${and(parties.slice(1))}`;
+  log(s, "trade", original ? `${manager} countered ${original.from}'s offer with ${what}.` : `${manager} proposed ${what}.`, now);
+  return { ok: true, state: s };
+}
+
 /** The first player in a trade (traded or dropped) whose game has started, if any. */
 function lockedInTrade(s: BetaState, t: BetaTrade, started: ReadonlySet<string>): RosterEntry | null {
   if (!started.size) return null;
-  const ids = [...t.give.players, ...t.get.players, ...t.fromDrops, ...t.toDrops];
-  for (const m of [t.from, t.to]) for (const r of s.teams[m]?.roster ?? []) if (ids.includes(r.id) && started.has(r.team)) return r;
+  const parties = partiesOf(t);
+  const ids = [...legsOf(t).flatMap((l) => l.players), ...parties.flatMap((m) => dropsOf(t, m))];
+  for (const m of parties) for (const r of s.teams[m]?.roster ?? []) if (ids.includes(r.id) && started.has(r.team)) return r;
   return null;
 }
 
 function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
-  const a = s.teams[t.from];
-  const b = s.teams[t.to];
-  const problem = assetsProblem(s, t.from, t.give) ?? assetsProblem(s, t.to, t.get);
+  const parties = partiesOf(t);
+  const legs = legsOf(t);
+  const problem = legsProblem(s, { legs, parties });
   if (problem) return problem;
-  const dropsOk = (team: BetaTeam, drops: string[]) => drops.every((id) => team.roster.some((r) => r.id === id) && !t.give.players.includes(id) && !t.get.players.includes(id));
-  if (!dropsOk(a, t.fromDrops) || !dropsOk(b, t.toDrops)) return "A player dropped for this trade isn't available.";
-  const size = (team: BetaTeam, out: TradeAssets, inn: TradeAssets, drops: string[]) =>
-    team.roster.length - out.players.length - drops.length + inn.players.length;
-  if (size(a, t.give, t.get, t.fromDrops) > ROSTER_SIZE) return `${t.from}'s roster would be over ${ROSTER_SIZE}.`;
-  if (size(b, t.get, t.give, t.toDrops) > ROSTER_SIZE) return `${t.to}'s roster would be over ${ROSTER_SIZE}.`;
+  const outgoing = legs.flatMap((l) => l.players);
+  for (const m of parties) {
+    if (!dropsOf(t, m).every((id) => s.teams[m].roster.some((r) => r.id === id) && !outgoing.includes(id)))
+      return "A player dropped for this trade isn't available.";
+  }
+  for (const m of parties) if (sizeAfter(s, t, m, dropsOf(t, m)) > ROSTER_SIZE) return `${m}'s roster would be over ${ROSTER_SIZE}.`;
 
-  const moved: Record<string, BetaPlayer[]> = { [t.from]: [], [t.to]: [] };
-  for (const id of t.give.players) moved[t.to].push(removeFrom(a, id)!);
-  for (const id of t.get.players) moved[t.from].push(removeFrom(b, id)!);
-  for (const [team, drops] of [[a, t.fromDrops], [b, t.toDrops]] as const) {
-    for (const id of drops) {
-      const d = removeFrom(team, id);
+  // Everyone's outgoing players leave first, then the drops, then the arrivals find spots.
+  const arriving: Record<string, BetaPlayer[]> = Object.fromEntries(parties.map((m) => [m, []]));
+  for (const l of legs) for (const id of l.players) arriving[l.to].push(removeFrom(s.teams[l.from], id)!);
+  for (const m of parties) {
+    for (const id of dropsOf(t, m)) {
+      const d = removeFrom(s.teams[m], id);
       if (d) putOnWaivers(s, d, now);
     }
   }
-  for (const p of moved[t.to]) if (!put(b, p, {})) return `No spot for ${p.name} on ${t.to}.`;
-  for (const p of moved[t.from]) if (!put(a, p, {})) return `No spot for ${p.name} on ${t.from}.`;
-  a.picks = [...a.picks.filter((p) => !t.give.picks.includes(p)), ...t.get.picks];
-  b.picks = [...b.picks.filter((p) => !t.get.picks.includes(p)), ...t.give.picks];
-  a.faab += t.get.faab - t.give.faab;
-  b.faab += t.give.faab - t.get.faab;
+  for (const m of parties) for (const p of arriving[m]) if (!put(s.teams[m], p, {})) return `No spot for ${p.name} on ${m}.`;
+  for (const l of legs) {
+    s.teams[l.from].picks = s.teams[l.from].picks.filter((p) => !l.picks.includes(p));
+    s.teams[l.to].picks.push(...l.picks);
+    s.teams[l.from].faab -= l.faab;
+    s.teams[l.to].faab += l.faab;
+  }
   return null;
 }
 
@@ -504,15 +618,24 @@ function finishTrade(s: BetaState, t: BetaTrade, now: number) {
     s.onWaivers = snapshot.onWaivers;
     t.status = "failed";
     t.reason = error;
-    log(s, "trade", `The ${t.from}–${t.to} trade fell through: ${error}`, now);
+    log(s, "trade", `The ${tradeName(t)} fell through: ${error}`, now);
   } else {
     t.status = "completed";
-    log(s, "trade", `Trade done: ${t.from} sent ${describe(t, t.give)} to ${t.to} for ${describe(t, t.get)}.`, now);
+    const parties = partiesOf(t);
+    if (parties.length === 2) {
+      const [a, b] = parties;
+      log(s, "trade", `Trade done: ${a} sent ${describe(t, sentBy(t, a))} to ${b} for ${describe(t, sentBy(t, b))}.`, now);
+    } else {
+      // "Trade done between A, B and C: A sent X to B; B sent Y to C; C sent Z to A." (the player
+      // card's History reads this back, one "sent ... to" part at a time).
+      const parts = legsOf(t).map((l) => `${l.from} sent ${describe(t, l)} to ${l.to}`);
+      log(s, "trade", `Trade done between ${and(parties)}: ${parts.join("; ")}.`, now);
+    }
   }
   t.resolvedAt = now;
 }
 
-/** The receiving manager answers a proposal (or the sender takes it back). */
+/** A team in the trade answers it (or the proposer takes it back). Everyone has to accept before it goes through. */
 export function respondTrade(
   state: BetaState,
   manager: string,
@@ -525,29 +648,43 @@ export function respondTrade(
   const s = clone(state);
   const t = s.trades.find((x) => x.id === id);
   if (!t || t.status !== "proposed") return fail("That trade isn't open anymore.");
+  const parties = partiesOf(t);
+  const others = parties.slice(1);
   if (action === "cancel") {
     if (manager !== t.from) return fail("Only the sender can take it back.");
     t.status = "cancelled";
     t.resolvedAt = now;
-    log(s, "trade", `${t.from} withdrew a trade offer to ${t.to}.`, now);
+    log(s, "trade", `${t.from} withdrew a trade offer to ${and(others)}.`, now);
     return { ok: true, state: s };
   }
-  if (manager !== t.to) return fail("Only the manager it was sent to can answer.");
+  if (!others.includes(manager)) return fail("Only the managers it was sent to can answer.");
   if (action === "reject") {
     t.status = "rejected";
     t.resolvedAt = now;
-    log(s, "trade", `${t.to} turned down ${t.from}'s trade offer.`, now);
+    log(s, "trade", parties.length === 2 ? `${manager} turned down ${t.from}'s trade offer.` : `${manager} turned down ${t.from}'s three-way trade.`, now);
     return { ok: true, state: s };
   }
-  t.toDrops = Array.isArray(opts.drops) ? opts.drops.filter((x) => typeof x === "string") : [];
-  if (t.toDrops.some((id) => !s.teams[manager].roster.some((r) => r.id === id) || t.get.players.includes(id)))
+  if ((t.accepted ?? []).includes(manager)) return fail("You've already accepted this trade.");
+  const drops = Array.isArray(opts.drops) ? opts.drops.filter((x) => typeof x === "string") : [];
+  if (drops.some((d) => !s.teams[manager].roster.some((r) => r.id === d) || sentBy(t, manager).players.includes(d)))
     return fail("You can only drop players who are on your own team.");
-  const problem = assetsProblem(s, t.from, t.give) ?? assetsProblem(s, t.to, t.get);
+  const problem = legsProblem(s, { legs: legsOf(t), parties });
   if (problem) return fail(problem);
+  const room = roomProblem(s, t, manager, drops);
+  if (room) return fail(room);
+  t.drops = { ...Object.fromEntries(parties.map((m) => [m, dropsOf(t, m)])), [manager]: drops };
+  if (manager === t.to) t.toDrops = drops;
+  t.accepted = [...(t.accepted ?? []), manager];
+  const still = others.filter((m) => !t.accepted!.includes(m));
+  if (still.length) {
+    log(s, "trade", `${manager} accepted ${t.from}'s three-way trade. Still waiting on ${and(still)}.`, now);
+    return { ok: true, state: s };
+  }
+  const who = parties.length === 2 ? `${manager} accepted ${t.from}'s trade.` : `${and(others)} accepted ${t.from}'s three-way trade.`;
   if (s.settings.tradeReviewHours > 0) {
     t.status = "review";
     t.reviewUntil = now + s.settings.tradeReviewHours * 3_600_000;
-    log(s, "trade", `${t.to} accepted ${t.from}'s trade. The commissioner has ${s.settings.tradeReviewHours} hours to reject it.`, now);
+    log(s, "trade", `${who} The commissioner has ${s.settings.tradeReviewHours} hours to reject it.`, now);
   } else {
     const locked = lockedInTrade(s, t, started);
     if (locked) return fail(`${lockedMsg(locked)} Accept the trade once his game week is over.`);
@@ -570,7 +707,7 @@ export function reviewTrade(
   if (action === "veto") {
     t.status = "vetoed";
     t.resolvedAt = now;
-    log(s, "trade", `The commissioner vetoed the ${t.from}–${t.to} trade.`, now);
+    log(s, "trade", `The commissioner vetoed the ${tradeName(t)}.`, now);
   } else {
     const locked = lockedInTrade(s, t, started);
     if (locked) return fail(`${lockedMsg(locked)} The trade goes through on its own once his game week is over.`);

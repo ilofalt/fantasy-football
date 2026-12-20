@@ -168,6 +168,12 @@ function betaMoves(log: LogEntry[], name: string): Move[] {
       if ((m = t.match(/^Trade done: (.+?) sent (.*) to (.+?) for (.*)\.$/))) {
         const fromFirst = m[2].split(", ").includes(name);
         out.push({ at: l.at, text: fromFirst ? `Traded from ${m[1]} to ${m[3]}` : `Traded from ${m[3]} to ${m[1]}` });
+      } else if ((m = t.match(/^Trade done between [^:]+: (.*)\.$/))) {
+        // A three-way trade: "A sent X to B; B sent Y to C; C sent Z to A."
+        for (const part of m[1].split("; ")) {
+          const leg = part.match(/^(.+?) sent (.*) to (.+)$/);
+          if (leg && leg[2].split(", ").includes(name)) out.push({ at: l.at, text: `Traded from ${leg[1]} to ${leg[3]} (three-way trade)` });
+        }
       }
     }
   }
