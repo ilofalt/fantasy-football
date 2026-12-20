@@ -133,8 +133,8 @@
      "slot": "RB"
     },
     {
-     "id": "quinshon judkins|CLE",
-     "name": "Quinshon Judkins",
+     "id": "raheim sanders|CLE",
+     "name": "Raheim Sanders",
      "pos": "RB",
      "team": "CLE",
      "slot": "RB"
@@ -168,6 +168,20 @@
      "slot": "W/R/T"
     },
     {
+     "id": "caleb douglas|MIA",
+     "name": "Caleb Douglas",
+     "pos": "WR",
+     "team": "MIA",
+     "slot": "BN"
+    },
+    {
+     "id": "quinshon judkins|CLE",
+     "name": "Quinshon Judkins",
+     "pos": "RB",
+     "team": "CLE",
+     "slot": "BN"
+    },
+    {
      "id": "konata mumpfield|LAR",
      "name": "Konata Mumpfield",
      "pos": "WR",
@@ -179,20 +193,6 @@
      "name": "Kaelon Black",
      "pos": "RB",
      "team": "SF",
-     "slot": "BN"
-    },
-    {
-     "id": "caleb douglas|MIA",
-     "name": "Caleb Douglas",
-     "pos": "WR",
-     "team": "MIA",
-     "slot": "BN"
-    },
-    {
-     "id": "raheim sanders|CLE",
-     "name": "Raheim Sanders",
-     "pos": "RB",
-     "team": "CLE",
      "slot": "BN"
     },
     {
@@ -269,10 +269,10 @@
      "slot": "WR"
     },
     {
-     "id": "tyler warren|IND",
-     "name": "Tyler Warren",
+     "id": "tommy tremble|CAR",
+     "name": "Tommy Tremble",
      "pos": "TE",
-     "team": "IND",
+     "team": "CAR",
      "slot": "TE"
     },
     {
@@ -283,10 +283,10 @@
      "slot": "W/R/T"
     },
     {
-     "id": "antonio williams|WAS",
-     "name": "Antonio Williams",
-     "pos": "WR",
-     "team": "WAS",
+     "id": "tyler warren|IND",
+     "name": "Tyler Warren",
+     "pos": "TE",
+     "team": "IND",
      "slot": "BN"
     },
     {
@@ -297,10 +297,10 @@
      "slot": "BN"
     },
     {
-     "id": "bucky irving|TB",
-     "name": "Bucky Irving",
-     "pos": "RB",
-     "team": "TB",
+     "id": "antonio williams|WAS",
+     "name": "Antonio Williams",
+     "pos": "WR",
+     "team": "WAS",
      "slot": "BN"
     },
     {
@@ -316,6 +316,13 @@
      "pos": "RB",
      "team": "TB",
      "slot": "BN"
+    },
+    {
+     "id": "bucky irving|TB",
+     "name": "Bucky Irving",
+     "pos": "RB",
+     "team": "TB",
+     "slot": "IR"
     },
     {
      "id": "will reichard|MIN",
@@ -450,10 +457,10 @@
    },
    "roster": [
     {
-     "id": "trevor lawrence|JAX",
-     "name": "Trevor Lawrence",
+     "id": "geno smith|NYJ",
+     "name": "Geno Smith",
      "pos": "QB",
-     "team": "JAX",
+     "team": "NYJ",
      "slot": "QB"
     },
     {
@@ -464,10 +471,10 @@
      "slot": "RB"
     },
     {
-     "id": "kyle monangai|CHI",
-     "name": "Kyle Monangai",
+     "id": "bhayshul tuten|JAX",
+     "name": "Bhayshul Tuten",
      "pos": "RB",
-     "team": "CHI",
+     "team": "JAX",
      "slot": "RB"
     },
     {
@@ -499,10 +506,17 @@
      "slot": "W/R/T"
     },
     {
-     "id": "bhayshul tuten|JAX",
-     "name": "Bhayshul Tuten",
-     "pos": "RB",
+     "id": "trevor lawrence|JAX",
+     "name": "Trevor Lawrence",
+     "pos": "QB",
      "team": "JAX",
+     "slot": "BN"
+    },
+    {
+     "id": "kyle monangai|CHI",
+     "name": "Kyle Monangai",
+     "pos": "RB",
+     "team": "CHI",
      "slot": "BN"
     },
     {
@@ -527,17 +541,10 @@
      "slot": "BN"
     },
     {
-     "id": "geno smith|NYJ",
-     "name": "Geno Smith",
-     "pos": "QB",
-     "team": "NYJ",
-     "slot": "BN"
-    },
-    {
-     "id": "chris boswell|PIT",
-     "name": "Chris Boswell",
+     "id": "brandon mcmanus|LAR",
+     "name": "Brandon McManus",
      "pos": "K",
-     "team": "PIT",
+     "team": "LAR",
      "slot": "K"
     },
     {
@@ -614,13 +621,6 @@
      "slot": "BN"
     },
     {
-     "id": "sione vaki|DET",
-     "name": "Sione Vaki",
-     "pos": "RB",
-     "team": "DET",
-     "slot": "BN"
-    },
-    {
      "id": "emanuel wilson|SEA",
      "name": "Emanuel Wilson",
      "pos": "RB",
@@ -639,6 +639,13 @@
      "name": "Rico Dowdle",
      "pos": "RB",
      "team": "PIT",
+     "slot": "BN"
+    },
+    {
+     "id": "joe mixon|SEA",
+     "name": "Joe Mixon",
+     "pos": "RB",
+     "team": "SEA",
      "slot": "BN"
     },
     {
@@ -750,17 +757,17 @@
      "slot": "K"
     },
     {
-     "id": "packers|GB",
-     "name": "Packers",
-     "pos": "DEF",
-     "team": "GB",
-     "slot": "DEF"
-    },
-    {
      "id": "chiefs|KC",
      "name": "Chiefs",
      "pos": "DEF",
      "team": "KC",
+     "slot": "DEF"
+    },
+    {
+     "id": "packers|GB",
+     "name": "Packers",
+     "pos": "DEF",
+     "team": "GB",
      "slot": "BN"
     }
    ]
@@ -917,10 +924,10 @@
      "slot": "WR"
     },
     {
-     "id": "kc concepcion|CLE",
-     "name": "KC Concepcion Jr.",
+     "id": "carnell tate|TEN",
+     "name": "Carnell Tate",
      "pos": "WR",
-     "team": "CLE",
+     "team": "TEN",
      "slot": "WR"
     },
     {
@@ -931,10 +938,10 @@
      "slot": "TE"
     },
     {
-     "id": "carnell tate|TEN",
-     "name": "Carnell Tate",
+     "id": "kc concepcion|CLE",
+     "name": "KC Concepcion Jr.",
      "pos": "WR",
-     "team": "TEN",
+     "team": "CLE",
      "slot": "W/R/T"
     },
     {
@@ -1060,24 +1067,24 @@
      "slot": "BN"
     },
     {
-     "id": "myles price|MIN",
-     "name": "Myles Price",
-     "pos": "WR",
-     "team": "MIN",
-     "slot": "BN"
-    },
-    {
-     "id": "xavier gipson|NYG",
-     "name": "Xavier Gipson",
-     "pos": "WR",
-     "team": "NYG",
-     "slot": "BN"
-    },
-    {
      "id": "shedeur sanders|CLE",
      "name": "Shedeur Sanders",
      "pos": "QB",
      "team": "CLE",
+     "slot": "BN"
+    },
+    {
+     "id": "jawhar jordan|HOU",
+     "name": "Jawhar Jordan",
+     "pos": "RB",
+     "team": "HOU",
+     "slot": "BN"
+    },
+    {
+     "id": "tre tucker|LV",
+     "name": "Tre Tucker",
+     "pos": "WR",
+     "team": "LV",
      "slot": "BN"
     },
     {
