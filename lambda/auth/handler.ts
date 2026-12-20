@@ -1,5 +1,6 @@
 import { betaAction, getBeta, tick } from "./beta";
 import { deleteChat, getChat, postChat, reactChat } from "./beta-chat";
+import { getProjections } from "./beta-projections";
 import { getInjuries, getPlayerNews } from "./beta-news";
 import { getPlayerProfile } from "./beta-profile";
 import { getSeasonStats } from "./beta-stats";
@@ -77,6 +78,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to use the beta." });
     if (method === "GET" && path === "/api/beta/state") return respond(await getBeta(store, user.manager));
+    if (method === "GET" && path === "/api/beta/projections") return respond(await getProjections(store));
     if (method === "GET" && path === "/api/beta/chat") return respond(await getChat(store));
     if (method === "GET" && path === "/api/beta/injuries") return respond(await getInjuries());
     if (method === "GET" && path === "/api/beta/stats") return respond(await getSeasonStats());

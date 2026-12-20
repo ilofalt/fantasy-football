@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadChat, removeChat, reactToChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
+import { act, fetchBeta, loadChat, removeChat, reactToChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, loadEspnProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
 import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
@@ -90,6 +90,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [poolLoaded, setPoolLoaded] = useState(false);
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [projections, setProjections] = useState<{ week: number; players: Record<string, number> } | null>(null);
+  const [espnProj, setEspnProj] = useState<Awaited<ReturnType<typeof loadEspnProjections>>>(null);
   const [live, setLive] = useState<LivePoints | null>(null);
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
   const [nfl, setNfl] = useState<Awaited<ReturnType<typeof loadNflSchedule>>>(null);
@@ -225,6 +226,13 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     });
   }, [user]);
 
+  // ESPN's projections for the beta's week, loaded again when the week moves on.
+  const week = state?.week;
+  useEffect(() => {
+    if (!user || week === undefined) return;
+    loadEspnProjections().then(setEspnProj);
+  }, [user, week]);
+
   // The season's NFL schedule: opponents and kickoffs.
   useEffect(() => {
     if (!user) return;
@@ -300,12 +308,20 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     [injuries]
   );
   const espnIdOf = useCallback((p: BetaPlayer) => espnIds.get(p.id) ?? null, [espnIds]);
+  // ESPN's projection (in the league's scoring) for everyone, free agents included; Yahoo's file only
+  // when ESPN has nothing for him.
   const projOf = useCallback(
     (p: BetaPlayer): number | null => {
-      if (!projections || !state || projections.week !== state.week) return null;
+      if (!state) return null;
+      if (espnProj && espnProj.week === state.week) {
+        const espnId = espnIds.get(p.id);
+        const v = p.pos === "DEF" ? espnProj.defenses[p.team] : espnId ? espnProj.players[espnId] : undefined;
+        if (v !== undefined) return v;
+      }
+      if (!projections || projections.week !== state.week) return null;
       return projections.players[p.id] ?? null;
     },
-    [projections, state]
+    [espnProj, espnIds, projections, state]
   );
   const photoOf = useCallback(
     (p: BetaPlayer) => {
