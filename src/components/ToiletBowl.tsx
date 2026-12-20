@@ -1,3 +1,5 @@
+"use client";
+
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Container from "@mui/material/Container";
@@ -7,6 +9,7 @@ import { seedingStatus, seedingStandings } from "@/content/projectedStandings";
 import { toiletBowlBracket } from "@/content/postseason";
 import { seedTeams } from "@/lib/playoffs/seed";
 import BracketView from "./BracketView";
+import useLiveWeek from "@/lib/live/useLiveWeek";
 import Permalink from "./Permalink";
 
 const RULES = [
@@ -19,6 +22,7 @@ const RULES = [
 
 export default function ToiletBowl() {
   const seeded = seedTeams(seedingStandings());
+  const live = useLiveWeek();
 
   return (
     <Box component="section" id="toiletbowl" sx={{ pb: { xs: 8, md: 12 } }}>
@@ -47,7 +51,7 @@ export default function ToiletBowl() {
               </Typography>
               <Permalink tab="toiletbowl" anchor="toilet-bowl-bracket" label="the Toilet Bowl bracket" />
             </Stack>
-            <BracketView bracket={toiletBowlBracket} seeded={seeded} label="Toilet Bowl bracket" />
+            <BracketView bracket={toiletBowlBracket} seeded={seeded} live={live} label="Toilet Bowl bracket" />
           </Card>
 
           <Card variant="outlined" id="rules" sx={{ p: { xs: 2.5, md: 3 } }}>

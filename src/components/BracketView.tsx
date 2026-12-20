@@ -1,57 +1,24 @@
 import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import WcIcon from "@mui/icons-material/Wc";
 import type { BracketGame, PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 
+/** Live points for the week being played, by manager, for games that aren't final yet. */
+export type LiveScores = { week: number; teams: Record<string, { points: number; proj: number }> };
+
+// The bracket drawn as a bracket: one column per week plus the winner's box, games joined by lines.
+// A round that feeds a round of the same size (Round 1 into the reseeded semifinals) is joined by
+// dashed lines, since who meets whom isn't fixed until the round is over. On a phone the whole
+// thing scrolls sideways.
+
+const GAP = 32; // px between columns, where the lines run
+const LINE = "text.disabled";
+
 function record(t: SeededTeam): string {
   return t.ties ? `${t.wins}-${t.losses}-${t.ties}` : `${t.wins}-${t.losses}`;
-}
-
-function SlotLine({
-  slot,
-  seeded,
-  score,
-  tag,
-  dense,
-}: {
-  slot: Slot;
-  seeded: SeededTeam[];
-  score?: number;
-  tag?: { label: string; color: "success" | "error" | "default" };
-  dense?: boolean;
-}) {
-  const team = "seed" in slot ? seeded.find((t) => t.seed === slot.seed) : undefined;
-  return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minHeight: dense ? { xs: 24, sm: 28 } : 28, ...(dense ? { fontSize: { xs: "0.85rem", sm: "1rem" }, "& .MuiTypography-root": { fontSize: "inherit" }, "& .MuiTypography-body2": { fontSize: { xs: "0.78rem", sm: "0.875rem" } } } : {}) }}>
-      <Typography
-        component="span"
-        color="text.secondary"
-        sx={{ width: "1.5rem", fontWeight: 700, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}
-      >
-        {team?.seed ?? ""}
-      </Typography>
-      {team ? (
-        <Typography component="span" sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>
-          {team.manager}
-          <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1, fontVariantNumeric: "tabular-nums" }}>
-            {record(team)}
-          </Typography>
-        </Typography>
-      ) : (
-        <Typography component="span" variant="body2" color="text.secondary" sx={{ flex: 1, fontStyle: "italic" }}>
-          {"label" in slot ? slot.label : "TBD"}
-        </Typography>
-      )}
-      {tag && <Chip size="small" variant="outlined" color={tag.color} label={tag.label} />}
-      {score !== undefined && (
-        <Typography component="span" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-          {score.toFixed(2)}
-        </Typography>
-      )}
-    </Stack>
-  );
 }
 
 function slotSeed(slot: Slot): number {
@@ -66,89 +33,341 @@ function winnerIndex(game: BracketGame): 0 | 1 | null {
   return slotSeed(game.slots[0]) <= slotSeed(game.slots[1]) ? 0 : 1;
 }
 
-function GameBox({
+type Tag = { label: string; color: "success.main" | "error.main" | "text.secondary" };
+
+function TeamRow({
+  slot,
+  seeded,
+  score,
+  proj,
+  bold,
+  tag,
+  byeSeed,
+  last,
+}: {
+  slot: Slot;
+  seeded: SeededTeam[];
+  score?: number;
+  proj?: number;
+  bold?: boolean;
+  tag?: Tag;
+  byeSeed: (seed: number) => boolean;
+  last?: boolean;
+}) {
+  const team = "seed" in slot ? seeded.find((t) => t.seed === slot.seed) : undefined;
+  return (
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: "center", minHeight: 44, px: 1.25, py: 0.5, borderBottom: last ? 0 : 1, borderColor: "divider" }}
+    >
+      {team ? (
+        <Box
+          component="span"
+          sx={{
+            width: 22,
+            height: 22,
+            flexShrink: 0,
+            borderRadius: 0.75,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "0.72rem",
+            fontWeight: 700,
+            bgcolor: byeSeed(team.seed) ? "primary.main" : "secondary.main",
+            color: byeSeed(team.seed) ? "primary.contrastText" : "secondary.contrastText",
+          }}
+        >
+          {team.seed}
+        </Box>
+      ) : (
+        <Box component="span" aria-hidden sx={{ width: 22, height: 22, flexShrink: 0, borderRadius: 0.75, border: 1, borderStyle: "dashed", borderColor: LINE }} />
+      )}
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        {team ? (
+          <Typography component="span" sx={{ fontWeight: bold ? 700 : 500, fontSize: "0.9rem", display: "block", lineHeight: 1.25 }} noWrap>
+            {team.manager}
+          </Typography>
+        ) : (
+          <Typography component="span" color="text.secondary" sx={{ fontStyle: "italic", fontSize: "0.82rem", display: "block", lineHeight: 1.25 }}>
+            {"label" in slot ? slot.label : "TBD"}
+          </Typography>
+        )}
+        {team && (
+          <Typography component="span" color="text.secondary" sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums", mr: 0.75 }}>
+            {record(team)}
+          </Typography>
+        )}
+        {tag && (
+          <Typography component="span" sx={{ color: tag.color, fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+            {tag.label}
+          </Typography>
+        )}
+      </Box>
+      {score !== undefined && (
+        <Box sx={{ textAlign: "right", lineHeight: 1.1, flexShrink: 0 }}>
+          <Typography component="span" sx={{ display: "block", fontWeight: bold ? 700 : 400, fontVariantNumeric: "tabular-nums", fontSize: "0.95rem" }}>
+            {score.toFixed(2)}
+          </Typography>
+          {proj !== undefined && (
+            <Typography component="span" color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", fontVariantNumeric: "tabular-nums" }}>
+              proj {proj.toFixed(1)}
+            </Typography>
+          )}
+        </Box>
+      )}
+    </Stack>
+  );
+}
+
+function GameCard({
   game,
+  title,
   seeded,
   advances,
   final,
-  dense,
+  live,
+  week,
+  byeSeed,
 }: {
   game: BracketGame;
+  title: string;
   seeded: SeededTeam[];
   advances: PostseasonBracket["advances"];
   final: boolean;
-  dense?: boolean;
+  live?: LiveScores;
+  week: number;
+  byeSeed: (seed: number) => boolean;
 }) {
   const w = winnerIndex(game);
-  const tagFor = (i: 0 | 1) => {
+  const tagFor = (i: 0 | 1): Tag | undefined => {
     if (w === null) return undefined;
     const won = i === w;
-    if (advances === "winner") {
-      if (!won) return undefined;
-      return { label: final ? "Champion" : "Advances", color: "success" as const };
-    }
-    if (won) return { label: final ? "Survived" : "Safe", color: "success" as const };
-    return { label: final ? "Lost the Toilet Bowl" : "Moves on", color: "error" as const };
+    if (advances === "winner") return won ? { label: final ? "Champion" : "Advances", color: "success.main" } : undefined;
+    if (won) return { label: final ? "Survived" : "Safe", color: "success.main" };
+    return { label: final ? "Lost the Toilet Bowl" : "Moves on", color: "error.main" };
   };
+  // Live points while the game is on: both teams known, the week being played, no final score yet.
+  const managers = game.slots.map((s) => ("seed" in s ? seeded.find((t) => t.seed === s.seed)?.manager : undefined));
+  const liveRows = !game.scores && live && live.week === week ? managers.map((m) => (m ? live.teams[m] : undefined)) : undefined;
+  const isLive = !!liveRows && liveRows.every(Boolean);
+  const scores = game.scores ?? (isLive ? ([liveRows![0]!.points, liveRows![1]!.points] as [number, number]) : undefined);
+  const leader = game.scores ? w : isLive && scores && scores[0] !== scores[1] ? (scores[0] > scores[1] ? 0 : 1) : null;
+
   return (
-    <Box data-testid="bracket-game" sx={{ border: 1, borderColor: "divider", borderRadius: dense ? 1 : 2, p: dense ? { xs: 1, sm: 1.5 } : 1.5 }}>
-      <SlotLine slot={game.slots[0]} seeded={seeded} score={game.scores?.[0]} tag={tagFor(0)} dense={dense} />
-      <Typography variant="caption" color="text.secondary" sx={{ display: dense ? { xs: "none", sm: "block" } : "block", pl: "2.25rem" }}>
-        vs.
-      </Typography>
-      <SlotLine slot={game.slots[1]} seeded={seeded} score={game.scores?.[1]} tag={tagFor(1)} dense={dense} />
+    <Box data-testid="bracket-game" sx={{ width: "100%", border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", overflow: "hidden" }}>
+      <Stack
+        direction="row"
+        sx={{ justifyContent: "space-between", alignItems: "center", minHeight: 28, px: 1.25, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider" }}
+      >
+        <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          {title}
+        </Typography>
+        {isLive ? (
+          <Box component="span" sx={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em", color: "error.contrastText", bgcolor: "error.main", borderRadius: 0.5, px: 0.75 }}>
+            LIVE
+          </Box>
+        ) : game.scores ? (
+          <Typography component="span" color="text.secondary" sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase" }}>
+            Final
+          </Typography>
+        ) : null}
+      </Stack>
+      {([0, 1] as const).map((i) => (
+        <TeamRow
+          key={i}
+          slot={game.slots[i]}
+          seeded={seeded}
+          score={scores?.[i]}
+          proj={isLive ? liveRows![i]!.proj : undefined}
+          bold={leader === i}
+          tag={tagFor(i)}
+          byeSeed={byeSeed}
+          last={i === 1}
+        />
+      ))}
     </Box>
   );
 }
 
+/** The box at the end: who won it all (or, in the Toilet Bowl, who lost it all). */
+function EndBox({ bracket, seeded }: { bracket: PostseasonBracket; seeded: SeededTeam[] }) {
+  const final = bracket.rounds[bracket.rounds.length - 1]?.games[0];
+  const w = final ? winnerIndex(final) : null;
+  const pick = w === null ? null : bracket.advances === "winner" ? w : ((1 - w) as 0 | 1);
+  const slot = pick === null ? undefined : final!.slots[pick];
+  const who = slot && "seed" in slot ? seeded.find((t) => t.seed === slot.seed)?.manager : undefined;
+  const playoffs = bracket.advances === "winner";
+  return (
+    <Stack
+      spacing={0.5}
+      sx={{
+        width: "100%",
+        alignItems: "center",
+        textAlign: "center",
+        py: 2,
+        px: 1,
+        borderRadius: 1,
+        border: 2,
+        borderColor: playoffs ? "#b8860b" : "error.main",
+        bgcolor: playoffs ? "rgba(250, 204, 21, 0.12)" : "rgba(198, 40, 40, 0.06)",
+      }}
+    >
+      {playoffs ? <EmojiEventsIcon sx={{ color: "#b8860b", fontSize: 32 }} /> : <WcIcon sx={{ color: "error.main", fontSize: 32 }} />}
+      <Typography sx={{ fontFamily: "var(--font-display), 'Oswald', sans-serif", fontWeight: 700, fontSize: "1.15rem", lineHeight: 1.2 }}>{who ?? "TBD"}</Typography>
+      <Typography color="text.secondary" sx={{ fontSize: "0.72rem" }}>
+        {who ? (playoffs ? "League champion" : "Lost the Toilet Bowl") : `Decided Week ${bracket.rounds[bracket.rounds.length - 1]?.week}`}
+      </Typography>
+    </Stack>
+  );
+}
+
 /**
- * A postseason bracket, one column per week (stacked on phones). `dense` (the beta) tightens the
- * cards on phones and drops the "vs." line there.
+ * A postseason bracket. `live` fills in the points of the week being played. `dense` is kept for the
+ * beta's callers; the bracket looks the same everywhere.
  */
 export default function BracketView({
   bracket,
   seeded,
   label,
-  dense = false,
+  live,
 }: {
   bracket: PostseasonBracket;
   seeded: SeededTeam[];
   label: string;
+  live?: LiveScores;
   dense?: boolean;
 }) {
-  const last = bracket.rounds.length - 1;
+  const rounds = bracket.rounds;
+  const last = rounds.length - 1;
+  const byes = new Set(rounds[0]?.byes ?? []);
+  const byeSeed = (s: number) => byes.has(s);
+  const columns = rounds.length + 1;
+  const half = `${GAP / 2}px`;
+  const lineX = (dashed: boolean) => ({ borderTop: 2, borderTopStyle: dashed ? "dashed" : "solid", borderColor: LINE });
+
   return (
-    <Box
-      component="section"
-      aria-label={label}
-      sx={{
-        display: "grid",
-        gap: dense ? { xs: 1.5, md: 2 } : { xs: 2.5, md: 2 },
-        gridTemplateColumns: { xs: "1fr", md: `repeat(${bracket.rounds.length}, 1fr)` },
-        alignItems: "start",
-      }}
-    >
-      {bracket.rounds.map((round, r) => (
-        <Box key={round.week} data-testid="bracket-round">
-          <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block" }}>
-            Week {round.week} · {round.name}
-          </Typography>
-          <Stack spacing={dense ? { xs: 1, sm: 1.5 } : 1.5} sx={{ mt: 0.5 }}>
-            {round.games.map((g, i) => (
-              <GameBox key={i} game={g} seeded={seeded} advances={bracket.advances} final={r === last} dense={dense} />
-            ))}
-            {round.byes?.map((seed) => (
+    <Box component="section" aria-label={label}>
+      <Box sx={{ overflowX: "auto", pb: 1, mx: { xs: -0.5, sm: 0 }, px: { xs: 0.5, sm: 0 } }}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${rounds.length}, minmax(180px, 1fr)) minmax(124px, 0.7fr)`,
+            gridTemplateRows: "auto 1fr auto",
+            columnGap: `${GAP}px`,
+            minWidth: rounds.length * 180 + 124 + (columns - 1) * GAP,
+          }}
+        >
+          {rounds.map((round, r) => {
+            const next = rounds[r + 1];
+            // Into a smaller round, pairs of games meet at an elbow; into one the same size, straight across.
+            const merges = !!next && next.games.length < round.games.length;
+            const fromMerge = r > 0 && rounds[r - 1].games.length > round.games.length;
+            const dashedOut = !!next && !merges;
+            return (
               <Box
-                key={seed}
-                data-testid="bye-team"
-                sx={{ border: 1, borderColor: "divider", borderStyle: "dashed", borderRadius: dense ? 1 : 2, p: dense ? { xs: 1, sm: 1.5 } : 1.5 }}
+                key={round.week}
+                data-testid="bracket-round"
+                sx={{ display: "grid", gridRow: "span 3", gridTemplateRows: "subgrid" }}
               >
-                <SlotLine slot={{ seed }} seeded={seeded} tag={{ label: "Bye", color: "default" }} dense={dense} />
+                <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}>
+                  Week {round.week} · {round.name}
+                </Typography>
+                <Box sx={{ display: "flex", flexDirection: "column", position: "relative" }}>
+                  {round.games.map((g, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        flex: 1,
+                        display: "flex",
+                        alignItems: "center",
+                        py: 1,
+                        position: "relative",
+                        // Line out to the next column: all the way across, or halfway to the elbow.
+                        "&::after": {
+                          content: '""',
+                          position: "absolute",
+                          top: "50%",
+                          right: next || r === last ? (merges ? `-${half}` : `-${GAP}px`) : 0,
+                          width: merges ? half : `${GAP}px`,
+                          ...lineX(dashedOut),
+                        },
+                        // The second half of an elbow, into this game.
+                        ...(fromMerge
+                          ? { "&::before": { content: '""', position: "absolute", top: "50%", left: `-${half}`, width: half, ...lineX(false) } }
+                          : {}),
+                      }}
+                    >
+                      <GameCard
+                        game={g}
+                        title={r === last ? round.name : round.games.length > 1 ? `Game ${i + 1}` : round.name}
+                        seeded={seeded}
+                        advances={bracket.advances}
+                        final={r === last}
+                        live={live}
+                        week={round.week}
+                        byeSeed={byeSeed}
+                      />
+                    </Box>
+                  ))}
+                  {/* The elbow's upright, from the middle of the first game of each pair to the second. */}
+                  {merges &&
+                    Array.from({ length: Math.floor(round.games.length / 2) }, (_, k) => {
+                      const n = round.games.length;
+                      return (
+                        <Box
+                          key={k}
+                          aria-hidden
+                          sx={{
+                            position: "absolute",
+                            right: `-${half}`,
+                            top: `${((2 * k + 0.5) / n) * 100}%`,
+                            height: `${(1 / n) * 100}%`,
+                            borderRight: 2,
+                            borderColor: LINE,
+                            mr: "-1px",
+                          }}
+                        />
+                      );
+                    })}
+                </Box>
+                <Box>
+                  {round.byes && round.byes.length > 0 && (
+                    <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75, mt: 1 }}>
+                      <Typography component="span" color="text.secondary" sx={{ width: "100%", fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        Byes
+                      </Typography>
+                      {round.byes.map((seed) => {
+                        const t = seeded.find((x) => x.seed === seed);
+                        return (
+                          <Box
+                            key={seed}
+                            data-testid="bye-team"
+                            sx={{ border: 1, borderColor: "divider", borderRadius: 3, px: 1.25, py: 0.25, fontSize: "0.8rem", whiteSpace: "nowrap" }}
+                          >
+                            <Box component="strong" sx={{ mr: 0.5 }}>
+                              {seed}
+                            </Box>
+                            {t?.manager ?? "TBD"}
+                          </Box>
+                        );
+                      })}
+                    </Stack>
+                  )}
+                </Box>
               </Box>
-            ))}
-          </Stack>
+            );
+          })}
+          <Box sx={{ display: "grid", gridRow: "span 3", gridTemplateRows: "subgrid" }}>
+            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}>
+              {bracket.advances === "winner" ? "Champion" : "Last place"}
+            </Typography>
+            <Box sx={{ display: "flex", alignItems: "center", py: 1 }}>
+              <EndBox bracket={bracket} seeded={seeded} />
+            </Box>
+          </Box>
         </Box>
-      ))}
+      </Box>
     </Box>
   );
 }

@@ -7,7 +7,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import BracketView from "@/components/BracketView";
+import BracketView, { type LiveScores } from "@/components/BracketView";
 import { playoffBracket, toiletBowlBracket, type BracketGame, type PostseasonBracket, type Slot } from "@/content/postseason";
 import { winPct, type SeededTeam } from "@/lib/playoffs/seed";
 import { seedingOf, standings, weekScore } from "@/lib/beta/engine";
@@ -81,18 +81,32 @@ function Rules({ rules }: { rules: string[] }) {
 
 export function BetaBrackets({ state }: { state: BetaState }) {
   const seeded = seedingOf(state);
+  const { pointsOf } = useBeta();
+  const projection = useTeamProjection();
+  // Points so far in the week being played, from each team's beta starters, until the week is scored.
+  const live: LiveScores = { week: state.week, teams: {} };
+  for (const [manager, team] of Object.entries(state.teams)) {
+    const proj = projection(state.week, manager);
+    if (!proj) continue;
+    const adj = state.adjustments.filter((a) => a.week === state.week && a.manager === manager).reduce((x, a) => x + a.delta, 0);
+    const starters = team.roster.filter((r) => r.slot !== "BN" && r.slot !== "IR");
+    // Nobody has played yet: no score to show, just as the Matchups tab shows none.
+    if (!starters.some((r) => pointsOf(r) !== null)) continue;
+    const points = starters.reduce((x, r) => x + (pointsOf(r) ?? 0), 0) + adj;
+    live.teams[manager] = { points: Math.round(points * 100) / 100, proj: proj.total };
+  }
   return (
     <Stack spacing={3}>
       <Box>
         <SectionTitle title="Playoffs" meta="Top 6 · Weeks 15–17" />
-        <BracketView bracket={fill(playoffBracket, "playoffs", state, seeded)} seeded={seeded} label="Playoff bracket" dense />
+        <BracketView bracket={fill(playoffBracket, "playoffs", state, seeded)} seeded={seeded} live={live} label="Playoff bracket" />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={PLAYOFF_RULES} />
         </Box>
       </Box>
       <Box>
         <SectionTitle title="Toilet Bowl" meta="Bottom 6 · Weeks 15–17" />
-        <BracketView bracket={fill(toiletBowlBracket, "toiletbowl", state, seeded)} seeded={seeded} label="Toilet Bowl bracket" dense />
+        <BracketView bracket={fill(toiletBowlBracket, "toiletbowl", state, seeded)} seeded={seeded} live={live} label="Toilet Bowl bracket" />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={TOILET_RULES} />
         </Box>

@@ -3,6 +3,7 @@
 //
 //   npm run beta:shots                      # My Team, Players and Waivers, desktop and phone
 //   npm run beta:shots -- waivers trades    # just these tabs ("home" is the main site's front page)
+//   npm run beta:shots -- site:playoffs        # a main league site tab
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
 //   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
@@ -195,6 +196,13 @@ async function main() {
         // Logged in, the front page opens your matchup in a popup; close it to see the page.
         await page.waitForTimeout(2000);
         await page.keyboard.press("Escape");
+      } else if (tab.startsWith("site:")) {
+        // "site:<tab>" is one of the main league site's tabs, like site:playoffs.
+        const id = tab.slice(5);
+        await page.goto(`${WEB}/#${id}`, { timeout: 180_000 });
+        await page.locator(`section#${id}`).waitFor({ timeout: 120_000 });
+        await page.waitForTimeout(2000);
+        await page.keyboard.press("Escape");
       } else {
         await page.goto(`${WEB}/beta${tab === "team" ? "" : `#${tab}`}`, { timeout: 180_000 });
         // The league site's Trades and Waivers pages keep their own section ids inside the beta.
@@ -228,7 +236,7 @@ async function main() {
         const hidden = rows.filter((r) => !r.shown).map((r) => r.slot);
         check(rows.length >= 9 && hidden.length === 0, hidden.length ? `starters off the first screen: ${hidden.join(", ")}` : `all ${rows.length} starters on the first screen`);
       }
-      const base = `${OUT}/${tab}-${device}`;
+      const base = `${OUT}/${tab.replace(":", "-")}-${device}`;
       await page.screenshot({ path: `${base}.png` });
       await page.screenshot({ path: `${base}-full.png`, fullPage: true });
       shots.push(`${base}.png`, `${base}-full.png`);
