@@ -1,0 +1,74 @@
+"use client";
+
+import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import type { LiveEntry, LiveGame } from "@/lib/live/types";
+
+/**
+ * A player's game this week, live: the game's status, his fantasy points so far in the league's
+ * scoring, his box score at a glance and the stats that scored. Shared by both sites' player cards.
+ */
+export default function LiveGameBox({
+  game,
+  entry,
+  opponent,
+  projected,
+}: {
+  /** The game from ESPN's live file, if his team plays this week. */
+  game?: LiveGame | null;
+  entry?: LiveEntry | null;
+  /** "@ KC", "vs Den", or a status line when the live file doesn't have the game yet. */
+  opponent?: string;
+  projected?: number | null;
+}) {
+  const started = !!game && game.state !== "pre";
+  const status = !game
+    ? opponent || "No game this week"
+    : game.state === "pre"
+      ? game.start
+        ? new Date(game.start).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })
+        : game.detail
+      : game.detail;
+  return (
+    <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.5 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: started ? 1 : 0 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="subtitle2">This week&apos;s game</Typography>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {status}
+            {game && opponent ? ` · ${opponent}` : ""}
+          </Typography>
+        </Box>
+        {game?.state === "in" && <Chip size="small" color="error" label="Live" />}
+        {game?.state === "post" && <Chip size="small" variant="outlined" label="Final" />}
+      </Stack>
+      {started ? (
+        <>
+          <Typography sx={{ fontWeight: 800, fontSize: "1.6rem", lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
+            {(entry?.points ?? 0).toFixed(2)}
+            <Typography component="span" color="text.secondary" sx={{ fontSize: "0.85rem", fontWeight: 400, ml: 0.75 }}>
+              pts{projected !== null && projected !== undefined ? ` · proj ${projected.toFixed(1)}` : ""}
+            </Typography>
+          </Typography>
+          {entry?.box && (
+            <Typography variant="body2" sx={{ mt: 0.5 }}>
+              {entry.box}
+            </Typography>
+          )}
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+            {entry?.line || "No stats yet."}
+          </Typography>
+        </>
+      ) : (
+        projected !== null &&
+        projected !== undefined && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Projected {projected.toFixed(1)} pts
+          </Typography>
+        )
+      )}
+    </Box>
+  );
+}

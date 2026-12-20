@@ -12,11 +12,6 @@ import DialogContent from "@mui/material/DialogContent";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import Drawer from "@mui/material/Drawer";
@@ -25,8 +20,10 @@ import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { ownerOf } from "@/lib/beta/engine";
-import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile, type ProfileTable } from "@/lib/beta/client";
+import { liveEntryOf, ownerOf } from "@/lib/beta/engine";
+import LiveGameBox from "@/components/LiveGameBox";
+import PlayerStatTable from "@/components/PlayerStatTable";
+import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile } from "@/lib/beta/client";
 import type { BetaPlayer, BetaSeed, LogEntry, Pos } from "@/lib/beta/types";
 import type { ChatTargetInput } from "@/lib/beta/chat";
 import { ReactButton } from "./Chat";
@@ -206,43 +203,6 @@ function betaMoves(log: LogEntry[], name: string): Move[] {
   return out;
 }
 
-function Grid({ t }: { t: ProfileTable }) {
-  return (
-    <Box sx={{ overflowX: "auto", mb: 2 }}>
-      <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-        {t.title}
-      </Typography>
-      <Table size="small" sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, fontVariantNumeric: "tabular-nums" } }}>
-        <TableHead>
-          <TableRow>
-            {t.labels.map((l, i) => (
-              <TableCell key={`${l}-${i}`} align={i === 0 ? "left" : "right"} sx={{ fontWeight: 700 }}>
-                {l}
-              </TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {t.rows.map((r) => (
-            <TableRow key={r.key}>
-              {r.cells.map((c, i) => (
-                <TableCell key={i} align={i === 0 ? "left" : "right"} sx={t.labels[i] === "FPTS" ? { fontWeight: 700, color: "primary.main" } : undefined}>
-                  {c}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {t.note && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-          {t.note}
-        </Typography>
-      )}
-    </Box>
-  );
-}
-
 const when = (s: string) => {
   const t = Date.parse(s);
   return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
@@ -282,7 +242,7 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
 }
 
 function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInput | null; onClose: () => void }) {
-  const { me, state, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, run, busy } = useBeta();
+  const { me, state, live, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, gameOf, run, busy } = useBeta();
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
@@ -396,6 +356,19 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
         {tab === "overview" && (
           <Stack spacing={2}>
+            {/* His game this week, live: status, points so far, box score and the stats that scored. */}
+            {(() => {
+              const thisWeek = live && live.seasonType === 2 && live.week === state.week ? live : null;
+              const g = gameOf(p.team);
+              return (
+                <LiveGameBox
+                  game={thisWeek?.games[p.team] ?? null}
+                  entry={thisWeek ? liveEntryOf(thisWeek, p) : null}
+                  opponent={g === "bye" ? "Bye week" : g ? `${g.home ? "vs" : "@"} ${g.opp}` : undefined}
+                  projected={proj}
+                />
+              );
+            })()}
             {injury && (
               <Typography>
                 <strong>{injury.status}</strong>
@@ -463,11 +436,11 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
         {tab === "log" &&
           profile !== undefined &&
-          (profile?.gamelog ? <Grid t={profile.gamelog} /> : <Typography color="text.secondary">No game log available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
+          (profile?.gamelog ? <PlayerStatTable t={profile.gamelog} /> : <Typography color="text.secondary">No game log available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
 
         {tab === "stats" &&
           profile !== undefined &&
-          (profile && profile.stats.length > 0 ? profile.stats.map((t) => <Grid key={t.title} t={t} />) : <Typography color="text.secondary">No season stats available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
+          (profile && profile.stats.length > 0 ? profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />) : <Typography color="text.secondary">No season stats available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2, flexWrap: "wrap", rowGap: 1 }}>

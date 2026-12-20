@@ -25,6 +25,12 @@ import {
 } from "@/lib/matchups/types";
 import Permalink from "./Permalink";
 import WinBar from "./WinBar";
+import PlayerSheet from "./PlayerSheet";
+import ButtonBase from "@mui/material/ButtonBase";
+import { createContext, useContext, useState } from "react";
+
+/** Opens a player's card from anywhere in the matchup window. */
+const OpenPlayer = createContext<((p: RosterPlayer) => void) | null>(null);
 import { GAME_SD } from "@/content/odds";
 
 export function ordinal(n: number): string {
@@ -91,6 +97,7 @@ function ManagerHeader({
 
 function PlayerCell({ player, align }: { player: RosterPlayer | null; align: "left" | "right" }) {
   const right = align === "right";
+  const open = useContext(OpenPlayer);
   if (!player) {
     return (
       <Typography variant="body2" color="text.secondary" sx={{ textAlign: right ? "right" : "left", fontStyle: "italic" }}>
@@ -101,6 +108,13 @@ function PlayerCell({ player, align }: { player: RosterPlayer | null; align: "le
   const isDefense = player.position === "DEF";
   const dim = player.slot === "IR" || player.game === "Bye";
   return (
+    // Tapping a player opens his card: his game live, bio, news, game log and stats.
+    <ButtonBase
+      onClick={open ? () => open(player) : undefined}
+      disabled={!open}
+      aria-label={`Open ${player.name}`}
+      sx={{ display: "block", width: "100%", minWidth: 0, textAlign: "inherit", borderRadius: 1, "&:hover": { bgcolor: open ? "action.hover" : undefined } }}
+    >
     <Stack direction={right ? "row-reverse" : "row"} spacing={1.25} sx={{ alignItems: "center", minWidth: 0, opacity: dim ? 0.6 : 1 }}>
       <Avatar
         src={player.imageUrl ?? undefined}
@@ -150,6 +164,7 @@ function PlayerCell({ player, align }: { player: RosterPlayer | null; align: "le
         </Typography>
       )}
     </Stack>
+    </ButtonBase>
   );
 }
 
@@ -370,6 +385,7 @@ export default function MatchupDetail({
   onClose: () => void;
 }) {
   const shownBye = matchup ? null : bye;
+  const [player, setPlayer] = useState<RosterPlayer | null>(null);
   const title = matchup
     ? `${matchup.teams[0].manager} vs. ${matchup.teams[1].manager}`
     : shownBye
@@ -377,6 +393,7 @@ export default function MatchupDetail({
       : "";
   const id = matchup?.id ?? shownBye?.id;
   return (
+    <>
     <ResponsiveDialog
       open={matchup !== null || shownBye !== null}
       onClose={onClose}
@@ -396,14 +413,19 @@ export default function MatchupDetail({
             </IconButton>
           </Stack>
           <DialogContent>
+            <OpenPlayer.Provider value={setPlayer}>
             {matchup ? (
               <MatchupDetailContent matchup={matchup} note={note} final={final} me={me} />
             ) : (
               shownBye && <ByeDetailContent bye={shownBye} isMe={shownBye.team.manager === me} final={final} />
             )}
+            </OpenPlayer.Provider>
           </DialogContent>
         </>
       )}
     </ResponsiveDialog>
+    {/* Outside the matchup window, so swiping the card closed can't swipe the matchup closed too. */}
+    <PlayerSheet player={player} week={week} onClose={() => setPlayer(null)} />
+    </>
   );
 }

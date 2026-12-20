@@ -68,6 +68,11 @@ export async function route(store: AuthStore, event: HttpEvent) {
 
   if (method === "GET" && path === "/api/auth/me") return respond(await me(store, token));
 
+  // A player's bio, stats, game log and news from ESPN, for the league site's player card. Public
+  // ESPN data, nothing from the league, so it needs no login (the beta's own routes below do).
+  const playerRoute = method === "GET" ? /^\/api\/players\/(\d{1,10})(\/news)?$/.exec(path) : null;
+  if (playerRoute) return respond(playerRoute[2] ? await getPlayerNews(playerRoute[1]) : await getPlayerProfile(playerRoute[1]));
+
   if (path === "/api/bets" || path.startsWith("/api/bets/")) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to use the SportsBook." });
