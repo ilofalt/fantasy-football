@@ -106,16 +106,12 @@ harmless.
 Trading cards (`src/content/cards.ts`) only need edits when a running joke
 changes. Stats, seeds, and rarity update on their own.
 
-## 9. Flag long missed field goals
+## 9. Long missed field goals (fixed)
 
-Yahoo double-charges a missed field goal of 50+ yards: it costs -2 instead of
--1, because the league's "Field Goals Missed 50+" category overlaps "50-59" and
-"60+". Scoring can't be changed mid-season, so Isaiah fixes it by hand.
-
-- In every update, check each started kicker's stats for a 50+ yard miss.
-- Tell Isaiah the week, team, kicker, and number of long misses, so he can add
-  +1 per miss (Commissioner > Manage Other Teams > Edit Team Points).
-- Point out any game where the fix would change the result.
+Nothing to do. Until Dec 20, 2026, Yahoo double-charged a missed field goal of 50+
+yards (-2 instead of -1) because "Field Goals Missed 50+" overlapped "50-59" and
+"60+", and Isaiah added +1 per miss by hand. He fixed Yahoo's scoring settings
+on Dec 20, 2026, so every miss now costs -1 on Yahoo too.
 
 ## 10. Tests that name the week
 

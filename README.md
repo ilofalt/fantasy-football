@@ -55,7 +55,7 @@ with the league's own scoring ([`rules/scoring.json`](rules/scoring.json)):
 2. It writes the result to `data/live-points.json` in the site bucket (30-second cache).
 3. The page polls that file every minute and lays the points over the week's lineups from `src/content/matchups/week-N.json` ([`src/lib/live/apply.ts`](src/lib/live/apply.ts)). Lineups still come from the weekly file, so a lineup change after it's written won't show until the next update. Once the week's file is marked `"final"`, Yahoo's numbers in it win.
 
-ESPN's box score refreshes about every 10 seconds; the play-by-play (first downs, field goal distances, 2-point conversions) about every 3 minutes. Points can differ from Yahoo's by a little until Yahoo's stat corrections settle, and kickers differ on purpose (see the kicker fix in [`rules/README.md`](rules/README.md)).
+ESPN's box score refreshes about every 10 seconds; the play-by-play (first downs, field goal distances, 2-point conversions) about every 3 minutes. Points can differ from Yahoo's by a little until Yahoo's stat corrections settle.
 
 The Lambdas deploy with the site: every push to `main` builds them and updates any whose code changed (see Deployment). `terraform apply` is only for infrastructure changes and leaves the Lambdas' code alone.
 
