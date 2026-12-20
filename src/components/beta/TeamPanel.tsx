@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import LockIcon from "@mui/icons-material/Lock";
+import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -22,6 +23,7 @@ import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { isOutStatus } from "@/lib/beta/engine";
 import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
+import { lineupProblems, optimalLineup, type LineupPlayer, type LineupProblem } from "@/lib/beta/lineup";
 import { useBeta } from "./BetaContext";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
@@ -58,6 +60,8 @@ export default function TeamPanel() {
   const [swapId, setSwapId] = useState<string | null>(null);
   // The empty spot (a slot) whose sheet is open: pick who moves into it.
   const [fillSlot, setFillSlot] = useState<string | null>(null);
+  // The best projected lineup's preview.
+  const [showBest, setShowBest] = useState(false);
 
   // Start from the saved lineup whenever the team or its saved lineup changes. The page reloads the
   // league every minute; that mustn't wipe moves you haven't saved yet, so compare by content.
@@ -113,7 +117,8 @@ export default function TeamPanel() {
   const pts = starters.reduce((s, r) => s + (pointsOf(r) ?? 0), 0);
   const hurt = starters.filter((r) => {
     const i = injuryOf(r);
-    return i && /out|injured reserve|doubtful|questionable|suspend/i.test(i.status);
+    // On your own team, starters who are Out are in the problem bar instead.
+    return i && /out|injured reserve|doubtful|questionable|suspend/i.test(i.status) && !(mine && isOutStatus(i.status) && !lockedOf(r));
   });
   const anyPts = team.roster.some((r) => pointsOf(r) !== null);
   // Projected total: points already scored plus projections for players who haven't played.
@@ -169,6 +174,23 @@ export default function TeamPanel() {
   };
   const canFill = mine && !state.settings.lineupsLocked && !busy;
 
+  // The lineup as it stands (unsaved moves included), for the problem check and the best lineup.
+  const onBye = (r: RosterEntry) => gameOf(r.team) === "bye";
+  const lineupNow = team.roster.map((r): LineupPlayer & { bye: boolean } => ({
+    id: r.id,
+    name: r.name,
+    pos: r.pos,
+    slot: slotOf(r),
+    proj: projOf(r),
+    locked: lockedOf(r),
+    unusable: onBye(r) || isOutStatus(injuryOf(r)?.status),
+    bye: onBye(r),
+  }));
+  // An empty spot only counts while someone could still move into it.
+  const problems = mine && !state.settings.lineupsLocked ? lineupProblems(lineupNow).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0) : [];
+  const best = optimalLineup(lineupNow);
+  const canOptimize = mine && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
+
   // Phones get the compact sizes (so the whole lineup fits); desktops keep the roomier ones.
   const chip = wide ? "medium" : "small";
   return (
@@ -193,9 +215,16 @@ export default function TeamPanel() {
         <Chip size={chip} label={`${team.roster.length}/15 players`} variant="outlined" />
         {anyPts && <Chip size={chip} color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip size={chip} color="warning" label="Lineups locked" />}
+        {canOptimize && problems.length === 0 && (
+          <Button size="small" startIcon={<AutoFixHighIcon />} onClick={() => setShowBest(true)} sx={{ ml: "auto !important", py: { xs: 0, md: 0.5 } }}>
+            Best lineup
+          </Button>
+        )}
       </Stack>
 
       <MatchupStrip manager={viewing} />
+
+      {problems.length > 0 && <ProblemBar problems={problems} onFix={() => setShowBest(true)} />}
 
       {hurt.length > 0 && (
         // Phones skip this line: each row already carries its injury tag, and the lineup has to fit.
@@ -540,6 +569,17 @@ export default function TeamPanel() {
           }}
         />
       )}
+      {mine && showBest && (
+        <BestLineupSheet
+          roster={team.roster}
+          slotOf={slotOf}
+          best={best}
+          onClose={() => setShowBest(false)}
+          onUse={async () => {
+            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: best[r.id] ?? slotOf(r) })) })) setShowBest(false);
+          }}
+        />
+      )}
       {mine && swapping && (
         <SwapSheet
           player={swapping}
@@ -559,6 +599,128 @@ export default function TeamPanel() {
 }
 
 const shortSlot = (slot: string) => (slot === "W/R/T" ? "FLEX" : slot);
+
+/** One lineup problem in a few words: "Kelce on a bye", "Empty FLEX", "Nacua is Out". */
+function problemText(x: LineupProblem): string {
+  const last = (name?: string) => (name ?? "").split(" ").slice(1).join(" ") || name || "";
+  if (x.kind === "empty") return `Empty ${shortSlot(x.slot)}`;
+  return x.kind === "bye" ? `${last(x.name)} on a bye` : `${last(x.name)} is Out`;
+}
+
+/** The warning above your lineup: how many problems, what they are, and a button to fix them. */
+function ProblemBar({ problems, onFix }: { problems: LineupProblem[]; onFix: () => void }) {
+  const n = problems.length;
+  return (
+    <Stack
+      direction="row"
+      spacing={1}
+      role="alert"
+      data-testid="lineup-problems"
+      sx={(t) => ({
+        alignItems: "center",
+        px: { xs: 1, md: 1.5 },
+        py: { xs: 0.25, md: 0.75 },
+        borderRadius: 1,
+        border: 1,
+        borderColor: "warning.main",
+        bgcolor: alpha(t.palette.warning.main, t.palette.mode === "dark" ? 0.14 : 0.08),
+      })}
+    >
+      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: { xs: "0.78rem", md: "0.875rem" } }}>
+        <Box component="span" sx={{ fontWeight: 700, color: "warning.main" }}>
+          {n} lineup problem{n === 1 ? "" : "s"}:
+        </Box>{" "}
+        {problems.map(problemText).join(" · ")}
+      </Typography>
+      <Button size="small" variant="outlined" color="warning" startIcon={<AutoFixHighIcon />} onClick={onFix} sx={{ flexShrink: 0, py: { xs: 0, md: 0.25 } }}>
+        Fix
+      </Button>
+    </Stack>
+  );
+}
+
+/**
+ * The best projected lineup, as a preview: who moves in, who sits, and the new projected total.
+ * Nothing changes until you tap "Set this lineup" (which saves right away).
+ */
+function BestLineupSheet({
+  roster,
+  slotOf,
+  best,
+  onClose,
+  onUse,
+}: {
+  roster: RosterEntry[];
+  slotOf: (r: RosterEntry) => string;
+  best: Record<string, string>;
+  onClose: () => void;
+  onUse: () => void;
+}) {
+  const { busy, pointsOf, projOf } = useBeta();
+  const starting = (slot: string) => slot !== "BN" && slot !== "IR";
+  const value = (r: RosterEntry) => pointsOf(r) ?? projOf(r) ?? 0;
+  const slotIn = (r: RosterEntry) => best[r.id] ?? slotOf(r);
+  const total = (slot: (r: RosterEntry) => string) => roster.filter((r) => starting(slot(r))).reduce((s, r) => s + value(r), 0);
+  const before = total(slotOf);
+  const after = total(slotIn);
+  const order = (slot: string) => SLOT_ORDER.indexOf(slot as (typeof SLOT_ORDER)[number]);
+  const moved = roster.filter((r) => slotIn(r) !== slotOf(r));
+  // Starters who change spots (a receiver moving to the flex) count as moving in too.
+  const ins = moved.filter((r) => starting(slotIn(r))).sort((a, b) => order(slotIn(a)) - order(slotIn(b)));
+  const outs = moved.filter((r) => !starting(slotIn(r)) && starting(slotOf(r)));
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="best-title">
+      <Box sx={{ px: 2, pt: 0.5, pb: 1 }}>
+        <Typography id="best-title" sx={{ fontWeight: 700, fontSize: "1.05rem" }}>
+          Best projected lineup
+        </Typography>
+        <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+          The most projected points your roster can start, from this week&apos;s ESPN projections. Players whose game has started stay where they are, and nobody on a bye or listed as Out starts.
+        </Typography>
+      </Box>
+      <DialogError sx={{ mx: 1, mb: 1, width: "auto" }} />
+      {moved.length === 0 ? (
+        <Typography sx={{ px: 2, py: 2, fontSize: "0.9rem" }}>Your lineup is already the best projected one.</Typography>
+      ) : (
+        <Box sx={{ pb: 1 }}>
+          {[
+            { label: "Starting", items: ins, slot: slotIn },
+            { label: "To the bench", items: outs, slot: slotIn },
+          ]
+            .filter((g) => g.items.length > 0)
+            .map((g) => (
+              <Box key={g.label}>
+                <Typography sx={{ px: 2, pt: 1, pb: 0.5, fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "text.secondary" }}>
+                  {g.label}
+                </Typography>
+                {g.items.map((r) => (
+                  <Stack key={r.id} direction="row" spacing={1} sx={{ alignItems: "center", px: 2, py: 0.75, borderBottom: 1, borderColor: "divider" }}>
+                    <SheetRow p={r} slot={g.slot(r)} />
+                  </Stack>
+                ))}
+              </Box>
+            ))}
+          <Typography sx={{ px: 2, pt: 1.5, fontSize: "0.9rem", fontVariantNumeric: "tabular-nums" }}>
+            Projected {fmt(before)} → <strong>{fmt(after)}</strong>
+            {after > before + 0.005 && (
+              <Box component="span" sx={{ color: "success.main", fontWeight: 700 }}>
+                {" "}(+{fmt(after - before)})
+              </Box>
+            )}
+          </Typography>
+        </Box>
+      )}
+      <Stack direction="row" spacing={1} sx={{ px: 2, pt: 1, pb: 2, justifyContent: "flex-end" }}>
+        <Button onClick={onClose}>{moved.length === 0 ? "Close" : "Keep mine"}</Button>
+        {moved.length > 0 && (
+          <Button variant="contained" disabled={busy} onClick={onUse}>
+            Set this lineup
+          </Button>
+        )}
+      </Stack>
+    </ResponsiveDialog>
+  );
+}
 
 /** One place the player in the swap sheet can go: a slot, and whoever is in it now (who takes his old spot). */
 interface SwapOption {
