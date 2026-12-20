@@ -1,6 +1,7 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { buildLivePoints, getScoreboard, type ScoreboardEvent } from "./espn";
 import { updateSeasonPoints } from "./season";
+import type { LivePoints } from "../../src/lib/live/types";
 
 // Runs every minute on a schedule: scores every NFL player in this week's
 // games from ESPN's live stats, with the league's rules (rules/scoring.json),
@@ -19,6 +20,21 @@ const SEASON_KEY = process.env.SEASON_KEY!; // data/season-points.json
 const RECENT_MS = 8 * 60 * 60 * 1000; // kickoff to a few hours after the final whistle
 
 const s3 = new S3Client({});
+
+/** The public copy of the live file, for when this instance has none in memory (it can't read S3's). */
+const PUBLIC_LIVE_URL = "https://ff.isaiahofalt.com/data/live-points.json";
+/** The last file this instance wrote. Lambdas stay warm between minutes, so this is usually there. */
+let lastWritten: LivePoints | null = null;
+
+async function previousFile(): Promise<LivePoints | null> {
+  if (lastWritten) return lastWritten;
+  try {
+    const res = await fetch(PUBLIC_LIVE_URL, { signal: AbortSignal.timeout(5_000) });
+    return res.ok ? ((await res.json()) as LivePoints) : null;
+  } catch {
+    return null;
+  }
+}
 
 function isActive(e: ScoreboardEvent, now: number): boolean {
   const state = e.status.type.state;
@@ -45,7 +61,8 @@ export async function handler(event: { force?: boolean; week?: number } = {}) {
     return;
   }
 
-  const live = await buildLivePoints(board, now);
+  // A backfill of a past week starts fresh; the current week keeps the last points for a game ESPN skips.
+  const live = await buildLivePoints(board, now, event.week ? null : await previousFile());
   await s3.send(
     new PutObjectCommand({
       Bucket: BUCKET,
@@ -57,6 +74,7 @@ export async function handler(event: { force?: boolean; week?: number } = {}) {
     }),
   );
 
+  if (!event.week) lastWritten = live;
   console.log(
     `Wrote week ${live.week}: ${Object.keys(live.players).length} players, ${Object.keys(live.defenses).length} defenses`,
   );

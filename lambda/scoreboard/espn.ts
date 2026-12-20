@@ -45,8 +45,17 @@ export async function scoreEvent(eventId: string) {
   return scoreGame(summary, plays);
 }
 
-/** Fantasy points for every player and defense in the week's started games. */
-export async function buildLivePoints(board: EspnScoreboard, now = new Date()): Promise<LivePoints> {
+/**
+ * Fantasy points for every player and defense in the week's started games. A game ESPN won't answer
+ * for (after one retry) keeps its players' points from `previous`, the last file written, so a
+ * hiccup never makes a player's points vanish from the site for a minute.
+ */
+export async function buildLivePoints(
+  board: EspnScoreboard,
+  now = new Date(),
+  previous: LivePoints | null = null,
+  score: typeof scoreEvent = scoreEvent,
+): Promise<LivePoints> {
   const live: LivePoints = {
     source: "ESPN",
     season: board.season.year,
@@ -76,14 +85,25 @@ export async function buildLivePoints(board: EspnScoreboard, now = new Date()): 
   for (let i = 0; i < started.length; i += 4) {
     await Promise.all(
       started.slice(i, i + 4).map(async (e) => {
-        try {
-          const { players, defenses } = await scoreEvent(e.id);
-          for (const p of players) live.players[playerKey(p.name, p.team)] = p;
-          for (const d of defenses) live.defenses[d.team] = d;
-        } catch (err) {
-          // One bad game shouldn't blank the rest; its players keep their last points on the site.
-          console.error(`Skipping game ${e.id}:`, err);
+        let scored: Awaited<ReturnType<typeof scoreEvent>> | null = null;
+        for (let attempt = 0; attempt < 2 && !scored; attempt++) {
+          try {
+            scored = await score(e.id);
+          } catch (err) {
+            console.error(`Game ${e.id}, attempt ${attempt + 1}:`, err);
+          }
         }
+        if (scored) {
+          for (const p of scored.players) live.players[playerKey(p.name, p.team)] = p;
+          for (const d of scored.defenses) live.defenses[d.team] = d;
+          return;
+        }
+        // ESPN didn't answer: this game's players keep the points from the last file.
+        if (!previous || previous.week !== live.week || previous.season !== live.season || previous.seasonType !== live.seasonType) return;
+        const teams = new Set((e.competitions[0]?.competitors ?? []).map((c) => yahooTeam(c.team.abbreviation)));
+        for (const [k, p] of Object.entries(previous.players)) if (teams.has(p.team)) live.players[k] = p;
+        for (const [k, d] of Object.entries(previous.defenses)) if (teams.has(d.team)) live.defenses[k] = d;
+        console.error(`Kept last points for game ${e.id} (${[...teams].join(" vs ")})`);
       }),
     );
   }
