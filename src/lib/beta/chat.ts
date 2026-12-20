@@ -52,6 +52,8 @@ export interface ChatMessage {
   text: string;
   reaction?: ReactionId;
   target?: ChatTarget;
+  /** Quick reactions to this message itself (the emoji under it), one per manager. */
+  reactions?: Record<string, ReactionId>;
 }
 
 /** "Daniel and Ray", "Daniel, Ray and Zach" */

@@ -88,9 +88,12 @@ async function api(cookie, path, body) {
   return { ok: res.ok, json, cookie: res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") };
 }
 
+const cookies = {};
 async function signup(manager) {
+  if (cookies[manager]) return cookies[manager];
   const r = await api(null, "auth/signup", { email: `${manager.toLowerCase()}@beta-shots.test`, password: "beta-shots-password", manager });
   if (!r.ok) throw new Error(`Sign-up for ${manager} failed: ${JSON.stringify(r.json)}`);
+  cookies[manager] = r.cookie;
   return r.cookie;
 }
 
@@ -146,6 +149,24 @@ async function seed() {
     });
     traded = res.ok;
     if (!res.ok) console.log(`Couldn't propose the three-way trade: ${res.json.error}`);
+  }
+  // League Chat: Nicholas offers Raymond a bench player for Josh Allen, Raymond trashes it, and a
+  // message with quick reactions under it.
+  const nick = await signup("Nicholas");
+  const ray = await signup("Raymond");
+  const latest = (await api(me, "beta/state")).json.state;
+  const nickBn = latest.teams.Nicholas.roster.filter((x) => x.slot === "BN").at(-1);
+  const allen = latest.teams.Raymond.roster.find((x) => x.name === "Josh Allen");
+  if (nickBn && allen) {
+    const leg = (from, to, players) => ({ from, to, players, picks: [], faab: 0 });
+    const offer = await api(nick, "beta/trade", { legs: [leg("Nicholas", "Raymond", [nickBn.id]), leg("Raymond", "Nicholas", [allen.id])], note: "Trust me, it's a steal." });
+    if (offer.ok) {
+      const t = offer.json.state.trades.find((x) => x.from === "Nicholas" && x.status === "proposed");
+      await api(ray, "beta/chat", { reaction: "trash", target: { kind: "trade", id: t.id }, text: "Not even close." });
+      const said = await api(nick, "beta/chat", { text: "Worth a shot." });
+      const id = said.json.messages?.at(-1)?.id;
+      if (id) for (const [who, r] of [[ray, "laugh"], [isaiah, "laugh"], [otherCookie, "skull"]]) await api(who, "beta/chat/react", { id, reaction: r });
+    } else console.log(`Couldn't send Nicholas's offer: ${offer.json.error}`);
   }
   console.log(`League ready as ${AS}: ${theirs.length + 1} players on waivers, ${claims} claims in${traded ? ", a three-way trade waiting on you" : ""}.`);
   return me;
@@ -264,6 +285,23 @@ async function main() {
           await page.keyboard.press("Escape");
           await page.waitForTimeout(400);
         }
+      }
+      // League Chat: it opens on the newest message, and messages show their quick reactions.
+      if (tab === "chat") {
+        const info = await page.evaluate(() => {
+          const items = document.querySelectorAll('[role="log"] > *');
+          const last = items[items.length - 1];
+          const r = last?.getBoundingClientRect();
+          const scrollers = [...document.querySelectorAll("*")].filter((el) => el.scrollHeight > el.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)).map((el) => `${el.tagName}.${[...el.classList].slice(0, 2).join(".")}`);
+          return { bottom: r ? Math.round(r.bottom) : -1, height: window.innerHeight, scrollY: Math.round(window.scrollY), docH: document.documentElement.scrollHeight, scrollers };
+        });
+        console.log(`chat ${device}:`, JSON.stringify(info));
+        const chips = await page.locator('[role="log"] button[aria-pressed]').count();
+        check(chips > 0, chips ? `${chips} quick reactions shown under messages` : "no quick reactions under messages");
+        await page.locator('[role="log"] > *').last().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${OUT}/chat-bottom-${device}.png` });
+        shots.push(`${OUT}/chat-bottom-${device}.png`);
       }
       // Matchups: open the first game; on a phone it's a sheet that a swipe down closes.
       if (tab === "matchups") {

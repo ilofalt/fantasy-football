@@ -4,12 +4,14 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type K
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import ButtonBase from "@mui/material/ButtonBase";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
+import Popover from "@mui/material/Popover";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
@@ -20,13 +22,17 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import SendIcon from "@mui/icons-material/Send";
 import ManagerAvatar from "@/components/ManagerAvatar";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { describeTarget, MAX_CHAT_TEXT, REACTIONS, reactionLine, reactionOf, type ChatMessage, type ChatTarget, type ChatTargetInput } from "@/lib/beta/chat";
+import { legsOf, partiesOf } from "@/lib/beta/engine";
+import type { BetaTrade } from "@/lib/beta/types";
+import { describeTarget, MAX_CHAT, MAX_CHAT_TEXT, REACTIONS, reactionLine, reactionOf, type ChatMessage, type ChatTarget, type ChatTargetInput } from "@/lib/beta/chat";
 import { useBeta } from "./BetaContext";
 import { useOpenMatchup } from "./Matchups";
+import { and, Gets, STATUS } from "./TradeSummary";
 import { bodyText, Empty } from "./ui";
 
 // The league chat, and the React button that sits on trades, pickups and lineups. A reaction posts a
 // line to the chat ("Daniel laughed at Nicholas starting Justin Tucker") with the comment under it.
+// Trade offers show up in the chat too, when they're sent, so the league can react to them right there.
 
 const time = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 function dayLabel(t: number): string {
@@ -237,14 +243,81 @@ function TargetLink({ target, children }: { target: ChatTarget; children: ReactN
   );
 }
 
+/** The emoji under a message ("🔥 2 😂 1"), each tappable to add or take back yours, and the picker to add one. */
+function MessageReactions({ m, picker, onClosePicker }: { m: ChatMessage; picker: HTMLElement | null; onClosePicker: () => void }) {
+  const { me, reactChat } = useBeta();
+  const toggle = (id: string) => {
+    onClosePicker();
+    reactChat(m.id, id).then((err) => err && window.alert(err));
+  };
+  const groups = REACTIONS.map((r) => ({ r, who: Object.entries(m.reactions ?? {}).filter(([, x]) => x === r.id).map(([w]) => w) })).filter((g) => g.who.length);
+  return (
+    <>
+      {groups.length > 0 && (
+        <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
+          {groups.map(({ r, who }) => {
+            const mineToo = !!me && who.includes(me);
+            return (
+              <Tooltip key={r.id} title={`${r.emoji} ${and(who)}`}>
+                <ButtonBase
+                  aria-label={`${r.label}: ${and(who)}${mineToo ? " (tap to take yours back)" : ""}`}
+                  aria-pressed={mineToo}
+                  onClick={() => toggle(r.id)}
+                  sx={{
+                    gap: 0.5,
+                    px: 0.75,
+                    py: 0.125,
+                    borderRadius: 3,
+                    border: 1,
+                    borderColor: mineToo ? "primary.main" : "divider",
+                    bgcolor: mineToo ? "action.selected" : "background.paper",
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  <span aria-hidden>{r.emoji}</span>
+                  <span>{who.length}</span>
+                </ButtonBase>
+              </Tooltip>
+            );
+          })}
+        </Stack>
+      )}
+      <Popover
+        open={!!picker}
+        anchorEl={picker}
+        onClose={onClosePicker}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+        slotProps={{ paper: { sx: { borderRadius: 6, p: 0.5 } } }}
+      >
+        <Stack direction="row" role="group" aria-label="React to this message">
+          {REACTIONS.map((r) => (
+            <Tooltip key={r.id} title={r.label}>
+              <ButtonBase
+                aria-label={r.label}
+                aria-pressed={!!me && m.reactions?.[me] === r.id}
+                onClick={() => toggle(r.id)}
+                sx={{ fontSize: "1.4rem", width: 40, height: 40, borderRadius: "50%", bgcolor: me && m.reactions?.[me] === r.id ? "action.selected" : undefined, "&:hover": { bgcolor: "action.hover" } }}
+              >
+                {r.emoji}
+              </ButtonBase>
+            </Tooltip>
+          ))}
+        </Stack>
+      </Popover>
+    </>
+  );
+}
+
 function Message({ m, mine, canDelete, first }: { m: ChatMessage; mine: boolean; canDelete: boolean; first: boolean }) {
-  const { deleteChat } = useBeta();
+  const { me, deleteChat } = useBeta();
+  const [picker, setPicker] = useState<HTMLElement | null>(null);
   const r = reactionOf(m.reaction);
   return (
     <Stack
       direction="row"
       spacing={1.25}
-      sx={{ alignItems: "flex-start", px: { xs: 0.5, sm: 1 }, pt: first ? 1 : 0.25, pb: 0.25, "&:hover .chat-delete": { opacity: 1 } }}
+      sx={{ alignItems: "flex-start", px: { xs: 0.5, sm: 1 }, pt: first ? 1 : 0.25, pb: 0.25, "&:hover .chat-tool": { opacity: 1 } }}
     >
       <Box sx={{ width: 34, flexShrink: 0 }}>{first && <ManagerAvatar name={m.manager} size={34} />}</Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -287,10 +360,24 @@ function Message({ m, mine, canDelete, first }: { m: ChatMessage; mine: boolean;
             {m.text}
           </Typography>
         )}
+        <MessageReactions m={m} picker={picker} onClosePicker={() => setPicker(null)} />
       </Box>
+      {me && (
+        <Tooltip title="React">
+          <IconButton
+            className="chat-tool"
+            size="small"
+            aria-label={`React to ${m.manager}'s message`}
+            onClick={(e) => setPicker(e.currentTarget)}
+            sx={{ opacity: { xs: 0.45, sm: picker ? 1 : 0 }, transition: "opacity 120ms", "&:focus-visible": { opacity: 1 } }}
+          >
+            <AddReactionOutlinedIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+        </Tooltip>
+      )}
       {canDelete && (
         <IconButton
-          className="chat-delete"
+          className="chat-tool"
           size="small"
           aria-label="Delete message"
           onClick={() => window.confirm("Delete this message for everyone?") && deleteChat(m.id).then((err) => err && window.alert(err))}
@@ -303,11 +390,72 @@ function Message({ m, mine, canDelete, first }: { m: ChatMessage; mine: boolean;
   );
 }
 
+/** "Nicholas sent Raymond a trade offer": a trade, in the chat at the moment it was sent, with a React button. */
+function TradeOffer({ t, first }: { t: BetaTrade; first: boolean }) {
+  const { me } = useBeta();
+  const parties = partiesOf(t);
+  const legs = legsOf(t);
+  const what = t.counterOf ? "a counter-offer" : parties.length > 2 ? "a three-way trade offer" : "a trade offer";
+  return (
+    <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start", px: { xs: 0.5, sm: 1 }, pt: first ? 1 : 0.25, pb: 0.25 }}>
+      <Box sx={{ width: 34, flexShrink: 0 }}>{first && <ManagerAvatar name={t.from} size={34} />}</Box>
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        {first && (
+          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: bodyText }}>
+            {t.from}
+            <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, fontWeight: 400 }}>
+              {time(t.createdAt)}
+            </Typography>
+          </Typography>
+        )}
+        <Box
+          data-trade-offer={t.id}
+          sx={{ mt: 0.25, px: 1.25, pt: 0.75, pb: 0.25, borderRadius: "10px", border: 1, borderColor: "divider", borderLeft: 3, borderLeftColor: "primary.main", bgcolor: "background.paper", maxWidth: 520 }}
+        >
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
+            <Typography variant="body2" sx={{ fontSize: bodyText, fontWeight: 600 }}>
+              🤝{" "}
+              <Link href="#trades" color="inherit" underline="hover">
+                {t.from} sent {and(parties.slice(1))} {what}
+              </Link>
+            </Typography>
+            <Chip size="small" label={STATUS[t.status]} color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"} sx={{ height: 20, fontSize: "0.7rem" }} />
+          </Stack>
+          <Stack spacing={0.25} sx={{ mt: 0.5 }}>
+            {parties.map((m) => (
+              <Gets key={m} t={{ names: t.names, legs, parties }} m={m} me={me ?? ""} />
+            ))}
+          </Stack>
+          {t.note && (
+            <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic", mt: 0.5, fontSize: bodyText }}>
+              “{t.note}”
+            </Typography>
+          )}
+          {/* Reacting here posts "Raymond trashed Nicholas's trade offer to Raymond" below, like any reaction. */}
+          <Box sx={{ mt: 0.25, ml: -1 }}>
+            <ReactButton target={{ kind: "trade", id: t.id }} />
+          </Box>
+        </Box>
+      </Box>
+    </Stack>
+  );
+}
+
+type Entry = { kind: "message"; at: number; who: string; m: ChatMessage } | { kind: "trade"; at: number; who: string; t: BetaTrade };
+
 /** Same sender within 5 minutes reads as one block (no repeated name and avatar). */
 const GROUP_MS = 5 * 60_000;
 
 export default function BetaChat() {
-  const { me, commissioner, chat, chatLoaded, postChat, markChatRead } = useBeta();
+  const { me, commissioner, chat, chatLoaded, postChat, markChatRead, state } = useBeta();
+  // Messages and trade offers, in the order they happened. Once old messages start falling off the
+  // top, older trades stay off too, so the chat doesn't open on a wall of offers.
+  const entries = useMemo(() => {
+    const since = chat.length >= MAX_CHAT ? chat[0].at : 0;
+    const trades = (state?.trades ?? []).filter((t) => t.createdAt >= since);
+    const list: Entry[] = [...chat.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m })), ...trades.map((t): Entry => ({ kind: "trade", at: t.createdAt, who: t.from, t }))];
+    return list.sort((a, b) => a.at - b.at);
+  }, [chat, state?.trades]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -316,12 +464,13 @@ export default function BetaChat() {
 
   // Open at the newest message; follow new ones if you're already near the bottom (or just posted).
   useLayoutEffect(() => {
-    if (!chatLoaded || !chat.length) return;
+    // Wait for the league too, so the trade offers are in before the first scroll to the bottom.
+    if (!chatLoaded || !state || !entries.length) return;
     const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
-    const mineLast = chat[chat.length - 1].manager === me;
+    const mineLast = entries[entries.length - 1].who === me;
     if (seen.current === 0 || nearBottom || mineLast) end.current?.scrollIntoView({ block: "end" });
-    seen.current = chat.length;
-  }, [chat, chatLoaded, me]);
+    seen.current = entries.length;
+  }, [entries, chatLoaded, state, me]);
 
   // Reading it here clears the badge.
   useEffect(() => {
@@ -352,32 +501,37 @@ export default function BetaChat() {
 
   return (
     <Box>
-      {!chatLoaded ? null : chat.length === 0 ? (
+      {!chatLoaded ? null : entries.length === 0 ? (
         <Empty>No messages yet. Say something, or hit React on a trade, a pickup or someone&apos;s lineup.</Empty>
       ) : (
         <Box role="log" aria-label="League chat" aria-live="polite">
-          {chat.map((m, i) => {
-            const prev = chat[i - 1];
-            const newDay = !prev || new Date(prev.at).toDateString() !== new Date(m.at).toDateString();
-            const first = newDay || !prev || prev.manager !== m.manager || m.at - prev.at > GROUP_MS || !!m.target !== !!prev.target;
+          {entries.map((e, i) => {
+            const prev = entries[i - 1];
+            const newDay = !prev || new Date(prev.at).toDateString() !== new Date(e.at).toDateString();
+            // A trade offer always starts its own block, and so does whatever comes after one.
+            const plain = (x: Entry) => (x.kind === "message" ? (x.m.target ? "target" : "text") : "trade");
+            const first = newDay || !prev || prev.who !== e.who || e.at - prev.at > GROUP_MS || plain(prev) !== plain(e) || e.kind === "trade";
             return (
-              <Fragment key={m.id}>
+              <Fragment key={e.kind === "message" ? e.m.id : `trade:${e.t.id}`}>
                 {newDay && (
                   <Typography
                     variant="caption"
                     color="text.secondary"
                     sx={{ display: "block", textAlign: "center", fontWeight: 700, my: 1.5, textTransform: "uppercase", letterSpacing: "0.04em", fontSize: "0.7rem" }}
                   >
-                    {dayLabel(m.at)}
+                    {dayLabel(e.at)}
                   </Typography>
                 )}
-                <Message m={m} mine={m.manager === me} canDelete={m.manager === me || commissioner} first={first} />
+                {e.kind === "trade" ? (
+                  <TradeOffer t={e.t} first={first} />
+                ) : (
+                  <Message m={e.m} mine={e.m.manager === me} canDelete={e.m.manager === me || commissioner} first={first} />
+                )}
               </Fragment>
             );
           })}
         </Box>
       )}
-      <div ref={end} />
 
       {/* The box to type in stays at the bottom of the screen, above the phone's tab bar. */}
       <Box
@@ -416,6 +570,15 @@ export default function BetaChat() {
           </IconButton>
         </Stack>
       </Box>
+      {/* Room for the phone's tab bar, so at the very bottom the box sits above it instead of over the newest
+          message. The scroll target is below the box, so scrolling there leaves the newest message above it. */}
+      <Box
+        ref={end}
+        sx={{
+          height: { xs: "calc(60px + max(env(safe-area-inset-bottom), 10px))", sm: 0 },
+          "@media (display-mode: standalone) and (max-width: 599.95px)": { height: "calc(60px + max(env(safe-area-inset-bottom), 24px))" },
+        }}
+      />
     </Box>
   );
 }

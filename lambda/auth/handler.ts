@@ -1,5 +1,5 @@
 import { betaAction, getBeta, tick } from "./beta";
-import { deleteChat, getChat, postChat } from "./beta-chat";
+import { deleteChat, getChat, postChat, reactChat } from "./beta-chat";
 import { getInjuries, getPlayerNews } from "./beta-news";
 import { getPlayerProfile } from "./beta-profile";
 import { getSeasonStats } from "./beta-stats";
@@ -121,6 +121,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (path.startsWith("/api/beta/")) {
       const user = (await currentUser(store, token))!; // checked above
       if (path === "/api/beta/chat") return respond(await postChat(store, user.manager, body));
+      if (path === "/api/beta/chat/react") return respond(await reactChat(store, user.manager, body.id, body.reaction));
       if (path === "/api/beta/chat/delete") return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
     }

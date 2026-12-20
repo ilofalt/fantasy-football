@@ -80,3 +80,37 @@ test("only the sender (or the commissioner) can delete a message", async () => {
   expect((await deleteChat(store, "Isaiah", m.id, true)).status).toBe(200);
   expect(await messages()).toEqual([]);
 });
+
+describe("quick reactions to a message", () => {
+  it("adds, swaps and takes back one reaction per manager, without posting a new line", async () => {
+    await postChat(store, "Daniel", { text: "Who's starting Tucker?" });
+    const [m] = await messages();
+    const id = (m as unknown as { id: string }).id;
+    const { reactChat } = await import("../beta-chat");
+    await reactChat(store, "Raymond", id, "laugh");
+    await reactChat(store, "Isaiah", id, "laugh");
+    let all = (await getChat(store)).body.messages as { reactions?: Record<string, string> }[];
+    expect(all).toHaveLength(1);
+    expect(all[0].reactions).toEqual({ Raymond: "laugh", Isaiah: "laugh" });
+    await reactChat(store, "Raymond", id, "fire");
+    await reactChat(store, "Isaiah", id, "laugh");
+    all = (await getChat(store)).body.messages as { reactions?: Record<string, string> }[];
+    expect(all[0].reactions).toEqual({ Raymond: "fire" });
+    expect((await reactChat(store, "Raymond", id, "nope")).status).toBe(400);
+    expect((await reactChat(store, "Raymond", "missing", "fire")).status).toBe(400);
+  });
+
+  it("lets anyone react to a trade offer while it's still open", async () => {
+    const s = await league();
+    const nickBench = s.teams.Nicholas.roster.find((r) => r.slot === "BN")!;
+    const allen = s.teams.Raymond.roster.find((r) => r.name === "Josh Allen")!;
+    const res = await betaAction(store, "Nicholas", "trade", { legs: [{ from: "Nicholas", to: "Raymond", players: [nickBench.id], picks: [], faab: 0 }, { from: "Raymond", to: "Nicholas", players: [allen.id], picks: [], faab: 0 }] });
+    expect(res.status).toBe(200);
+    const trade = (await league()).trades.at(-1)!;
+    expect(trade.status).toBe("proposed");
+    await postChat(store, "Raymond", { reaction: "trash", target: { kind: "trade", id: trade.id } });
+    const [m] = (await messages()).slice(-1);
+    expect(m.reaction).toBe("trash");
+    expect(m.target?.label).toBe("Nicholas's trade offer to Raymond");
+  });
+});

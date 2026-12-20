@@ -170,4 +170,5 @@ export const loadChat = () => chatRequest("chat");
 /** A message, or a reaction (with or without a comment) to a trade, a move or a lineup. */
 export const sendChat = (body: { text?: string; reaction?: string; target?: ChatTargetInput }) =>
   chatRequest("chat", { method: "POST", body: JSON.stringify(body) });
+export const reactToChat = (id: string, reaction: string) => chatRequest("chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
 export const removeChat = (id: string) => chatRequest("chat/delete", { method: "POST", body: JSON.stringify({ id }) });

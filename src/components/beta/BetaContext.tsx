@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadChat, removeChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
+import { act, fetchBeta, loadChat, removeChat, reactToChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
 import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
@@ -44,6 +44,8 @@ interface BetaContextValue {
   /** Posts a message or a reaction. Returns an error to show, or null when it posted. */
   postChat: (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => Promise<string | null>;
   deleteChat: (id: string) => Promise<string | null>;
+  /** Puts your quick reaction on a message, or takes it back if it's already there. */
+  reactChat: (id: string, reaction: string) => Promise<string | null>;
   /** Messages from others since you last had the chat open. */
   unreadChat: number;
   /** Marks everything in the chat as read (the chat page calls this while it's open). */
@@ -259,6 +261,12 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     setChat(res.messages);
     return null;
   }, []);
+  const reactChat = useCallback(async (id: string, reaction: string) => {
+    const res = await reactToChat(id, reaction);
+    if (res.error !== undefined) return res.error;
+    setChat(res.messages);
+    return null;
+  }, []);
   const me = user?.manager ?? null;
   const unreadChat = useMemo(() => chat.filter((m) => m.at > chatReadAt && m.manager !== me).length, [chat, chatReadAt, me]);
   const lastChatAt = chat.length ? chat[chat.length - 1].at : 0;
@@ -367,6 +375,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     chatLoaded,
     postChat,
     deleteChat,
+    reactChat,
     unreadChat,
     markChatRead,
   };

@@ -51,6 +51,26 @@ export async function postChat(store: AuthStore, manager: string, body: Record<s
   return save(store, (messages) => [...messages, message], now);
 }
 
+/** A quick reaction to a message (the emoji under it). The same one again takes it back; another swaps it. */
+export async function reactChat(store: AuthStore, manager: string, id: unknown, reaction: unknown, now = Date.now()): Promise<AuthResult> {
+  const r = reactionOf(typeof reaction === "string" ? reaction : undefined)?.id;
+  if (!r) return fail(400, "Pick a reaction.");
+  return save(
+    store,
+    (messages) => {
+      const m = messages.find((x) => x.id === id);
+      if (!m) return "That message is gone.";
+      const reactions = { ...m.reactions };
+      if (reactions[manager] === r) delete reactions[manager];
+      else reactions[manager] = r;
+      const next: ChatMessage = { ...m, reactions };
+      if (!Object.keys(reactions).length) delete next.reactions;
+      return messages.map((x) => (x === m ? next : x));
+    },
+    now
+  );
+}
+
 /** Managers can take back their own messages (the commissioner can remove anyone's). */
 export async function deleteChat(store: AuthStore, manager: string, id: unknown, commissioner: boolean, now = Date.now()): Promise<AuthResult> {
   return save(
