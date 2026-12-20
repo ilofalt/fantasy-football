@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 15 in progress, after Thursday night (Dec 17, 2026).
+// Last updated: Week 15 in progress, after Saturday's games (Dec 19, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -34,6 +34,28 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-15-saturday",
+    category: "Recap",
+    title: "Week 15, Saturday: Caleb Williams and DJ Moore put Chris up on Ray, and Danny gets out to a Toilet Bowl lead",
+    dek: "Seahawks 25, Eagles 17. Bills 34, Bears 28. Josh Allen scored 34.54 for Ray and Ray still trails, Shakir got Jonathan within 22.18 of Nicholas, and lanny still hasn't played anybody.",
+    date: "2026-12-19",
+    paragraphs: [
+      "Nicholas leads Jonathan 48.28 to 26.10. Khalil Shakir caught a touchdown and went for 130 yards (22.00), which got Jonathan back into it after Thursday. Dalton Kincaid caught one pass for 6 yards (0.60), and the Bills defense scored 3.00 on his bench. Jonathan is down 22.18 with Burrow, Henry, London, Higgins, the Commanders and, on Monday night, Rhamondre Stevenson still to play. Nicholas has seven guys left, and none of them will see him in the gym, because Nicholas doesn't lift. Jonathan got hurt playing flag football, a sport he is too old for, and he's still in better shape than Nicholas.",
+      "Zachary leads lanny 24.50 to 0.00. James Cook ran for 115 yards (13.50) and that's all Zachary had going on Saturday. lanny has nine starters left, all on Sunday or Monday, and is projected for 116.25. Zachary has seven left and is projected for 110.19. Zachary and Noah are brothers, so at least one of them is having a good weekend. It's not Noah.",
+      "In the Toilet Bowl, Daniel leads Isaiah 53.74 to 28.90. Sam Darnold threw two touchdowns (16.84), Luther Burden caught one for 92 yards (17.20), the Seahawks defense scored 11.50, and Zach Charbonnet added 8.20. Danny left Emanuel Wilson's 10.10 on his bench and still put up 24.84 on Isaiah in one day. He says it's the peptides. Isaiah left Kyle Monangai's 12.90 on his bench, which is a lot of points to leave lying around for a man with no job and all day to set his lineup. He has Lawrence, Tuten, McMillan, Golden, Jacobs and Boswell left on Sunday.",
+      "Chris leads Raymond 65.84 to 47.24. Caleb Williams threw for 391 yards and ran one in (33.54), and DJ Moore caught two touchdowns against him (26.30), so Chris won both sides of Bills-Bears. Somewhere a man with a job that apparently doesn't require him to be there is watching his team score 65.84 points, and he deserves every one of them. Visionary stuff. Ray got four touchdowns from Josh Allen (34.54) and 12.70 from Rome Odunze, and he's still down 18.60. He left the Bears defense (2.00) on the bench, which was correct, and he probably left the watch party at halftime, which was also correct. Fuck Ray.",
+      "On the byes, Ethan has 36.60. Jaxon Smith-Njigba caught a touchdown (15.00), D'Andre Swift ran one in (14.50), and Saquon Barkley scored 7.10 in the Eagles' loss. Ethan will celebrate by posting another bench set to Instagram that nobody asked for. Matthew has 2.00 from Cairo Santos, who missed from 50 yards, while DeVonta Smith scored 17.40 on his bench. Matthew's never had a playoff bye before, and it shows. Noah has 18.00: Tyler Bass scored 9.20 with a missed extra point, and AJ Barner scored 6.50. Andrew is still at 12.10 because nobody of his played Saturday. He was at the casino anyway.",
+    ],
+    list: [
+      { label: "Nicholas 48.28 · Jonathan 26.10", detail: "Shakir 22.00, Kincaid 0.60. Jonathan has six starters left, Nicholas seven" },
+      { label: "Zachary 24.50 · lanny 0.00", detail: "Cook 13.50. lanny plays his whole lineup Sunday and Monday" },
+      { label: "Daniel 53.74 · Isaiah 28.90", detail: "Toilet Bowl. Darnold 16.84, Burden 17.20, Seahawks defense 11.50. Monangai's 12.90 on Isaiah's bench" },
+      { label: "Chris 65.84 · Raymond 47.24", detail: "Toilet Bowl. Caleb Williams 33.54, DJ Moore 26.30. Josh Allen 34.54 for Ray" },
+      { label: "Byes: Ethan 36.60, Noah 18.00, Andrew 12.10, Matthew 2.00", detail: "JSN 15.00 and Swift 14.50 for Ethan. DeVonta Smith's 17.40 sat on Matthew's bench" },
+    ],
+    outro: "Most Points Race: Ethan 1,796.68, Matthew 1,685.82, Raymond 1,610.12, Jonathan 1,591.68, Zachary 1,577.64, Isaiah 1,575.40. Ethan needs 261.82 more over the rest of Weeks 15 through 17 to pass Isaiah's 2022 record of 2,058.50. The full Sunday slate is next, then Patriots-Chiefs on Monday night.",
+  },
   {
     id: "week-15-thursday",
     category: "Recap",
