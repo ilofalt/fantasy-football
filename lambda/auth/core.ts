@@ -2,6 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { MANAGERS_BY_TEAM } from "../../src/content/managers";
 import type { Bet } from "../../src/lib/bets/types";
+import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
@@ -55,6 +56,10 @@ export interface AuthStore {
   getBeta(): Promise<{ state: BetaState; version: number } | null>;
   /** Saves only if the stored version is still `expectedVersion` (0 = not created yet). False if someone saved first. */
   putBeta(state: BetaState, expectedVersion: number): Promise<boolean>;
+  /** The beta's league chat (its own item), with a `version` for safe saves (0 = no messages yet). */
+  getChat(): Promise<{ messages: ChatMessage[]; version: number }>;
+  /** Saves only if the stored version is still `expectedVersion`. False if someone posted first. */
+  putChat(messages: ChatMessage[], expectedVersion: number): Promise<boolean>;
   /** Open beta pages (WebSocket connections that get "something changed" messages). */
   addSocket(socket: Socket): Promise<void>;
   removeSocket(id: string): Promise<void>;

@@ -11,6 +11,8 @@ import { standings, weekScore } from "@/lib/beta/engine";
 import type { BetaState, LogEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { LinkedText } from "./PlayerCard";
+import { ReactButton } from "./Chat";
+import { moveTarget } from "@/lib/beta/chat";
 import { yahooActivity } from "@/lib/beta/yahoo";
 import { bodyText, DenseTable, Empty, Note, Section } from "./ui";
 
@@ -110,7 +112,7 @@ export function BetaActivity({ state }: { state: BetaState }) {
   return (
     <Stack spacing={1.5}>
       <Section title="In the beta" meta={`${state.log.length} moves`}>
-        <TransactionList entries={state.log} empty="Nothing yet in the beta." />
+        <TransactionList entries={state.log} empty="Nothing yet in the beta." reactable />
       </Section>
       <Section title="Earlier this season (Yahoo)" meta="Before the beta started">
         <TransactionList entries={yahooActivity().slice(0, 60)} dateOnly />
@@ -122,19 +124,27 @@ export function BetaActivity({ state }: { state: BetaState }) {
 /** A list of league log lines, newest first, with player names clickable. */
 const day = (t: number) => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
 
-export function TransactionList({ entries, dateOnly, empty = "Nothing yet." }: { entries: LogEntry[]; dateOnly?: boolean; empty?: string }) {
+export function TransactionList({ entries, dateOnly, empty = "Nothing yet.", reactable }: { entries: LogEntry[]; dateOnly?: boolean; empty?: string; reactable?: boolean }) {
+  const { state } = useBeta();
   return (
     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
       {entries.length === 0 && <Empty>{empty}</Empty>}
       {entries.map((l, i) => (
-        <Box component="li" key={`${l.at}-${i}`} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 0.625, sm: 1 }, borderBottom: 1, borderColor: "divider" }}>
-          <Typography variant="body2" sx={{ fontSize: bodyText, lineHeight: 1.35 }}>
-            <LinkedText text={l.text} />
-          </Typography>
-          {/* The date sits tight under the line, small, so a phone shows more moves at once. */}
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: { xs: "0.68rem", sm: "0.75rem" }, lineHeight: 1.4 }}>
-            {dateOnly ? day(l.at) : when(l.at)}
-          </Typography>
+        <Box component="li" key={`${l.at}-${i}`} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 0.625, sm: 1 }, borderBottom: 1, borderColor: "divider", display: "flex", alignItems: "center", gap: 1 }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography variant="body2" sx={{ fontSize: bodyText, lineHeight: 1.35 }}>
+              <LinkedText text={l.text} />
+            </Typography>
+            {/* The date sits tight under the line, small, so a phone shows more moves at once. */}
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: { xs: "0.68rem", sm: "0.75rem" }, lineHeight: 1.4 }}>
+              {dateOnly ? day(l.at) : when(l.at)}
+            </Typography>
+          </Box>
+          {/* Trades, pickups, drops and waiver wins can be reacted to; it posts to the league chat. */}
+          {reactable && state && (() => {
+            const target = moveTarget(state, l);
+            return target ? <ReactButton target={target} compact /> : null;
+          })()}
         </Box>
       ))}
     </Box>

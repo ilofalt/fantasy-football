@@ -1,4 +1,6 @@
 /**
+ * @jest-environment node
+ *
  * The beta's hard rules, tested through the real request handler (betaAction) with an in-memory
  * store, the way a logged-in manager's requests arrive. None of these may ever break:
  *

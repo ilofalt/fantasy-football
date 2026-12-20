@@ -1,8 +1,10 @@
 import { betaAction, getBeta, tick } from "./beta";
+import { deleteChat, getChat, postChat } from "./beta-chat";
 import { getInjuries, getPlayerNews } from "./beta-news";
 import { getPlayerProfile } from "./beta-profile";
 import { getSeasonStats } from "./beta-stats";
 import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from "./bets";
+import { COMMISSIONER } from "../../src/content/managers";
 import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
 import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
@@ -75,6 +77,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to use the beta." });
     if (method === "GET" && path === "/api/beta/state") return respond(await getBeta(store, user.manager));
+    if (method === "GET" && path === "/api/beta/chat") return respond(await getChat(store));
     if (method === "GET" && path === "/api/beta/injuries") return respond(await getInjuries());
     if (method === "GET" && path === "/api/beta/stats") return respond(await getSeasonStats());
     if (method === "GET" && path.startsWith("/api/beta/player/")) return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
@@ -117,6 +120,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
 
     if (path.startsWith("/api/beta/")) {
       const user = (await currentUser(store, token))!; // checked above
+      if (path === "/api/beta/chat") return respond(await postChat(store, user.manager, body));
+      if (path === "/api/beta/chat/delete") return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
     }
 

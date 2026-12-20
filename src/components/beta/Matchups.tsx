@@ -34,6 +34,7 @@ import { useBeta } from "./BetaContext";
 import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
+import { ReactButton } from "./Chat";
 
 // The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
 // any game with both lineups side by side, slot by slot, scored live during the current week.
@@ -291,7 +292,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
               : "Only the final scores were saved for this week, not the lineups."}
           </Typography>
         ) : (
-          <Lineups left={left.rows} right={right.rows} showProj={!left.final} />
+          <Lineups left={left.rows} right={right.rows} showProj={!left.final} week={week} managers={[a, b]} />
         )}
       </DialogContent>
     </>
@@ -321,7 +322,7 @@ function WinBar({ a, b, chance }: { a: string; b: string; chance: number }) {
   );
 }
 
-function Lineups({ left, right, showProj }: { left: Row[]; right: Row[]; showProj: boolean }) {
+function Lineups({ left, right, showProj, week, managers }: { left: Row[]; right: Row[]; showProj: boolean; week: number; managers: [string, string] }) {
   const l = arrange(left);
   const r = arrange(right);
   const pad = (x: Row[], n: number, slot: string) => [...x, ...Array.from({ length: n - x.length }, (): Row => ({ slot, p: null, points: null, proj: null, status: "", line: "" }))];
@@ -366,13 +367,13 @@ function Lineups({ left, right, showProj }: { left: Row[]; right: Row[]; showPro
                   borderColor: "divider",
                 }}
               >
-                <PlayerCell row={x} side="left" />
+                <PlayerCell row={x} side="left" week={week} manager={managers[0]} />
                 <Points row={x} other={y} showProj={showProj} align="right" />
                 <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center", fontWeight: 700, fontSize: { xs: "0.65rem", sm: "0.75rem" }, whiteSpace: "nowrap" }}>
                   {x.slot}
                 </Typography>
                 <Points row={y} other={x} showProj={showProj} align="left" />
-                <PlayerCell row={y} side="right" />
+                <PlayerCell row={y} side="right" week={week} manager={managers[1]} />
               </Box>
             ))}
           </Box>
@@ -396,7 +397,8 @@ function Points({ row, other, showProj, align }: { row: Row; other: Row; showPro
   );
 }
 
-function PlayerCell({ row, side }: { row: Row; side: "left" | "right" }) {
+function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "right"; week: number; manager: string }) {
+  const { me } = useBeta();
   if (!row.p) {
     return (
       <Typography variant="body2" color="text.disabled" sx={{ textAlign: side, fontStyle: "italic" }}>
@@ -424,6 +426,8 @@ function PlayerCell({ row, side }: { row: Row; side: "left" | "right" }) {
           </Typography>
         )}
       </Box>
+      {/* React to the other team's lineup: "Daniel laughed at Nicholas starting Justin Tucker" goes to the league chat. */}
+      {me && manager !== me && <ReactButton compact target={{ kind: "lineup", week, manager, playerId: p.id, name: p.name, slot: row.slot }} />}
     </Stack>
   );
 }

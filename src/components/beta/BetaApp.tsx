@@ -25,6 +25,7 @@ import PersonSearchIcon from "@mui/icons-material/PersonSearch";
 import SportsFootballIcon from "@mui/icons-material/SportsFootball";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import NewspaperIcon from "@mui/icons-material/Newspaper";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import AccountMenu from "@/components/AccountMenu";
 import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
@@ -46,6 +47,7 @@ import { parseHash } from "@/lib/permalink";
 import SitePage from "./SitePage";
 import LeagueHub, { type HubTile } from "./LeagueHub";
 import BetaProvider, { useBeta } from "./BetaContext";
+import BetaChat from "./Chat";
 import CommissionerPanel from "./CommissionerPanel";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
 import MatchupProvider, { BetaMatchups, BetaSchedule } from "./Matchups";
@@ -74,6 +76,7 @@ const TITLES = {
   rules: ["League Rules", "The beta follows the league's own settings."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
   league: ["League", "Everything else in the league: the clubhouse pages and the league office."],
+  chat: ["League Chat", "Talk to the league. Hit React on a trade, a pickup or anyone's lineup in a matchup and it shows up here."],
 } as const;
 
 // The league site's own pages (src/components), shown here as they are there. They read the same files
@@ -117,6 +120,7 @@ type NavItem = { id: string; label: string; tabs: readonly TabId[] };
 
 // The League page's tiles, in order. Commissioner shows for the commissioner only.
 const CLUBHOUSE: readonly HubTile[] = [
+  { id: "chat", label: "League Chat", blurb: "Talk trash, react to moves" },
   { id: "sportsbook", label: "SportsBook", blurb: "Side bets, paid in FAAB" },
   { id: "managers", label: "Managers", blurb: "Every career since 2022" },
   { id: "rivalries", label: "Rivalries", blurb: "Who owns who" },
@@ -172,7 +176,7 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
 }
 
 function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onOpen: (id: TabId) => void }) {
-  const { state, commissioner } = useBeta();
+  const { state, commissioner, unreadChat } = useBeta();
   if (isSitePage(tab)) return <SitePage showAbout={showAbout}>{SITE_PAGES[tab][1]}</SitePage>;
   if (tab === "commissioner") return <CommissionerPanel />;
   if (tab === "league") {
@@ -184,6 +188,7 @@ function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onO
           { title: "League office", tiles: office },
         ]}
         onOpen={(id) => onOpen(id as TabId)}
+        badges={{ chat: unreadChat }}
       />
     );
   }
@@ -215,11 +220,13 @@ function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onO
       return <BetaActivity state={state} />;
     case "rules":
       return <BetaRules />;
+    case "chat":
+      return <BetaChat />;
   }
 }
 
 function Body({ header }: { header?: ReactNode }) {
-  const { me, commissioner, state, loaded, error, clearError, busy } = useBeta();
+  const { me, commissioner, state, loaded, error, clearError, busy, unreadChat } = useBeta();
   const { ready, openLogin } = useAuth();
   const [tab, setTab] = useState<TabId>("team");
   // The page last open in each section, so its button goes back there.
@@ -299,7 +306,8 @@ function Body({ header }: { header?: ReactNode }) {
   const [title, description] = sitePage ? [SITE_PAGES[current][0], ""] : TITLES[current];
   // Red counts on the nav: trades waiting on your answer.
   const tradesWaiting = state && me ? state.trades.filter((t) => waitingOn(t).includes(me)).length : 0;
-  const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting };
+  // Unread chat shows on League too, unless the chat is what's open.
+  const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting, chat: current === "chat" ? 0 : unreadChat };
   const badgeOf = (n: NavItem) => n.tabs.reduce((sum, id) => sum + (badges[id] ?? 0), 0);
   const signedIn = ready && loaded && !!me;
 
@@ -535,6 +543,7 @@ const WIDE_TABS: TabId[] = ["team", "players", "schedule"];
 
 function Header() {
   const { user } = useAuth();
+  const { state, unreadChat } = useBeta();
   return (
     <AppBar position="static" color="inherit" elevation={0}>
       <Container maxWidth="xl">
@@ -575,6 +584,21 @@ function Header() {
             >
               ←<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> League site</Box>
             </Link>
+            {user && state && (
+              <Tooltip title="League chat">
+                <IconButton
+                  aria-label={unreadChat ? `League chat, ${unreadChat} new` : "League chat"}
+                  onClick={() => {
+                    window.location.hash = "chat";
+                  }}
+                  size="small"
+                >
+                  <Badge badgeContent={unreadChat} color="error" max={99}>
+                    <ChatBubbleOutlineIcon />
+                  </Badge>
+                </IconButton>
+              </Tooltip>
+            )}
             <AccountMenu compact links={[{ label: "← League site", href: "/" }]} />
             <ColorModeToggle />
           </Stack>

@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
+import { act, fetchBeta, loadChat, removeChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
+import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 
@@ -37,6 +38,16 @@ interface BetaContextValue {
   lockedOf: (p: BetaPlayer) => boolean;
   /** An NFL team's game this week (opponent, kickoff, status); "bye" if it has none; null if not known yet. */
   gameOf: (team: string) => NflGame | "bye" | null;
+  /** The league chat, oldest first (reactions to trades, moves and lineups are messages too). */
+  chat: ChatMessage[];
+  chatLoaded: boolean;
+  /** Posts a message or a reaction. Returns an error to show, or null when it posted. */
+  postChat: (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => Promise<string | null>;
+  deleteChat: (id: string) => Promise<string | null>;
+  /** Messages from others since you last had the chat open. */
+  unreadChat: number;
+  /** Marks everything in the chat as read (the chat page calls this while it's open). */
+  markChatRead: () => void;
 }
 
 const Ctx = createContext<BetaContextValue | null>(null);
@@ -80,6 +91,22 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState<LivePoints | null>(null);
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
   const [nfl, setNfl] = useState<Awaited<ReturnType<typeof loadNflSchedule>>>(null);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [chatLoaded, setChatLoaded] = useState(false);
+  // When you last had the chat open, kept in this browser per manager.
+  const [chatReadAt, setChatReadAt] = useState(0);
+  const chatReadKey = user ? `ff-beta-chat-read:${user.manager}` : null;
+  useEffect(() => {
+    if (!chatReadKey) return;
+    let stored = 0;
+    try {
+      stored = Number(localStorage.getItem(chatReadKey)) || 0;
+    } catch {
+      // Storage blocked: everything counts as unread until the chat is opened.
+    }
+    // Applied after this render, so the page doesn't render twice in a row.
+    Promise.resolve().then(() => setChatReadAt(stored));
+  }, [chatReadKey]);
 
   // The newest league version this page has shown. Responses can arrive out of order (a background
   // check that started before your own change finishes after it), so an older one is ignored.
@@ -106,11 +133,17 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     const loadLeague = () => fetchBeta().then((res) => apply(res, true));
     const loadInj = () => loadInjuries().then((i) => Object.keys(i).length > 0 && setInjuries((old) => keepIfSame(old, i)));
     const loadScores = () => loadLive().then((l) => setLive((old) => keepIfSame(old, l)));
-    const catchUp = () => Promise.all([loadLeague(), loadInj(), loadScores()]);
+    const loadMessages = () =>
+      loadChat().then((res) => {
+        if (res.messages) setChat((old) => keepIfSame(old, res.messages));
+        setChatLoaded(true);
+      });
+    const catchUp = () => Promise.all([loadLeague(), loadInj(), loadScores(), loadMessages()]);
 
     fetchBeta().then((res) => apply(res));
     loadInj();
     loadScores();
+    loadMessages();
 
     // The local test servers have no WebSocket endpoint; there the page catches up when you come back to it.
     const pushable = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -141,6 +174,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
         if (msg.type === "beta" && (msg.version ?? Infinity) > version.current) loadLeague();
         else if (msg.type === "injuries") loadInj();
         else if (msg.type === "live") loadScores();
+        else if (msg.type === "chat") loadMessages();
       };
       sock.onclose = () => {
         if (ws === sock) ws = null;
@@ -213,6 +247,31 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const postChat = useCallback(async (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => {
+    const res = await sendChat(body);
+    if (res.error !== undefined) return res.error;
+    setChat(res.messages);
+    return null;
+  }, []);
+  const deleteChat = useCallback(async (id: string) => {
+    const res = await removeChat(id);
+    if (res.error !== undefined) return res.error;
+    setChat(res.messages);
+    return null;
+  }, []);
+  const me = user?.manager ?? null;
+  const unreadChat = useMemo(() => chat.filter((m) => m.at > chatReadAt && m.manager !== me).length, [chat, chatReadAt, me]);
+  const lastChatAt = chat.length ? chat[chat.length - 1].at : 0;
+  const markChatRead = useCallback(() => {
+    if (!lastChatAt || lastChatAt <= chatReadAt) return;
+    setChatReadAt(lastChatAt);
+    try {
+      if (chatReadKey) localStorage.setItem(chatReadKey, String(lastChatAt));
+    } catch {
+      // Storage blocked: it's read for this visit only.
+    }
+  }, [lastChatAt, chatReadAt, chatReadKey]);
+
   const players = useMemo(() => {
     const byId = new Map<string, PoolPlayer>();
     for (const p of pool) byId.set(p.id, p);
@@ -284,7 +343,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   );
 
   const value: BetaContextValue = {
-    me: user?.manager ?? null,
+    me,
     commissioner,
     // Signed out: no league to show, and nothing left to load.
     state: user ? state : null,
@@ -304,6 +363,12 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     photoOf,
     projOf,
     pointsOf,
+    chat,
+    chatLoaded,
+    postChat,
+    deleteChat,
+    unreadChat,
+    markChatRead,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

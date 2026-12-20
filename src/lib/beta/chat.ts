@@ -1,0 +1,149 @@
+// The beta's league chat, and reactions to what happens in the league. Shared by the page and the
+// Lambda (lambda/auth/beta-chat.ts), so the "Isaiah laughed at Raymond and Matthew's trade" line the
+// reaction window previews is exactly the line the server posts.
+//
+// A reaction points at something in the league (a trade, an add/drop/waiver win from the log, or a
+// player in someone's lineup). The server builds the line itself from the league state, so nobody
+// can post a reaction to a move that didn't happen.
+
+import { partiesOf } from "./engine";
+import { STARTER_SLOTS, type BetaState, type BetaTrade, type LogEntry } from "./types";
+
+export const REACTIONS = [
+  { id: "laugh", emoji: "😂", label: "Laugh", line: (l: string) => `laughed at ${l}` },
+  { id: "angry", emoji: "😡", label: "Angry", line: (l: string) => `is mad about ${l}` },
+  { id: "fire", emoji: "🔥", label: "Fire", line: (l: string) => `loves ${l}` },
+  { id: "clown", emoji: "🤡", label: "Clown", line: (l: string) => `clowned ${l}` },
+  { id: "skull", emoji: "💀", label: "Dead", line: (l: string) => `is dead over ${l}` },
+  { id: "eyes", emoji: "👀", label: "Side-eye", line: (l: string) => `side-eyed ${l}` },
+  { id: "trash", emoji: "🗑️", label: "Trash", line: (l: string) => `trashed ${l}` },
+] as const;
+export type ReactionId = (typeof REACTIONS)[number]["id"];
+export const reactionOf = (id: string | undefined) => REACTIONS.find((r) => r.id === id);
+
+export const MAX_CHAT_TEXT = 500;
+/** Messages kept; older ones fall off the top. */
+export const MAX_CHAT = 500;
+
+/** What a reaction is about, as the page sends it. */
+export type ChatTargetInput =
+  | { kind: "trade"; id: string }
+  | { kind: "move"; at: number; text: string }
+  /** A player in a lineup. `name` and `slot` are only used for weeks played on Yahoo, which the server can't look up. */
+  | { kind: "lineup"; week: number; manager: string; playerId: string; name?: string; slot?: string };
+
+/** What a reaction is about, as it's saved on the message. `key` groups every reaction to the same thing. */
+export interface ChatTarget {
+  kind: ChatTargetInput["kind"];
+  key: string;
+  /** "Raymond and Matthew's trade", "Nicholas starting Justin Tucker" */
+  label: string;
+  /** The week, for lineup reactions (so the chat can open that matchup). */
+  week?: number;
+  /** The team, for lineup reactions. */
+  manager?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  at: number;
+  manager: string;
+  /** What they typed; empty for a reaction with no comment. */
+  text: string;
+  reaction?: ReactionId;
+  target?: ChatTarget;
+}
+
+/** "Daniel and Ray", "Daniel, Ray and Zach" */
+const and = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/** A short, stable fingerprint of a log line (the log has no ids). */
+function hash(text: string): string {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function tradeLabel(t: BetaTrade): string {
+  const parties = partiesOf(t);
+  if (t.status === "proposed" || t.status === "rejected" || t.status === "cancelled") {
+    return `${t.from}'s trade offer to ${and(parties.slice(1))}`;
+  }
+  return parties.length > 2 ? `${and(parties)}'s three-way trade` : `${and(parties)}'s trade`;
+}
+
+/** The finished trade a "Trade done" log line is about. */
+const tradeForLog = (state: BetaState, l: LogEntry) =>
+  l.kind === "trade" && l.text.startsWith("Trade done") ? state.trades.find((t) => t.status === "completed" && t.resolvedAt === l.at) : undefined;
+
+/** "Nicholas picking up Justin Tucker" for an add, drop or waiver win in the log; null for anything else. */
+function moveLabel(l: LogEntry): string | null {
+  if (l.kind === "add") {
+    const m = /^(\S+) added (.+?) \([^)]*\)/.exec(l.text);
+    return m ? `${m[1]} picking up ${m[2]}` : null;
+  }
+  if (l.kind === "drop") {
+    const m = /^(\S+) dropped (.+?) \(/.exec(l.text);
+    return m ? `${m[1]} dropping ${m[2]}` : null;
+  }
+  if (l.kind === "waiver") {
+    const m = /^(\S+) won (.+?) \([^)]*\) for \$(\d+)/.exec(l.text);
+    return m ? `${m[1]} paying $${m[3]} for ${m[2]}` : null;
+  }
+  return null;
+}
+
+/** What a log line's React button points at, or null if it can't be reacted to. */
+export function moveTarget(state: BetaState, l: LogEntry): ChatTargetInput | null {
+  const trade = tradeForLog(state, l);
+  if (trade) return { kind: "trade", id: trade.id };
+  return moveLabel(l) ? { kind: "move", at: l.at, text: l.text } : null;
+}
+
+const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** "starting Justin Tucker", "benching Justin Tucker", "stashing Justin Tucker on IR" */
+function lineupLabel(manager: string, name: string, slot: string): string {
+  if (slot === "IR") return `${manager} stashing ${name} on IR`;
+  if (slot === "BN") return `${manager} benching ${name}`;
+  return `${manager} starting ${name}`;
+}
+
+/** The saved target for what the page sent, checked against the league; null if it isn't there. */
+export function describeTarget(state: BetaState, input: unknown): ChatTarget | null {
+  if (!input || typeof input !== "object") return null;
+  const t = input as Record<string, unknown>;
+  if (t.kind === "trade") {
+    const trade = state.trades.find((x) => x.id === t.id);
+    return trade ? { kind: "trade", key: `trade:${trade.id}`, label: tradeLabel(trade) } : null;
+  }
+  if (t.kind === "move") {
+    const l = state.log.find((x) => x.at === t.at && x.text === t.text);
+    if (!l) return null;
+    const trade = tradeForLog(state, l);
+    if (trade) return { kind: "trade", key: `trade:${trade.id}`, label: tradeLabel(trade) };
+    const label = moveLabel(l);
+    return label ? { kind: "move", key: `move:${l.at}:${hash(l.text)}`, label } : null;
+  }
+  if (t.kind === "lineup") {
+    const week = Number(t.week);
+    const manager = clean(t.manager, 40);
+    const playerId = clean(t.playerId, 120);
+    if (!Number.isInteger(week) || week < 1 || week > 30 || !state.teams[manager] || !playerId) return null;
+    const rows = week === state.week ? state.teams[manager].roster : state.boxes?.[String(week)]?.[manager];
+    const found = rows?.find((r) => r.id === playerId);
+    // Weeks played on Yahoo aren't in the beta's state; there the page's name and slot are used.
+    const name = found?.name ?? (week < state.week && !rows ? clean(t.name, 60) : "");
+    const slot = found?.slot ?? clean(t.slot, 8);
+    if (!name || !(STARTER_SLOTS as readonly string[]).concat("BN", "IR").includes(slot)) return null;
+    const when = week === state.week ? "" : ` in Week ${week}`;
+    return { kind: "lineup", key: `lineup:${week}:${manager}:${playerId}`, label: `${lineupLabel(manager, name, slot)}${when}`, week, manager };
+  }
+  return null;
+}
+
+/** The headline chat shows for a reaction or comment on something: "Daniel laughed at Nicholas starting Justin Tucker". */
+export function reactionLine(manager: string, reaction: string | undefined, label: string): string {
+  const r = reactionOf(reaction);
+  return r ? `${manager} ${r.line(label)}` : `${manager} commented on ${label}`;
+}

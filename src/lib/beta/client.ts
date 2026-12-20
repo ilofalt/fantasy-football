@@ -1,4 +1,5 @@
 import type { GameState, LivePoints } from "@/lib/live/types";
+import type { ChatMessage, ChatTargetInput } from "./chat";
 import type { BetaPlayer, BetaSeed, BetaView } from "./types";
 
 export type BetaResponse = { view: BetaView; error?: undefined } | { view?: undefined; error: string };
@@ -150,3 +151,23 @@ export async function loadProfile(espnId: string): Promise<Profile | null> {
     return null;
   }
 }
+
+export type ChatResponse = { messages: ChatMessage[]; error?: undefined } | { messages?: undefined; error: string };
+
+async function chatRequest(path: string, init?: RequestInit): Promise<ChatResponse> {
+  try {
+    const res = await fetch(`/api/beta/${path}`, { credentials: "same-origin", ...init, headers: init?.body ? { "content-type": "application/json" } : undefined });
+    const data = await res.json();
+    if (!res.ok) return { error: typeof data?.error === "string" ? data.error : "The chat isn't available right now." };
+    return { messages: (data.messages ?? []) as ChatMessage[] };
+  } catch {
+    return { error: "The chat isn't available right now." };
+  }
+}
+
+/** The league chat, oldest first. */
+export const loadChat = () => chatRequest("chat");
+/** A message, or a reaction (with or without a comment) to a trade, a move or a lineup. */
+export const sendChat = (body: { text?: string; reaction?: string; target?: ChatTargetInput }) =>
+  chatRequest("chat", { method: "POST", body: JSON.stringify(body) });
+export const removeChat = (id: string) => chatRequest("chat/delete", { method: "POST", body: JSON.stringify({ id }) });

@@ -9,6 +9,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import type { Bet } from "../../src/lib/bets/types";
+import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
@@ -37,6 +38,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
 //   BETA#STATE        the Yahoo-replacement beta's whole league state (JSON in `state`) and a `version` for safe saves
+//   BETA#CHAT         the beta's league chat (JSON list in `messages`, newest last, capped) and a `version`
 //   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
   async function scan(prefix: string) {
@@ -198,6 +200,28 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           new PutCommand({
             TableName: table,
             Item: { pk: "BETA#STATE", version: expectedVersion + 1, state: JSON.stringify(state) },
+            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
+            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
+          })
+        );
+        return true;
+      } catch (err) {
+        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
+        throw err;
+      }
+    },
+
+    async getChat() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "BETA#CHAT" } }));
+      return Item ? { messages: JSON.parse(Item.messages as string) as ChatMessage[], version: Item.version as number } : { messages: [], version: 0 };
+    },
+
+    async putChat(messages, expectedVersion) {
+      try {
+        await client.send(
+          new PutCommand({
+            TableName: table,
+            Item: { pk: "BETA#CHAT", version: expectedVersion + 1, messages: JSON.stringify(messages) },
             ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
             ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
           })

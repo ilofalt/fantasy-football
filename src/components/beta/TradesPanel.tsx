@@ -26,6 +26,7 @@ import { useBeta } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
 import { PlayerById } from "./PlayerCard";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
+import { ReactButton } from "./Chat";
 
 // Trades between two or three teams. A trade is a set of legs (what one team sends another); a
 // two-team trade is the same thing with only two teams, so everything here handles both.
@@ -586,7 +587,7 @@ export default function TradesPanel() {
             Goes through {when(t.reviewUntil)} unless the commissioner rejects it.
           </Typography>
         )}
-        <Stack direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5, "&:empty": { display: "none" } }}>
+        <Stack direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5, alignItems: "center", "&:empty": { display: "none" } }}>
           {needsMe && (
             <>
               <Button size="small" variant="contained" disabled={busy} onClick={() => setAccepting(t)}>
@@ -620,6 +621,10 @@ export default function TradesPanel() {
               </Button>
             </>
           )}
+          {/* Anyone can react; it posts "Isaiah laughed at Raymond and Matthew's trade" to the league chat. */}
+          <Box sx={{ ml: "auto !important" }}>
+            <ReactButton target={{ kind: "trade", id: t.id }} />
+          </Box>
         </Stack>
       </Box>
     );

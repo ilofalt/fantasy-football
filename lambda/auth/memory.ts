@@ -1,4 +1,5 @@
 import type { Bet } from "../../src/lib/bets/types";
+import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
@@ -12,6 +13,7 @@ export interface MemoryData {
   ballots: Record<string, Picks>;
   superlativesRevealed?: boolean;
   beta?: { state: BetaState; version: number };
+  chat?: { messages: ChatMessage[]; version: number };
   sockets?: Record<string, Socket>;
   seen?: Record<string, string>;
 }
@@ -102,6 +104,15 @@ export function createMemoryStore(
     async putBeta(state, expectedVersion) {
       if ((data.beta?.version ?? 0) !== expectedVersion) return false;
       data.beta = { state: JSON.parse(JSON.stringify(state)), version: expectedVersion + 1 };
+      changed();
+      return true;
+    },
+    async getChat() {
+      return data.chat ? JSON.parse(JSON.stringify(data.chat)) : { messages: [], version: 0 };
+    },
+    async putChat(messages, expectedVersion) {
+      if ((data.chat?.version ?? 0) !== expectedVersion) return false;
+      data.chat = { messages: JSON.parse(JSON.stringify(messages)), version: expectedVersion + 1 };
       changed();
       return true;
     },

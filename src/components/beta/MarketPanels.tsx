@@ -506,7 +506,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
 
           <Section title="Recent transactions">
             <Box sx={{ maxHeight: 360, overflowY: "auto" }}>
-              <TransactionList entries={recent} empty="Nothing yet in the beta." />
+              <TransactionList entries={recent} empty="Nothing yet in the beta." reactable />
             </Box>
             <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 0.5, bgcolor: "action.hover", borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
               <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.7rem", sm: "0.78rem" }, textTransform: "uppercase", letterSpacing: "0.04em" }}>Earlier this season (Yahoo)</Typography>

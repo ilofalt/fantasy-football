@@ -13,7 +13,9 @@ export type PushMessage =
   /** ESPN's injury report changed. */
   | { type: "injuries" }
   /** Live scores or kickoffs changed. */
-  | { type: "live" };
+  | { type: "live" }
+  /** Someone posted in (or deleted from) the league chat. */
+  | { type: "chat" };
 
 /** Sends one message to one connection. Throws an error named GoneException when the page has gone. */
 export type Sender = (connectionId: string, data: string) => Promise<void>;

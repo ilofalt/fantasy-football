@@ -1,0 +1,66 @@
+import { randomBytes } from "node:crypto";
+import { describeTarget, MAX_CHAT, MAX_CHAT_TEXT, reactionOf, type ChatMessage } from "../../src/lib/beta/chat";
+import { broadcast } from "./beta-push";
+import type { AuthResult, AuthStore } from "./core";
+
+// The beta's league chat. Messages live in their own item (BETA#CHAT), apart from the league state,
+// so a busy chat never makes a trade or a claim retry. Reactions to trades, pickups and lineups are
+// chat messages too: the server writes their "Isaiah laughed at ..." line from the league itself.
+
+const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
+
+export async function getChat(store: AuthStore): Promise<AuthResult> {
+  const { messages } = await store.getChat();
+  return { status: 200, body: { messages } };
+}
+
+/** Saves one change to the chat, retrying if someone else posted at the same moment, and tells open pages. */
+async function save(store: AuthStore, change: (messages: ChatMessage[]) => ChatMessage[] | string, now: number): Promise<AuthResult> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { messages, version } = await store.getChat();
+    const next = change(messages);
+    if (typeof next === "string") return fail(400, next);
+    if (await store.putChat(next.slice(-MAX_CHAT), version)) {
+      await broadcast(store, { type: "chat" }, now);
+      return { status: 200, body: { messages: next.slice(-MAX_CHAT) } };
+    }
+  }
+  return fail(409, "Lots of messages at once. Try again.");
+}
+
+export async function postChat(store: AuthStore, manager: string, body: Record<string, unknown>, now = Date.now()): Promise<AuthResult> {
+  const text = typeof body.text === "string" ? body.text.trim().slice(0, MAX_CHAT_TEXT) : "";
+  const reaction = reactionOf(typeof body.reaction === "string" ? body.reaction : undefined)?.id;
+  let target: ChatMessage["target"];
+  if (body.target !== undefined && body.target !== null) {
+    const league = await store.getBeta();
+    if (!league) return fail(400, "The beta hasn't been started yet.");
+    target = describeTarget(league.state, body.target) ?? undefined;
+    if (!target) return fail(400, "Couldn't find that in the league anymore.");
+  }
+  if (reaction && !target) return fail(400, "Pick something to react to.");
+  if (!text && !reaction) return fail(400, target ? "Pick a reaction or write a comment." : "Write a message.");
+  const message: ChatMessage = {
+    id: randomBytes(6).toString("hex"),
+    at: now,
+    manager,
+    text,
+    ...(reaction ? { reaction } : {}),
+    ...(target ? { target } : {}),
+  };
+  return save(store, (messages) => [...messages, message], now);
+}
+
+/** Managers can take back their own messages (the commissioner can remove anyone's). */
+export async function deleteChat(store: AuthStore, manager: string, id: unknown, commissioner: boolean, now = Date.now()): Promise<AuthResult> {
+  return save(
+    store,
+    (messages) => {
+      const m = messages.find((x) => x.id === id);
+      if (!m) return "That message is already gone.";
+      if (m.manager !== manager && !commissioner) return "You can only delete your own messages.";
+      return messages.filter((x) => x !== m);
+    },
+    now
+  );
+}

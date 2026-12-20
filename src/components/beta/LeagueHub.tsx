@@ -10,7 +10,7 @@ import Typography from "@mui/material/Typography";
 export type HubTile = { id: string; label: string; blurb: string };
 export type HubGroup = { title: string; tiles: readonly HubTile[] };
 
-export default function LeagueHub({ groups, onOpen }: { groups: readonly HubGroup[]; onOpen: (id: string) => void }) {
+export default function LeagueHub({ groups, onOpen, badges = {} }: { groups: readonly HubGroup[]; onOpen: (id: string) => void; badges?: Partial<Record<string, number>> }) {
   return (
     <>
       {groups.map((g) => (
@@ -41,7 +41,18 @@ export default function LeagueHub({ groups, onOpen }: { groups: readonly HubGrou
                   "&.Mui-focusVisible": { outline: 2, outlineColor: "primary.main" },
                 }}
               >
-                <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.875rem", sm: "1rem" } }}>{t.label}</Typography>
+                <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.875rem", sm: "1rem" } }}>
+                  {t.label}
+                  {(badges[t.id] ?? 0) > 0 && (
+                    <Box
+                      component="span"
+                      aria-label={`${badges[t.id]} new`}
+                      sx={{ ml: 0.75, px: 0.75, minWidth: 18, display: "inline-block", textAlign: "center", borderRadius: 9, bgcolor: "error.main", color: "error.contrastText", fontSize: "0.7rem", fontWeight: 700, lineHeight: "18px", verticalAlign: "middle" }}
+                    >
+                      {badges[t.id]}
+                    </Box>
+                  )}
+                </Typography>
                 <Typography color="text.secondary" sx={{ fontSize: { xs: "0.75rem", sm: "0.8125rem" }, mt: 0.25 }}>
                   {t.blurb}
                 </Typography>

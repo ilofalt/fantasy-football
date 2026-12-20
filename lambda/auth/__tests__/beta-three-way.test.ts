@@ -1,4 +1,6 @@
 /**
+ * @jest-environment node
+ *
  * Three-way trades, through the real request handler (betaAction) with an in-memory store, the way
  * a logged-in manager's requests arrive. A trade is "legs": what one team sends another.
  */

@@ -77,6 +77,7 @@ The **Beta** button in the header opens `/beta.html`, a separate trial of a leag
 - Rules live in [`src/lib/beta/engine.ts`](src/lib/beta/engine.ts); the pages are in [`src/components/beta/`](src/components/beta/).
 - `npm run beta:seed` copies rosters, records and FAAB from the site's own Week data into `public/beta/seed.json`. The commissioner presses **Start the beta** on the Commissioner tab to load it.
 - `npm run beta:players` builds `public/beta/players.json` (all NFL players) from ESPN, for the Players tab. Run it on your own computer.
+- League Chat (League → League Chat, or the chat button in the header) lives in its own item, `BETA#CHAT` ([`lambda/auth/beta-chat.ts`](lambda/auth/beta-chat.ts)). Anyone can React (😂 😡 🔥 🤡 💀 👀 🗑️, plus a comment) to a trade, a pickup, drop or waiver win, or a player in another team's lineup on the matchup page. That posts a line like "Daniel laughed at Nicholas starting Justin Tucker" to the chat. The server writes that line from the league state ([`src/lib/beta/chat.ts`](src/lib/beta/chat.ts)).
 - Scores use the same ESPN live points as the Matchups tab. The commissioner closes each week on the Commissioner tab.
 - After changing `lambda/`: `npm run build:lambda`, then `terraform apply` in `infra/`. No new infrastructure is needed.
 
