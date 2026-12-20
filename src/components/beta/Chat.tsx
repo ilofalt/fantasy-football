@@ -173,7 +173,7 @@ function ReactDialog({ target, described, said, onClose }: { target: ChatTargetI
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1, minHeight: "1.4em", fontSize: bodyText }}>
           {preview ? (
             <>
-              Posts to the league chat: <strong>{preview}</strong>
+              Posts to the league chat{target.kind === "trade" && described.label.includes("offer") ? ", with the offer" : ""}: <strong>{preview}</strong>
             </>
           ) : (
             "Pick a reaction, write a comment, or both. It posts to the league chat."
@@ -309,7 +309,7 @@ function MessageReactions({ m, picker, onClosePicker }: { m: ChatMessage; picker
   );
 }
 
-function Message({ m, mine, canDelete, first }: { m: ChatMessage; mine: boolean; canDelete: boolean; first: boolean }) {
+function Message({ m, mine, canDelete, first, offer }: { m: ChatMessage; mine: boolean; canDelete: boolean; first: boolean; offer?: BetaTrade }) {
   const { me, deleteChat } = useBeta();
   const [picker, setPicker] = useState<HTMLElement | null>(null);
   const r = reactionOf(m.reaction);
@@ -355,6 +355,8 @@ function Message({ m, mine, canDelete, first }: { m: ChatMessage; mine: boolean;
             </Typography>
           </Box>
         )}
+        {/* An offer isn't in the chat on its own; reacting to one posts it here, under the reaction. */}
+        {offer && <TradeCard t={offer} />}
         {m.text && (
           <Typography variant="body2" sx={{ fontSize: { xs: "0.875rem", sm: "0.9375rem" }, whiteSpace: "pre-wrap", overflowWrap: "anywhere", mt: m.target ? 0.5 : 0 }}>
             {m.text}
@@ -390,52 +392,58 @@ function Message({ m, mine, canDelete, first }: { m: ChatMessage; mine: boolean;
   );
 }
 
-/** "Nicholas sent Raymond a trade offer": a trade, in the chat at the moment it was sent, with a React button. */
-function TradeOffer({ t, first }: { t: BetaTrade; first: boolean }) {
+/**
+ * A trade as a card in the chat: what each team gets, its status and a React button. Finished trades get
+ * one in the timeline; an offer only shows up inside the reaction someone posted about it.
+ */
+function TradeCard({ t }: { t: BetaTrade }) {
   const { me } = useBeta();
   const parties = partiesOf(t);
   const legs = legsOf(t);
+  const done = t.status === "completed";
   const what = t.counterOf ? "a counter-offer" : parties.length > 2 ? "a three-way trade offer" : "a trade offer";
+  const title = done ? `Trade done: ${and(parties)}` : `${t.from} sent ${and(parties.slice(1))} ${what}`;
   return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start", px: { xs: 0.5, sm: 1 }, pt: first ? 1 : 0.25, pb: 0.25 }}>
-      <Box sx={{ width: 34, flexShrink: 0 }}>{first && <ManagerAvatar name={t.from} size={34} />}</Box>
+    <Box
+      data-trade-card={t.id}
+      sx={{ mt: 0.5, px: 1.25, pt: 0.75, pb: 0.25, borderRadius: "10px", border: 1, borderColor: "divider", borderLeft: 3, borderLeftColor: done ? "success.main" : "primary.main", bgcolor: "background.paper", maxWidth: 520 }}
+    >
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
+        <Typography variant="body2" sx={{ fontSize: bodyText, fontWeight: 600 }}>
+          🤝{" "}
+          <Link href="#trades" color="inherit" underline="hover">
+            {title}
+          </Link>
+        </Typography>
+        {!done && <Chip size="small" label={STATUS[t.status]} color={t.status === "review" ? "warning" : "default"} sx={{ height: 20, fontSize: "0.7rem" }} />}
+      </Stack>
+      <Stack spacing={0.25} sx={{ mt: 0.5 }}>
+        {parties.map((m) => (
+          <Gets key={m} t={{ names: t.names, legs, parties }} m={m} me={me ?? ""} />
+        ))}
+      </Stack>
+      {t.note && (
+        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic", mt: 0.5, fontSize: bodyText }}>
+          “{t.note}” — {t.from}
+        </Typography>
+      )}
+      <Box sx={{ mt: 0.25, ml: -1 }}>
+        <ReactButton target={{ kind: "trade", id: t.id }} />
+      </Box>
+    </Box>
+  );
+}
+
+/** A finished trade in the timeline, at the moment it went through. */
+function TradeDone({ t, at }: { t: BetaTrade; at: number }) {
+  return (
+    <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start", px: { xs: 0.5, sm: 1 }, pt: 1, pb: 0.25 }}>
+      <Box sx={{ width: 34, flexShrink: 0 }} />
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        {first && (
-          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: bodyText }}>
-            {t.from}
-            <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, fontWeight: 400 }}>
-              {time(t.createdAt)}
-            </Typography>
-          </Typography>
-        )}
-        <Box
-          data-trade-offer={t.id}
-          sx={{ mt: 0.25, px: 1.25, pt: 0.75, pb: 0.25, borderRadius: "10px", border: 1, borderColor: "divider", borderLeft: 3, borderLeftColor: "primary.main", bgcolor: "background.paper", maxWidth: 520 }}
-        >
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
-            <Typography variant="body2" sx={{ fontSize: bodyText, fontWeight: 600 }}>
-              🤝{" "}
-              <Link href="#trades" color="inherit" underline="hover">
-                {t.from} sent {and(parties.slice(1))} {what}
-              </Link>
-            </Typography>
-            <Chip size="small" label={STATUS[t.status]} color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"} sx={{ height: 20, fontSize: "0.7rem" }} />
-          </Stack>
-          <Stack spacing={0.25} sx={{ mt: 0.5 }}>
-            {parties.map((m) => (
-              <Gets key={m} t={{ names: t.names, legs, parties }} m={m} me={me ?? ""} />
-            ))}
-          </Stack>
-          {t.note && (
-            <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic", mt: 0.5, fontSize: bodyText }}>
-              “{t.note}”
-            </Typography>
-          )}
-          {/* Reacting here posts "Raymond trashed Nicholas's trade offer to Raymond" below, like any reaction. */}
-          <Box sx={{ mt: 0.25, ml: -1 }}>
-            <ReactButton target={{ kind: "trade", id: t.id }} />
-          </Box>
-        </Box>
+        <Typography variant="caption" color="text.secondary">
+          {time(at)}
+        </Typography>
+        <TradeCard t={t} />
       </Box>
     </Stack>
   );
@@ -448,13 +456,27 @@ const GROUP_MS = 5 * 60_000;
 
 export default function BetaChat() {
   const { me, commissioner, chat, chatLoaded, postChat, markChatRead, state } = useBeta();
-  // Messages and trade offers, in the order they happened. Once old messages start falling off the
-  // top, older trades stay off too, so the chat doesn't open on a wall of offers.
+  // Messages and finished trades, in the order they happened. Once old messages start falling off the
+  // top, older trades stay off too. Offers aren't posted on their own: one only shows up when someone
+  // reacts to it, inside the first reaction about it (see `offers`).
   const entries = useMemo(() => {
     const since = chat.length >= MAX_CHAT ? chat[0].at : 0;
-    const trades = (state?.trades ?? []).filter((t) => t.createdAt >= since);
-    const list: Entry[] = [...chat.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m })), ...trades.map((t): Entry => ({ kind: "trade", at: t.createdAt, who: t.from, t }))];
+    const done = (state?.trades ?? []).filter((t) => t.status === "completed" && (t.resolvedAt ?? t.createdAt) >= since);
+    const list: Entry[] = [...chat.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m })), ...done.map((t): Entry => ({ kind: "trade", at: t.resolvedAt ?? t.createdAt, who: "", t }))];
     return list.sort((a, b) => a.at - b.at);
+  }, [chat, state?.trades]);
+  // The offer card each reaction carries: the first reaction to an offer, made before it went through.
+  const offers = useMemo(() => {
+    const byId = new Map((state?.trades ?? []).map((t) => [`trade:${t.id}`, t]));
+    const shown = new Set<string>();
+    const out = new Map<string, BetaTrade>();
+    for (const m of chat) {
+      const t = m.target?.kind === "trade" ? byId.get(m.target.key) : undefined;
+      if (!t || shown.has(t.id) || (t.status === "completed" && m.at >= (t.resolvedAt ?? 0))) continue;
+      shown.add(t.id);
+      out.set(m.id, t);
+    }
+    return out;
   }, [chat, state?.trades]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -523,9 +545,9 @@ export default function BetaChat() {
                   </Typography>
                 )}
                 {e.kind === "trade" ? (
-                  <TradeOffer t={e.t} first={first} />
+                  <TradeDone t={e.t} at={e.at} />
                 ) : (
-                  <Message m={e.m} mine={e.m.manager === me} canDelete={e.m.manager === me || commissioner} first={first} />
+                  <Message m={e.m} mine={e.m.manager === me} canDelete={e.m.manager === me || commissioner} first={first} offer={offers.get(e.m.id)} />
                 )}
               </Fragment>
             );
