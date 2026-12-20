@@ -16,13 +16,17 @@ import { standings } from "@/content/standings";
 import { currentMatchups } from "@/content/matchups";
 import { weeklyData } from "@/content/weekly";
 import { managerRecap, ordinal, type ManagerRecap } from "@/lib/weekly/recap";
+import { recapPopUpEnds } from "@/lib/weekly/recapWindow";
+import nflSchedule from "../../public/beta/nfl-schedule.json";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useAuth } from "./AuthProvider";
 import ManagerAvatar from "./ManagerAvatar";
 
 // Personalized recap of the week's games. It pops up once per week for the
 // logged-in manager, and stays closed after they X it out until the next week
-// is published (RECAP_WEEK in src/content/recaps.ts). Anyone can reopen it from
+// is published (RECAP_WEEK in src/content/recaps.ts). It stops popping up on its
+// own at the end of the Wednesday after the week (or the next week's first
+// kickoff, if sooner; src/lib/weekly/recapWindow.ts). Anyone can reopen it from
 // the header or from the week's news recap, and pick any manager's recap.
 
 const DISMISS_KEY = "ff:recap-dismissed";
@@ -35,6 +39,9 @@ const MISTAKE_COLORS: Record<MistakeKind, "warning" | "error" | "secondary" | "i
   Drop: "default",
 };
 const recapWeek = weeklyData.find((w) => w.week === RECAP_WEEK) ?? null;
+const POP_UP_ENDS = recapPopUpEnds(nflSchedule, RECAP_WEEK);
+/** Whether the recap still pops up by itself (read only after the login check, on the client). */
+const stillPopsUp = () => POP_UP_ENDS === null || Date.now() < POP_UP_ENDS;
 
 function dismissedWeek(manager: string): number | null {
   try {
@@ -79,7 +86,7 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
 
   // Pop up for the logged-in manager, once per week. `ready` only turns true
   // after the client-side login check, so this never runs during the static render.
-  const autoOpen = !!(ready && me && recapWeek && recapStories[me] && closedBy !== me && dismissedWeek(me) !== RECAP_WEEK);
+  const autoOpen = !!(ready && me && recapWeek && recapStories[me] && closedBy !== me && dismissedWeek(me) !== RECAP_WEEK && stillPopsUp());
   const open = manual !== null || autoOpen;
   const viewing = manual ? manual.viewing : me;
   const setViewing = useCallback((v: string | null) => setManual({ viewing: v }), []);

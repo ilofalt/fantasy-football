@@ -5,6 +5,8 @@ import RecapProvider, { RecapLink } from "../WeeklyRecap";
 import { RECAP_WEEK, recapStories } from "@/content/recaps";
 import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { fetchMe } from "@/lib/auth/client";
+import { recapPopUpEnds } from "@/lib/weekly/recapWindow";
+import nflSchedule from "../../../public/beta/nfl-schedule.json";
 
 jest.mock("../../lib/auth/client", () => ({
   fetchMe: jest.fn(),
@@ -26,9 +28,17 @@ function renderSite() {
   );
 }
 
+const POP_UP_ENDS = recapPopUpEnds(nflSchedule, RECAP_WEEK)!;
+
 beforeEach(() => {
   localStorage.clear();
   mockFetchMe.mockReset();
+  // The day after the recap's week, while it still pops up.
+  jest.spyOn(Date, "now").mockReturnValue(POP_UP_ENDS - 3 * 24 * 3_600_000);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 describe("WeeklyRecap", () => {
@@ -71,5 +81,15 @@ describe("WeeklyRecap", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: /Daniel/ }));
     expect(within(dialog).getByText(recapStories.Daniel.headline)).toBeInTheDocument();
+  });
+
+  it("stops popping up after the Wednesday after its week, but still opens from the header", async () => {
+    jest.spyOn(Date, "now").mockReturnValue(POP_UP_ENDS + 60_000);
+    mockFetchMe.mockResolvedValue({ user: { email: "i@example.com", manager: "Isaiah" } });
+    renderSite();
+    const reopen = await screen.findByRole("button", { name: "Recap" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(reopen);
+    expect(within(await screen.findByRole("dialog")).getByText(recapStories.Isaiah.headline)).toBeInTheDocument();
   });
 });
