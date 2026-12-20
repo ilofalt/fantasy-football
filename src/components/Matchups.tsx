@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -44,6 +44,8 @@ const STATUS_CHIP: Record<MatchupStatus, { label: string; color: "error" | "defa
   upcoming: { label: "Upcoming", color: "default" },
 };
 
+const GROUP_LABEL: Record<string, string> = { playoffs: "Playoffs", toiletbowl: "Toilet Bowl", week: "This week" };
+
 /**
  * The name shown for a team: always the person's real name, never the Yahoo
  * team name. Yahoo's live data doesn't reliably include it, so it's looked up
@@ -65,10 +67,15 @@ function TeamRow({
   showProjection: boolean;
 }) {
   // Only actual points are shown; before kickoff there's nothing to show yet.
+  // On a phone the row is one compact line (name, win chance, score) so every matchup fits on one screen.
   const name = displayName(team);
   return (
-    <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-      <Avatar src={teamImage(name, team.logoUrl) ?? undefined} alt={name}>
+    <Stack direction="row" spacing={{ xs: 1.25, sm: 2 }} sx={{ alignItems: "center" }}>
+      <Avatar
+        src={teamImage(name, team.logoUrl) ?? undefined}
+        alt={name}
+        sx={{ width: { xs: 28, sm: 40 }, height: { xs: 28, sm: 40 } }}
+      >
         {name.charAt(0).toUpperCase()}
       </Avatar>
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -76,17 +83,35 @@ function TeamRow({
           {name}
         </Typography>
       </Box>
-      <Box sx={{ textAlign: "right" }}>
+      {showProjection && team.winProbability !== null && (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: { xs: "block", sm: "none" }, fontVariantNumeric: "tabular-nums" }}
+        >
+          {winPct(team.winProbability, false)}
+        </Typography>
+      )}
+      <Box sx={{ textAlign: "right", minWidth: { xs: 56, sm: 0 } }}>
         <Typography
           variant="h6"
           component="p"
           data-testid="team-points"
-          sx={{ fontWeight: leading ? 700 : 400, fontVariantNumeric: "tabular-nums" }}
+          sx={{
+            fontWeight: leading ? 700 : 400,
+            fontVariantNumeric: "tabular-nums",
+            fontSize: { xs: "1.1rem", sm: undefined },
+            lineHeight: { xs: 1.3, sm: undefined },
+          }}
         >
           {upcoming ? "–" : team.points.toFixed(2)}
         </Typography>
         {showProjection && team.projectedPoints !== null && (
-          <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", display: "block" }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontVariantNumeric: "tabular-nums", display: { xs: "none", sm: "block" } }}
+          >
             Proj {team.projectedPoints.toFixed(2)}
             {team.winProbability !== null && ` · ${winPct(team.winProbability, false)} to win`}
           </Typography>
@@ -119,8 +144,9 @@ function MatchupCard({
       )
     : null;
   const body = (
-    <Stack spacing={2} sx={{ p: 2.5 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+    <Stack spacing={{ xs: 0.5, sm: 2 }} sx={{ px: { xs: 1.25, sm: 2.5 }, py: { xs: 1, sm: 2.5 } }}>
+      {/* On a phone the status and bracket move to the headings above the cards. */}
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: { xs: "none", sm: "flex" } }}>
         <Chip size="small" label={chip.label} color={chip.color} variant="outlined" />
         {matchup.isPlayoffs && <Chip size="small" label="Playoffs" color="primary" variant="outlined" />}
         {toiletBowl && <Chip size="small" label="Toilet Bowl" variant="outlined" />}
@@ -143,7 +169,12 @@ function MatchupCard({
         leading={!upcoming && b.points > a.points}
       />
       {showProjection && (
-        <Typography variant="body2" color="text.secondary" data-testid="projected-winner">
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          data-testid="projected-winner"
+          sx={{ display: { xs: "none", sm: "block" } }}
+        >
           {favorite ? (
             <>
               Projected winner:{" "}
@@ -194,8 +225,8 @@ function ByeCard({
   return (
     <Card variant="outlined" component="article" id={bye.id}>
       <CardActionArea onClick={onOpen} aria-label={`View roster: ${team.manager}, bye`}>
-        <Stack spacing={2} sx={{ p: 2.5 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+        <Stack spacing={2} sx={{ p: { xs: 1.25, sm: 2.5 } }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: { xs: "none", sm: "flex" } }}>
             <Chip
               size="small"
               label={bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye"}
@@ -206,29 +237,46 @@ function ByeCard({
               View roster →
             </Typography>
           </Stack>
-          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Avatar src={teamImage(team.manager, team.logoUrl) ?? undefined} alt={team.manager}>
+          <Stack direction="row" spacing={{ xs: 1.25, sm: 2 }} sx={{ alignItems: "center" }}>
+            <Avatar
+              src={teamImage(team.manager, team.logoUrl) ?? undefined}
+              alt={team.manager}
+              sx={{ width: { xs: 28, sm: 40 }, height: { xs: 28, sm: 40 } }}
+            >
               {team.manager.charAt(0).toUpperCase()}
             </Avatar>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap sx={{ fontWeight: 700 }}>
                 {team.manager}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
                 No opponent, but the points still count toward the Most Points Race
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                noWrap
+                sx={{ display: { xs: "block", sm: "none" }, fontVariantNumeric: "tabular-nums" }}
+              >
+                {bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye"}
+                {!final && ` · Proj ${liveProjection(team).toFixed(2)}`}
               </Typography>
             </Box>
             <Typography
               variant="h6"
               component="p"
               data-testid="team-points"
-              sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+              sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", fontSize: { xs: "1.1rem", sm: undefined } }}
             >
               {upcoming ? "–" : (team.points ?? 0).toFixed(2)}
             </Typography>
           </Stack>
           {!final && (
-            <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontVariantNumeric: "tabular-nums", display: { xs: "none", sm: "block" } }}
+            >
               Projected: {liveProjection(team).toFixed(2)}
             </Typography>
           )}
@@ -351,9 +399,13 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
     <Box component="section" id="matchups" sx={{ pb: { xs: 8, md: 12 } }}>
       <Container maxWidth="md">
         <Stack
-          direction={{ xs: "column", sm: "row" }}
+          direction={{ xs: useSnapshot ? "row" : "column", sm: "row" }}
           spacing={1}
-          sx={{ justifyContent: "space-between", alignItems: { sm: "baseline" }, mb: useSnapshot ? 1 : 3 }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { xs: useSnapshot ? "baseline" : "stretch", sm: "baseline" },
+            mb: useSnapshot ? { xs: 0.5, sm: 1 } : 3,
+          }}
         >
           <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
             {week ? `Week ${week} Matchups` : "Matchups"}
@@ -381,7 +433,7 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
           )}
         </Stack>
         {useSnapshot && (
-          <Typography color="text.secondary" sx={{ mb: 3 }}>
+          <Typography color="text.secondary" sx={{ mb: { xs: 1.5, sm: 3 }, typography: { xs: "body2", sm: "body1" } }}>
             {liveUpdatedAt
               ? `Live scores from ESPN with league scoring, updated ${new Date(liveUpdatedAt).toLocaleTimeString([], {
                   hour: "numeric",
@@ -394,17 +446,39 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
 
         {matchups ? (
           matchups.length > 0 ? (
-            <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
+            <Box sx={{ display: "grid", gap: { xs: 1, sm: 2 }, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
               {matchups.map((matchup, i) => {
                 const roster = useSnapshot ? snapshot.matchups[i] : null;
+                // On a phone, a small heading starts each bracket (or the week's games) in place of the card chips.
+                const groupOf = (j: number) =>
+                  (useSnapshot ? snapshot.matchups[j]?.bracket : undefined) ??
+                  (matchups[j].isPlayoffs ? "playoffs" : "week");
+                const group = groupOf(i);
+                const prev = i > 0 ? groupOf(i - 1) : null;
                 return (
-                  <MatchupCard
-                    key={matchup.teams.map((t) => t.key).join("-")}
-                    matchup={matchup}
-                    id={roster?.id}
-                    onOpen={roster ? () => openMatchup(roster.id) : undefined}
-                    toiletBowl={roster?.bracket === "toiletbowl"}
-                  />
+                  <Fragment key={matchup.teams.map((t) => t.key).join("-")}>
+                    {group !== prev && (
+                      <Typography
+                        variant="overline"
+                        component="h3"
+                        color="text.secondary"
+                        sx={{
+                          display: { xs: "block", sm: "none" },
+                          lineHeight: 1.6,
+                          fontWeight: 700,
+                          mt: i > 0 ? 0.5 : 0,
+                        }}
+                      >
+                        {GROUP_LABEL[group]} · {STATUS_CHIP[matchup.status].label}
+                      </Typography>
+                    )}
+                    <MatchupCard
+                      matchup={matchup}
+                      id={roster?.id}
+                      onOpen={roster ? () => openMatchup(roster.id) : undefined}
+                      toiletBowl={roster?.bracket === "toiletbowl"}
+                    />
+                  </Fragment>
                 );
               })}
             </Box>
@@ -424,11 +498,11 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
           </Box>
         )}
         {matchups && byes.length > 0 && (
-          <Box sx={{ mt: 4 }}>
-            <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 1.5 }}>
+          <Box sx={{ mt: { xs: 2, sm: 4 } }}>
+            <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: { xs: 1, sm: 1.5 } }}>
               On a bye
             </Typography>
-            <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
+            <Box sx={{ display: "grid", gap: { xs: 1, sm: 2 }, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
               {byes.map((b) => (
                 <ByeCard
                   key={b.id}
