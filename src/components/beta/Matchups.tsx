@@ -6,8 +6,8 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
+import ResponsiveDialog from "@/components/ResponsiveDialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
@@ -21,8 +21,6 @@ import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { useTheme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
 import { history } from "@/content/history";
 import { playoffBracket, toiletBowlBracket } from "@/content/postseason";
@@ -106,14 +104,13 @@ export const useOpenMatchup = () => useContext(OpenMatchup);
 /** Wraps the page so any tab can open the matchup window. */
 export default function MatchupProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<{ week: number; a: string; b: string } | null>(null);
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down("sm"));
   return (
     <OpenMatchup.Provider value={(week, a, b) => setOpen({ week, a, b })}>
       {children}
-      <Dialog open={!!open} onClose={() => setOpen(null)} fullScreen={phone} fullWidth maxWidth="md" aria-labelledby="matchup-title">
+      {/* A window on desktop; on a phone a nearly full-height sheet that swipes down to close (or the X). */}
+      <ResponsiveDialog open={!!open} onClose={() => setOpen(null)} fullWidth maxWidth="md" aria-labelledby="matchup-title" paperSx={{ height: { xs: "calc(100dvh - 24px)", sm: "auto" } }}>
         {open && <MatchupView {...open} onClose={() => setOpen(null)} />}
-      </Dialog>
+      </ResponsiveDialog>
     </OpenMatchup.Provider>
   );
 }

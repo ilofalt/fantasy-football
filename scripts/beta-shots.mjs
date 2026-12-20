@@ -255,6 +255,39 @@ async function main() {
           await page.waitForTimeout(400);
         }
       }
+      // Matchups: open the first game; on a phone it's a sheet that a swipe down closes.
+      if (tab === "matchups") {
+        await page.locator("section#matchups .MuiCardActionArea-root").first().click();
+        const sheet = page.getByRole("dialog");
+        await sheet.waitFor({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: `${OUT}/matchup-${device}.png` });
+        shots.push(`${OUT}/matchup-${device}.png`);
+        if (device === "phone") {
+          // A finger dragging the sheet's top edge down 400px, as touch events (Playwright has no touch drag).
+          await page.evaluate(async () => {
+            const paper = document.querySelector('[role="dialog"]');
+            const box = paper.getBoundingClientRect();
+            const x = box.left + box.width / 2;
+            const fire = (type, y) => {
+              const t = new Touch({ identifier: 1, target: paper, clientX: x, clientY: y, pageX: x, pageY: y });
+              paper.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], targetTouches: type === "touchend" ? [] : [t], changedTouches: [t] }));
+            };
+            const top = box.top + 12;
+            fire("touchstart", top);
+            for (let i = 1; i <= 10; i++) {
+              fire("touchmove", top + i * 40);
+              await new Promise((r) => setTimeout(r, 16));
+            }
+            fire("touchend", top + 400);
+          });
+          await page.waitForTimeout(900);
+          const stillOpen = await page.getByRole("dialog").isVisible().catch(() => false);
+          check(!stillOpen, stillOpen ? "the matchup sheet didn't close on a swipe down" : "the matchup sheet closes on a swipe down");
+        }
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(300);
+      }
       // Phones: tapping a starter's slot opens the swap sheet, which lists who he can trade places with.
       if (tab === "team" && device === "phone") {
         await page.locator('button[aria-label^="Move "]').locator("visible=true").nth(1).click();

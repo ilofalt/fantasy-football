@@ -127,11 +127,12 @@ export function TransactionList({ entries, dateOnly, empty = "Nothing yet." }: {
     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
       {entries.length === 0 && <Empty>{empty}</Empty>}
       {entries.map((l, i) => (
-        <Box component="li" key={`${l.at}-${i}`} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 0.75, sm: 1 }, borderBottom: 1, borderColor: "divider" }}>
-          <Typography variant="body2" sx={{ fontSize: bodyText }}>
+        <Box component="li" key={`${l.at}-${i}`} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 0.625, sm: 1 }, borderBottom: 1, borderColor: "divider" }}>
+          <Typography variant="body2" sx={{ fontSize: bodyText, lineHeight: 1.35 }}>
             <LinkedText text={l.text} />
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          {/* The date sits tight under the line, small, so a phone shows more moves at once. */}
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: { xs: "0.68rem", sm: "0.75rem" }, lineHeight: 1.4 }}>
             {dateOnly ? day(l.at) : when(l.at)}
           </Typography>
         </Box>

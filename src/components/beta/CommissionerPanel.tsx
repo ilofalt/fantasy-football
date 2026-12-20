@@ -142,10 +142,11 @@ export default function CommissionerPanel() {
 
       <Section title="Waivers">
         <Typography variant="body2" color="text.secondary">
-          Waivers settle on their own when each 2-day period ends. This settles every player on waivers right now.
+          Waivers settle on their own when each 2-day period ends. This settles every player on waivers right now (
+          {Object.keys(state.onWaivers).length} on waivers, {state.claims.length} claims).
         </Typography>
-        <Button variant="outlined" disabled={busy} onClick={() => run("process-waivers")}>
-          Process waivers now ({Object.keys(state.onWaivers).length} on waivers, {state.claims.length} claims)
+        <Button variant="outlined" disabled={busy} onClick={() => run("process-waivers")} sx={{ alignSelf: "flex-start" }}>
+          Process waivers now
         </Button>
       </Section>
 
