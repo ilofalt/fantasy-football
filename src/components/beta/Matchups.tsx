@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -33,7 +33,7 @@ import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
 import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
-import { PlayerAvatar, PlayerName } from "./PlayerCard";
+import { CardReactTarget, PlayerAvatar, PlayerName } from "./PlayerCard";
 import { ReactButton } from "./Chat";
 
 // The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
@@ -105,8 +105,9 @@ export const useOpenMatchup = () => useContext(OpenMatchup);
 /** Wraps the page so any tab can open the matchup window. */
 export default function MatchupProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<{ week: number; a: string; b: string } | null>(null);
+  const openIt = useCallback<Open>((week, a, b) => setOpen({ week, a, b }), []);
   return (
-    <OpenMatchup.Provider value={(week, a, b) => setOpen({ week, a, b })}>
+    <OpenMatchup.Provider value={openIt}>
       {children}
       {/* A window on desktop; on a phone a nearly full-height sheet that swipes down to close (or the X). */}
       <ResponsiveDialog open={!!open} onClose={() => setOpen(null)} fullWidth maxWidth="md" aria-labelledby="matchup-title" paperSx={{ height: { xs: "calc(100dvh - 24px)", sm: "auto" } }}>
@@ -408,7 +409,12 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
   }
   const p = row.p;
   const meta = [`${p.pos} · ${p.team}`, row.status].filter(Boolean).join(" · ");
+  // React to the other team's lineup: "Daniel laughed at Nicholas starting Justin Tucker" goes to the league chat.
+  const target = me && manager !== me ? ({ kind: "lineup", week, manager, playerId: p.id, name: p.name, slot: row.slot } as const) : null;
   return (
+    // On a phone there's no room for the React button in the row: it's in the top corner of the
+    // player's card instead, which opens from his name or picture here knowing this lineup.
+    <CardReactTarget value={target}>
     <Stack direction={side === "left" ? "row" : "row-reverse"} spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
       <Box sx={{ display: { xs: "none", sm: "block" } }}>
         <PlayerAvatar p={p} size={36} />
@@ -426,9 +432,13 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
           </Typography>
         )}
       </Box>
-      {/* React to the other team's lineup: "Daniel laughed at Nicholas starting Justin Tucker" goes to the league chat. */}
-      {me && manager !== me && <ReactButton compact target={{ kind: "lineup", week, manager, playerId: p.id, name: p.name, slot: row.slot }} />}
+      {target && (
+        <Box sx={{ display: { xs: "none", md: "block" } }}>
+          <ReactButton compact target={target} />
+        </Box>
+      )}
     </Stack>
+    </CardReactTarget>
   );
 }
 
@@ -443,6 +453,19 @@ export function BetaMatchups() {
   // and it would otherwise open on the early weeks with this week out of sight.
   const strip = useRef<HTMLDivElement>(null);
   const ready = !!state && !!sw;
+
+  // Phones open straight to your own game this week; swipe the sheet down to see the rest of the league.
+  const openMatchup = useOpenMatchup();
+  const opened = useRef(false);
+  const thisWeek = state ? schedule.find((w) => w.week === state.week) : undefined;
+  const myGame = thisWeek && me ? gameFor(thisWeek, me) : null;
+  const opponent = myGame?.sides[1].manager ?? null;
+  useEffect(() => {
+    if (opened.current || !state || !me || !opponent) return;
+    opened.current = true;
+    if (window.matchMedia("(max-width: 599.95px)").matches) openMatchup(state.week, me, opponent);
+  }, [state, me, opponent, openMatchup]);
+
   useEffect(() => {
     if (!ready) return;
     const center = () => {

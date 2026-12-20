@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -28,6 +28,8 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { ownerOf } from "@/lib/beta/engine";
 import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile, type ProfileTable } from "@/lib/beta/client";
 import type { BetaPlayer, BetaSeed, LogEntry, Pos } from "@/lib/beta/types";
+import type { ChatTargetInput } from "@/lib/beta/chat";
+import { ReactButton } from "./Chat";
 import { trades } from "@/content/trades";
 import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/waivers";
 import { DialogError } from "./ui";
@@ -40,15 +42,23 @@ import { ProposeDialog } from "./TradesPanel";
 // draft history, season stats, game log and news, with buttons to add him,
 // claim him off waivers, drop him or start a trade for him.
 
-const OpenCard = createContext<(p: BetaPlayer) => void>(() => {});
+const OpenCard = createContext<(p: BetaPlayer, react?: ChatTargetInput | null) => void>(() => {});
 export const useOpenCard = () => useContext(OpenCard);
+
+/**
+ * What a player's card can React to when opened from inside this (a lineup in a matchup). On a
+ * phone the card puts the React button in its top corner, since the matchup rows have no room.
+ */
+const ReactTarget = createContext<ChatTargetInput | null>(null);
+export const CardReactTarget = ReactTarget.Provider;
 
 /** The square picture next to a player's name. Clicking it opens his window. */
 export function PlayerAvatar({ p, size = 40 }: { p: BetaPlayer; size?: number }) {
   const open = useOpenCard();
+  const react = useContext(ReactTarget);
   const { photoOf } = useBeta();
   return (
-    <ButtonBase onClick={() => open(p)} aria-label={`Open ${p.name}`} sx={{ borderRadius: 1, flexShrink: 0 }}>
+    <ButtonBase onClick={() => open(p, react)} aria-label={`Open ${p.name}`} sx={{ borderRadius: 1, flexShrink: 0 }}>
       <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: size, height: size, fontSize: size * 0.4, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
         {p.pos}
       </Avatar>
@@ -59,13 +69,14 @@ export function PlayerAvatar({ p, size = 40 }: { p: BetaPlayer; size?: number })
 /** A player's name that opens his window when clicked. Use it anywhere a player is listed. */
 export function PlayerName({ p, label }: { p: BetaPlayer; label?: string }) {
   const open = useOpenCard();
+  const react = useContext(ReactTarget);
   return (
     <Link
       component="button"
       type="button"
       underline="hover"
       color="inherit"
-      onClick={() => open(p)}
+      onClick={() => open(p, react)}
       sx={{ font: "inherit", fontWeight: "inherit", textAlign: "left", verticalAlign: "baseline", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "inherit" }}
     >
       {label ?? p.name}
@@ -256,7 +267,7 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
   );
 }
 
-function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
+function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInput | null; onClose: () => void }) {
   const { me, state, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, run, busy } = useBeta();
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
@@ -297,6 +308,10 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
   const pts = pointsOf(p);
   const proj = projOf(p);
 
+  // Phones: React sits in the card's top corner. Opened from a matchup it's about that lineup;
+  // anywhere else, about where he is on another team's roster this week.
+  const reactTo: ChatTargetInput | null = react ?? (owner && owner !== me ? { kind: "lineup", week: state.week, manager: owner, playerId: p.id } : null);
+
   const status = owner
     ? owner === me
       ? "On your team"
@@ -307,6 +322,11 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
 
   return (
     <CardShell onClose={onClose}>
+      {reactTo && (
+        <Box sx={{ display: { xs: "block", md: "none" }, position: "absolute", top: 20, right: 12, zIndex: 1 }}>
+          <ReactButton compact target={reactTo} />
+        </Box>
+      )}
       <Stack direction="row" spacing={2} sx={{ px: 3, pt: 2.5, pr: 6, alignItems: "center" }}>
         <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 72, height: 72, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
           {p.pos}
@@ -468,13 +488,14 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
 }
 
 export default function PlayerCardProvider({ children }: { children: ReactNode }) {
-  const [card, setCard] = useState<BetaPlayer | null>(null);
+  const [card, setCard] = useState<{ p: BetaPlayer; react: ChatTargetInput | null } | null>(null);
   const desktop = useDesktop();
+  const open = useCallback((p: BetaPlayer, react?: ChatTargetInput | null) => setCard({ p, react: react ?? null }), []);
   return (
-    <OpenCard.Provider value={setCard}>
+    <OpenCard.Provider value={open}>
       {/* On a computer the whole page, header included, slides over to leave room for the side panel. */}
       <Box sx={{ pr: card && desktop ? `${PANEL_WIDTH}px` : 0, transition: "padding-right 150ms ease" }}>{children}</Box>
-      {card && <CardDialog key={card.id} p={card} onClose={() => setCard(null)} />}
+      {card && <CardDialog key={card.p.id} p={card.p} react={card.react} onClose={() => setCard(null)} />}
     </OpenCard.Provider>
   );
 }
