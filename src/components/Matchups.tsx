@@ -401,9 +401,7 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
                   hour: "numeric",
                   minute: "2-digit",
                 })}. Yahoo's official totals can differ slightly. `
-              : snapshot.note
-                ? `${snapshot.note} `
-                : ""}
+              : ""}
             Tap a matchup to see both lineups.
           </Typography>
         )}
@@ -464,7 +462,6 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
           bye={openBye}
           me={me}
           week={snapshot.week}
-          note={snapshot.note}
           final={snapshot.status === "final"}
           onClose={close}
         />
