@@ -26,12 +26,26 @@ import PersonSearchIcon from "@mui/icons-material/PersonSearch";
 import SportsFootballIcon from "@mui/icons-material/SportsFootball";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
+import NewspaperIcon from "@mui/icons-material/Newspaper";
+import GroupsIcon from "@mui/icons-material/Groups";
 import AccountMenu from "@/components/AccountMenu";
 import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
 import ColorModeToggle from "@/components/ColorModeToggle";
 import FootballIcon from "@/components/FootballIcon";
+import News from "@/components/News";
+import WeeklyReport from "@/components/WeeklyReport";
+import Trades from "@/components/Trades";
+import Waivers from "@/components/Waivers";
+import Superlatives from "@/components/Superlatives";
+import SportsBook from "@/components/SportsBook";
+import Managers from "@/components/Managers";
+import Rivalries from "@/components/Rivalries";
+import TradingCards from "@/components/TradingCards";
+import HistoryCorner from "@/components/HistoryCorner";
+import SuggestionBox from "@/components/SuggestionBox";
+import { parseHash } from "@/lib/permalink";
 import BetaProvider, { useBeta } from "./BetaContext";
 import CommissionerPanel from "./CommissionerPanel";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
@@ -61,7 +75,41 @@ const TITLES = {
   rules: ["League Rules", "The beta follows the league's own settings."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
 } as const;
-type TabId = keyof typeof TITLES;
+
+// The league site's own pages (src/components), shown here as they are there. They read the same files
+// in src/content, so the weekly update (WEEKLY_UPDATE.md) fills in both sites at once. Each brings its
+// own title and layout. Ids match the league site's, so its "#tab/item" links work here too, except the
+// two whose names the beta already uses for its own Trades and Waivers (see tabFromHash).
+const SITE_PAGES = {
+  news: ["News", <News key="news" />],
+  report: ["Weekly Report", <WeeklyReport key="report" />],
+  tradetracker: ["Track Trades", <Trades key="tradetracker" />],
+  waiverwire: ["Waiver Wire", <Waivers key="waiverwire" />],
+  superlatives: ["Superlatives", <Superlatives key="superlatives" />],
+  sportsbook: ["SportsBook", <SportsBook key="sportsbook" />],
+  managers: ["Managers", <Managers key="managers" />],
+  rivalries: ["Rivalries", <Rivalries key="rivalries" />],
+  cards: ["Trading Cards", <TradingCards key="cards" />],
+  history: ["History Corner", <HistoryCorner key="history" />],
+  suggestions: ["Suggestion Box", <SuggestionBox key="suggestions" />],
+} as const;
+type SitePageId = keyof typeof SITE_PAGES;
+type TabId = keyof typeof TITLES | SitePageId;
+const isSitePage = (id: TabId): id is SitePageId => id in SITE_PAGES;
+const isTab = (id: string): id is TabId => id in TITLES || id in SITE_PAGES;
+
+/**
+ * The tab a URL hash opens. The league site's Trades and Waivers pages link their items as
+ * "#trades/<item>" and "#waivers/<item>"; here those are Track Trades and Waiver Wire,
+ * while a bare "#trades" or "#waivers" is still the beta's own.
+ */
+function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null {
+  const { tab, anchor } = parseHash(hash);
+  if (!tab) return null;
+  if (anchor && tab === "trades") return { tab: "tradetracker", anchor };
+  if (anchor && tab === "waivers") return { tab: "waiverwire", anchor };
+  return isTab(tab) ? { tab, anchor } : null;
+}
 
 type NavItem = { id: string; label: string; tabs: readonly TabId[] };
 const NAV_BASE: readonly NavItem[] = [
@@ -69,6 +117,10 @@ const NAV_BASE: readonly NavItem[] = [
   { id: "players", label: "Players", tabs: ["players"] },
   { id: "transactions", label: "Transactions", tabs: ["waivers", "trades"] },
   { id: "league", label: "League", tabs: ["matchups", "schedule", "standings", "power", "bracket", "activity", "rules"] },
+  // The league site's writing: the stories, the weekly report, and the write-ups on Yahoo's trades and pickups.
+  { id: "news-group", label: "News", tabs: ["news", "report", "tradetracker", "waiverwire", "superlatives"] },
+  // The rest of the league site: bets, the managers, rivalries, cards and history.
+  { id: "clubhouse", label: "Clubhouse", tabs: ["sportsbook", "managers", "rivalries", "cards", "history", "suggestions"] },
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
 // The Commissioner tab, for the commissioner only. Set this to false to hide it: the beta runs without
@@ -81,10 +133,12 @@ const ICONS: Record<string, ReactNode> = {
   players: <PersonSearchIcon />,
   transactions: <SwapHorizIcon />,
   league: <LeaderboardIcon />,
+  "news-group": <NewspaperIcon />,
+  clubhouse: <GroupsIcon />,
   commissioner: <AdminPanelSettingsIcon />,
 };
 
-const labelOf = (id: TabId) => (id === "team" ? "My Team" : TITLES[id][0]);
+const labelOf = (id: TabId) => (isSitePage(id) ? SITE_PAGES[id][0] : id === "team" ? "My Team" : TITLES[id][0]);
 
 function inHorizontalScroller(target: EventTarget | null, stop: Element | null): boolean {
   for (let el = target instanceof Element ? target : null; el && el !== stop; el = el.parentElement) {
@@ -96,6 +150,7 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
 
 function Panel({ tab }: { tab: TabId }) {
   const { state } = useBeta();
+  if (isSitePage(tab)) return SITE_PAGES[tab][1];
   if (tab === "commissioner") return <CommissionerPanel />;
   if (!state) return null;
   switch (tab) {
@@ -131,6 +186,8 @@ function Body({ header }: { header?: ReactNode }) {
   const swipe = useRef<{ x: number; y: number; t: number; ignore: boolean } | null>(null);
   const [slide, setSlide] = useState<{ dir: 1 | -1; n: number; tab: TabId } | null>(null);
   const [showAbout, setShowAbout] = useState(false);
+  // Item to scroll to from a "#tab/item" link; `n` bumps so the same link scrolls again.
+  const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
   const nav = state ? (commissioner && COMMISSIONER_TAB ? [...NAV_BASE, COMMISH_NAV] : NAV_BASE) : commissioner ? [COMMISH_NAV] : [];
@@ -141,13 +198,21 @@ function Body({ header }: { header?: ReactNode }) {
 
   useEffect(() => {
     const sync = () => {
-      const id = window.location.hash.slice(1);
-      if (id in TITLES) setTab(id as TabId);
+      const found = tabFromHash(window.location.hash);
+      if (!found) return;
+      setTab(found.tab);
+      const { anchor } = found;
+      if (anchor) setTarget((t) => ({ anchor, n: (t?.n ?? 0) + 1 }));
     };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+
+  useEffect(() => {
+    // Runs after the tab has rendered, so the item is there to scroll to.
+    if (target) document.getElementById(target.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [target, current, loaded]);
 
   function select(next: TabId) {
     setTab(next);
@@ -176,7 +241,8 @@ function Body({ header }: { header?: ReactNode }) {
     window.scrollTo({ top: 0 });
   }
 
-  const [title, description] = TITLES[current];
+  const sitePage = isSitePage(current);
+  const [title, description] = sitePage ? [SITE_PAGES[current][0], ""] : TITLES[current];
   // Red counts on the nav: trades waiting on your answer.
   const tradesWaiting = state && me ? state.trades.filter((t) => waitingOn(t).includes(me)).length : 0;
   const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting };
@@ -270,7 +336,7 @@ function Body({ header }: { header?: ReactNode }) {
       <Box onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} sx={{ overflowX: "clip", pb: { xs: 8, md: 12 }, minHeight: "60vh" }}>
         <Box
           component="section"
-          id={current}
+          id={sitePage ? undefined : current}
           key={slide?.tab === current ? `${current}-${slide.n}` : current}
           sx={
             slide?.tab === current
@@ -283,74 +349,79 @@ function Body({ header }: { header?: ReactNode }) {
               : undefined
           }
         >
-          {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
-          <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
-            {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped. */}
-            <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
-              <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
-              trades on Yahoo or on the league site&apos;s other pages.
-            </Alert>
+          {/* A league site page brings its own title and width, as it looks there. */}
+          {sitePage && signedIn && state ? (
+            <Panel tab={current} />
+          ) : (
+            /* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */
+            <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
+              {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped. */}
+              <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
+                <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
+                trades on Yahoo or on the league site&apos;s other pages.
+              </Alert>
 
-            {!ready || !loaded ? (
-              <LinearProgress />
-            ) : !me ? (
-              <Stack spacing={2} sx={{ alignItems: "flex-start", py: 2 }}>
-                <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
-                  Log in to try the beta
-                </Typography>
-                <Typography color="text.secondary">Use the same account as the rest of the league site.</Typography>
-                <Button variant="contained" onClick={openLogin}>
-                  Log in
-                </Button>
-              </Stack>
-            ) : !state && !commissioner ? (
-              <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
-            ) : (
-              <>
-                {/* On a phone, My Team drops the title (the bottom bar names the tab, the matchup bar the week) to fit the lineup. */}
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
-                >
-                  <Stack direction="row" sx={{ alignItems: "center", minWidth: 0 }}>
-                    <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
-                      {title}
-                    </Typography>
-                    {/* On a phone the tab's description waits behind this button, so the content starts higher. */}
-                    <IconButton
-                      size="small"
-                      aria-label={showAbout ? "Hide what this tab is" : "What is this tab?"}
-                      aria-expanded={showAbout}
-                      onClick={() => setShowAbout((v) => !v)}
-                      sx={{ display: { xs: "inline-flex", sm: "none" }, ml: 0.25, color: showAbout ? "primary.main" : "text.secondary" }}
-                    >
-                      <InfoOutlinedIcon sx={{ fontSize: 18 }} />
-                    </IconButton>
-                  </Stack>
-                  {state && (
-                    <Typography variant="body2" color="text.secondary">
-                      Week {state.week}
-                    </Typography>
-                  )}
+              {!ready || !loaded ? (
+                <LinearProgress />
+              ) : !me ? (
+                <Stack spacing={2} sx={{ alignItems: "flex-start", py: 2 }}>
+                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
+                    Log in to try the beta
+                  </Typography>
+                  <Typography color="text.secondary">Use the same account as the rest of the league site.</Typography>
+                  <Button variant="contained" onClick={openLogin}>
+                    Log in
+                  </Button>
                 </Stack>
-                {/* On a phone the blurb only shows when its ⓘ button is tapped (My Team has no title, so never). */}
-                <Typography
-                  color="text.secondary"
-                  sx={{ mb: { xs: 1, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: showAbout && current !== "team" ? "block" : "none", sm: "block" } }}
-                >
-                  {description}
-                </Typography>
-                {busy && <LinearProgress sx={{ mb: 1 }} />}
-                {error && (
-                  <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
-                    {error}
-                  </Alert>
-                )}
-                <Panel tab={current} />
-              </>
-            )}
-          </Container>
+              ) : !state && !commissioner ? (
+                <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
+              ) : (
+                <>
+                  {/* On a phone, My Team drops the title (the bottom bar names the tab, the matchup bar the week) to fit the lineup. */}
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
+                  >
+                    <Stack direction="row" sx={{ alignItems: "center", minWidth: 0 }}>
+                      <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
+                        {title}
+                      </Typography>
+                      {/* On a phone the tab's description waits behind this button, so the content starts higher. */}
+                      <IconButton
+                        size="small"
+                        aria-label={showAbout ? "Hide what this tab is" : "What is this tab?"}
+                        aria-expanded={showAbout}
+                        onClick={() => setShowAbout((v) => !v)}
+                        sx={{ display: { xs: "inline-flex", sm: "none" }, ml: 0.25, color: showAbout ? "primary.main" : "text.secondary" }}
+                      >
+                        <InfoOutlinedIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </Stack>
+                    {state && (
+                      <Typography variant="body2" color="text.secondary">
+                        Week {state.week}
+                      </Typography>
+                    )}
+                  </Stack>
+                  {/* On a phone the blurb only shows when its ⓘ button is tapped (My Team has no title, so never). */}
+                  <Typography
+                    color="text.secondary"
+                    sx={{ mb: { xs: 1, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: showAbout && current !== "team" ? "block" : "none", sm: "block" } }}
+                  >
+                    {description}
+                  </Typography>
+                  {busy && <LinearProgress sx={{ mb: 1 }} />}
+                  {error && (
+                    <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
+                      {error}
+                    </Alert>
+                  )}
+                  <Panel tab={current} />
+                </>
+              )}
+            </Container>
+          )}
         </Box>
       </Box>
 

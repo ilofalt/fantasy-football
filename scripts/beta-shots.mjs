@@ -197,7 +197,9 @@ async function main() {
         await page.keyboard.press("Escape");
       } else {
         await page.goto(`${WEB}/beta${tab === "team" ? "" : `#${tab}`}`, { timeout: 180_000 });
-        await page.locator(`section#${tab}`).waitFor({ timeout: 120_000 });
+        // The league site's Trades and Waivers pages keep their own section ids inside the beta.
+        const sectionId = { tradetracker: "trades", waiverwire: "waivers" }[tab] ?? tab;
+        await page.locator(`section#${sectionId}`).waitFor({ timeout: 120_000 });
       }
       await page.waitForLoadState("networkidle").catch(() => {});
       await page.waitForTimeout(1500);
