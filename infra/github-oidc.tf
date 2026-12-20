@@ -60,8 +60,9 @@ resource "aws_iam_role" "github_actions_deploy" {
   assume_role_policy = data.aws_iam_policy_document.github_actions_trust.json
 }
 
-# Least-privilege: only what the deploy script actually does — sync the
-# built site to this one bucket and invalidate this one distribution.
+# Least-privilege: only what the deploy workflow actually does — sync the
+# built site to this one bucket, invalidate this one distribution, and update
+# the code of the site's two Lambdas.
 data "aws_iam_policy_document" "github_actions_deploy" {
   statement {
     effect = "Allow"
@@ -85,6 +86,16 @@ data "aws_iam_policy_document" "github_actions_deploy" {
     effect    = "Allow"
     actions   = ["cloudfront:CreateInvalidation"]
     resources = [aws_cloudfront_distribution.site.arn]
+  }
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "lambda:GetFunction",
+      "lambda:GetFunctionConfiguration",
+      "lambda:UpdateFunctionCode",
+    ]
+    resources = [aws_lambda_function.auth.arn, aws_lambda_function.scoreboard.arn]
   }
 }
 

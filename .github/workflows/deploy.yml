@@ -3,6 +3,8 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Run it again by hand from the Actions tab (for example after a terraform apply).
+  workflow_dispatch:
 
 permissions:
   id-token: write # required for OIDC federation to AWS
@@ -33,3 +35,29 @@ jobs:
 
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id E11B9NOX7PQN0L --paths "/*"
+
+      # The Lambdas go after the site, so a Lambda problem never holds back a site deploy.
+      # Each zip is built the same way every time, so a Lambda whose code didn't change is skipped.
+      - run: npm run build:lambda
+
+      - name: Deploy Lambdas
+        run: |
+          set -euo pipefail
+          deploy() {
+            local fn=$1 dir=infra/build/$2
+            touch -d "2000-01-01 00:00:00 UTC" "$dir/index.mjs"
+            rm -f "$dir.zip"
+            (cd "$dir" && zip -X -q "../$2.zip" index.mjs)
+            local new old
+            new=$(openssl dgst -sha256 -binary "$dir.zip" | base64)
+            old=$(aws lambda get-function-configuration --function-name "$fn" --query CodeSha256 --output text)
+            if [ "$new" = "$old" ]; then
+              echo "$fn: no change"
+              return
+            fi
+            aws lambda update-function-code --function-name "$fn" --zip-file "fileb://$dir.zip" --query LastModified --output text
+            aws lambda wait function-updated-v2 --function-name "$fn"
+            echo "$fn: deployed"
+          }
+          deploy fantasy-football-auth auth
+          deploy fantasy-football-scoreboard scoreboard

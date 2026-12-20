@@ -118,6 +118,12 @@ resource "aws_lambda_function" "scoreboard" {
     }
   }
 
+  # The code itself is deployed by GitHub Actions on every push to main (.github/workflows/deploy.yml),
+  # so a `terraform apply` with an old local build in infra/build/ can't roll it back.
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
+
   depends_on = [aws_cloudwatch_log_group.scoreboard]
 }
 

@@ -57,12 +57,7 @@ with the league's own scoring ([`rules/scoring.json`](rules/scoring.json)):
 
 ESPN's box score refreshes about every 10 seconds; the play-by-play (first downs, field goal distances, 2-point conversions) about every 3 minutes. Points can differ from Yahoo's by a little until Yahoo's stat corrections settle, and kickers differ on purpose (see the kicker fix in [`rules/README.md`](rules/README.md)).
 
-Deploying the Lambda isn't part of CI. After changing `lambda/` or `src/lib/live/`:
-
-```bash
-npm run build:lambda
-cd infra && terraform apply
-```
+The Lambdas deploy with the site: every push to `main` builds them and updates any whose code changed (see Deployment). `terraform apply` is only for infrastructure changes and leaves the Lambdas' code alone.
 
 To rebuild a past week's file, invoke the function with `{"week": 15}` (or `{"force": true}` for the current week).
 
@@ -79,7 +74,7 @@ The **Beta** button in the header opens `/beta.html`, a separate trial of a leag
 - `npm run beta:players` builds `public/beta/players.json` (all NFL players) from ESPN, for the Players tab. Run it on your own computer.
 - League Chat (League → League Chat, or the chat button in the header) lives in its own item, `BETA#CHAT` ([`lambda/auth/beta-chat.ts`](lambda/auth/beta-chat.ts)). Anyone can React (😂 😡 🔥 🤡 💀 👀 🗑️, plus a comment) to a trade, a pickup, drop or waiver win, or a player in another team's lineup on the matchup page. That posts a line like "Daniel laughed at Nicholas starting Justin Tucker" to the chat. The server writes that line from the league state ([`src/lib/beta/chat.ts`](src/lib/beta/chat.ts)).
 - Scores use the same ESPN live points as the Matchups tab. The commissioner closes each week on the Commissioner tab.
-- After changing `lambda/`: `npm run build:lambda`, then `terraform apply` in `infra/`. No new infrastructure is needed.
+- Changes to `lambda/` deploy on their own with the next push to `main`.
 
 ## Weekly updates
 
@@ -87,7 +82,7 @@ After each NFL week is final, follow [`WEEKLY_UPDATE.md`](WEEKLY_UPDATE.md). It 
 
 ## Deployment
 
-Pushing to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): build → sync `out/` to S3 → invalidate the CloudFront cache. Authentication to AWS uses OIDC federation (GitHub issues a short-lived signed token, AWS trades it for temporary credentials scoped to a single least-privilege deploy role) — no AWS keys are stored in GitHub.
+Pushing to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): build → sync `out/` to S3 → invalidate the CloudFront cache → build both Lambdas (`npm run build:lambda`) and update the code of any that changed. It can also be run by hand from the Actions tab. Authentication to AWS uses OIDC federation (GitHub issues a short-lived signed token, AWS trades it for temporary credentials scoped to a single least-privilege deploy role) — no AWS keys are stored in GitHub.
 
 **Branch workflow:** all changes are committed to `dev` first. Nothing goes live until `dev` is merged into `main` and pushed.
 
