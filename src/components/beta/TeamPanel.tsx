@@ -56,6 +56,8 @@ export default function TeamPanel() {
   const wide = useMediaQuery((t: Theme) => t.breakpoints.up("md"));
   // Phones: the player whose swap sheet is open.
   const [swapId, setSwapId] = useState<string | null>(null);
+  // The empty spot (a slot) whose sheet is open: pick who moves into it.
+  const [fillSlot, setFillSlot] = useState<string | null>(null);
 
   // Start from the saved lineup whenever the team or its saved lineup changes. The page reloads the
   // league every minute; that mustn't wipe moves you haven't saved yet, so compare by content.
@@ -151,6 +153,21 @@ export default function TeamPanel() {
     return out.sort((a, b) => rank(a) - rank(b) || (b.other ? (projOf(b.other) ?? 0) : -1) - (a.other ? (projOf(a.other) ?? 0) : -1));
   };
   const swapping = swapId ? team.roster.find((x) => x.id === swapId) : undefined;
+
+  // Everyone who can move into an empty spot: for the bench, any starter (his spot is left empty);
+  // for a starting spot, anyone who can play it (bench players first); for IR, players listed as Out.
+  const fillOptions = (slot: string): RosterEntry[] => {
+    const where = (x: RosterEntry) => SLOT_ORDER.indexOf(slotOf(x) as (typeof SLOT_ORDER)[number]);
+    const benchFirst = (x: RosterEntry) => (slotOf(x) === "BN" ? 0 : 1);
+    return team.roster
+      .filter((x) => slotOf(x) !== slot && !lockedOf(x) && ELIGIBLE[slot].includes(x.pos) && (slot !== "IR" || outOrIr(x)))
+      .sort((a, b) =>
+        slot === "BN"
+          ? where(a) - where(b)
+          : benchFirst(a) - benchFirst(b) || (projOf(b) ?? -1) - (projOf(a) ?? -1)
+      );
+  };
+  const canFill = mine && !state.settings.lineupsLocked && !busy;
 
   // Phones get the compact sizes (so the whole lineup fits); desktops keep the roomier ones.
   const chip = wide ? "medium" : "small";
@@ -346,6 +363,11 @@ export default function TeamPanel() {
                       ) : (
                         <TableCell colSpan={mine ? 6 : 5} sx={{ color: "text.secondary" }}>
                           (empty)
+                          {canFill && !dragId && (
+                            <Button size="small" onClick={() => setFillSlot(slot)} sx={{ ml: 1, py: 0, minWidth: 0 }}>
+                              Fill
+                            </Button>
+                          )}
                         </TableCell>
                       )}
                     </TableRow>
@@ -391,7 +413,22 @@ export default function TeamPanel() {
               .filter((x) => section.slots.includes(x.slot))
               .map(({ slot, r }, i) => {
                 if (!r) {
-                  return (
+                  // On your own team an empty spot opens the same sheet: pick who moves into it.
+                  return mine ? (
+                    <ButtonBase
+                      key={`${slot}-m-empty-${section.label}-${i}`}
+                      data-starter={section.label === "Starters" ? slot : undefined}
+                      disabled={!canFill}
+                      onClick={() => setFillSlot(slot)}
+                      aria-label={`Fill the empty ${SLOT_LABEL[slot] ?? slot} spot`}
+                      sx={{ display: "flex", width: "100%", justifyContent: "flex-start", gap: 0.75, alignItems: "center", py: 0.375, px: 0.5, minHeight: 36, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary", "&:hover": { bgcolor: "action.hover" } }}
+                    >
+                      <Box sx={{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1, borderStyle: "dashed", borderColor: "divider" }}>
+                        {shortSlot(slot)}
+                      </Box>
+                      <Box>{canFill ? "Empty · tap to fill" : "(empty)"}</Box>
+                    </ButtonBase>
+                  ) : (
                     <Stack key={`${slot}-m-empty-${section.label}-${i}`} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={1} sx={{ py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary" }}>
                       <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slot}</Box>
                       <Box>(empty)</Box>
@@ -490,6 +527,19 @@ export default function TeamPanel() {
         </Stack>
       )}
 
+      {mine && fillSlot && (
+        <FillSheet
+          slot={fillSlot}
+          options={fillOptions(fillSlot)}
+          slotOf={slotOf}
+          onClose={() => setFillSlot(null)}
+          onPick={async (p) => {
+            const next = { ...draft, [p.id]: fillSlot };
+            // Saves right away, like a swap.
+            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: next[r.id] ?? r.slot })) })) setFillSlot(null);
+          }}
+        />
+      )}
       {mine && swapping && (
         <SwapSheet
           player={swapping}
@@ -531,59 +581,13 @@ function SwapSheet({
   onClose: () => void;
   onPick: (o: SwapOption) => void;
 }) {
-  const { busy, pointsOf, projOf, gameOf, injuryOf, photoOf } = useBeta();
+  const { busy } = useBeta();
   const groups = [
     { label: "Starting lineup", items: options.filter((o) => o.slot !== "BN" && o.slot !== "IR") },
     { label: "Bench", items: options.filter((o) => o.slot === "BN") },
     { label: "Injured reserve", items: options.filter((o) => o.slot === "IR") },
   ].filter((g) => g.items.length > 0);
-  const score = (p: RosterEntry) => {
-    const pts = pointsOf(p);
-    return pts !== null ? { v: pts.toFixed(2), proj: false } : { v: cell(projOf(p)), proj: true };
-  };
-  const row = (p: RosterEntry | null, slot: string, extra?: ReactNode) => (
-    <>
-      <Box sx={[{ width: 48, flexShrink: 0, textAlign: "center", fontSize: "0.72rem", fontWeight: 700, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(p?.pos, slot)] as SxProps<Theme>}>
-        {shortSlot(slot)}
-      </Box>
-      {/* A plain picture: PlayerAvatar is a button, and the row already is one. */}
-      {p ? (
-        <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 32, height: 32, flexShrink: 0, fontSize: 13, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
-          {p.pos}
-        </Avatar>
-      ) : (
-        <Box sx={{ width: 32, flexShrink: 0 }} />
-      )}
-      <Box sx={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.9rem", minWidth: 0 }}>
-            {p ? p.name : slot === "BN" ? "Move to the bench" : `Empty ${SLOT_LABEL[slot] ?? shortSlot(slot)} spot`}
-          </Typography>
-          {/* Plain text, not the tappable tag: the whole row is already a button. */}
-          {p && injuryLabel(p, injuryOf) && (
-            <Typography component="span" noWrap sx={{ flexShrink: 0, fontSize: "0.7rem", fontWeight: 700, color: isOutStatus(injuryOf(p)?.status) ? "error.main" : "warning.main" }}>
-              {injuryOf(p)?.status}
-            </Typography>
-          )}
-        </Stack>
-        <Typography noWrap color="text.secondary" sx={{ fontSize: "0.72rem" }}>
-          {p ? `${p.pos} · ${p.team}${gameLabel(gameOf(p.team), true) ? ` · ${gameLabel(gameOf(p.team), true)}` : ""}` : extra}
-        </Typography>
-      </Box>
-      {p && (
-        <Box sx={{ flexShrink: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }} color={score(p).proj ? "text.secondary" : "text.primary"}>
-            {score(p).v}
-          </Typography>
-          {score(p).proj && (
-            <Typography color="text.secondary" sx={{ fontSize: "0.6rem" }}>
-              proj
-            </Typography>
-          )}
-        </Box>
-      )}
-    </>
-  );
+  const row = (p: RosterEntry | null, slot: string, extra?: ReactNode) => <SheetRow p={p} slot={slot} extra={extra} />;
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="swap-title">
       <Box sx={{ px: 2, pt: 0.5, pb: 1 }}>
@@ -618,6 +622,124 @@ function SwapSheet({
                 sx={{ display: "flex", width: "100%", gap: 1, alignItems: "center", px: 2, py: 1, minHeight: 52, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}
               >
                 {row(o.other, o.slot, o.other ? undefined : from === "BN" ? "He moves into the lineup." : "His spot stays empty.")}
+              </ButtonBase>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    </ResponsiveDialog>
+  );
+}
+
+/** One row in the swap and fill sheets: the slot, the player (or the empty spot) and his points. */
+function SheetRow({ p, slot, extra, title }: { p: RosterEntry | null; slot: string; extra?: ReactNode; title?: string }) {
+  const { pointsOf, projOf, gameOf, injuryOf, photoOf } = useBeta();
+  const score = (p: RosterEntry) => {
+    const pts = pointsOf(p);
+    return pts !== null ? { v: pts.toFixed(2), proj: false } : { v: cell(projOf(p)), proj: true };
+  };
+  return (
+    <>
+      <Box sx={[{ width: 48, flexShrink: 0, textAlign: "center", fontSize: "0.72rem", fontWeight: 700, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(p?.pos, slot)] as SxProps<Theme>}>
+        {shortSlot(slot)}
+      </Box>
+      {/* A plain picture: PlayerAvatar is a button, and the row already is one. */}
+      {p ? (
+        <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 32, height: 32, flexShrink: 0, fontSize: 13, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
+          {p.pos}
+        </Avatar>
+      ) : (
+        <Box sx={{ width: 32, flexShrink: 0 }} />
+      )}
+      <Box sx={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+          <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.9rem", minWidth: 0 }}>
+            {p ? p.name : title ? title : slot === "BN" ? "Move to the bench" : `Empty ${SLOT_LABEL[slot] ?? shortSlot(slot)} spot`}
+          </Typography>
+          {/* Plain text, not the tappable tag: the whole row is already a button. */}
+          {p && injuryLabel(p, injuryOf) && (
+            <Typography component="span" noWrap sx={{ flexShrink: 0, fontSize: "0.7rem", fontWeight: 700, color: isOutStatus(injuryOf(p)?.status) ? "error.main" : "warning.main" }}>
+              {injuryOf(p)?.status}
+            </Typography>
+          )}
+        </Stack>
+        <Typography noWrap color="text.secondary" sx={{ fontSize: "0.72rem" }}>
+          {p ? `${p.pos} · ${p.team}${gameLabel(gameOf(p.team), true) ? ` · ${gameLabel(gameOf(p.team), true)}` : ""}` : extra}
+        </Typography>
+      </Box>
+      {p && (
+        <Box sx={{ flexShrink: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
+          <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }} color={score(p).proj ? "text.secondary" : "text.primary"}>
+            {score(p).v}
+          </Typography>
+          {score(p).proj && (
+            <Typography color="text.secondary" sx={{ fontSize: "0.6rem" }}>
+              proj
+            </Typography>
+          )}
+        </Box>
+      )}
+    </>
+  );
+}
+
+/** An empty spot's sheet: everyone who can move into it. Picking one saves right away. */
+function FillSheet({
+  slot,
+  options,
+  slotOf,
+  onClose,
+  onPick,
+}: {
+  slot: string;
+  options: RosterEntry[];
+  slotOf: (r: RosterEntry) => string;
+  onClose: () => void;
+  onPick: (p: RosterEntry) => void;
+}) {
+  const { busy } = useBeta();
+  const name = SLOT_LABEL[slot] ?? shortSlot(slot);
+  const groups = [
+    { label: "Starting lineup", items: options.filter((p) => slotOf(p) !== "BN" && slotOf(p) !== "IR") },
+    { label: "Bench", items: options.filter((p) => slotOf(p) === "BN") },
+    { label: "Injured reserve", items: options.filter((p) => slotOf(p) === "IR") },
+  ]
+    .filter((g) => g.items.length > 0)
+    // Filling a starting spot, the bench is who you'd want: list it first.
+    .sort((a, b) => (slot !== "BN" && slot !== "IR" ? Number(b.label === "Bench") - Number(a.label === "Bench") : 0));
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="fill-title">
+      <Box sx={{ px: 2, pt: 0.5, pb: 1 }}>
+        <Typography id="fill-title" sx={{ fontWeight: 700, fontSize: "1.05rem" }}>
+          Fill the empty {slot === "BN" ? "bench" : name} spot
+        </Typography>
+        <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+          {slot === "BN" ? "Pick a player to move to the bench. His spot is left empty." : "Pick who moves in. It saves right away."}
+        </Typography>
+      </Box>
+      <DialogError sx={{ mx: 1, mb: 1, width: "auto" }} />
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mx: 1, px: 1, py: 1, borderRadius: 2, bgcolor: "action.selected" }}>
+        <SheetRow p={null} slot={slot} title={slot === "BN" ? "Empty bench spot" : `Empty ${name} spot`} extra="Open" />
+      </Stack>
+      <Box sx={{ pb: 2 }}>
+        {groups.length === 0 && (
+          <Typography color="text.secondary" sx={{ px: 2, py: 2, fontSize: "0.85rem" }}>
+            Nobody on your roster can move into this spot right now.
+          </Typography>
+        )}
+        {groups.map((g) => (
+          <Box key={g.label}>
+            <Typography sx={{ px: 2, pt: 1.5, pb: 0.5, fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "text.secondary" }}>
+              {g.label}
+            </Typography>
+            {g.items.map((p) => (
+              <ButtonBase
+                key={p.id}
+                disabled={busy}
+                onClick={() => onPick(p)}
+                sx={{ display: "flex", width: "100%", gap: 1, alignItems: "center", px: 2, py: 1, minHeight: 52, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}
+              >
+                <SheetRow p={p} slot={slotOf(p)} />
               </ButtonBase>
             ))}
           </Box>
