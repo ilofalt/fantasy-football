@@ -391,6 +391,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                       </Box>
                     }
                     tag={
+                      // Only when the claim drops someone or goes to IR; an empty tag would leave a stray "·".
+                      (c.dropId || c.toIr) && (
                       <>
                         {c.dropId && (
                           <>
@@ -403,6 +405,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                         )}
                         {c.toIr ? `${c.dropId ? " · " : ""}to IR` : ""}
                       </>
+                      )
                     }
                     action={
                       <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>

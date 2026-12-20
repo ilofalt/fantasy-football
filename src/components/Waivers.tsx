@@ -56,9 +56,6 @@ function PickupList({ pickups, label, showWeeks }: { pickups: Pickup[]; label: s
               {showWeeks && ` · ${p.weeksOnRoster} ${p.weeksOnRoster === 1 ? "week" : "weeks"}`}
               {p.status && ` · ${p.status}`}
             </Typography>
-            <Typography variant="body2" sx={{ mt: 0.75, lineHeight: 1.6 }}>
-              {p.blurb}
-            </Typography>
           </Box>
           <Typography
             variant="h6"
@@ -67,6 +64,10 @@ function PickupList({ pickups, label, showWeeks }: { pickups: Pickup[]; label: s
             sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", textAlign: "right" }}
           >
             {p.points.toFixed(2)}
+          </Typography>
+          {/* Under the name and the points, so on a phone it gets the full width. */}
+          <Typography variant="body2" sx={{ gridColumn: "2 / 4", mt: 0.75, lineHeight: 1.6 }}>
+            {p.blurb}
           </Typography>
         </Box>
       ))}
@@ -106,9 +107,6 @@ function DropList({ drops, label, showWeeks }: { drops: Drop[]; label: string; s
               {showWeeks && ` · ${d.weeksAfter} ${d.weeksAfter === 1 ? "week" : "weeks"} since`}
               {` · ${d.whereNow}`}
             </Typography>
-            <Typography variant="body2" sx={{ mt: 0.75, lineHeight: 1.6 }}>
-              {d.blurb}
-            </Typography>
           </Box>
           <Typography
             variant="h6"
@@ -117,6 +115,10 @@ function DropList({ drops, label, showWeeks }: { drops: Drop[]; label: string; s
             sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", textAlign: "right", color: "error.main" }}
           >
             {d.pointsAfter.toFixed(2)}
+          </Typography>
+          {/* Under the name and the points, so on a phone it gets the full width. */}
+          <Typography variant="body2" sx={{ gridColumn: "2 / 4", mt: 0.75, lineHeight: 1.6 }}>
+            {d.blurb}
           </Typography>
         </Box>
       ))}

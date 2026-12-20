@@ -305,8 +305,9 @@ async function main() {
       }
       // Matchups: open the first game; on a phone it's a sheet that a swipe down closes.
       if (tab === "matchups") {
-        await page.locator("section#matchups .MuiCardActionArea-root").first().click();
+        // On a phone the tab opens your own matchup by itself; click a game only if nothing is open.
         const sheet = page.getByRole("dialog");
+        if (!(await sheet.isVisible())) await page.locator("section#matchups .MuiCardActionArea-root").first().click();
         await sheet.waitFor({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/matchup-${device}.png` });

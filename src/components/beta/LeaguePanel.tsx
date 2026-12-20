@@ -75,7 +75,7 @@ export function BetaStandings({ state }: { state: BetaState }) {
           </TableHead>
           <TableBody>
             {rows.map((r, i) => (
-              <TableRow key={r.manager} selected={r.manager === me} sx={i === 5 ? { "& td": { borderBottom: 2, borderBottomColor: "divider" } } : undefined}>
+              <TableRow key={r.manager} selected={r.manager === me} sx={i === 5 ? { "& td": { borderBottom: 2, borderBottomColor: "text.secondary" } } : undefined}>
                 <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
                 <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>{r.manager}</TableCell>
                 <TableCell align="right">

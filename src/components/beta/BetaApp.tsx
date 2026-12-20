@@ -258,8 +258,13 @@ function Body({ header }: { header?: ReactNode }) {
       if (anchor) setTarget((t) => ({ anchor, n: (t?.n ?? 0) + 1 }));
     };
     sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    // A link to another page opens it at the top, like the tabs do (a link to a spot on a page scrolls there instead).
+    const onHash = () => {
+      sync();
+      if (!tabFromHash(window.location.hash)?.anchor) window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   useEffect(() => {
