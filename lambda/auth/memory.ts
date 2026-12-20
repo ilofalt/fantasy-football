@@ -3,7 +3,7 @@ import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, Session, Socket, User } from "./core";
+import type { AuthStore, Session, Socket, UsageDay, User } from "./core";
 
 export interface MemoryData {
   users: Record<string, User>;
@@ -16,6 +16,7 @@ export interface MemoryData {
   chat?: { messages: ChatMessage[]; version: number };
   sockets?: Record<string, Socket>;
   seen?: Record<string, string>;
+  usage?: Record<string, UsageDay>;
 }
 
 /**
@@ -127,6 +128,23 @@ export function createMemoryStore(
     },
     async setSeen(key, value) {
       (data.seen ??= {})[key] = value;
+    },
+    async addUsage(manager, site, day, visits, minutes, at) {
+      const key = `${day}#${site}#${manager}`;
+      const d = ((data.usage ??= {})[key] ??= { manager, site, day, visits: 0, minutes: 0, lastAt: 0 });
+      d.visits += visits;
+      d.minutes += minutes;
+      d.lastAt = Math.max(d.lastAt, at);
+      changed();
+    },
+    async listUsage() {
+      return Object.values(data.usage ?? {}).map((d) => ({ ...d }));
+    },
+    async listAccounts() {
+      return Object.values(data.users).map((u) => ({ email: u.email, manager: u.manager }));
+    },
+    async listSessions() {
+      return Object.values(data.sessions).map((s) => ({ ...s }));
     },
   };
 }

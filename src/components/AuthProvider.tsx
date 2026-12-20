@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type AuthResponse, type AuthUser, fetchMe, logIn, logOut, signUp } from "@/lib/auth/client";
+import { pingUsage } from "@/lib/usage/client";
 
 interface AuthContextValue {
   /** The logged-in manager, or null. */
@@ -47,6 +48,23 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       cancelled = true;
     };
   }, []);
+
+  // Usage for the commissioner: one "visit" per page load, then a "minute" each minute the page is in view.
+  // It waits for the login check so the visit counts as the right manager.
+  const visitSent = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    const site = window.location.pathname.startsWith("/beta") ? "beta" : "main";
+    const ping = (body: { visit?: boolean; minute?: boolean }) => pingUsage(site, body);
+    if (!visitSent.current) {
+      visitSent.current = true;
+      ping({ visit: true });
+    }
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") ping({ minute: true });
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [ready, user?.manager]);
 
   const finish = useCallback((res: AuthResponse) => {
     if (res.error !== undefined) return res.error;

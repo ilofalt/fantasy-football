@@ -11,6 +11,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { loadSeed } from "@/lib/beta/client";
 import type { BetaSeed, Game } from "@/lib/beta/types";
+import UsageReport from "@/components/UsageReport";
 import { useBeta } from "./BetaContext";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -138,6 +139,10 @@ export default function CommissionerPanel() {
 
   return (
     <Box>
+      <Section title="Who uses the sites">
+        <UsageReport />
+      </Section>
+
       <ResetRosters />
 
       <Section title="Waivers">

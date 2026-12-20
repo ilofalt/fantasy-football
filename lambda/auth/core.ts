@@ -6,6 +6,7 @@ import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
+import type { Site } from "../../src/lib/usage/types";
 
 // Accounts for the league's managers: email + password, one account per
 // manager. Passwords are scrypt-hashed but otherwise kept deliberately simple
@@ -66,6 +67,25 @@ export interface AuthStore {
   /** The open connections, and `seen`: fingerprints of what they were last told about (injuries, live scores). */
   getSockets(): Promise<{ sockets: Socket[]; seen: Record<string, string> }>;
   setSeen(key: string, value: string): Promise<void>;
+  /** Adds to a manager's use of one site on one day ("" = not logged in). */
+  addUsage(manager: string, site: Site, day: string, visits: number, minutes: number, at: number): Promise<void>;
+  /** Every counted day, for the commissioner's usage report. */
+  listUsage(): Promise<UsageDay[]>;
+  /** Every account, without its password. */
+  listAccounts(): Promise<{ email: string; manager: string }[]>;
+  /** Every login session (expired ones may still be there until DynamoDB clears them). */
+  listSessions(): Promise<Session[]>;
+}
+
+export interface UsageDay {
+  manager: string;
+  site: Site;
+  /** YYYY-MM-DD in the league's time zone. */
+  day: string;
+  visits: number;
+  minutes: number;
+  /** Last ping that day, ms. */
+  lastAt: number;
 }
 
 export interface Socket {

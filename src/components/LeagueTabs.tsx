@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Tab from "@mui/material/Tab";
@@ -24,6 +24,9 @@ import Superlatives from "./Superlatives";
 import HistoryCorner from "./HistoryCorner";
 import { parseHash } from "@/lib/permalink";
 import BottomNav from "./BottomNav";
+import Commissioner from "./Commissioner";
+import { useAuth } from "./AuthProvider";
+import { COMMISSIONER } from "@/content/managers";
 
 // The site is a static export served straight from S3, so extra pages would
 // 404 on refresh without a CloudFront rewrite. Tabs live on the one page
@@ -45,6 +48,8 @@ export const TABS = [
   { id: "trades", label: "Track Trades" },
   { id: "waivers", label: "Waiver Wire" },
   { id: "history", label: "History Corner" },
+  // In the League menu for the commissioner only (see navFor).
+  { id: "commissioner", label: "Commissioner" },
 ] as const;
 
 export type TabId = (typeof TABS)[number]["id"];
@@ -76,11 +81,13 @@ const PANELS: Record<TabId, ReactNode> = {
   suggestions: <SuggestionBox />,
   superlatives: <Superlatives />,
   history: <HistoryCorner />,
+  commissioner: <Commissioner />,
 };
 
 const labelOf = (id: TabId) => TABS.find((t) => t.id === id)!.label;
-/** Swipe order on phones: the bottom bar's order, groups expanded. */
-const SWIPE_ORDER: readonly TabId[] = NAV.flatMap((n) => n.tabs);
+/** The tab bar for this visitor: the commissioner also gets Commissioner under League. */
+const navFor = (commish: boolean): readonly NavItem[] =>
+  commish ? NAV.map((n) => (n.id === "league" ? { ...n, tabs: [...n.tabs, "commissioner" as TabId] } : n)) : NAV;
 
 /** True if the touch started inside something that scrolls sideways (a wide table, a carousel). */
 function inHorizontalScroller(target: EventTarget | null, stop: Element | null): boolean {
@@ -90,7 +97,8 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
   }
   return false;
 }
-const navOf = (id: TabId) => NAV.find((n) => n.tabs.includes(id))!;
+/** The bar item a tab sits under (a tab not in this visitor's bar, like Commissioner, shows under League). */
+const navIn = (nav: readonly NavItem[], id: TabId) => nav.find((n) => n.tabs.includes(id)) ?? nav.find((n) => n.id === "league")!;
 
 function tabFromHash(hash: string): TabId {
   const { tab } = parseHash(hash);
@@ -111,6 +119,12 @@ export default function LeagueTabs({ header }: { header?: ReactNode } = {}) {
   const [slide, setSlide] = useState<{ dir: 1 | -1; n: number; tab: TabId } | null>(null);
   // The open dropdown, if any.
   const [menu, setMenu] = useState<{ nav: NavItem; anchor: HTMLElement } | null>(null);
+  const { user } = useAuth();
+  const commish = user?.manager === COMMISSIONER;
+  const nav = useMemo(() => navFor(commish), [commish]);
+  const navOf = (id: TabId) => navIn(nav, id);
+  /** Swipe order on phones: the bottom bar's order, groups expanded. */
+  const swipeOrder = nav.flatMap((n) => n.tabs);
 
   useEffect(() => {
     // Sync from the URL on load and on back/forward. This runs after
@@ -156,8 +170,8 @@ export default function LeagueTabs({ header }: { header?: ReactNode } = {}) {
     const dy = t.clientY - start.y;
     // A quick, mostly sideways flick; vertical scrolling and slow drags don't count.
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - start.t > 700) return;
-    const i = SWIPE_ORDER.indexOf(tab);
-    const next = SWIPE_ORDER[i + (dx < 0 ? 1 : -1)];
+    const i = swipeOrder.indexOf(tab);
+    const next = swipeOrder[i + (dx < 0 ? 1 : -1)];
     if (!next) return;
     setSlide((s) => ({ dir: dx < 0 ? 1 : -1, n: (s?.n ?? 0) + 1, tab: next }));
     select(next);
@@ -182,9 +196,9 @@ export default function LeagueTabs({ header }: { header?: ReactNode } = {}) {
           <Tabs
             value={navOf(tab).id}
             onChange={(_, id: string) => {
-              const nav = NAV.find((n) => n.id === id);
+              const item = nav.find((n) => n.id === id);
               // Groups open their dropdown (in the Tab's onClick) instead of switching.
-              if (nav && nav.tabs.length === 1) select(nav.tabs[0]);
+              if (item && item.tabs.length === 1) select(item.tabs[0]);
             }}
             aria-label="League sections"
             variant="scrollable"
@@ -197,7 +211,7 @@ export default function LeagueTabs({ header }: { header?: ReactNode } = {}) {
               "& .MuiTab-root": { px: { md: 2.5 } },
             }}
           >
-            {NAV.map((n) =>
+            {nav.map((n) =>
               n.tabs.length === 1 ? (
                 <Tab key={n.id} value={n.id} label={n.label} id={`tab-${n.id}`} aria-controls={`panel-${n.tabs[0]}`} />
               ) : (
@@ -271,7 +285,7 @@ export default function LeagueTabs({ header }: { header?: ReactNode } = {}) {
       </Box>
       <Box sx={{ display: { xs: "block", sm: "none" } }}>
         <BottomNav
-          nav={NAV}
+          nav={nav}
           current={tab}
           labelOf={(id) => labelOf(id as TabId)}
           onSelect={(id) => {

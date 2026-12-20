@@ -13,7 +13,7 @@ import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, Session, Socket, User } from "./core";
+import type { AuthStore, Session, Socket, UsageDay, User } from "./core";
 
 /** A stored bet item back to a Bet (drops the key). */
 function toBet(item: Record<string, unknown>): Bet {
@@ -39,6 +39,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
 //   BETA#STATE        the Yahoo-replacement beta's whole league state (JSON in `state`) and a `version` for safe saves
 //   BETA#CHAT         the beta's league chat (JSON list in `messages`, newest last, capped) and a `version`
+//   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
 //   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
   async function scan(prefix: string) {
@@ -260,6 +261,39 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
         sockets: Object.entries(map).map(([id, s]): Socket => ({ id, manager: s.manager, at: s.at })),
         seen: (Item?.seen ?? {}) as Record<string, string>,
       };
+    },
+
+    async addUsage(manager, site, day, visits, minutes, at) {
+      await client.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: { pk: `USAGE#${day}#${site}#${manager}` },
+          UpdateExpression: "ADD visits :v, minutes :m SET manager = :who, site = :site, #day = :day, lastAt = :at",
+          ExpressionAttributeNames: { "#day": "day" },
+          ExpressionAttributeValues: { ":v": visits, ":m": minutes, ":who": manager, ":site": site, ":day": day, ":at": at },
+        })
+      );
+    },
+
+    async listUsage() {
+      return (await scan("USAGE#")).map(
+        (i): UsageDay => ({
+          manager: i.manager as string,
+          site: i.site as UsageDay["site"],
+          day: i.day as string,
+          visits: Number(i.visits ?? 0),
+          minutes: Number(i.minutes ?? 0),
+          lastAt: Number(i.lastAt ?? 0),
+        })
+      );
+    },
+
+    async listAccounts() {
+      return (await scan("USER#")).map((i) => ({ email: i.email as string, manager: i.manager as string }));
+    },
+
+    async listSessions() {
+      return (await scan("SESSION#")).map((i): Session => ({ email: i.email as string, manager: i.manager as string, expiresAt: Number(i.expiresAt) }));
     },
 
     async setSeen(key, value) {

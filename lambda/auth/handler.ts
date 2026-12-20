@@ -10,6 +10,7 @@ import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, l
 import { createDynamoStore } from "./dynamo";
 import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
 import { getSuperlatives, reveal, vote } from "./superlatives";
+import { getUsage, pingUsage } from "./usage";
 
 // Lambda Function URL handler (payload format v2) behind CloudFront at /api/auth/*.
 // Same origin as the site, so the session cookie is a plain first-party cookie.
@@ -103,6 +104,13 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/superlatives") return respond(await getSuperlatives(store, user.manager));
   }
 
+  // Usage: any page can count itself (logged in or not); only the commissioner reads the report.
+  if (method === "GET" && path === "/api/usage") {
+    const user = await currentUser(store, token);
+    if (!user) return json(401, { error: "Log in to see usage." });
+    return respond(await getUsage(store, user.manager));
+  }
+
   if (method === "POST") {
     // Browsers can't send JSON cross-site without a preflight, which blocks forged form posts.
     if (!event.headers?.["content-type"]?.startsWith("application/json")) {
@@ -114,6 +122,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (path === "/api/auth/signup") return respond(await signup(store, body));
     if (path === "/api/auth/login") return respond(await login(store, body));
     if (path === "/api/auth/logout") return respond(await logout(store, token));
+    if (path === "/api/usage") return respond(await pingUsage(store, (await currentUser(store, token))?.manager ?? null, body));
 
     if (path.startsWith("/api/bets")) {
       const user = (await currentUser(store, token))!; // checked above
