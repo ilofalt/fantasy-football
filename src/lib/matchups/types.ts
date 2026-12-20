@@ -97,7 +97,7 @@ export function remainingProjection(team: RosterTeam): number {
 }
 
 /** Standard normal CDF (Abramowitz-Stegun 7.1.26 erf approximation). */
-function normalCdf(z: number): number {
+export function normalCdf(z: number): number {
   const x = Math.abs(z) / Math.SQRT2;
   const t = 1 / (1 + 0.3275911 * x);
   const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);

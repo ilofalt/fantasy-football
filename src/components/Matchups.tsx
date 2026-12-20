@@ -28,6 +28,8 @@ import { applyLivePoints, liveAppliesTo } from "@/lib/live/apply";
 import { useLivePoints } from "@/lib/live/liveStore";
 import { parseHash } from "@/lib/permalink";
 import { managerForTeamKey } from "@/content/managers";
+import { history } from "@/content/history";
+import { seriesText } from "@/lib/history/stats";
 import MatchupDetail from "./MatchupDetail";
 import { useAuth } from "./AuthProvider";
 import { useRecap } from "./WeeklyRecap";
@@ -126,11 +128,14 @@ function MatchupCard({
   id,
   onOpen,
   toiletBowl = false,
+  me = null,
 }: {
   matchup: Matchup;
   id?: string;
   onOpen?: () => void;
   toiletBowl?: boolean;
+  /** The logged-in manager, so the all-time record can say "You lead". */
+  me?: string | null;
 }) {
   const [a, b] = matchup.teams;
   const upcoming = matchup.status === "upcoming";
@@ -192,6 +197,10 @@ function MatchupCard({
           )}
         </Typography>
       )}
+      {/* The all-time series between the two. Phones keep the card to two lines; it's in the matchup window there. */}
+      <Typography variant="body2" color="text.secondary" data-testid="card-series" sx={{ display: { xs: "none", sm: "block" }, mt: { sm: "2px !important" } }}>
+        {seriesText(history, displayName(a), displayName(b), me)}
+      </Typography>
     </Stack>
   );
   return (
@@ -477,6 +486,7 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
                       id={roster?.id}
                       onOpen={roster ? () => openMatchup(roster.id) : undefined}
                       toiletBowl={roster?.bracket === "toiletbowl"}
+                      me={me}
                     />
                   </Fragment>
                 );

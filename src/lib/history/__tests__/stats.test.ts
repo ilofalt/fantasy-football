@@ -11,6 +11,7 @@ import {
   recordText,
   rivalries,
   seasonLines,
+  seriesText,
   tally,
   winPct,
 } from "../stats";
@@ -109,5 +110,19 @@ describe("history stats", () => {
     expect(annBob?.avgMargin).toBeCloseTo((10 + 10 + 5 + 9) / 4);
     expect(all.filter((r) => [r.a, r.b].includes("Ann") && [r.a, r.b].includes("Bob"))).toHaveLength(1);
     expect(rivalries(history, 3).map((r) => `${r.a}-${r.b}`)).toEqual(["Ann-Bob", "Cal-Old"]);
+  });
+});
+
+describe("seriesText", () => {
+  it("names the leader, from the viewer's side when they're in it", () => {
+    expect(seriesText(history, "Ann", "Cal")).toBe("Ann leads 1-0 all-time");
+    expect(seriesText(history, "Cal", "Ann")).toBe("Ann leads 1-0 all-time");
+    expect(seriesText(history, "Ann", "Cal", "Ann")).toBe("You lead 1-0 all-time");
+    expect(seriesText(history, "Ann", "Cal", "Cal")).toBe("Ann leads 1-0 all-time");
+  });
+  it("says when it's tied or they've never played", () => {
+    expect(seriesText(history, "Ann", "Bob")).toBe("All-time series tied 2-2");
+    expect(seriesText(history, "Cal", "Dee")).toBe("All-time series tied 0-0-1");
+    expect(seriesText(history, "Ann", "Dee")).toBe("First meeting");
   });
 });

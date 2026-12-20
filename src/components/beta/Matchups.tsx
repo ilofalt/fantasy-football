@@ -36,7 +36,10 @@ import { useTeamProjection, useTeamScore } from "./LeaguePanel";
 import { CardReactTarget, PlayerAvatar, PlayerName } from "./PlayerCard";
 import { ReactButton } from "./Chat";
 import WinBar from "@/components/WinBar";
-import { shortName } from "@/components/MatchupDetail";
+import { NeedBox, shortName } from "@/components/MatchupDetail";
+import { seriesText } from "@/lib/history/stats";
+import { gameLeft } from "@/lib/live/progress";
+import { needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/need";
 
 // The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
 // any game with both lineups side by side, slot by slot, scored live during the current week.
@@ -226,6 +229,30 @@ function useSides(week: number, managers: [string, string], game: ScheduleGame |
   return { sides: [side(managers[0]), side(managers[1])], loading };
 }
 
+/**
+ * What the team that's behind this week needs from its best player still to play to pass the other
+ * one (everyone else playing to projection), and the chance he gets there. Null once the week's over.
+ */
+function useNeed(week: number, a: string, b: string) {
+  const { state, live, pointsOf, projOf } = useBeta();
+  const projection = useTeamProjection();
+  if (!state || week !== state.week || !state.teams[a] || !state.teams[b]) return null;
+  const pa = projection(week, a);
+  const pb = projection(week, b);
+  if (!pa || !pb || pa.total === pb.total) return null;
+  const [behind, ahead, from, target] = pa.total < pb.total ? [a, b, pa.total, pb.total] : [b, a, pb.total, pa.total];
+  // The same share of each game still to play that the projections use.
+  const thisWeek = !!live && live.seasonType === 2 && live.week === state.week;
+  const players = state.teams[behind].roster
+    .filter((r) => r.slot !== "BN" && r.slot !== "IR")
+    .map((r): NeedPlayer => {
+      const pts = pointsOf(r);
+      return { name: r.name, points: pts ?? 0, projected: projOf(r) ?? 0, left: pts === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0, defense: r.pos === "DEF" };
+    });
+  const need = pointsNeeded({ projection: from, players }, target);
+  return need ? { team: behind, opponent: ahead, need } : null;
+}
+
 // --- The matchup window -----------------------------------------------------------
 
 function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: string; onClose: () => void }) {
@@ -242,6 +269,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
   const chance = pa && pb ? winChance(pa, pb) : null;
   const final = left.final && right.final && left.total !== null && right.total !== null;
   const winner = final ? (left.total! > right.total! ? a : right.total! > left.total! ? b : null) : null;
+  const behind = useNeed(week, a, b);
 
   return (
     <>
@@ -290,6 +318,14 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
           </Typography>
         </Box>
         {chance !== null && <WinBar a={a} b={b} chance={chance} me={me} />}
+        {behind && (
+          <Box sx={{ mt: 1.5 }}>
+            <NeedBox {...needText(behind.team, behind.opponent, behind.need, me)} />
+          </Box>
+        )}
+        <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", mt: 1, mb: 1 }} data-testid="series">
+          {seriesText(history, a, b, me)}
+        </Typography>
 
         {loading ? (
           <Typography color="text.secondary" sx={{ py: 3 }}>
@@ -515,6 +551,7 @@ export function BetaMatchups() {
 }
 
 function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolean; mine: boolean }) {
+  const { me } = useBeta();
   const open = useOpenMatchup();
   const score = useTeamScore();
   const projection = useTeamProjection();
@@ -561,6 +598,12 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
       {chance !== null && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           {chance >= 0.5 ? a.manager : b.manager} has a {Math.round((chance >= 0.5 ? chance : 1 - chance) * 100)}% chance to win
+        </Typography>
+      )}
+      {/* The all-time series between the two managers. */}
+      {ready && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: chance !== null ? 0 : 0.5 }} data-testid="card-series">
+          {seriesText(history, a.manager!, b.manager!, me)}
         </Typography>
       )}
     </Box>

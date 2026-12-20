@@ -127,6 +127,22 @@ export function headToHead(history: History, a: string, b: string): HeadToHead {
   };
 }
 
+/**
+ * The all-time series between two managers in a few words, from the viewer's point of view when
+ * they're one of the two: "You lead 7-3 all-time", "Daniel leads 7-3 all-time", "All-time series
+ * tied 4-4", or "First meeting". Regular season and postseason games both count.
+ */
+export function seriesText(history: History, a: string, b: string, me?: string | null): string {
+  const flip = me === b;
+  const [x, y] = flip ? [b, a] : [a, b];
+  const r = headToHead(history, x, y).overall;
+  if (r.games === 0) return "First meeting";
+  const ties = r.ties ? `-${r.ties}` : "";
+  if (r.wins === r.losses) return `All-time series tied ${r.wins}-${r.losses}${ties}`;
+  const [leader, w, l] = r.wins > r.losses ? [x, r.wins, r.losses] : [y, r.losses, r.wins];
+  return `${leader === me ? "You lead" : `${leader} leads`} ${w}-${l}${ties} all-time`;
+}
+
 /** Current streak ("W3"), counting the most recent games. */
 export function currentStreak(games: ManagerGame[]): string | null {
   if (!games.length) return null;

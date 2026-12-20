@@ -32,6 +32,9 @@ import { createContext, useContext, useState } from "react";
 /** Opens a player's card from anywhere in the matchup window. */
 const OpenPlayer = createContext<((p: RosterPlayer) => void) | null>(null);
 import { GAME_SD } from "@/content/odds";
+import { history } from "@/content/history";
+import { seriesText } from "@/lib/history/stats";
+import { needText, rosterNeed } from "@/lib/matchups/need";
 
 export function ordinal(n: number): string {
   const teen = n % 100 >= 11 && n % 100 <= 13;
@@ -217,6 +220,8 @@ export function MatchupDetailContent({
       : undefined;
   const chanceA = final ? undefined : winChance(a, b, GAME_SD);
   const chanceB = chanceA === undefined ? undefined : 1 - chanceA;
+  // What the side that's behind needs from its best player still to play, and the chance he gets it.
+  const behind = final ? null : rosterNeed(a, b);
   return (
     <Stack spacing={3}>
       <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "start", columnGap: 2 }}>
@@ -238,6 +243,10 @@ export function MatchupDetailContent({
           )}
         </Typography>
       )}
+      {behind && <NeedBox {...needText(behind.team, behind.opponent, behind.need, me)} />}
+      <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", mt: "8px !important" }} data-testid="series">
+        {seriesText(history, a.manager, b.manager, me)}
+      </Typography>
       {note && (
         <Typography variant="body2" color="text.secondary">
           {note}
@@ -266,6 +275,20 @@ export function MatchupDetailContent({
         </Box>
       )}
     </Stack>
+  );
+}
+
+/** "You need 18.4 from Travis Kelce to pass Daniel." and the chance he gets there. */
+export function NeedBox({ headline, detail }: { headline: string; detail: string }) {
+  return (
+    <Box data-testid="need" sx={{ textAlign: "center", px: 1.5, py: 1, borderRadius: 1, bgcolor: "action.hover" }}>
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+        {headline}
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        {detail}
+      </Typography>
+    </Box>
   );
 }
 
