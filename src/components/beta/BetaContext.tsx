@@ -309,17 +309,20 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   );
   const espnIdOf = useCallback((p: BetaPlayer) => espnIds.get(p.id) ?? null, [espnIds]);
   // ESPN's projection (in the league's scoring) for everyone, free agents included; Yahoo's file only
-  // when ESPN has nothing for him.
+  // when ESPN has nothing for him. ESPN leaves out players it doesn't expect to play (deep backups,
+  // injured reserve), so once its projections are in, anyone still missing is projected 0.
   const projOf = useCallback(
     (p: BetaPlayer): number | null => {
       if (!state) return null;
-      if (espnProj && espnProj.week === state.week) {
+      const espn = espnProj && espnProj.week === state.week && Object.keys(espnProj.players).length > 0 ? espnProj : null;
+      if (espn) {
         const espnId = espnIds.get(p.id);
-        const v = p.pos === "DEF" ? espnProj.defenses[p.team] : espnId ? espnProj.players[espnId] : undefined;
+        const v = p.pos === "DEF" ? espn.defenses[p.team] : espnId ? espn.players[espnId] : undefined;
         if (v !== undefined) return v;
       }
-      if (!projections || projections.week !== state.week) return null;
-      return projections.players[p.id] ?? null;
+      const yahoo = projections && projections.week === state.week ? projections.players[p.id] : undefined;
+      if (yahoo !== undefined) return yahoo;
+      return espn ? 0 : null;
     },
     [espnProj, espnIds, projections, state]
   );

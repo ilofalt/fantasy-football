@@ -10,7 +10,17 @@ const HOSTS = ["https://lm-api-reads.fantasy.espn.com", "https://fantasy.espn.co
 const SLOTS = [0, 2, 4, 6, 17, 16]; // QB, RB, WR, TE, K, D/ST
 
 async function fetchPlayers(season: number, week: number): Promise<Loose[]> {
-  const filter = JSON.stringify({ players: { filterSlotIds: { value: SLOTS }, filterActive: { value: true }, limit: 2000 } });
+  // ESPN refuses a limit without a sort (400 FILTER_LIMIT_MISSING_SORT), and only this week's stats
+  // are needed (a full season's stats make the response about three times bigger).
+  const filter = JSON.stringify({
+    players: {
+      filterSlotIds: { value: SLOTS },
+      filterActive: { value: true },
+      filterStatsForCurrentSeasonScoringPeriodId: { value: [week] },
+      sortPercOwned: { sortPriority: 1, sortAsc: false },
+      limit: 2000,
+    },
+  });
   let last: unknown;
   for (const host of HOSTS) {
     try {
