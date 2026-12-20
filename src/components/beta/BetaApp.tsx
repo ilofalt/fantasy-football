@@ -46,6 +46,7 @@ import TradingCards from "@/components/TradingCards";
 import HistoryCorner from "@/components/HistoryCorner";
 import SuggestionBox from "@/components/SuggestionBox";
 import { parseHash } from "@/lib/permalink";
+import SitePage from "./SitePage";
 import BetaProvider, { useBeta } from "./BetaContext";
 import CommissionerPanel from "./CommissionerPanel";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
@@ -148,9 +149,9 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
   return false;
 }
 
-function Panel({ tab }: { tab: TabId }) {
+function Panel({ tab, showAbout }: { tab: TabId; showAbout: boolean }) {
   const { state } = useBeta();
-  if (isSitePage(tab)) return SITE_PAGES[tab][1];
+  if (isSitePage(tab)) return <SitePage showAbout={showAbout}>{SITE_PAGES[tab][1]}</SitePage>;
   if (tab === "commissioner") return <CommissionerPanel />;
   if (!state) return null;
   switch (tab) {
@@ -349,79 +350,77 @@ function Body({ header }: { header?: ReactNode }) {
               : undefined
           }
         >
-          {/* A league site page brings its own title and width, as it looks there. */}
-          {sitePage && signedIn && state ? (
-            <Panel tab={current} />
-          ) : (
-            /* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */
-            <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
-              {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped. */}
-              <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
-                <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
-                trades on Yahoo or on the league site&apos;s other pages.
-              </Alert>
+          {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
+          <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
+            {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped. */}
+            <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
+              <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
+              trades on Yahoo or on the league site&apos;s other pages.
+            </Alert>
 
-              {!ready || !loaded ? (
-                <LinearProgress />
-              ) : !me ? (
-                <Stack spacing={2} sx={{ alignItems: "flex-start", py: 2 }}>
-                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
-                    Log in to try the beta
-                  </Typography>
-                  <Typography color="text.secondary">Use the same account as the rest of the league site.</Typography>
-                  <Button variant="contained" onClick={openLogin}>
-                    Log in
-                  </Button>
-                </Stack>
-              ) : !state && !commissioner ? (
-                <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
-              ) : (
-                <>
-                  {/* On a phone, My Team drops the title (the bottom bar names the tab, the matchup bar the week) to fit the lineup. */}
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
-                  >
-                    <Stack direction="row" sx={{ alignItems: "center", minWidth: 0 }}>
-                      <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
-                        {title}
-                      </Typography>
-                      {/* On a phone the tab's description waits behind this button, so the content starts higher. */}
-                      <IconButton
-                        size="small"
-                        aria-label={showAbout ? "Hide what this tab is" : "What is this tab?"}
-                        aria-expanded={showAbout}
-                        onClick={() => setShowAbout((v) => !v)}
-                        sx={{ display: { xs: "inline-flex", sm: "none" }, ml: 0.25, color: showAbout ? "primary.main" : "text.secondary" }}
-                      >
-                        <InfoOutlinedIcon sx={{ fontSize: 18 }} />
-                      </IconButton>
-                    </Stack>
-                    {state && (
-                      <Typography variant="body2" color="text.secondary">
-                        Week {state.week}
-                      </Typography>
-                    )}
+            {!ready || !loaded ? (
+              <LinearProgress />
+            ) : !me ? (
+              <Stack spacing={2} sx={{ alignItems: "flex-start", py: 2 }}>
+                <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
+                  Log in to try the beta
+                </Typography>
+                <Typography color="text.secondary">Use the same account as the rest of the league site.</Typography>
+                <Button variant="contained" onClick={openLogin}>
+                  Log in
+                </Button>
+              </Stack>
+            ) : !state && !commissioner ? (
+              <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
+            ) : (
+              <>
+                {/* On a phone, My Team drops the title (the bottom bar names the tab, the matchup bar the week) to fit the lineup. */}
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
+                >
+                  <Stack direction="row" sx={{ alignItems: "center", minWidth: 0 }}>
+                    <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
+                      {title}
+                    </Typography>
+                    {/* On a phone the tab's description waits behind this button, so the content starts higher. */}
+                    <IconButton
+                      size="small"
+                      aria-label={showAbout ? "Hide what this tab is" : "What is this tab?"}
+                      aria-expanded={showAbout}
+                      onClick={() => setShowAbout((v) => !v)}
+                      sx={{ display: { xs: current === "news" ? "none" : "inline-flex", sm: "none" }, ml: 0.25, color: showAbout ? "primary.main" : "text.secondary" }}
+                    >
+                      <InfoOutlinedIcon sx={{ fontSize: 18 }} />
+                    </IconButton>
                   </Stack>
-                  {/* On a phone the blurb only shows when its ⓘ button is tapped (My Team has no title, so never). */}
+                  {state && (
+                    <Typography variant="body2" color="text.secondary">
+                      Week {state.week}
+                    </Typography>
+                  )}
+                </Stack>
+                {/* On a phone the blurb only shows when its ⓘ button is tapped (My Team has no title, so never).
+                    A league site page brings its own blurb (see SitePage). */}
+                {!sitePage && (
                   <Typography
                     color="text.secondary"
                     sx={{ mb: { xs: 1, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: showAbout && current !== "team" ? "block" : "none", sm: "block" } }}
                   >
                     {description}
                   </Typography>
-                  {busy && <LinearProgress sx={{ mb: 1 }} />}
-                  {error && (
-                    <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
-                      {error}
-                    </Alert>
-                  )}
-                  <Panel tab={current} />
-                </>
-              )}
-            </Container>
-          )}
+                )}
+                {busy && <LinearProgress sx={{ mb: 1 }} />}
+                {error && (
+                  <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
+                    {error}
+                  </Alert>
+                )}
+                <Panel tab={current} showAbout={showAbout} />
+              </>
+            )}
+          </Container>
         </Box>
       </Box>
 
