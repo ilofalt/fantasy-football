@@ -101,3 +101,34 @@ export const Lead = ({ children }: { children: ReactNode }) => (
     {children}
   </Typography>
 );
+
+/** Each position's color: solid in light mode, a tint of itself in dark mode (from the beta color options). */
+export const POS_COLORS: Record<string, { light: string; dark: string }> = {
+  QB: { light: "#c72c52", dark: "#ff6b8b" },
+  RB: { light: "#0b7d69", dark: "#2fd4b0" },
+  WR: { light: "#2a6fd6", dark: "#5aa9ff" },
+  TE: { light: "#b5530f", dark: "#ffa24c" },
+  K: { light: "#7b4fd0", dark: "#c08cff" },
+  DEF: { light: "#5f6b78", dark: "#a0aec0" },
+};
+
+/**
+ * A lineup slot badge colored by the player's position (FLEX takes the color of whoever plays it).
+ * Bench and IR, or no player, stay plain.
+ */
+export function posBadgeSx(pos: string | null | undefined, slot: string): SxProps<Theme> {
+  const c = pos && slot !== "BN" && slot !== "IR" ? POS_COLORS[pos] : undefined;
+  if (!c) return { color: "text.secondary", borderColor: "divider" };
+  return (t: Theme) => ({
+    bgcolor: c.light,
+    color: "#fff",
+    borderColor: c.light,
+    "&:hover": { bgcolor: c.light, filter: "brightness(1.1)" },
+    ...t.applyStyles("dark", {
+      bgcolor: `${c.dark}24`,
+      color: c.dark,
+      borderColor: `${c.dark}55`,
+      "&:hover": { bgcolor: `${c.dark}38` },
+    }),
+  });
+}

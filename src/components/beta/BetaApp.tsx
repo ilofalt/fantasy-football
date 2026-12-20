@@ -186,7 +186,8 @@ function Body({ header }: { header?: ReactNode }) {
           zIndex: "appBar",
           bgcolor: "background.paper",
           borderBottom: { xs: 2, sm: 3 },
-          borderColor: "primary.main",
+          // The brand green (blue is for buttons in the beta's colors).
+          borderColor: "secondary.main",
         }}
       >
         {header}

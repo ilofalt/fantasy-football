@@ -4,6 +4,7 @@
 //   npm run beta:shots                      # My Team, Players and Waivers, desktop and phone
 //   npm run beta:shots -- waivers trades    # just these tabs ("home" is the main site's front page)
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
+//   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
@@ -28,7 +29,9 @@ const WEB_PORT = 3100;
 const AUTH = `http://localhost:${AUTH_PORT}`;
 const WEB = `http://localhost:${WEB_PORT}`;
 const DATA_FILE = "node_modules/.cache/beta-shots-auth.json";
-const OUT = "test-results/beta-shots";
+const DARK = process.argv.includes("--dark");
+// --dark: the browser asks for dark mode, and the pictures go in a dark/ folder.
+const OUT = DARK ? "test-results/beta-shots/dark" : "test-results/beta-shots";
 const args = process.argv.slice(2);
 const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
 const tabArgs = args.filter((a) => !a.startsWith("--"));
@@ -147,7 +150,7 @@ async function main() {
     ["desktop", { viewport: { width: 1440, height: 900 } }],
     ["phone", devices["iPhone 13"]],
   ]) {
-    const context = await browser.newContext(opts);
+    const context = await browser.newContext({ ...opts, colorScheme: DARK ? "dark" : "light" });
     await context.addCookies(
       cookie.split("; ").map((c) => {
         const [name, ...rest] = c.split("=");

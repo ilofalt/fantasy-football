@@ -18,7 +18,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { alpha, type Theme } from "@mui/material/styles";
+import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { isOutStatus } from "@/lib/beta/engine";
 import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
@@ -27,6 +27,7 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, MatchupStrip } from "./Matchups";
+import { posBadgeSx } from "./ui";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 // A starter who's Out (or on IR) gets a red edge and a light red tint, so the hole in the lineup is hard to miss.
@@ -276,7 +277,11 @@ export default function TeamPanel() {
                         outlineOffset: -2,
                       }}
                     >
-                      <TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>{slot}</TableCell>
+                      <TableCell>
+                        <Box sx={[{ display: "inline-block", minWidth: 44, textAlign: "center", fontWeight: 700, fontSize: "0.75rem", px: 0.75, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r?.pos, slot)] as SxProps<Theme>}>
+                          {shortSlot(slot)}
+                        </Box>
+                      </TableCell>
                       {r ? (
                         <>
                           <TableCell>
@@ -404,18 +409,23 @@ export default function TeamPanel() {
                       // Tapping the slot opens the swap sheet, Sleeper-style.
                       <Button
                         size="small"
-                        variant={swapId === r.id ? "contained" : "outlined"}
+                        variant="outlined"
                         disabled={state.settings.lineupsLocked || locked || busy}
                         onClick={() => setSwapId(r.id)}
                         aria-label={`Move ${r.name} (now ${SLOT_LABEL[slotOf(r)] ?? slotOf(r)})`}
-                        sx={{ width: 52, minWidth: 0, flexShrink: 0, px: 0, py: 0.25, fontSize: "0.72rem", fontWeight: 700, lineHeight: 1.6 }}
+                        sx={[
+                          { width: 52, minWidth: 0, flexShrink: 0, px: 0, py: 0.25, fontSize: "0.72rem", fontWeight: 700, lineHeight: 1.6, borderRadius: 2 },
+                          posBadgeSx(r.pos, slotOf(r)),
+                          // Locked players keep their color, faded, so the lineup still reads by position.
+                          { "&.Mui-disabled": { opacity: 0.55 } },
+                        ] as SxProps<Theme>}
                       >
                         {shortSlot(slotOf(r))}
                       </Button>
                     ) : (
-                      <Typography color="text.secondary" sx={{ width: 40, fontWeight: 700, flexShrink: 0, fontSize: "0.75rem", pl: 0.5 }}>
-                        {slot}
-                      </Typography>
+                      <Box sx={[{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r.pos, slot)] as SxProps<Theme>}>
+                        {shortSlot(slot)}
+                      </Box>
                     )}
                     <PlayerAvatar p={r} size={26} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -533,20 +543,7 @@ function SwapSheet({
   };
   const row = (p: RosterEntry | null, slot: string, extra?: ReactNode) => (
     <>
-      <Box
-        sx={{
-          width: 48,
-          flexShrink: 0,
-          textAlign: "center",
-          fontSize: "0.72rem",
-          fontWeight: 700,
-          py: 0.25,
-          borderRadius: 1,
-          border: 1,
-          borderColor: "divider",
-          color: "text.secondary",
-        }}
-      >
+      <Box sx={[{ width: 48, flexShrink: 0, textAlign: "center", fontSize: "0.72rem", fontWeight: 700, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(p?.pos, slot)] as SxProps<Theme>}>
         {shortSlot(slot)}
       </Box>
       {/* A plain picture: PlayerAvatar is a button, and the row already is one. */}

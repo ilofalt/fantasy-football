@@ -748,15 +748,15 @@ export function MatchupStrip({ manager }: { manager: string }) {
           title={`${manager} ${pct}% to win`}
           sx={{ alignItems: "center" }}
         >
-          <Typography sx={{ ...text, fontWeight: 700, color: pct >= 50 ? "primary.main" : "text.secondary" }}>
+          {/* Green when you're favored, red when you're not. */}
+          <Typography sx={{ ...text, fontWeight: 700, color: pct >= 50 ? "success.main" : "error.main" }}>
             {pct}%
             <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, fontWeight: 400, color: "text.secondary" }}>
               {" "}to win
             </Box>
           </Typography>
-          <Box sx={{ display: "flex", width: { xs: 48, sm: 96 }, height: 6, borderRadius: 3, overflow: "hidden", bgcolor: "action.hover" }}>
-            <Box sx={{ width: `${pct}%`, bgcolor: "primary.main" }} />
-            <Box sx={{ flex: 1, bgcolor: "secondary.main" }} />
+          <Box sx={{ display: "flex", width: { xs: 48, sm: 96 }, height: 6, borderRadius: 3, overflow: "hidden", bgcolor: "action.selected" }}>
+            <Box sx={{ width: `${pct}%`, bgcolor: pct >= 50 ? "success.main" : "error.main" }} />
           </Box>
         </Stack>
       )}
