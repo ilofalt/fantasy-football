@@ -67,6 +67,9 @@ export interface NflGame {
   detail?: string;
   /** Kickoff, as an ISO timestamp. */
   start?: string;
+  /** Both scores, from the live file once the game has started. */
+  score?: number;
+  oppScore?: number;
 }
 
 /**

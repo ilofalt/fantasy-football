@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import type { LiveEntry, LiveGame } from "@/lib/live/types";
+import { finalLine, type LiveEntry, type LiveGame } from "@/lib/live/types";
 
 /**
  * A player's game this week, live: the game's status, his fantasy points so far in the league's
@@ -24,7 +24,11 @@ export default function LiveGameBox({
   projected?: number | null;
 }) {
   const started = !!game && game.state !== "pre";
-  const status = !game
+  // A finished game reads like Yahoo's: "Final W 28-7 vs MIA" (opponent included).
+  const final = finalLine(game);
+  const status = final
+    ? final
+    : !game
     ? opponent || "No game this week"
     : game.state === "pre"
       ? game.start
@@ -38,7 +42,7 @@ export default function LiveGameBox({
           <Typography variant="subtitle2">This week&apos;s game</Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
             {status}
-            {game && opponent ? ` · ${opponent}` : ""}
+            {game && opponent && !final ? ` · ${opponent}` : ""}
           </Typography>
         </Box>
         {game?.state === "in" && <Chip size="small" color="error" label="Live" />}

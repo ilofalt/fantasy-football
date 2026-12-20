@@ -28,7 +28,7 @@ import { liveEntryOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
 import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Bracket, type Pos, type RosterEntry } from "@/lib/beta/types";
 import type { NflGame } from "@/lib/beta/client";
-import { playerKey } from "@/lib/live/types";
+import { finalLine, playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
 import { DenseTable, Section } from "./ui";
@@ -45,7 +45,10 @@ const fmt = (n: number) => n.toFixed(2);
 const BRACKET_LABEL: Record<Bracket, string> = { playoffs: "Playoffs", toiletbowl: "Toilet Bowl" };
 
 /** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
-export function gameStatus(g: { state?: string; detail?: string; start?: string }): string {
+export function gameStatus(g: NonNullable<Parameters<typeof finalLine>[0]> & { start?: string }): string {
+  // Over: "Final W 28-7 vs MIA", like Yahoo.
+  const final = finalLine(g);
+  if (final) return final;
   const t = g.start ? Date.parse(g.start) : NaN;
   // No state means only the schedule is known: show the kickoff.
   if ((g.state && g.state !== "pre") || Number.isNaN(t)) return g.detail ?? "";
@@ -59,6 +62,8 @@ export function gameStatus(g: { state?: string; detail?: string; start?: string 
 export function gameLabel(g: NflGame | "bye" | null, short = false): string {
   if (!g) return "";
   if (g === "bye") return "Bye";
+  const final = finalLine(g);
+  if (final) return final;
   const where = `${g.home ? "vs" : "@"} ${g.opp}`;
   if (!short) return `${where} · ${gameStatus(g)}`;
   const t = g.start ? new Date(g.start) : null;

@@ -366,7 +366,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       if (!g) return "bye";
       // On game days the live file (written every minute) has the status and any moved kickoff.
       const l = live && state && live.seasonType === 2 && live.week === state.week ? live.games[team] : undefined;
-      return l ? { ...g, state: l.state, detail: l.detail, start: l.start ?? g.start } : g;
+      return l ? { ...g, state: l.state, detail: l.detail, start: l.start ?? g.start, score: l.score, oppScore: l.oppScore } : g;
     },
     [nfl, live, state]
   );

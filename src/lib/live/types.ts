@@ -12,6 +12,22 @@ export interface LiveGame {
   /** Quarter (5 and up is overtime) and seconds left in it, while the game is on. */
   period?: number;
   clock?: number;
+  /** The opponent (Yahoo style), whether this team is at home, and both scores, once ESPN has them. */
+  opp?: string;
+  home?: boolean;
+  score?: number;
+  oppScore?: number;
+}
+
+/**
+ * A finished game the way Yahoo writes it: "Final W 31-21 @ LAC" (or "Final/OT L 20-23 vs BAL").
+ * Null until the game is over and the score is known.
+ */
+export function finalLine(g: Partial<Pick<LiveGame, "state" | "detail" | "opp" | "home" | "score" | "oppScore">> | null | undefined): string | null {
+  if (!g || g.state !== "post" || g.score === undefined || g.oppScore === undefined || !g.opp) return null;
+  const result = g.score > g.oppScore ? "W" : g.score < g.oppScore ? "L" : "T";
+  const final = /^Final\/\w+/.exec(g.detail ?? "")?.[0] ?? "Final";
+  return `${final} ${result} ${g.score}-${g.oppScore} ${g.home ? "vs" : "@"} ${g.opp}`;
 }
 
 export interface LiveEntry {

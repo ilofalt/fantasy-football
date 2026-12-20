@@ -9,7 +9,7 @@ export interface ScoreboardEvent {
   id: string;
   date: string;
   status: { type: { state: GameState; shortDetail?: string }; period?: number; clock?: number };
-  competitions: { competitors: { team: { abbreviation: string } }[] }[];
+  competitions: { competitors: { team: { abbreviation: string }; homeAway?: string; score?: string }[] }[];
 }
 
 export interface EspnScoreboard {
@@ -68,7 +68,11 @@ export async function buildLivePoints(
   };
 
   for (const e of board.events) {
-    for (const c of e.competitions[0]?.competitors ?? []) {
+    const teams = e.competitions[0]?.competitors ?? [];
+    for (const c of teams) {
+      const other = teams.find((o) => o !== c);
+      const score = c.score !== undefined && c.score !== "" ? Number(c.score) : NaN;
+      const oppScore = other?.score !== undefined && other.score !== "" ? Number(other.score) : NaN;
       live.games[yahooTeam(c.team.abbreviation)] = {
         state: e.status.type.state,
         detail: e.status.type.shortDetail ?? "",
@@ -76,6 +80,8 @@ export async function buildLivePoints(
         ...(e.status.type.state === "in" && typeof e.status.period === "number" && typeof e.status.clock === "number"
           ? { period: e.status.period, clock: e.status.clock }
           : {}),
+        ...(other ? { opp: yahooTeam(other.team.abbreviation), home: c.homeAway === "home" } : {}),
+        ...(e.status.type.state !== "pre" && Number.isFinite(score) && Number.isFinite(oppScore) ? { score, oppScore } : {}),
       };
     }
   }
