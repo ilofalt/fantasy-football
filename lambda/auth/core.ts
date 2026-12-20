@@ -55,6 +55,19 @@ export interface AuthStore {
   getBeta(): Promise<{ state: BetaState; version: number } | null>;
   /** Saves only if the stored version is still `expectedVersion` (0 = not created yet). False if someone saved first. */
   putBeta(state: BetaState, expectedVersion: number): Promise<boolean>;
+  /** Open beta pages (WebSocket connections that get "something changed" messages). */
+  addSocket(socket: Socket): Promise<void>;
+  removeSocket(id: string): Promise<void>;
+  /** The open connections, and `seen`: fingerprints of what they were last told about (injuries, live scores). */
+  getSockets(): Promise<{ sockets: Socket[]; seen: Record<string, string> }>;
+  setSeen(key: string, value: string): Promise<void>;
+}
+
+export interface Socket {
+  id: string;
+  manager: string;
+  /** When it connected (ms). API Gateway closes connections after two hours. */
+  at: number;
 }
 
 export interface AuthResult {

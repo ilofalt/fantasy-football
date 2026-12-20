@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { act, fetchBeta, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
@@ -48,6 +48,11 @@ export const useBeta = () => {
 
 // A clock for render code (waiver countdowns, the trade deadline): it ticks every 30 seconds, so
 // components stay pure instead of calling Date.now() while rendering.
+/** The old value when the new one has the same content, so React skips a re-render. */
+function keepIfSame<T>(old: T, next: T): T {
+  return JSON.stringify(old) === JSON.stringify(next) ? old : next;
+}
+
 let nowSnap = 0;
 const subscribeNow = (onChange: () => void) => {
   const t = setInterval(() => {
@@ -76,25 +81,103 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
   const [nfl, setNfl] = useState<Awaited<ReturnType<typeof loadNflSchedule>>>(null);
 
-  const apply = useCallback((res: Awaited<ReturnType<typeof fetchBeta>>) => {
-    if (res.error !== undefined) setError(res.error);
-    else {
+  // The newest league version this page has shown. Responses can arrive out of order (a background
+  // check that started before your own change finishes after it), so an older one is ignored.
+  const version = useRef(-1);
+  const apply = useCallback((res: Awaited<ReturnType<typeof fetchBeta>>, quiet = false) => {
+    if (res.error !== undefined) {
+      // A background check that hits a network blip shouldn't pop an error; the next one will retry.
+      if (!quiet) setError(res.error);
+    } else if (res.view.version > version.current || (!quiet && res.view.version === version.current)) {
+      version.current = res.view.version;
       setState(res.view.state);
       setCommissioner(res.view.commissioner);
     }
     setLoaded(true);
   }, []);
-  const reload = useCallback(() => fetchBeta().then(apply), [apply]);
+  const reload = useCallback(() => fetchBeta().then((res) => apply(res)), [apply]);
 
+  // Nothing here checks on a timer. The page keeps a WebSocket open (/ws), and the server sends a
+  // short note only when something actually happened: a trade, claim, drop or lineup was saved,
+  // something came due (waivers clearing, a trade review ending), the injury report changed, or live
+  // scores moved. The page then reloads just that piece, and only re-renders if it really differs.
   useEffect(() => {
-    if (!ready) return;
-    if (!user) return;
-    fetchBeta().then(apply);
-    loadInjuries().then(setInjuries);
-    // Waivers and trade reviews settle with time, so refresh now and then.
-    const t = setInterval(reload, 60_000);
-    return () => clearInterval(t);
-  }, [ready, user, apply, reload]);
+    if (!ready || !user) return;
+    const loadLeague = () => fetchBeta().then((res) => apply(res, true));
+    const loadInj = () => loadInjuries().then((i) => Object.keys(i).length > 0 && setInjuries((old) => keepIfSame(old, i)));
+    const loadScores = () => loadLive().then((l) => setLive((old) => keepIfSame(old, l)));
+    const catchUp = () => Promise.all([loadLeague(), loadInj(), loadScores()]);
+
+    fetchBeta().then((res) => apply(res));
+    loadInj();
+    loadScores();
+
+    // The local test servers have no WebSocket endpoint; there the page catches up when you come back to it.
+    const pushable = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    let ws: WebSocket | null = null;
+    let stopped = false;
+    let retries = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let hiddenAt = 0;
+
+    const connect = () => {
+      if (stopped || ws || !pushable) return;
+      const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+      ws = sock;
+      let opened = false;
+      sock.onopen = () => {
+        opened = true;
+        // Anything that happened while there was no connection (a reconnect, a phone waking up).
+        if (retries > 0 || hiddenAt) catchUp();
+        retries = 0;
+      };
+      sock.onmessage = (e) => {
+        let msg: { type?: string; version?: number };
+        try {
+          msg = JSON.parse(String(e.data));
+        } catch {
+          return;
+        }
+        if (msg.type === "beta" && (msg.version ?? Infinity) > version.current) loadLeague();
+        else if (msg.type === "injuries") loadInj();
+        else if (msg.type === "live") loadScores();
+      };
+      sock.onclose = () => {
+        if (ws === sock) ws = null;
+        if (stopped) return;
+        if (!opened) retries++;
+        else retries = 1; // dropped after working: reconnect soon and catch up
+        // Off screen, it reconnects when you come back instead.
+        if (document.visibilityState === "visible") retry = setTimeout(connect, Math.min(30_000, 1_000 * 2 ** (retries - 1)));
+      };
+    };
+    connect();
+
+    // API Gateway closes a connection after 10 quiet minutes; a tiny ping keeps it open.
+    const ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send('{"action":"ping"}'), 9 * 60_000);
+
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") {
+        hiddenAt = Date.now();
+        return;
+      }
+      clearTimeout(retry);
+      if (ws && ws.readyState <= WebSocket.OPEN) {
+        // A phone that slept for a while may have a connection that died quietly.
+        if (hiddenAt && Date.now() - hiddenAt > 60_000) catchUp();
+      } else if (pushable) connect();
+      else catchUp();
+      hiddenAt = 0;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+      clearInterval(ping);
+      document.removeEventListener("visibilitychange", onVisibility);
+      ws?.close();
+    };
+  }, [ready, user, apply]);
 
   useEffect(() => {
     if (!user) return;
@@ -104,10 +187,6 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       setPool(p);
       setPoolLoaded(true);
     });
-    loadLive().then(setLive);
-    // Live points and kickoffs (which lock players) change through game day.
-    const t = setInterval(() => loadLive().then(setLive), 60_000);
-    return () => clearInterval(t);
   }, [user]);
 
   // The season's NFL schedule: opponents and kickoffs.
@@ -126,6 +205,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
         setError(res.error);
         return false;
       }
+      version.current = Math.max(version.current, res.view.version);
       setState(res.view.state);
       setCommissioner(res.view.commissioner);
       return true;

@@ -66,6 +66,31 @@ resource "aws_cloudfront_distribution" "site" {
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
   }
 
+  # The beta's live-update WebSocket API (infra/beta-push.tf). Its stage is named "ws", so /ws
+  # passes straight through.
+  origin {
+    domain_name = trimprefix(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://")
+    origin_id   = "beta-ws"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
+  # WebSocket upgrades: never cached; cookies (the login) and the WebSocket headers pass through.
+  ordered_cache_behavior {
+    path_pattern             = "/ws"
+    allowed_methods          = ["GET", "HEAD"]
+    cached_methods           = ["GET", "HEAD"]
+    target_origin_id         = "beta-ws"
+    viewer_protocol_policy   = "https-only"
+    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+  }
+
   # Next.js static export produces its own 404.html
   custom_error_response {
     error_code         = 404

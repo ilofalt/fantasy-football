@@ -2,7 +2,7 @@ import type { Bet } from "../../src/lib/bets/types";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, Session, User } from "./core";
+import type { AuthStore, Session, Socket, User } from "./core";
 
 export interface MemoryData {
   users: Record<string, User>;
@@ -12,6 +12,8 @@ export interface MemoryData {
   ballots: Record<string, Picks>;
   superlativesRevealed?: boolean;
   beta?: { state: BetaState; version: number };
+  sockets?: Record<string, Socket>;
+  seen?: Record<string, string>;
 }
 
 /**
@@ -102,6 +104,18 @@ export function createMemoryStore(
       data.beta = { state: JSON.parse(JSON.stringify(state)), version: expectedVersion + 1 };
       changed();
       return true;
+    },
+    async addSocket(socket) {
+      (data.sockets ??= {})[socket.id] = { ...socket };
+    },
+    async removeSocket(id) {
+      delete data.sockets?.[id];
+    },
+    async getSockets() {
+      return { sockets: Object.values(data.sockets ?? {}).map((s) => ({ ...s })), seen: { ...(data.seen ?? {}) } };
+    },
+    async setSeen(key, value) {
+      (data.seen ??= {})[key] = value;
     },
   };
 }

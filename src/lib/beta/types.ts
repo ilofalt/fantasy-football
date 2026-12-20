@@ -203,5 +203,7 @@ export const ELIGIBLE: Record<string, readonly Pos[]> = {
 export interface BetaView {
   me: string;
   commissioner: boolean;
+  /** Goes up by one with every saved change, so the page can tell a newer state from an older one. */
+  version: number;
   state: BetaState | null;
 }

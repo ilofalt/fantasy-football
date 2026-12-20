@@ -12,7 +12,7 @@ import type { Bet } from "../../src/lib/bets/types";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, Session, User } from "./core";
+import type { AuthStore, Session, Socket, User } from "./core";
 
 /** A stored bet item back to a Bet (drops the key). */
 function toBet(item: Record<string, unknown>): Bet {
@@ -37,6 +37,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
 //   BETA#STATE        the Yahoo-replacement beta's whole league state (JSON in `state`) and a `version` for safe saves
+//   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
   async function scan(prefix: string) {
     const items: Record<string, unknown>[] = [];
@@ -207,5 +208,61 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
         throw err;
       }
     },
+
+    async addSocket({ id, manager, at }) {
+      await ensureSockets();
+      await client.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: SOCKETS,
+          UpdateExpression: "SET sockets.#id = :v",
+          ExpressionAttributeNames: { "#id": id },
+          ExpressionAttributeValues: { ":v": { manager, at } },
+        })
+      );
+    },
+
+    async removeSocket(id) {
+      await ensureSockets();
+      await client.send(
+        new UpdateCommand({ TableName: table, Key: SOCKETS, UpdateExpression: "REMOVE sockets.#id", ExpressionAttributeNames: { "#id": id } })
+      );
+    },
+
+    async getSockets() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: SOCKETS }));
+      const map = (Item?.sockets ?? {}) as Record<string, { manager: string; at: number }>;
+      return {
+        sockets: Object.entries(map).map(([id, s]): Socket => ({ id, manager: s.manager, at: s.at })),
+        seen: (Item?.seen ?? {}) as Record<string, string>,
+      };
+    },
+
+    async setSeen(key, value) {
+      await ensureSockets();
+      await client.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: SOCKETS,
+          UpdateExpression: "SET seen.#k = :v",
+          ExpressionAttributeNames: { "#k": key },
+          ExpressionAttributeValues: { ":v": value },
+        })
+      );
+    },
   };
+
+  /** The sockets item needs its two maps before a nested SET or REMOVE can work on them. */
+  async function ensureSockets() {
+    await client.send(
+      new UpdateCommand({
+        TableName: table,
+        Key: SOCKETS,
+        UpdateExpression: "SET sockets = if_not_exists(sockets, :e), seen = if_not_exists(seen, :e)",
+        ExpressionAttributeValues: { ":e": {} },
+      })
+    );
+  }
 }
+
+const SOCKETS = { pk: "BETA#SOCKETS" };

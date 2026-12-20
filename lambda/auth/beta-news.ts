@@ -8,12 +8,14 @@ import type { AuthResult } from "./core";
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
 const FANTASY = "https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players";
 const TTL_MS = 10 * 60 * 1000;
+/** Injury designations change through the week and matter for lineups, so they're rechecked sooner. */
+const INJURY_TTL_MS = 2 * 60 * 1000;
 
 const cache = new Map<string, { at: number; value: unknown }>();
 
-export async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+export async function cached<T>(key: string, load: () => Promise<T>, ttl = TTL_MS): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.value as T;
+  if (hit && Date.now() - hit.at < ttl) return hit.value as T;
   const value = await load();
   cache.set(key, { at: Date.now(), value });
   if (cache.size > 300) cache.delete(cache.keys().next().value!);
@@ -66,7 +68,7 @@ export function loadInjuries(): Promise<Record<string, Injury>> {
       }
     }
     return out;
-  });
+  }, INJURY_TTL_MS);
 }
 
 export async function getInjuries(): Promise<AuthResult> {

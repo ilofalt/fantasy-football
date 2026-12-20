@@ -56,6 +56,13 @@ data "aws_iam_policy_document" "auth" {
     resources = [aws_dynamodb_table.auth.arn]
   }
 
+  # Sending "something changed" notes to open beta pages (infra/beta-push.tf).
+  statement {
+    effect    = "Allow"
+    actions   = ["execute-api:ManageConnections"]
+    resources = ["${aws_apigatewayv2_api.beta_ws.execution_arn}/${aws_apigatewayv2_stage.beta_ws.name}/POST/@connections/*"]
+  }
+
   statement {
     effect    = "Allow"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -83,6 +90,8 @@ resource "aws_lambda_function" "auth" {
   environment {
     variables = {
       TABLE = aws_dynamodb_table.auth.name
+      # Where to send notes to open beta pages: https://<api-id>.execute-api.<region>.amazonaws.com/ws
+      WS_ENDPOINT = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
     }
   }
 

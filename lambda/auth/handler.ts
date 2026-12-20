@@ -1,4 +1,4 @@
-import { betaAction, getBeta } from "./beta";
+import { betaAction, getBeta, tick } from "./beta";
 import { getInjuries, getPlayerNews } from "./beta-news";
 import { getPlayerProfile } from "./beta-profile";
 import { getSeasonStats } from "./beta-stats";
@@ -39,8 +39,10 @@ function sessionCookie(token: string | null | undefined): string[] | undefined {
   ];
 }
 
-function tokenFrom(event: HttpEvent): string | undefined {
-  const pairs = [...(event.cookies ?? []), ...(event.headers?.cookie?.split(/;\s*/) ?? [])];
+function tokenFrom(event: Pick<HttpEvent, "cookies" | "headers">): string | undefined {
+  // API Gateway WebSocket events keep the header's case ("Cookie"); Function URLs lower-case it.
+  const header = event.headers?.cookie ?? event.headers?.Cookie;
+  const pairs = [...(event.cookies ?? []), ...(header?.split(/;\s*/) ?? [])];
   return pairs.find((c) => c.startsWith(`${COOKIE_NAME}=`))?.slice(COOKIE_NAME.length + 1) || undefined;
 }
 
@@ -135,6 +137,35 @@ export async function route(store: AuthStore, event: HttpEvent) {
   return json(404, { error: "Not found." });
 }
 
+/** A beta page's WebSocket (API Gateway, at /ws on the site): connecting, leaving, or a keep-alive ping. */
+export interface SocketEvent {
+  headers?: Record<string, string | undefined>;
+  requestContext: { eventType: "CONNECT" | "DISCONNECT" | "MESSAGE"; connectionId: string };
+}
+
+/** Only logged-in managers can connect. Messages from the page are just keep-alive pings. */
+export async function socket(store: AuthStore, event: SocketEvent) {
+  const { eventType, connectionId } = event.requestContext;
+  if (eventType === "CONNECT") {
+    const user = await currentUser(store, tokenFrom(event));
+    if (!user) return { statusCode: 401 };
+    await store.addSocket({ id: connectionId, manager: user.manager, at: Date.now() });
+  } else if (eventType === "DISCONNECT") {
+    await store.removeSocket(connectionId);
+  }
+  return { statusCode: 200 };
+}
+
+/** The every-minute EventBridge rule sends this. */
+export interface TickEvent {
+  beta: "tick";
+}
+
 let store: AuthStore | undefined;
 
-export const handler = (event: HttpEvent) => route((store ??= createDynamoStore(process.env.TABLE!)), event);
+export const handler = (event: HttpEvent | SocketEvent | TickEvent) => {
+  store ??= createDynamoStore(process.env.TABLE!);
+  if ("beta" in event) return tick(store);
+  if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
+  return route(store, event as HttpEvent);
+};

@@ -26,6 +26,7 @@ import {
 } from "../../src/lib/beta/engine";
 import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
 import { startedTeams } from "./beta-games";
+import { broadcast, pushIfChanged } from "./beta-push";
 import { loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
@@ -59,15 +60,43 @@ function respond(manager: string, state: BetaState | null, version: number): Aut
   };
 }
 
+/**
+ * Applies anything that came due since the league was last read (waivers clearing, trade reviews
+ * ending, weeks finishing) and saves it. If someone else saved first, theirs is as current as ours.
+ * Open pages are told when it saved.
+ */
+async function settle(store: AuthStore, now: number) {
+  const stored = await store.getBeta();
+  if (!stored) return null;
+  const next = advance(stored.state, now, await getLive(now), await startedTeams(stored.state.season, stored.state.week));
+  if (next === stored.state) return { state: next, version: stored.version };
+  const saved = await store.putBeta(next, stored.version);
+  if (saved) await broadcast(store, { type: "beta", version: stored.version + 1 }, now);
+  return { state: next, version: saved ? stored.version + 1 : stored.version };
+}
+
 /** The current state, with anything that came due since the last visit (waivers, trade reviews) applied. */
 export async function getBeta(store: AuthStore, manager: string, now = Date.now()): Promise<AuthResult> {
-  const stored = await store.getBeta();
-  if (!stored) return respond(manager, null, 0);
-  const next = advance(stored.state, now, await getLive(now), await startedTeams(stored.state.season, stored.state.week));
-  if (next === stored.state) return respond(manager, next, stored.version);
-  // Save it if we can; if someone else saved first, theirs is as current as ours.
-  const saved = await store.putBeta(next, stored.version);
-  return respond(manager, next, saved ? stored.version + 1 : stored.version);
+  const current = await settle(store, now);
+  return current ? respond(manager, current.state, current.version) : respond(manager, null, 0);
+}
+
+/**
+ * Runs every minute. Nothing happens unless a beta page is open. Then it settles anything that came
+ * due, and tells open pages if the injury report or live scores changed since the last check.
+ */
+export async function tick(store: AuthStore, now = Date.now()): Promise<void> {
+  const { sockets } = await store.getSockets();
+  if (!sockets.length) return;
+  await settle(store, now);
+  try {
+    await pushIfChanged(store, "injuries", await loadInjuries(), { type: "injuries" }, now);
+  } catch {
+    // ESPN unreachable: pages keep the report they have.
+  }
+  const live = await getLive(now);
+  // updatedAt changes every run of the scoreboard job even when nothing else did, so it's left out.
+  if (live) await pushIfChanged(store, "live", { ...live, updatedAt: undefined }, { type: "live" }, now);
 }
 
 /** `started`: NFL teams whose game has kicked off this week; their players are locked. */
@@ -82,7 +111,10 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
     const started = new Set([...(await startedTeams(stored.state.season, stored.state.week)), ...startedFromLive(stored.state, live)]);
     const result = run(advance(stored.state, now, live, started), now, started);
     if (!result.ok) return fail(400, result.error);
-    if (await store.putBeta(result.state, stored.version)) return respond(manager, result.state, stored.version + 1);
+    if (await store.putBeta(result.state, stored.version)) {
+      await broadcast(store, { type: "beta", version: stored.version + 1 }, now);
+      return respond(manager, result.state, stored.version + 1);
+    }
   }
   return fail(409, "Lots of changes at once. Try again.");
 }
@@ -119,6 +151,7 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     const made = newState(body.seed as BetaSeed, MANAGER_NAMES, Number(body.draftYear) || new Date(now).getFullYear() + 1, now);
     if (typeof made === "string") return fail(400, made);
     if (!(await store.putBeta(made, existing?.version ?? 0))) return fail(409, "Try again.");
+    await broadcast(store, { type: "beta", version: (existing?.version ?? 0) + 1 }, now);
     return respond(manager, made, (existing?.version ?? 0) + 1);
   }
 
