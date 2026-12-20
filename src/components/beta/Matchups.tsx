@@ -301,23 +301,28 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
 }
 
 function WinBar({ a, b, chance }: { a: string; b: string; chance: number }) {
+  const { me } = useBeta();
   const pct = Math.round(chance * 100);
+  // Your side is green and your opponent's red; someone else's game keeps the league colors.
+  const colorOf = (m: string, other: string) => (m === me ? "success.main" : other === me ? "error.main" : null);
+  const left = colorOf(a, b);
+  const right = colorOf(b, a);
   return (
     <Box sx={{ mb: 2 }}>
       <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.5 }}>
-        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: left ?? undefined }}>
           {pct}%
         </Typography>
         <Typography variant="caption" color="text.secondary">
           Win probability
         </Typography>
-        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: right ?? undefined }}>
           {100 - pct}%
         </Typography>
       </Stack>
       <Box role="img" aria-label={`${a} ${pct}% to win, ${b} ${100 - pct}%`} sx={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", bgcolor: "action.hover" }}>
-        <Box sx={{ width: `${pct}%`, bgcolor: "primary.main" }} />
-        <Box sx={{ flex: 1, bgcolor: "secondary.main" }} />
+        <Box sx={{ width: `${pct}%`, bgcolor: left ?? "primary.main" }} />
+        <Box sx={{ flex: 1, bgcolor: right ?? "secondary.main" }} />
       </Box>
     </Box>
   );
