@@ -53,13 +53,27 @@ const ReactTarget = createContext<ChatTargetInput | null>(null);
 export const CardReactTarget = ReactTarget.Provider;
 
 /** The square picture next to a player's name. Clicking it opens his window. */
-export function PlayerAvatar({ p, size = 40 }: { p: BetaPlayer; size?: number }) {
+export function PlayerAvatar({ p, size = 40 }: { p: BetaPlayer; size?: number | { xs: number; sm: number } }) {
   const open = useOpenCard();
   const react = useContext(ReactTarget);
   const { photoOf } = useBeta();
   return (
     <ButtonBase onClick={() => open(p, react)} aria-label={`Open ${p.name}`} sx={{ borderRadius: 1, flexShrink: 0 }}>
-      <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: size, height: size, fontSize: size * 0.4, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
+      <Avatar
+        variant="rounded"
+        src={photoOf(p)}
+        alt=""
+        sx={{
+          width: size,
+          height: size,
+          fontSize: typeof size === "number" ? size * 0.4 : { xs: size.xs * 0.4, sm: size.sm * 0.4 },
+          bgcolor: "action.hover",
+          color: "text.secondary",
+          // Headshots keep the face in frame; team logos fit whole, like the league site.
+          p: p.pos === "DEF" ? 0.5 : 0,
+          "& img": p.pos === "DEF" ? { objectFit: "contain" } : { objectFit: "cover", objectPosition: "top" },
+        }}
+      >
         {p.pos}
       </Avatar>
     </ButtonBase>

@@ -35,6 +35,8 @@ import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
 import { CardReactTarget, PlayerAvatar, PlayerName } from "./PlayerCard";
 import { ReactButton } from "./Chat";
+import WinBar from "@/components/WinBar";
+import { shortName } from "@/components/MatchupDetail";
 
 // The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
 // any game with both lineups side by side, slot by slot, scored live during the current week.
@@ -221,6 +223,7 @@ function useSides(week: number, managers: [string, string], game: ScheduleGame |
 // --- The matchup window -----------------------------------------------------------
 
 function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: string; onClose: () => void }) {
+  const { me } = useBeta();
   const schedule = useSchedule();
   const records = useRecords();
   const projection = useTeamProjection();
@@ -280,7 +283,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
             vs
           </Typography>
         </Box>
-        {chance !== null && <WinBar a={a} b={b} chance={chance} />}
+        {chance !== null && <WinBar a={a} b={b} chance={chance} me={me} />}
 
         {loading ? (
           <Typography color="text.secondary" sx={{ py: 3 }}>
@@ -297,34 +300,6 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
         )}
       </DialogContent>
     </>
-  );
-}
-
-function WinBar({ a, b, chance }: { a: string; b: string; chance: number }) {
-  const { me } = useBeta();
-  const pct = Math.round(chance * 100);
-  // Your side is green and your opponent's red; someone else's game keeps the league colors.
-  const colorOf = (m: string, other: string) => (m === me ? "success.main" : other === me ? "error.main" : null);
-  const left = colorOf(a, b);
-  const right = colorOf(b, a);
-  return (
-    <Box sx={{ mb: 2 }}>
-      <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.5 }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: left ?? undefined }}>
-          {pct}%
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          Win probability
-        </Typography>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: right ?? undefined }}>
-          {100 - pct}%
-        </Typography>
-      </Stack>
-      <Box role="img" aria-label={`${a} ${pct}% to win, ${b} ${100 - pct}%`} sx={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", bgcolor: "action.hover" }}>
-        <Box sx={{ width: `${pct}%`, bgcolor: left ?? "primary.main" }} />
-        <Box sx={{ flex: 1, bgcolor: right ?? "secondary.main" }} />
-      </Box>
-    </Box>
   );
 }
 
@@ -421,12 +396,17 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
     // player's card instead, which opens from his name or picture here knowing this lineup.
     <CardReactTarget value={target}>
     <Stack direction={side === "left" ? "row" : "row-reverse"} spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-      <Box sx={{ display: { xs: "none", sm: "block" } }}>
-        <PlayerAvatar p={p} size={36} />
-      </Box>
+      {/* Pictures on every screen, like the league site's matchup page: smaller on a phone. */}
+      <PlayerAvatar p={p} size={{ xs: 32, sm: 44 }} />
       <Box sx={{ minWidth: 0, textAlign: side, flex: 1 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          <PlayerName p={p} />
+        <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: { xs: "0.8rem", sm: "0.875rem" } }}>
+          {/* Phones get "J. Tucker" so the name fits beside the picture. */}
+          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+            <PlayerName p={p} />
+          </Box>
+          <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
+            <PlayerName p={p} label={shortName({ name: p.name, position: p.pos })} />
+          </Box>
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {meta}

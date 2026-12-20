@@ -24,6 +24,7 @@ import {
   type RosterTeam,
 } from "@/lib/matchups/types";
 import Permalink from "./Permalink";
+import WinBar from "./WinBar";
 import { GAME_SD } from "@/content/odds";
 
 export function ordinal(n: number): string {
@@ -176,9 +177,12 @@ export function MatchupDetailContent({
   matchup,
   note,
   final = false,
+  me = null,
 }: {
   matchup: RosterMatchup;
   note?: string;
+  /** The logged-in manager: their side of the win probability bar is green. */
+  me?: string | null;
   /** Once the week is final, projections are hidden. */
   final?: boolean;
 }) {
@@ -201,6 +205,7 @@ export function MatchupDetailContent({
         </Typography>
         <ManagerHeader team={b} align="right" projected={projB} chance={chanceB} />
       </Box>
+      {chanceA !== undefined && <WinBar a={a.manager} b={b.manager} chance={chanceA} me={me} />}
       {favorite !== undefined && (
         <Typography variant="body2" sx={{ textAlign: "center" }}>
           {favorite ? (
@@ -386,7 +391,7 @@ export default function MatchupDetail({
           </Stack>
           <DialogContent>
             {matchup ? (
-              <MatchupDetailContent matchup={matchup} note={note} final={final} />
+              <MatchupDetailContent matchup={matchup} note={note} final={final} me={me} />
             ) : (
               shownBye && <ByeDetailContent bye={shownBye} isMe={shownBye.team.manager === me} final={final} />
             )}
