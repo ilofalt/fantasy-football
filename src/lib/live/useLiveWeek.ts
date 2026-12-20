@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { currentMatchups } from "@/content/matchups";
 import { liveProjection, type WeekMatchups } from "@/lib/matchups/types";
 import { applyLivePoints } from "./apply";
-import type { LivePoints } from "./types";
+import { useLivePoints } from "./liveStore";
 
 // The same live points the Matchups tab shows (ESPN's numbers over the week's lineups), by manager,
 // for the brackets. Nothing while the week is upcoming or final: a final game's score lives in the
 // bracket file instead.
-
-const LIVE_POINTS_URL = "/data/live-points.json";
-const REFRESH_MS = 60_000;
 
 export type LiveWeek = { week: number; teams: Record<string, { points: number; proj: number }> };
 
@@ -22,27 +19,9 @@ export function liveWeekOf(week: WeekMatchups): LiveWeek | undefined {
   return { week: week.week, teams };
 }
 
-/** The current week's lineups with ESPN's live points laid over them, refreshed every minute. */
+/** The current week's lineups with ESPN's live points laid over them (the site's shared live copy). */
 export function useLiveSnapshot(): WeekMatchups {
-  const [live, setLive] = useState<LivePoints | null>(null);
-  useEffect(() => {
-    if (currentMatchups.status === "final" || currentMatchups.status === "upcoming") return;
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch(LIVE_POINTS_URL, { cache: "no-store" });
-        if (res.ok && !cancelled) setLive((await res.json()) as LivePoints);
-      } catch {
-        // No live file: the weekly file's points stand.
-      }
-    };
-    load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, []);
+  const live = useLivePoints(currentMatchups.status !== "final" && currentMatchups.status !== "upcoming");
   return useMemo(() => applyLivePoints(currentMatchups, live), [live]);
 }
 

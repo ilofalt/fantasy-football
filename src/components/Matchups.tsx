@@ -25,7 +25,7 @@ import { GAME_SD } from "@/content/odds";
 import { teamImage } from "@/content/teamImages";
 import { currentMatchups } from "@/content/matchups";
 import { applyLivePoints, liveAppliesTo } from "@/lib/live/apply";
-import type { LivePoints } from "@/lib/live/types";
+import { useLivePoints } from "@/lib/live/liveStore";
 import { parseHash } from "@/lib/permalink";
 import { managerForTeamKey } from "@/content/managers";
 import MatchupDetail from "./MatchupDetail";
@@ -262,7 +262,8 @@ export function snapshotToMatchups(snapshot: WeekMatchups): Matchup[] {
 
 export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: { snapshot?: WeekMatchups | null }) {
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
-  const [live, setLive] = useState<LivePoints | null>(null);
+  // The site's one shared copy of the live points, so the player card and this page always agree.
+  const live = useLivePoints();
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const { user, ready } = useAuth();
@@ -287,23 +288,8 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
       }
     }
 
-    async function loadLive() {
-      try {
-        const res = await fetch(LIVE_POINTS_URL, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as LivePoints;
-        if (!cancelled) setLive(data);
-      } catch {
-        // No live points (off-season, or ESPN is down): the weekly file's points stand.
-      }
-    }
-
     load();
-    loadLive();
-    const timer = setInterval(() => {
-      load();
-      loadLive();
-    }, REFRESH_MS);
+    const timer = setInterval(load, REFRESH_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);

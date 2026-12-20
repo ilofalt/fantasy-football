@@ -14,7 +14,8 @@ import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
 import type { NewsItem, PoolPlayer, Profile } from "@/lib/beta/client";
-import { playerKey, yahooTeam, type LivePoints } from "@/lib/live/types";
+import { playerKey, yahooTeam } from "@/lib/live/types";
+import { refreshLive, useLivePoints } from "@/lib/live/liveStore";
 import type { RosterPlayer } from "@/lib/matchups/types";
 import LiveGameBox from "./LiveGameBox";
 import PlayerStatTable from "./PlayerStatTable";
@@ -59,19 +60,16 @@ export default function PlayerSheet({ player, week, onClose }: { player: RosterP
 
 function Sheet({ p, week, onClose }: { p: RosterPlayer; week: number; onClose: () => void }) {
   const [tab, setTab] = useState<"overview" | "log" | "stats">("overview");
-  const [live, setLive] = useState<LivePoints | null>(null);
+  // The same live copy the matchup screen shows, refreshed as the card opens so both update together.
+  const live = useLivePoints();
   // undefined while loading; null when there's no ESPN id or ESPN didn't answer.
   const [espn, setEspn] = useState<string | null | undefined>(p.position === "DEF" ? null : undefined);
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [news, setNews] = useState<NewsItem[] | null>(null);
   const team = yahooTeam(p.nflTeam.toUpperCase());
 
-  // Live points while the card is open, refreshed every minute like the Matchups tab.
   useEffect(() => {
-    const load = () => getJson<LivePoints>("/data/live-points.json").then(setLive);
-    load();
-    const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
+    refreshLive();
   }, []);
 
   useEffect(() => {
