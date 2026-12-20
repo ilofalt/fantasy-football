@@ -44,6 +44,7 @@ export default function BottomNav({
   onSelect,
   icons,
   badges,
+  onSection,
 }: {
   nav: readonly NavGroup[];
   /** The selected tab id. */
@@ -54,11 +55,13 @@ export default function BottomNav({
   icons?: Record<string, React.ReactNode>;
   /** Red counts by tab id (things waiting on you); a group shows the total of its tabs. */
   badges?: Record<string, number>;
+  /** When set, every section gets its own button (no More) and a tap calls this in place of opening a sheet. */
+  onSection?: (navId: string) => void;
 }) {
   // Which sheet is open: a group's id, "more", or nothing.
   const [sheet, setSheet] = useState<string | null>(null);
-  const main = nav.slice(0, MAIN);
-  const more = nav.slice(MAIN);
+  const main = onSection ? nav : nav.slice(0, MAIN);
+  const more = onSection ? [] : nav.slice(MAIN);
   const currentGroup = nav.find((n) => n.tabs.includes(current));
   const value = currentGroup && main.includes(currentGroup) ? currentGroup.id : "more";
   const countOf = (n: NavGroup) => n.tabs.reduce((sum, id) => sum + (badges?.[id] ?? 0), 0);
@@ -122,8 +125,8 @@ export default function BottomNav({
               label={n.label}
               aria-label={countOf(n) ? `${n.label}, ${countOf(n)} waiting on you` : undefined}
               icon={iconFor(n)}
-              aria-haspopup={n.tabs.length > 1 ? "dialog" : undefined}
-              onClick={() => (n.tabs.length === 1 ? pick(n.tabs[0]) : setSheet(n.id))}
+              aria-haspopup={!onSection && n.tabs.length > 1 ? "dialog" : undefined}
+              onClick={() => (onSection ? onSection(n.id) : n.tabs.length === 1 ? pick(n.tabs[0]) : setSheet(n.id))}
             />
           ))}
           {more.length > 0 && (

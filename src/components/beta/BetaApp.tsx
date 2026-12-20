@@ -11,23 +11,20 @@ import Container from "@mui/material/Container";
 import LinearProgress from "@mui/material/LinearProgress";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Toolbar from "@mui/material/Toolbar";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ScoreboardIcon from "@mui/icons-material/Scoreboard";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import PersonSearchIcon from "@mui/icons-material/PersonSearch";
 import SportsFootballIcon from "@mui/icons-material/SportsFootball";
-import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import NewspaperIcon from "@mui/icons-material/Newspaper";
-import GroupsIcon from "@mui/icons-material/Groups";
 import AccountMenu from "@/components/AccountMenu";
 import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
@@ -47,6 +44,7 @@ import HistoryCorner from "@/components/HistoryCorner";
 import SuggestionBox from "@/components/SuggestionBox";
 import { parseHash } from "@/lib/permalink";
 import SitePage from "./SitePage";
+import LeagueHub, { type HubTile } from "./LeagueHub";
 import BetaProvider, { useBeta } from "./BetaContext";
 import CommissionerPanel from "./CommissionerPanel";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
@@ -57,8 +55,9 @@ import { BetaBrackets, BetaPower } from "./Postseason";
 import TeamPanel from "./TeamPanel";
 import TradesPanel from "./TradesPanel";
 
-// Same layout as the league site: header and section tabs stick to the top
-// (groups open a dropdown), phones get the bottom bar and swipe between sections.
+// Five sections, the same on a desktop (tabs along the top) and a phone (the bottom bar, no More).
+// A section's own pages sit in a strip of chips under the header; phones swipe between them.
+// League is a page of tiles for everything visited now and then (LeagueHub).
 const TITLES = {
   team: ["My Team", "Set your lineup, add or drop players, or look at any team in the league."],
   players: ["Players", "Free agents join your team right away. Anyone on waivers takes a claim."],
@@ -69,12 +68,12 @@ const TITLES = {
   trades: ["Trades", "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window."],
   matchups: ["Matchups", "Each week's games, Week 1 through 17, scored live with the league's own scoring. Open any game to see both lineups."],
   schedule: ["Schedule", "The whole season for every team: who they play each week and how it went."],
-  standings: ["Standings", "Records and the Most Points race."],
-  power: ["Power Rankings", "Every team ranked by record and how it is scoring."],
+  standings: ["Standings", "Records, the Most Points race, and the power rankings: every team ranked by record and how it is scoring."],
   bracket: ["Playoffs & Toilet Bowl", "The postseason brackets, filled in as the games are played."],
   activity: ["Activity", "Every add, drop, claim, trade and lineup change in the beta."],
   rules: ["League Rules", "The beta follows the league's own settings."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
+  league: ["League", "Everything else in the league: the clubhouse pages and the league office."],
 } as const;
 
 // The league site's own pages (src/components), shown here as they are there. They read the same files
@@ -109,22 +108,43 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
   if (!tab) return null;
   if (anchor && tab === "trades") return { tab: "tradetracker", anchor };
   if (anchor && tab === "waivers") return { tab: "waiverwire", anchor };
+  // Power Rankings moved onto the Standings page.
+  if (tab === "power") return { tab: "standings", anchor: "power-rankings" };
   return isTab(tab) ? { tab, anchor } : null;
 }
 
 type NavItem = { id: string; label: string; tabs: readonly TabId[] };
-const NAV_BASE: readonly NavItem[] = [
+
+// The League page's tiles, in order. Commissioner shows for the commissioner only.
+const CLUBHOUSE: readonly HubTile[] = [
+  { id: "sportsbook", label: "SportsBook", blurb: "Side bets, paid in FAAB" },
+  { id: "managers", label: "Managers", blurb: "Every career since 2022" },
+  { id: "rivalries", label: "Rivalries", blurb: "Who owns who" },
+  { id: "cards", label: "Trading Cards", blurb: "The 2026 set" },
+  { id: "history", label: "History Corner", blurb: "Every season, best and worst" },
+  { id: "suggestions", label: "Suggestion Box", blurb: "Straight to the commissioner" },
+];
+const OFFICE: readonly HubTile[] = [
+  { id: "activity", label: "Activity", blurb: "Every move in the beta" },
+  { id: "rules", label: "League Rules", blurb: "The league's settings" },
+];
+const COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Run the beta" };
+
+const sectionsFor = (commish: boolean): readonly NavItem[] => [
   { id: "team", label: "My Team", tabs: ["team"] },
-  { id: "players", label: "Players", tabs: ["players"] },
-  { id: "transactions", label: "Transactions", tabs: ["waivers", "trades"] },
-  { id: "league", label: "League", tabs: ["matchups", "schedule", "standings", "power", "bracket", "activity", "rules"] },
+  // Every move you can make: adds, waiver claims and trades.
+  { id: "players", label: "Players", tabs: ["players", "waivers", "trades"] },
+  { id: "matchups", label: "Matchups", tabs: ["matchups", "schedule", "standings", "bracket"] },
   // The league site's writing: the stories, the weekly report, and the write-ups on Yahoo's trades and pickups.
-  { id: "news-group", label: "News", tabs: ["news", "report", "tradetracker", "waiverwire", "superlatives"] },
-  // The rest of the league site: bets, the managers, rivalries, cards and history.
-  { id: "clubhouse", label: "Clubhouse", tabs: ["sportsbook", "managers", "rivalries", "cards", "history", "suggestions"] },
+  { id: "news", label: "News", tabs: ["news", "report", "tradetracker", "waiverwire", "superlatives"] },
+  {
+    id: "league",
+    label: "League",
+    tabs: ["league", ...[...CLUBHOUSE, ...OFFICE, ...(commish ? [COMMISH_TILE] : [])].map((t) => t.id as TabId)],
+  },
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
-// The Commissioner tab, for the commissioner only. Set this to false to hide it: the beta runs without
+// The Commissioner page, for the commissioner only. Set this to false to hide it: the beta runs without
 // it (weeks close and advance on their own from live scores, and waivers settle when their 2 days are
 // up). It always shows before the beta has been started, since starting it is the only thing to do then.
 const COMMISSIONER_TAB = true;
@@ -132,12 +152,14 @@ const COMMISSIONER_TAB = true;
 const ICONS: Record<string, ReactNode> = {
   team: <SportsFootballIcon />,
   players: <PersonSearchIcon />,
-  transactions: <SwapHorizIcon />,
+  matchups: <ScoreboardIcon />,
+  news: <NewspaperIcon />,
   league: <LeaderboardIcon />,
-  "news-group": <NewspaperIcon />,
-  clubhouse: <GroupsIcon />,
   commissioner: <AdminPanelSettingsIcon />,
 };
+
+/** Short names for the strip of chips, where the page titles run long. */
+const CHIP_LABELS: Partial<Record<TabId, string>> = { bracket: "Playoffs", report: "Weekly Report" };
 
 const labelOf = (id: TabId) => (isSitePage(id) ? SITE_PAGES[id][0] : id === "team" ? "My Team" : TITLES[id][0]);
 
@@ -149,10 +171,22 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
   return false;
 }
 
-function Panel({ tab, showAbout }: { tab: TabId; showAbout: boolean }) {
-  const { state } = useBeta();
+function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onOpen: (id: TabId) => void }) {
+  const { state, commissioner } = useBeta();
   if (isSitePage(tab)) return <SitePage showAbout={showAbout}>{SITE_PAGES[tab][1]}</SitePage>;
   if (tab === "commissioner") return <CommissionerPanel />;
+  if (tab === "league") {
+    const office = commissioner && COMMISSIONER_TAB ? [...OFFICE, COMMISH_TILE] : OFFICE;
+    return (
+      <LeagueHub
+        groups={[
+          { title: "Clubhouse", tiles: CLUBHOUSE },
+          { title: "League office", tiles: office },
+        ]}
+        onOpen={(id) => onOpen(id as TabId)}
+      />
+    );
+  }
   if (!state) return null;
   switch (tab) {
     case "team":
@@ -167,9 +201,14 @@ function Panel({ tab, showAbout }: { tab: TabId; showAbout: boolean }) {
     case "schedule":
       return <BetaSchedule />;
     case "standings":
-      return <BetaStandings state={state} />;
-    case "power":
-      return <BetaPower state={state} />;
+      return (
+        <>
+          <BetaStandings state={state} />
+          <Box id="power-rankings" sx={{ mt: { xs: 2, sm: 3 }, scrollMarginTop: 140 }}>
+            <BetaPower state={state} />
+          </Box>
+        </>
+      );
     case "bracket":
       return <BetaBrackets state={state} />;
     case "activity":
@@ -183,7 +222,8 @@ function Body({ header }: { header?: ReactNode }) {
   const { me, commissioner, state, loaded, error, clearError, busy } = useBeta();
   const { ready, openLogin } = useAuth();
   const [tab, setTab] = useState<TabId>("team");
-  const [menu, setMenu] = useState<{ nav: NavItem; anchor: HTMLElement } | null>(null);
+  // The page last open in each section, so its button goes back there.
+  const lastIn = useRef<Record<string, TabId>>({});
   const swipe = useRef<{ x: number; y: number; t: number; ignore: boolean } | null>(null);
   const [slide, setSlide] = useState<{ dir: 1 | -1; n: number; tab: TabId } | null>(null);
   const [showAbout, setShowAbout] = useState(false);
@@ -191,11 +231,16 @@ function Body({ header }: { header?: ReactNode }) {
   const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
-  const nav = state ? (commissioner && COMMISSIONER_TAB ? [...NAV_BASE, COMMISH_NAV] : NAV_BASE) : commissioner ? [COMMISH_NAV] : [];
+  const nav = state ? sectionsFor(commissioner && COMMISSIONER_TAB) : commissioner ? [COMMISH_NAV] : [];
   // A #commissioner link while the tab is off lands on My Team.
   const current: TabId = state ? (tab === "commissioner" && !COMMISSIONER_TAB ? "team" : tab) : "commissioner";
-  const order = nav.flatMap((n) => n.tabs);
   const navOf = (id: TabId) => nav.find((n) => n.tabs.includes(id));
+  const section = navOf(current);
+  // The strip of chips: a section's pages, or on a League page the way back to the tiles.
+  const chips: readonly TabId[] = !section || section.tabs.length < 2 ? [] : section.id === "league" ? (current === "league" ? [] : ["league", current]) : section.tabs;
+  // Phones swipe through every page in bar order, section to section. League's pages are separate
+  // things, so League counts as its tiles page only, and a page opened from it swipes back to the tiles.
+  const order: readonly TabId[] = nav.flatMap((n) => (n.id === "league" ? ["league" as TabId] : n.tabs));
 
   useEffect(() => {
     const sync = () => {
@@ -215,7 +260,14 @@ function Body({ header }: { header?: ReactNode }) {
     if (target) document.getElementById(target.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [target, current, loaded]);
 
+  // Keep the open page's chip in view when the strip scrolls sideways (News has five).
+  useEffect(() => {
+    document.querySelector('[role="tablist"] [aria-selected="true"].MuiChip-root')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [current]);
+
   function select(next: TabId) {
+    const sec = navOf(next);
+    if (sec) lastIn.current[sec.id] = next;
     setTab(next);
     setShowAbout(false);
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next === "team" ? "" : `#${next}`}`);
@@ -235,7 +287,8 @@ function Body({ header }: { header?: ReactNode }) {
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || e.timeStamp - start.t > 700) return;
-    const next = order[order.indexOf(current) + (dx < 0 ? 1 : -1)];
+    const i = order.indexOf(current);
+    const next = i >= 0 ? order[i + (dx < 0 ? 1 : -1)] : section?.id === "league" && dx > 0 ? "league" : undefined;
     if (!next) return;
     setSlide((s) => ({ dir: dx < 0 ? 1 : -1, n: (s?.n ?? 0) + 1, tab: next }));
     select(next);
@@ -249,6 +302,14 @@ function Body({ header }: { header?: ReactNode }) {
   const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting };
   const badgeOf = (n: NavItem) => n.tabs.reduce((sum, id) => sum + (badges[id] ?? 0), 0);
   const signedIn = ready && loaded && !!me;
+
+  /** A section's button: back to the page last open there, or to its first page if you're already in it. */
+  function openSection(id: string) {
+    const n = nav.find((x) => x.id === id);
+    if (!n) return;
+    const inIt = section?.id === id;
+    select(inIt ? n.tabs[0] : (lastIn.current[id] ?? n.tabs[0]));
+  }
 
   return (
     <>
@@ -267,11 +328,8 @@ function Body({ header }: { header?: ReactNode }) {
         {signedIn && nav.length > 0 && (
           <Container maxWidth={false} sx={{ display: { xs: "none", sm: "block" }, borderTop: 1, borderColor: "divider" }}>
             <Tabs
-              value={navOf(current)?.id ?? false}
-              onChange={(_, id: string) => {
-                const n = nav.find((x) => x.id === id);
-                if (n && n.tabs.length === 1) select(n.tabs[0]);
-              }}
+              value={section?.id ?? false}
+              onChange={(_, id: string) => openSection(id)}
               aria-label="Beta sections"
               variant="scrollable"
               scrollButtons="auto"
@@ -282,54 +340,80 @@ function Body({ header }: { header?: ReactNode }) {
                 "& .MuiTab-root": { px: { md: 2.5 } },
               }}
             >
-              {nav.map((n) =>
-                n.tabs.length === 1 ? (
-                  <Tab key={n.id} value={n.id} label={n.label} />
-                ) : (
-                  <Tab
-                    key={n.id}
-                    value={n.id}
-                    label={
-                      badgeOf(n) ? (
-                        <Badge badgeContent={badgeOf(n)} color="error" sx={{ "& .MuiBadge-badge": { right: -10, top: 2 } }}>
-                          {n.label}
-                        </Badge>
-                      ) : (
-                        n.label
-                      )
-                    }
-                    aria-label={badgeOf(n) ? `${n.label}, ${badgeOf(n)} waiting on you` : undefined}
-                    icon={<ArrowDropDownIcon />}
-                    iconPosition="end"
-                    aria-haspopup="menu"
-                    onClick={(e) => setMenu({ nav: n, anchor: e.currentTarget })}
-                    sx={{ minHeight: 48, pr: { xs: 1, md: 1.5 }, "& .MuiTab-icon": { ml: badgeOf(n) ? 2 : 0 } }}
-                  />
-                ),
-              )}
-            </Tabs>
-            <Menu
-              anchorEl={menu?.anchor}
-              open={!!menu}
-              onClose={() => setMenu(null)}
-              anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-              transformOrigin={{ vertical: "top", horizontal: "left" }}
-            >
-              {menu?.nav.tabs.map((id) => (
-                <MenuItem
-                  key={id}
-                  selected={current === id}
-                  onClick={() => {
-                    setMenu(null);
-                    select(id);
-                  }}
-                >
-                  {labelOf(id)}
-                  {(badges[id] ?? 0) > 0 && <Badge badgeContent={badges[id]} color="error" sx={{ ml: 2.5 }} />}
-                </MenuItem>
+              {nav.map((n) => (
+                <Tab
+                  key={n.id}
+                  value={n.id}
+                  // A section's own button also opens its first page when you're already in it.
+                  onClick={() => section?.id === n.id && openSection(n.id)}
+                  label={
+                    badgeOf(n) ? (
+                      <Badge badgeContent={badgeOf(n)} color="error" sx={{ "& .MuiBadge-badge": { right: -10, top: 2 } }}>
+                        {n.label}
+                      </Badge>
+                    ) : (
+                      n.label
+                    )
+                  }
+                  aria-label={badgeOf(n) ? `${n.label}, ${badgeOf(n)} waiting on you` : undefined}
+                />
               ))}
-            </Menu>
+            </Tabs>
           </Container>
+        )}
+        {signedIn && chips.length > 0 && (
+          <Box
+            role="tablist"
+            aria-label={`${section?.label} pages`}
+            sx={{
+              display: "flex",
+              gap: 0.75,
+              px: 1.5,
+              py: 1,
+              overflowX: "auto",
+              scrollbarWidth: "none",
+              "&::-webkit-scrollbar": { display: "none" },
+              borderTop: 1,
+              borderColor: "divider",
+              justifyContent: { sm: "safe center" },
+            }}
+          >
+            {chips.map((id) => {
+              const back = id === "league" && current !== "league";
+              const on = id === current;
+              return (
+                <Chip
+                  key={id}
+                  role="tab"
+                  aria-selected={on}
+                  icon={back ? <ArrowBackIcon /> : undefined}
+                  // The red count sits inside the chip, so the strip's edge never cuts it off.
+                  label={
+                    <>
+                      {CHIP_LABELS[id] ?? labelOf(id)}
+                      {(badges[id] ?? 0) > 0 && (
+                        <Box
+                          component="span"
+                          sx={{ ml: 0.75, px: 0.75, minWidth: 18, display: "inline-block", textAlign: "center", borderRadius: 9, bgcolor: "error.main", color: "error.contrastText", fontSize: "0.7rem", fontWeight: 700, lineHeight: "18px" }}
+                        >
+                          {badges[id]}
+                        </Box>
+                      )}
+                    </>
+                  }
+                  aria-label={(badges[id] ?? 0) > 0 ? `${labelOf(id)}, ${badges[id]} waiting on you` : undefined}
+                  color={on ? "primary" : "default"}
+                  variant={on ? "filled" : "outlined"}
+                  onClick={() => {
+                    if (on) return;
+                    select(id);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  sx={{ flexShrink: 0, fontWeight: on ? 700 : 500 }}
+                />
+              );
+            })}
+          </Box>
         )}
       </Box>
       <Box sx={{ height: { xs: 8, md: 16 } }} />
@@ -417,7 +501,7 @@ function Body({ header }: { header?: ReactNode }) {
                     {error}
                   </Alert>
                 )}
-                <Panel tab={current} showAbout={showAbout} />
+                <Panel tab={current} showAbout={showAbout} onOpen={select} />
               </>
             )}
           </Container>
@@ -432,6 +516,10 @@ function Body({ header }: { header?: ReactNode }) {
             icons={ICONS}
             badges={badges}
             labelOf={(id) => labelOf(id as TabId)}
+            onSection={(id) => {
+              openSection(id);
+              window.scrollTo({ top: 0 });
+            }}
             onSelect={(id) => {
               select(id as TabId);
               window.scrollTo({ top: 0 });
