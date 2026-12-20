@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import LockIcon from "@mui/icons-material/Lock";
+import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
@@ -17,6 +19,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, type Theme } from "@mui/material/styles";
+import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { isOutStatus } from "@/lib/beta/engine";
 import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
@@ -50,6 +53,8 @@ export default function TeamPanel() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const wide = useMediaQuery((t: Theme) => t.breakpoints.up("md"));
+  // Phones: the player whose swap sheet is open.
+  const [swapId, setSwapId] = useState<string | null>(null);
 
   // Start from the saved lineup whenever the team or its saved lineup changes. The page reloads the
   // league every minute; that mustn't wipe moves you haven't saved yet, so compare by content.
@@ -122,37 +127,29 @@ export default function TeamPanel() {
     return [...have.map((r) => ({ slot, r })), ...Array.from({ length: empties }, () => ({ slot, r: null }))];
   });
 
-  // The lineup picker for one player: the slot names he can move to.
-  const slotPicker = (r: RosterEntry, locked: boolean, sx: object, short = false) => (
-    <Select
-      size="small"
-      value={slotOf(r)}
-      renderValue={short ? (v) => (v === "W/R/T" ? "FLEX" : v) : undefined}
-      onChange={(e) => move(r, e.target.value)}
-      disabled={state.settings.lineupsLocked || locked}
-      inputProps={{ "aria-label": `Slot for ${r.name}` }}
-      sx={{ fontSize: "0.75rem", "& .MuiSelect-select": { py: 0.25, pl: 1 }, ...sx }}
-    >
-      {[...new Set(SLOT_ORDER)]
-        .filter((x) => ELIGIBLE[x].includes(r.pos) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
-        .map((x) => (
-          <MenuItem key={x} value={x} dense>
-            {SLOT_LABEL[x] ?? x}
-          </MenuItem>
-        ))}
-    </Select>
-  );
-  const dropButton = (r: RosterEntry, locked: boolean) => (
-    <Button
-      size="small"
-      color="error"
-      disabled={busy || locked}
-      onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
-      sx={{ minWidth: 0, px: 0.75, py: 0, fontSize: "0.72rem", lineHeight: 1.6 }}
-    >
-      Drop
-    </Button>
-  );
+  // Everyone the player can trade places with: he must fit their slot and they must fit his. Open
+  // starting spots count too, and a starter can always go to the bench.
+  const outOrIr = (x: RosterEntry) => x.slot === "IR" || isOutStatus(injuryOf(x)?.status);
+  const swapOptions = (r: RosterEntry): SwapOption[] => {
+    const from = slotOf(r);
+    const out: SwapOption[] = [];
+    for (const x of team.roster) {
+      const to = slotOf(x);
+      if (x.id === r.id || to === from || lockedOf(x)) continue;
+      if (!ELIGIBLE[to].includes(r.pos) || !ELIGIBLE[from].includes(x.pos)) continue;
+      if ((to === "IR" && !outOrIr(r)) || (from === "IR" && !outOrIr(x))) continue;
+      out.push({ key: x.id, slot: to, other: x });
+    }
+    for (const slot of [...new Set(SLOT_ORDER)]) {
+      if (slot === from || slot === "BN" || !ELIGIBLE[slot].includes(r.pos) || (slot === "IR" && !outOrIr(r))) continue;
+      const open = SLOT_LIMITS[slot] - team.roster.filter((x) => x.id !== r.id && slotOf(x) === slot).length;
+      if (open > 0) out.push({ key: `open-${slot}`, slot, other: null });
+    }
+    if (from !== "BN") out.push({ key: "bench", slot: "BN", other: null });
+    const rank = (o: SwapOption) => SLOT_ORDER.indexOf(o.slot as (typeof SLOT_ORDER)[number]);
+    return out.sort((a, b) => rank(a) - rank(b) || (b.other ? (projOf(b.other) ?? 0) : -1) - (a.other ? (projOf(a.other) ?? 0) : -1));
+  };
+  const swapping = swapId ? team.roster.find((x) => x.id === swapId) : undefined;
 
   // Phones get the compact sizes (so the whole lineup fits); desktops keep the roomier ones.
   const chip = wide ? "medium" : "small";
@@ -404,7 +401,17 @@ export default function TeamPanel() {
                   <Stack key={r.id} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.375, px: 0.5, borderBottom: 1, borderColor: "divider", bgcolor: out ? outTint : undefined, boxShadow: out ? outEdge : undefined }}>
                     {/* On your own team the slot label is the lineup picker. */}
                     {mine ? (
-                      slotPicker(r, locked, { width: 60, flexShrink: 0, "& .MuiSelect-select": { py: 0.25, pl: 0.75, pr: "20px !important" }, "& .MuiSelect-icon": { right: 0 } }, true)
+                      // Tapping the slot opens the swap sheet, Sleeper-style.
+                      <Button
+                        size="small"
+                        variant={swapId === r.id ? "contained" : "outlined"}
+                        disabled={state.settings.lineupsLocked || locked || busy}
+                        onClick={() => setSwapId(r.id)}
+                        aria-label={`Move ${r.name} (now ${SLOT_LABEL[slotOf(r)] ?? slotOf(r)})`}
+                        sx={{ width: 52, minWidth: 0, flexShrink: 0, px: 0, py: 0.25, fontSize: "0.72rem", fontWeight: 700, lineHeight: 1.6 }}
+                      >
+                        {shortSlot(slotOf(r))}
+                      </Button>
                     ) : (
                       <Typography color="text.secondary" sx={{ width: 40, fontWeight: 700, flexShrink: 0, fontSize: "0.75rem", pl: 0.5 }}>
                         {slot}
@@ -439,7 +446,6 @@ export default function TeamPanel() {
                         </>
                       )}
                     </Box>
-                    {mine && <Box sx={{ flexShrink: 0 }}>{dropButton(r, locked)}</Box>}
                   </Stack>
                 );
               })}
@@ -459,7 +465,7 @@ export default function TeamPanel() {
         </Typography>
       )}
       {mine && (
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ display: { xs: dirty ? "flex" : "none", md: "flex" } }}>
           <Button
             size={chip}
             variant="contained"
@@ -473,6 +479,152 @@ export default function TeamPanel() {
           </Button>
         </Stack>
       )}
+
+      {mine && swapping && (
+        <SwapSheet
+          player={swapping}
+          from={slotOf(swapping)}
+          options={swapOptions(swapping)}
+          onClose={() => setSwapId(null)}
+          onPick={async (o) => {
+            const next = { ...draft, [swapping.id]: o.slot };
+            if (o.other) next[o.other.id] = slotOf(swapping);
+            // Sleeper saves a swap the moment you make it, so this does too.
+            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: next[r.id] ?? r.slot })) })) setSwapId(null);
+          }}
+        />
+      )}
     </Stack>
+  );
+}
+
+const shortSlot = (slot: string) => (slot === "W/R/T" ? "FLEX" : slot);
+
+/** One place the player in the swap sheet can go: a slot, and whoever is in it now (who takes his old spot). */
+interface SwapOption {
+  key: string;
+  slot: string;
+  other: RosterEntry | null;
+}
+
+/** The phone's swap sheet: everyone this player can trade places with, starters first, then the bench. */
+function SwapSheet({
+  player,
+  from,
+  options,
+  onClose,
+  onPick,
+}: {
+  player: RosterEntry;
+  from: string;
+  options: SwapOption[];
+  onClose: () => void;
+  onPick: (o: SwapOption) => void;
+}) {
+  const { busy, pointsOf, projOf, gameOf, injuryOf, photoOf } = useBeta();
+  const groups = [
+    { label: "Starting lineup", items: options.filter((o) => o.slot !== "BN" && o.slot !== "IR") },
+    { label: "Bench", items: options.filter((o) => o.slot === "BN") },
+    { label: "Injured reserve", items: options.filter((o) => o.slot === "IR") },
+  ].filter((g) => g.items.length > 0);
+  const score = (p: RosterEntry) => {
+    const pts = pointsOf(p);
+    return pts !== null ? { v: pts.toFixed(2), proj: false } : { v: cell(projOf(p)), proj: true };
+  };
+  const row = (p: RosterEntry | null, slot: string, extra?: ReactNode) => (
+    <>
+      <Box
+        sx={{
+          width: 48,
+          flexShrink: 0,
+          textAlign: "center",
+          fontSize: "0.72rem",
+          fontWeight: 700,
+          py: 0.25,
+          borderRadius: 1,
+          border: 1,
+          borderColor: "divider",
+          color: "text.secondary",
+        }}
+      >
+        {shortSlot(slot)}
+      </Box>
+      {/* A plain picture: PlayerAvatar is a button, and the row already is one. */}
+      {p ? (
+        <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 32, height: 32, flexShrink: 0, fontSize: 13, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
+          {p.pos}
+        </Avatar>
+      ) : (
+        <Box sx={{ width: 32, flexShrink: 0 }} />
+      )}
+      <Box sx={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+          <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.9rem", minWidth: 0 }}>
+            {p ? p.name : slot === "BN" ? "Move to the bench" : `Empty ${SLOT_LABEL[slot] ?? shortSlot(slot)} spot`}
+          </Typography>
+          {/* Plain text, not the tappable tag: the whole row is already a button. */}
+          {p && injuryLabel(p, injuryOf) && (
+            <Typography component="span" noWrap sx={{ flexShrink: 0, fontSize: "0.7rem", fontWeight: 700, color: isOutStatus(injuryOf(p)?.status) ? "error.main" : "warning.main" }}>
+              {injuryOf(p)?.status}
+            </Typography>
+          )}
+        </Stack>
+        <Typography noWrap color="text.secondary" sx={{ fontSize: "0.72rem" }}>
+          {p ? `${p.pos} · ${p.team}${gameLabel(gameOf(p.team), true) ? ` · ${gameLabel(gameOf(p.team), true)}` : ""}` : extra}
+        </Typography>
+      </Box>
+      {p && (
+        <Box sx={{ flexShrink: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
+          <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }} color={score(p).proj ? "text.secondary" : "text.primary"}>
+            {score(p).v}
+          </Typography>
+          {score(p).proj && (
+            <Typography color="text.secondary" sx={{ fontSize: "0.6rem" }}>
+              proj
+            </Typography>
+          )}
+        </Box>
+      )}
+    </>
+  );
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="swap-title">
+      <Box sx={{ px: 2, pt: 0.5, pb: 1 }}>
+        <Typography id="swap-title" sx={{ fontWeight: 700, fontSize: "1.05rem" }}>
+          Swap {player.name}
+        </Typography>
+        <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+          Pick who trades places with him. It saves right away.
+        </Typography>
+      </Box>
+      {/* The player being moved, highlighted, so it's clear who is swapping. */}
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mx: 1, px: 1, py: 1, borderRadius: 2, bgcolor: "action.selected" }}>
+        {row(player, from)}
+      </Stack>
+      <Box sx={{ pb: 2 }}>
+        {groups.length === 0 && (
+          <Typography color="text.secondary" sx={{ px: 2, py: 2, fontSize: "0.85rem" }}>
+            Nobody on your roster can trade places with {player.name} right now.
+          </Typography>
+        )}
+        {groups.map((g) => (
+          <Box key={g.label}>
+            <Typography sx={{ px: 2, pt: 1.5, pb: 0.5, fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "text.secondary" }}>
+              {g.label}
+            </Typography>
+            {g.items.map((o) => (
+              <ButtonBase
+                key={o.key}
+                disabled={busy}
+                onClick={() => onPick(o)}
+                sx={{ display: "flex", width: "100%", gap: 1, alignItems: "center", px: 2, py: 1, minHeight: 52, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}
+              >
+                {row(o.other, o.slot, o.other ? undefined : from === "BN" ? "He moves into the lineup." : "His spot stays empty.")}
+              </ButtonBase>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    </ResponsiveDialog>
   );
 }

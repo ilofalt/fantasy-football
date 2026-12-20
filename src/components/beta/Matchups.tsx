@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -438,12 +438,30 @@ export function BetaMatchups() {
   const schedule = useSchedule();
   const [week, setWeek] = useState(state ? Math.min(state.week, LAST_WEEK) : 1);
   const sw = schedule.find((w) => w.week === week);
+  // Keep the chosen week in the middle of the strip: on a phone the strip only fits about six weeks,
+  // and it would otherwise open on the early weeks with this week out of sight.
+  const strip = useRef<HTMLDivElement>(null);
+  const ready = !!state && !!sw;
+  useEffect(() => {
+    if (!ready) return;
+    const center = () => {
+      const scroller = strip.current?.querySelector<HTMLElement>(".MuiTabs-scroller");
+      const tab = strip.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!scroller || !tab) return;
+      scroller.scrollLeft = tab.offsetLeft - (scroller.clientWidth - tab.offsetWidth) / 2;
+    };
+    center();
+    // Again once fonts and the scroll buttons have settled the widths.
+    const t = window.setTimeout(center, 300);
+    return () => window.clearTimeout(t);
+  }, [week, ready]);
   if (!state || !sw) return null;
   // Your own game first.
   const games = [...sw.games].sort((x, y) => Number(y.sides.some((s) => s.manager === me)) - Number(x.sides.some((s) => s.manager === me)));
   return (
     <Stack spacing={2}>
       <Tabs
+        ref={strip}
         value={week}
         onChange={(_, w: number) => setWeek(w)}
         variant="scrollable"

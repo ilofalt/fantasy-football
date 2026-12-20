@@ -8,6 +8,7 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import LinearProgress from "@mui/material/LinearProgress";
+import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -15,8 +16,10 @@ import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Toolbar from "@mui/material/Toolbar";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import PersonSearchIcon from "@mui/icons-material/PersonSearch";
 import SportsFootballIcon from "@mui/icons-material/SportsFootball";
@@ -125,6 +128,7 @@ function Body({ header }: { header?: ReactNode }) {
   const [menu, setMenu] = useState<{ nav: NavItem; anchor: HTMLElement } | null>(null);
   const swipe = useRef<{ x: number; y: number; t: number; ignore: boolean } | null>(null);
   const [slide, setSlide] = useState<{ dir: 1 | -1; n: number; tab: TabId } | null>(null);
+  const [showAbout, setShowAbout] = useState(false);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
   const nav = state ? (commissioner && COMMISSIONER_TAB ? [...NAV_BASE, COMMISH_NAV] : NAV_BASE) : commissioner ? [COMMISH_NAV] : [];
@@ -145,6 +149,7 @@ function Body({ header }: { header?: ReactNode }) {
 
   function select(next: TabId) {
     setTab(next);
+    setShowAbout(false);
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next === "team" ? "" : `#${next}`}`);
   }
 
@@ -263,15 +268,10 @@ function Body({ header }: { header?: ReactNode }) {
         >
           {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
           <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
-            <Alert severity="info" icon={false} sx={{ mb: { xs: 1, sm: 3 }, py: { xs: 0, sm: "6px" }, fontSize: { xs: "0.78rem", sm: "0.875rem" } }}>
-              <strong>Beta test.</strong>{" "}
-              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-                This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or trades on Yahoo or on the
-                league site&apos;s other pages.
-              </Box>
-              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
-                Doesn&apos;t change Yahoo.
-              </Box>
+            {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped. */}
+            <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
+              <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
+              trades on Yahoo or on the league site&apos;s other pages.
             </Alert>
 
             {!ready || !loaded ? (
@@ -296,19 +296,31 @@ function Body({ header }: { header?: ReactNode }) {
                   spacing={1}
                   sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
                 >
-                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
-                    {title}
-                  </Typography>
+                  <Stack direction="row" sx={{ alignItems: "center", minWidth: 0 }}>
+                    <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
+                      {title}
+                    </Typography>
+                    {/* On a phone the tab's description waits behind this button, so the content starts higher. */}
+                    <IconButton
+                      size="small"
+                      aria-label={showAbout ? "Hide what this tab is" : "What is this tab?"}
+                      aria-expanded={showAbout}
+                      onClick={() => setShowAbout((v) => !v)}
+                      sx={{ display: { xs: "inline-flex", sm: "none" }, ml: 0.25, color: showAbout ? "primary.main" : "text.secondary" }}
+                    >
+                      <InfoOutlinedIcon sx={{ fontSize: 18 }} />
+                    </IconButton>
+                  </Stack>
                   {state && (
                     <Typography variant="body2" color="text.secondary">
                       Week {state.week}
                     </Typography>
                   )}
                 </Stack>
-                {/* On a phone, My Team skips the blurb so the whole starting lineup fits on one screen. */}
+                {/* On a phone the blurb only shows when its ⓘ button is tapped (My Team has no title, so never). */}
                 <Typography
                   color="text.secondary"
-                  sx={{ mb: { xs: 1.5, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: current === "team" ? "none" : "block", sm: "block" } }}
+                  sx={{ mb: { xs: 1, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: showAbout && current !== "team" ? "block" : "none", sm: "block" } }}
                 >
                   {description}
                 </Typography>
@@ -368,7 +380,13 @@ function Header() {
             >
               Live Defined = Live Racist
             </Typography>
-            <Chip label="Beta" size="small" color="warning" sx={{ flexShrink: 0 }} />
+            <Tooltip
+              title="Beta test: a separate trial of a Yahoo replacement. Nothing you do here changes Yahoo or the league site's other pages."
+              enterTouchDelay={0}
+              leaveTouchDelay={5000}
+            >
+              <Chip label="Beta" size="small" color="warning" sx={{ flexShrink: 0 }} />
+            </Tooltip>
           </Stack>
           <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
             <Link

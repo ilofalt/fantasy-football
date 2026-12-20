@@ -17,6 +17,7 @@
 //
 // It also checks each tab on both sizes and prints PASS/FAIL (exiting 1 on any FAIL): no sideways
 // scrolling, no page errors, and on a phone's My Team every starter on the first screen, not under the bottom bar.
+// On a phone's My Team it also opens the second starter's swap sheet (swap-phone.png) and checks it lists choices.
 
 import { spawn, execSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -37,6 +38,7 @@ const AS = args.find((a) => a.startsWith("--as="))?.slice(5) ?? "Isaiah";
 // The weekly recap and the "get the app" prompt open by themselves; mark them as already closed.
 const RECAP_WEEK = Number(readFileSync("src/content/recaps.ts", "utf8").match(/RECAP_WEEK = (\d+)/)?.[1] ?? 0);
 
+const consoleErrors = new Set();
 const children = [];
 function start(cmd, env) {
   const child = spawn(cmd, { shell: true, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
@@ -162,6 +164,8 @@ async function main() {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    // Console errors (React warnings and the like) are listed after the checks, without failing them.
+    page.on("console", (m) => m.type() === "error" && consoleErrors.add(`${device}: ${m.text().slice(0, 300)}`));
     for (const tab of tabs) {
       // The first visit compiles the page, which can take a while.
       // "home" is the main league site's front page, for checking its header; the rest are beta tabs.
@@ -215,12 +219,25 @@ async function main() {
         shots.push(`${OUT}/card-${device}.png`);
         await page.keyboard.press("Escape");
       }
+      // Phones: tapping a starter's slot opens the swap sheet, which lists who he can trade places with.
+      if (tab === "team" && device === "phone") {
+        await page.locator('button[aria-label^="Move "]').locator("visible=true").nth(1).click();
+        const sheet = page.getByRole("dialog");
+        await sheet.waitFor({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(600);
+        const options = await sheet.locator(".MuiButtonBase-root:not([aria-label])").count().catch(() => 0);
+        check(options > 0, options ? `swap sheet opens with ${options} choices` : "swap sheet didn't open or lists nobody");
+        await page.screenshot({ path: `${OUT}/swap-${device}.png` });
+        shots.push(`${OUT}/swap-${device}.png`);
+        await page.keyboard.press("Escape");
+      }
     }
     results.push({ ok: errors.length === 0, what: `${device}: ${errors.length ? `page errors: ${errors.join(" | ")}` : "no page errors"}` });
     await context.close();
   }
   await browser.close();
   console.log(`Saved:\n  ${shots.join("\n  ")}`);
+  if (consoleErrors.size) console.log(`\nConsole errors:\n  ${[...consoleErrors].join("\n  ")}`);
   console.log(`\nChecks:\n${results.map((r) => `  ${r.ok ? "PASS" : "FAIL"}  ${r.what}`).join("\n")}`);
   if (results.some((r) => !r.ok)) process.exitCode = 1;
 }
