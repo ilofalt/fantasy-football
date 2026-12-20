@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -9,10 +10,14 @@ import type { SeededTeam } from "@/lib/playoffs/seed";
 /** Live points for the week being played, by manager, for games that aren't final yet. */
 export type LiveScores = { week: number; teams: Record<string, { points: number; proj: number }> };
 
+/** Opens the matchup screen for a bracket game: its week and both managers. */
+export type OpenGame = (week: number, a: string, b: string) => void;
+
 // The bracket drawn as a bracket: one column per week plus the winner's box, games joined by lines.
 // A round that feeds a round of the same size (Round 1 into the reseeded semifinals) is joined by
 // dashed lines, since who meets whom isn't fixed until the round is over. On a phone the whole
-// thing scrolls sideways.
+// thing scrolls sideways. With `onOpen`, a game whose two teams are known is a button that opens
+// the matchup screen (only for weeks `canOpen` allows: ones with lineups to show).
 
 const GAP = 32; // px between columns, where the lines run
 const LINE = "text.disabled";
@@ -129,6 +134,7 @@ function GameCard({
   live,
   week,
   byeSeed,
+  onOpen,
 }: {
   game: BracketGame;
   title: string;
@@ -138,6 +144,7 @@ function GameCard({
   live?: LiveScores;
   week: number;
   byeSeed: (seed: number) => boolean;
+  onOpen?: () => void;
 }) {
   const w = winnerIndex(game);
   const tagFor = (i: 0 | 1): Tag | undefined => {
@@ -154,8 +161,26 @@ function GameCard({
   const scores = game.scores ?? (isLive ? ([liveRows![0]!.points, liveRows![1]!.points] as [number, number]) : undefined);
   const leader = game.scores ? w : isLive && scores && scores[0] !== scores[1] ? (scores[0] > scores[1] ? 0 : 1) : null;
 
+  const [nameA, nameB] = managers;
   return (
-    <Box data-testid="bracket-game" sx={{ width: "100%", border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", overflow: "hidden" }}>
+    <Box
+      data-testid="bracket-game"
+      {...(onOpen
+        ? { component: ButtonBase, onClick: onOpen, "aria-label": `Open ${nameA} vs. ${nameB}, Week ${week}` }
+        : {})}
+      sx={{
+        width: "100%",
+        border: 1,
+        borderColor: "divider",
+        borderRadius: 1,
+        bgcolor: "background.paper",
+        overflow: "hidden",
+        // As a button: laid out like the plain card, and it lifts on hover.
+        ...(onOpen
+          ? { display: "block", textAlign: "left", font: "inherit", color: "inherit", transition: "border-color 120ms, box-shadow 120ms", "&:hover": { borderColor: "primary.main", boxShadow: 2 } }
+          : {}),
+      }}
+    >
       <Stack
         direction="row"
         sx={{ justifyContent: "space-between", alignItems: "center", minHeight: 28, px: 1.25, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider" }}
@@ -231,13 +256,23 @@ export default function BracketView({
   seeded,
   label,
   live,
+  onOpen,
+  canOpen = () => true,
 }: {
   bracket: PostseasonBracket;
   seeded: SeededTeam[];
   label: string;
   live?: LiveScores;
   dense?: boolean;
+  onOpen?: OpenGame;
+  /** Whether a week's games can be opened (a week with lineups to show). */
+  canOpen?: (week: number) => boolean;
 }) {
+  const managerOf = (slot: Slot) => ("seed" in slot ? seeded.find((t) => t.seed === slot.seed)?.manager : undefined);
+  const openerFor = (game: BracketGame, week: number) => {
+    const [a, b] = game.slots.map(managerOf);
+    return onOpen && a && b && canOpen(week) ? () => onOpen(week, a, b) : undefined;
+  };
   const rounds = bracket.rounds;
   const last = rounds.length - 1;
   const byes = new Set(rounds[0]?.byes ?? []);
@@ -307,6 +342,7 @@ export default function BracketView({
                         live={live}
                         week={round.week}
                         byeSeed={byeSeed}
+                        onOpen={openerFor(g, round.week)}
                       />
                     </Box>
                   ))}

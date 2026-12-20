@@ -3,6 +3,15 @@ import sample from "@/lib/scoreboard/__fixtures__/scoreboard.json";
 import { fireEvent } from "@testing-library/react";
 import Matchups, { snapshotToMatchups } from "../Matchups";
 import { currentMatchups } from "@/content/matchups";
+import AuthProvider from "../AuthProvider";
+import { fetchMe } from "@/lib/auth/client";
+
+jest.mock("../../lib/auth/client", () => ({
+  fetchMe: jest.fn().mockResolvedValue({ user: null }),
+  logIn: jest.fn(),
+  signUp: jest.fn(),
+  logOut: jest.fn(),
+}));
 
 function mockFetch(response: Partial<Response>) {
   global.fetch = jest.fn().mockResolvedValue(response) as jest.Mock;
@@ -124,5 +133,37 @@ describe("Matchups (weekly snapshot with rosters)", () => {
     renderWithTheme(<Matchups />);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: new RegExp(`${m.teams[0].manager} vs. ${m.teams[1].manager}`) })).toBeInTheDocument();
+  });
+});
+
+describe("Matchups (logged in)", () => {
+  const mine = currentMatchups.matchups[1];
+  const me = mine.teams[0].manager;
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+    (fetchMe as jest.Mock).mockResolvedValue({ user: { email: "me@example.com", manager: me } });
+    mockFetch({ ok: false, status: 404 });
+  });
+
+  it("shows your own matchup every time the tab is opened", async () => {
+    const first = renderWithTheme(
+      <AuthProvider>
+        <Matchups />
+      </AuthProvider>
+    );
+    let dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: new RegExp(`${mine.teams[0].manager} vs. ${mine.teams[1].manager}`) })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
+    first.unmount();
+
+    // Off to another tab and back: it opens again.
+    renderWithTheme(
+      <AuthProvider>
+        <Matchups />
+      </AuthProvider>
+    );
+    dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: new RegExp(`${mine.teams[0].manager} vs. ${mine.teams[1].manager}`) })).toBeInTheDocument();
   });
 });

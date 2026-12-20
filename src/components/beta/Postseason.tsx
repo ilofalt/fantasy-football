@@ -15,6 +15,7 @@ import type { BetaState } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { DenseTable, Note, Section, SectionTitle } from "./ui";
 import { useTeamProjection } from "./LeaguePanel";
+import { useOpenMatchup } from "./Matchups";
 
 // The same two brackets as the league site (src/content/postseason.ts), filled in from the beta's own
 // games and scores. Seeds are set from the standings through Week 14 and don't move once the
@@ -83,6 +84,9 @@ export function BetaBrackets({ state }: { state: BetaState }) {
   const seeded = seedingOf(state);
   const { pointsOf } = useBeta();
   const projection = useTeamProjection();
+  // A game opens the matchup window, for the week being played and earlier ones.
+  const openMatchup = useOpenMatchup();
+  const canOpen = (week: number) => week <= state.week;
   // Points so far in the week being played, from each team's beta starters, until the week is scored.
   const live: LiveScores = { week: state.week, teams: {} };
   for (const [manager, team] of Object.entries(state.teams)) {
@@ -99,14 +103,14 @@ export function BetaBrackets({ state }: { state: BetaState }) {
     <Stack spacing={3}>
       <Box>
         <SectionTitle title="Playoffs" meta="Top 6 · Weeks 15–17" />
-        <BracketView bracket={fill(playoffBracket, "playoffs", state, seeded)} seeded={seeded} live={live} label="Playoff bracket" />
+        <BracketView bracket={fill(playoffBracket, "playoffs", state, seeded)} seeded={seeded} live={live} onOpen={openMatchup} canOpen={canOpen} label="Playoff bracket" />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={PLAYOFF_RULES} />
         </Box>
       </Box>
       <Box>
         <SectionTitle title="Toilet Bowl" meta="Bottom 6 · Weeks 15–17" />
-        <BracketView bracket={fill(toiletBowlBracket, "toiletbowl", state, seeded)} seeded={seeded} live={live} label="Toilet Bowl bracket" />
+        <BracketView bracket={fill(toiletBowlBracket, "toiletbowl", state, seeded)} seeded={seeded} live={live} onOpen={openMatchup} canOpen={canOpen} label="Toilet Bowl bracket" />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={TOILET_RULES} />
         </Box>

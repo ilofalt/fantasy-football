@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -37,10 +37,6 @@ export const SCOREBOARD_URL = "/data/scoreboard.json";
 export const LIVE_POINTS_URL = "/data/live-points.json";
 const REFRESH_MS = 60_000;
 const LEAGUE_URL = "https://football.fantasysports.yahoo.com/f1/55635";
-
-// The logged-in manager's own matchup (or bye) opens once per page load, when
-// they land on the site. Module-level so switching tabs and back doesn't reopen it.
-let openedOwnMatchup = false;
 
 const STATUS_CHIP: Record<MatchupStatus, { label: string; color: "error" | "default" }> = {
   live: { label: "Live", color: "error" },
@@ -340,14 +336,15 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
   const byes = useSnapshot ? (snapshot.byes ?? []) : [];
   const openBye: RosterBye | null = byes.find((b) => b.id === openId) ?? null;
 
-  // When a logged-in manager lands on the site, open their own matchup, or
-  // their roster if they're on a bye. Waits for the weekly recap pop-up to be
-  // closed first, and stays out of the way of a deep link.
+  // Whenever the Matchups tab is shown (landing on the site or coming back from another tab), a
+  // logged-in manager sees their own matchup, or their roster if they're on a bye. Waits for the
+  // weekly recap pop-up to be closed first, and stays out of the way of a link to another matchup.
+  const openedOwnMatchup = useRef(false);
   useEffect(() => {
-    if (openedOwnMatchup || !ready || !snapshot || !useSnapshot || recapOpen) return;
+    if (openedOwnMatchup.current || !ready || !snapshot || !useSnapshot || recapOpen) return;
     if (!me) return;
-    openedOwnMatchup = true;
-    if (window.location.hash) return;
+    openedOwnMatchup.current = true;
+    if (parseHash(window.location.hash).anchor) return;
     const mine =
       snapshot.matchups.find((m) => m.teams.some((t) => t.manager === me))?.id ??
       snapshot.byes?.find((b) => b.team.manager === me)?.id;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { currentMatchups } from "@/content/matchups";
 import { liveProjection, type WeekMatchups } from "@/lib/matchups/types";
 import { applyLivePoints } from "./apply";
@@ -22,7 +22,8 @@ export function liveWeekOf(week: WeekMatchups): LiveWeek | undefined {
   return { week: week.week, teams };
 }
 
-export default function useLiveWeek(): LiveWeek | undefined {
+/** The current week's lineups with ESPN's live points laid over them, refreshed every minute. */
+export function useLiveSnapshot(): WeekMatchups {
   const [live, setLive] = useState<LivePoints | null>(null);
   useEffect(() => {
     if (currentMatchups.status === "final" || currentMatchups.status === "upcoming") return;
@@ -42,5 +43,9 @@ export default function useLiveWeek(): LiveWeek | undefined {
       clearInterval(timer);
     };
   }, []);
-  return liveWeekOf(applyLivePoints(currentMatchups, live));
+  return useMemo(() => applyLivePoints(currentMatchups, live), [live]);
+}
+
+export default function useLiveWeek(): LiveWeek | undefined {
+  return liveWeekOf(useLiveSnapshot());
 }

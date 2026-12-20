@@ -1,4 +1,4 @@
-import { renderWithTheme, screen, within } from "@/test-utils";
+import { fireEvent, renderWithTheme, screen, within } from "@/test-utils";
 import ToiletBowl from "../ToiletBowl";
 import BracketView from "../BracketView";
 import { seedingStandings } from "@/content/projectedStandings";
@@ -28,6 +28,17 @@ describe("ToiletBowl", () => {
     expect(round2).toHaveTextContent(at(11));
     expect(round2).toHaveTextContent(at(12));
     expect(final).toHaveTextContent("Week 17 · The Toilet Bowl");
+  });
+
+  it("opens a game's matchup screen when it's clicked", async () => {
+    renderWithTheme(<ToiletBowl />);
+    const bracket = screen.getByRole("region", { name: "Toilet Bowl bracket" });
+    const [round1, round2] = within(bracket).getAllByTestId("bracket-round");
+    fireEvent.click(within(round1).getByRole("button", { name: `Open ${at(7)} vs. ${at(10)}, Week 15` }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(new RegExp(`Week 15: (${at(7)} vs\\. ${at(10)}|${at(10)} vs\\. ${at(7)})`))).toBeInTheDocument();
+    // Next week's games have no lineups yet, so they aren't buttons.
+    expect(within(round2).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("explains that the loser moves on", () => {
