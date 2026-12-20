@@ -62,18 +62,20 @@ describe("ordinal", () => {
 });
 
 describe("current matchups data", () => {
-  it("has six matchups with twelve different managers", () => {
-    expect(currentMatchups.matchups).toHaveLength(6);
-    const managers = currentMatchups.matchups.flatMap((m) => m.teams.map((t) => t.manager));
-    expect(new Set(managers).size).toBe(12);
+  const allTeams = () => [
+    ...currentMatchups.matchups.flatMap((m) => m.teams),
+    ...(currentMatchups.byes ?? []).map((b) => b.team),
+  ];
+
+  it("has all twelve managers, each in one matchup or on a bye", () => {
+    expect(currentMatchups.matchups.length * 2 + (currentMatchups.byes?.length ?? 0)).toBe(12);
+    expect(new Set(allTeams().map((t) => t.manager)).size).toBe(12);
   });
 
-  it("projects each team's total as the sum of its starters", () => {
-    for (const m of currentMatchups.matchups) {
-      for (const t of m.teams) {
-        const starters = t.players.filter((x) => x.slot !== "BN" && x.slot !== "IR");
-        expect(starters.reduce((s, x) => s + x.projected, 0)).toBeCloseTo(t.projected, 1);
-      }
+  it("projects each team's total from its starters, using real points once a game is played", () => {
+    for (const t of allTeams()) {
+      const starters = t.players.filter((x) => x.slot !== "BN" && x.slot !== "IR");
+      expect(starters.reduce((s, x) => s + (x.points ?? x.projected), 0)).toBeCloseTo(t.projected, 1);
     }
   });
 

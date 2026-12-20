@@ -20,8 +20,9 @@ describe("Matchups (live scoreboard)", () => {
 
     const first = within(cards[0]);
     // Names come from the team key (t.1 is Isaiah, t.2 is Nicholas), never the Yahoo team name.
-    expect(first.getByText("Isaiah")).toBeInTheDocument();
-    expect(first.getByText("Nicholas")).toBeInTheDocument();
+    // A favorite's name shows twice: on its row and in the "Projected winner" line.
+    expect(first.getAllByText("Isaiah").length).toBeGreaterThan(0);
+    expect(first.getAllByText("Nicholas").length).toBeGreaterThan(0);
     expect(first.getAllByTestId("team-points").map((el) => el.textContent)).toEqual(["87.34", "79.10"]);
     expect(first.getByText("Live")).toBeInTheDocument();
   });
@@ -63,21 +64,24 @@ describe("Matchups (live scoreboard)", () => {
 describe("Matchups (weekly snapshot with rosters)", () => {
   beforeEach(() => window.history.replaceState(null, "", "/"));
 
-  it("shows the snapshot's matchups with their status and no projections", async () => {
+  it("shows the snapshot's matchups and byes with their status", async () => {
     mockFetch({ ok: true, json: async () => ({ ...sample, week: currentMatchups.week - 1 }) });
     renderWithTheme(<Matchups />);
     expect(await screen.findByRole("heading", { name: `Week ${currentMatchups.week} Matchups` })).toBeInTheDocument();
     const cards = screen.getAllByRole("article");
-    expect(cards).toHaveLength(currentMatchups.matchups.length);
+    // One card per matchup, then one per team on a bye.
+    expect(cards).toHaveLength(currentMatchups.matchups.length + (currentMatchups.byes?.length ?? 0));
     const [a, b] = currentMatchups.matchups[0].teams;
     const first = within(cards[0]);
-    expect(first.getByText(a.manager)).toBeInTheDocument();
-    expect(first.getByText(b.manager)).toBeInTheDocument();
+    expect(first.getAllByText(a.manager).length).toBeGreaterThan(0);
+    expect(first.getAllByText(b.manager).length).toBeGreaterThan(0);
     const status = currentMatchups.status ?? "upcoming";
     const expected = status === "upcoming" ? ["–", "–"] : [a, b].map((t) => (t.points ?? 0).toFixed(2));
     expect(first.getAllByTestId("team-points").map((el) => el.textContent)).toEqual(expected);
     expect(first.getAllByText({ upcoming: "Upcoming", live: "Live", final: "Final" }[status])).toHaveLength(1);
-    expect(screen.queryByText(/proj/i)).toBeNull();
+    // Projections only show until the week is over.
+    if (status === "final") expect(screen.queryByText(/proj/i)).toBeNull();
+    else expect(first.getByTestId("projected-winner")).toBeInTheDocument();
   });
 
   it("converts snapshots to scoreboard matchups by status", () => {

@@ -27,8 +27,8 @@ describe("LeagueTabs", () => {
       "News",
       "Postseason",
       "League",
-      "Transactions",
       "History",
+      "Transactions",
     ]);
     fireEvent.click(screen.getByRole("tab", { name: "Postseason" }));
     expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Playoffs", "Toilet Bowl"]);
