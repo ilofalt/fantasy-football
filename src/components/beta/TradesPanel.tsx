@@ -23,7 +23,7 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { legsOf, partiesOf, sentBy, sentTo, waitingOn } from "@/lib/beta/engine";
 import { ROSTER_SIZE, type BetaState, type BetaTeam, type BetaTrade, type TradeAssets, type TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
-import { bodyText, Empty, posBadgeSx, Section } from "./ui";
+import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
 import { PlayerById } from "./PlayerCard";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
 
@@ -429,6 +429,7 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: "wrap" }}>
+        <DialogError />
         {problem && legs.length > 0 && (
           <Typography variant="body2" color="error" sx={{ flex: "1 1 200px" }}>
             {problem}
@@ -486,7 +487,8 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
           )}
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
+        <DialogError />
         <Button onClick={onClose}>Cancel</Button>
         <Button disabled={busy} onClick={onCounter}>
           Counter

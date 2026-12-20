@@ -65,6 +65,8 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [commissioner, setCommissioner] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Stable, so a dialog can clear old errors once when it opens (DialogError) without wiping new ones.
+  const clearError = useCallback(() => setError(null), []);
   const [busy, setBusy] = useState(false);
   const [pool, setPool] = useState<PoolPlayer[]>([]);
   const [poolLoaded, setPoolLoaded] = useState(false);
@@ -209,7 +211,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     loaded: loaded || (ready && !user),
     error,
     busy,
-    clearError: () => setError(null),
+    clearError,
     run,
     reload,
     players,

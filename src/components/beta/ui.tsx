@@ -1,11 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";
+import { useBeta } from "./BetaContext";
 
 // The beta's shared look, taken from My Team: bordered boxes with a shaded, small-caps title bar.
 // Phones get tight rows and smaller text (so more fits); desktops keep roomier rows and normal text.
@@ -131,4 +133,20 @@ export function posBadgeSx(pos: string | null | undefined, slot: string): SxProp
       "&:hover": { bgcolor: `${c.dark}38` },
     }),
   });
+}
+
+/**
+ * The last server error, shown inside a dialog. The page's own error line sits behind an open
+ * dialog, so without this a refused action (a trade, a claim, a swap) looked like a dead button.
+ * Clears any older error when the dialog opens.
+ */
+export function DialogError({ sx }: { sx?: SxProps<Theme> }) {
+  const { error, clearError } = useBeta();
+  useEffect(() => clearError(), [clearError]);
+  if (!error) return null;
+  return (
+    <Alert severity="error" onClose={clearError} sx={[{ width: "100%", py: 0 }, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}>
+      {error}
+    </Alert>
+  );
 }

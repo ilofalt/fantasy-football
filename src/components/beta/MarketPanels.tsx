@@ -32,7 +32,7 @@ import { yahooActivity } from "@/lib/beta/yahoo";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag } from "./PlayerNews";
 import PlayerGrid, { useStatValue, type SortDir } from "./PlayerGrid";
-import { DenseTable, Empty, Note, Section } from "./ui";
+import { DenseTable, DialogError, Empty, Note, Section } from "./ui";
 
 const fmtUntil = (ms: number, now: number) => {
   const left = ms - now;
@@ -107,7 +107,8 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           </TextField>
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
+        <DialogError />
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" onClick={submit} disabled={busy || (needDrop && !dropId)}>
           {onWaivers ? "Place claim" : "Add player"}

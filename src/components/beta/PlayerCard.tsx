@@ -30,6 +30,7 @@ import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile, type Prof
 import type { BetaPlayer, BetaSeed, LogEntry, Pos } from "@/lib/beta/types";
 import { trades } from "@/content/trades";
 import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/waivers";
+import { DialogError } from "./ui";
 import { useBeta, useNow } from "./BetaContext";
 import { AddDialog } from "./MarketPanels";
 import { InjuryTag } from "./PlayerNews";
@@ -436,6 +437,8 @@ function CardDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2, flexWrap: "wrap", rowGap: 1 }}>
+        {/* The trade and add dialogs opened from here show their own. */}
+        {!trading && !adding && <DialogError />}
         <Button onClick={onClose}>Close</Button>
         {owner === me ? (
           <Button

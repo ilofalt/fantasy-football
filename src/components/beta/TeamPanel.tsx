@@ -27,7 +27,7 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, MatchupStrip } from "./Matchups";
-import { posBadgeSx } from "./ui";
+import { DialogError, posBadgeSx } from "./ui";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 // A starter who's Out (or on IR) gets a red edge and a light red tint, so the hole in the lineup is hard to miss.
@@ -594,6 +594,7 @@ function SwapSheet({
           Pick who trades places with him. It saves right away.
         </Typography>
       </Box>
+      <DialogError sx={{ mx: 1, mb: 1, width: "auto" }} />
       {/* The player being moved, highlighted, so it's clear who is swapping. */}
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", mx: 1, px: 1, py: 1, borderRadius: 2, bgcolor: "action.selected" }}>
         {row(player, from)}
