@@ -95,42 +95,23 @@ const plain = (s: unknown) =>
     .replace(/\s+/g, " ")
     .trim();
 
-const ATHLETE = "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes";
-
 /**
- * Whether a news item is about this player. ESPN tags a player on every article that mentions him
- * anywhere, so his feed mixes his own Rotowire blurbs with ESPN stories about someone else ("Jaxon
- * Smith-Njigba is the most common player on fantasy playoff teams" in Matthew Golden's news, for one
- * passing mention). Rotowire blurbs are always about him; any other story counts only if its headline
- * names him: his full name, or his last name when the story itself uses his full name (so "Smith
- * flop" is Geno Smith's news only if the story is about Geno Smith).
+ * Whether a news item belongs in a player's news: his Rotowire blurbs only (injury reports, practice
+ * participation, game recaps), like Yahoo's and Sleeper's player news. ESPN also tags a player on
+ * every ESPN story and video that mentions him (rankings, pickups, "most common player on playoff
+ * teams"); those aren't news about him, so they're left out.
  */
-export function aboutPlayer(item: Loose, name: string): boolean {
-  if (item.type === "Rotowire") return true;
-  const full = nameKey(name);
-  if (!full) return false;
-  // As a whole word, possessive or not ("Golden's" reads "goldens" once the apostrophe is gone).
-  const word = (w: string) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\b`);
-  const headline = nameKey(plain(item.headline ?? item.title));
-  if (word(full).test(headline)) return true;
-  const story = nameKey(plain(item.story ?? item.description ?? ""));
-  return word(full.split(" ").at(-1)!).test(headline) && word(full).test(story);
-}
+export const aboutPlayer = (item: Loose): boolean => item.type === "Rotowire";
 
-/** A player's name by his ESPN id, to sort out which stories are about him. Empty if ESPN didn't say. */
-const playerName = (espnId: string) =>
-  cached(`name:${espnId}`, async () => String((await getJson(`${ATHLETE}/${espnId}`)).athlete?.displayName ?? ""), 24 * 60 * 60 * 1000).catch(() => "");
-
-/** Recent news for one player, by his ESPN id: only items about him (see aboutPlayer). */
+/** Recent news for one player, by his ESPN id: his injury, practice and game blurbs (see aboutPlayer). */
 export async function getPlayerNews(espnId: string): Promise<AuthResult> {
   if (!/^\d{1,10}$/.test(espnId)) return { status: 400, body: { error: "Unknown player." } };
   try {
     const news = await cached(`news:${espnId}`, async () => {
-      const [data, name] = await Promise.all([getJson(`${FANTASY}?playerId=${espnId}`), playerName(espnId)]);
+      const data = await getJson(`${FANTASY}?playerId=${espnId}`);
       const feed: Loose[] = data.feed ?? data.articles ?? data.news ?? [];
-      // Without his name, only the Rotowire blurbs are sure to be about him.
       return feed
-        .filter((i) => aboutPlayer(i, name))
+        .filter(aboutPlayer)
         .slice(0, 8)
         .map(
           (i): NewsItem => ({
