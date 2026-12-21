@@ -59,8 +59,13 @@ export function useTeamProjection() {
 
 export function BetaStandings({ state }: { state: BetaState }) {
   const { me } = useBeta();
+  const score = useTeamScore();
   const rows = standings(state);
-  const byPoints = [...rows].sort((a, b) => b.pf - a.pf);
+  // The week in progress counts as it goes, like the league site's race.
+  const now = Object.fromEntries(rows.map((r) => [r.manager, state.week <= 17 ? score(state.week, r.manager) : { points: null, final: true }]));
+  const liveWeek = Object.values(now).some((x) => !x.final && x.points !== null);
+  const total = (r: (typeof rows)[number]) => r.pf + (now[r.manager].final ? 0 : (now[r.manager].points ?? 0));
+  const byPoints = [...rows].sort((a, b) => total(b) - total(a));
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
       <Section title="Standings" meta="Regular season">
@@ -103,12 +108,12 @@ export function BetaStandings({ state }: { state: BetaState }) {
               <TableRow key={r.manager} selected={r.manager === me}>
                 <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
                 <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>{r.manager}</TableCell>
-                <TableCell align="right">{fmt(r.pf)}</TableCell>
+                <TableCell align="right">{fmt(total(r))}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </DenseTable>
-        <Note>Every finished week counts, Weeks 1–14 from Yahoo included. This week is added when it&apos;s final. The winner gets their dues back.</Note>
+        <Note>Every week counts, Weeks 1–14 from Yahoo included{liveWeek ? `, plus Week ${state.week} so far` : ""}. The winner gets their dues back.</Note>
       </Section>
     </Box>
   );

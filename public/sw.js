@@ -22,7 +22,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
   event.respondWith(
-    fetch(req)
+    // A page is always checked with the server: an old copy would ask for code files that are gone.
+    fetch(req, req.mode === "navigate" ? { cache: "no-cache" } : undefined)
       .then((res) => {
         if (res.ok && res.type === "basic") {
           const copy = res.clone();

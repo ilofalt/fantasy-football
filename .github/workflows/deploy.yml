@@ -31,7 +31,15 @@ jobs:
           aws-region: us-east-1
 
       - name: Sync to S3
-        run: aws s3 sync out/ s3://ff-isaiahofalt-com-site --delete --exclude "data/*"
+        # The site's code files (_next/static) have names that change with their contents, so browsers can
+        # keep them for good. They go up first, and the last build's are left in place: a page someone
+        # already has open still asks for them. Everything else (the pages, sw.js, the data files) is
+        # checked with the server every time, so nobody is left on an old page after a deploy.
+        run: |
+          set -euo pipefail
+          aws s3 sync out/_next/static s3://ff-isaiahofalt-com-site/_next/static --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp out/ s3://ff-isaiahofalt-com-site --recursive --exclude "data/*" --exclude "_next/static/*" --cache-control "no-cache"
+          aws s3 sync out/ s3://ff-isaiahofalt-com-site --delete --exclude "data/*" --exclude "_next/static/*" --cache-control "no-cache"
 
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id E11B9NOX7PQN0L --paths "/*"
