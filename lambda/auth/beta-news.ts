@@ -22,6 +22,41 @@ export async function cached<T>(key: string, load: () => Promise<T>, ttl = TTL_M
   return value;
 }
 
+const good = new Map<string, { at: number; value: unknown }>();
+/** How soon to ask again after a failure. */
+const RETRY_MS = 60 * 1000;
+/** ESPN can also just hang: past this the last good answer is used, inside the Lambda's 10 seconds. */
+const PATIENCE_MS = 7_000;
+
+/**
+ * Like `cached`, for anything with points or stats in it: when a reload fails, the last good answer
+ * stands and it tries again a minute later. Throws only if there has never been a good one.
+ */
+export async function lastGood<T>(key: string, load: () => Promise<T>, ttl = TTL_MS): Promise<T> {
+  const hit = good.get(key);
+  // Read again, so it's the last to go when the cache is full.
+  if (hit) {
+    good.delete(key);
+    good.set(key, hit);
+  }
+  if (hit && Date.now() - hit.at < ttl) return hit.value as T;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const tooSlow = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("Took too long")), PATIENCE_MS)));
+    const value = await Promise.race([load(), tooSlow]);
+    good.set(key, { at: Date.now(), value });
+    if (good.size > 600) good.delete(good.keys().next().value!);
+    return value;
+  } catch (err) {
+    if (!hit) throw err;
+    console.error(`Using the last good ${key}:`, err);
+    hit.at = Date.now() - ttl + RETRY_MS;
+    return hit.value as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // ESPN's JSON has no published schema, so its shape is read loosely.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Loose = Record<string, any>;

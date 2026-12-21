@@ -6,7 +6,7 @@ import { act, fetchBeta, loadChat, removeChat, reactToChat, sendChat, loadInjuri
 import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
-import { keepMissing as keepMissingLive } from "@/lib/live/liveStore";
+import { keepLast } from "@/lib/live/keep";
 
 interface BetaContextValue {
   /** Logged-in manager and whether they're the commissioner. */
@@ -139,7 +139,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     const loadLeague = () => fetchBeta().then((res) => apply(res, true));
     const loadInj = () => loadInjuries().then((i) => Object.keys(i).length > 0 && setInjuries((old) => keepIfSame(old, i)));
     // Points never drop off: anyone ESPN skipped this minute keeps his last points (same week only).
-    const loadScores = () => loadLive().then((l) => setLive((old) => keepIfSame(old, keepMissingLive(old, l))));
+    const loadScores = () => loadLive().then((l) => setLive((old) => keepIfSame(old, keepLast(old, l))));
     const loadMessages = () =>
       loadChat().then((res) => {
         if (res.messages) setChat((old) => keepIfSame(old, res.messages));

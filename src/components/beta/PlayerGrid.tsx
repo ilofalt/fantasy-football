@@ -40,7 +40,11 @@ export function useStatValue() {
   const { espnIdOf, projOf, pointsOf } = useBeta();
   const [stats, setStats] = useState<SeasonStats | null>(null);
   useEffect(() => {
-    statsPromise ??= loadSeasonStats();
+    // A failed load isn't kept: the next place that needs the stats asks again.
+    statsPromise ??= loadSeasonStats().then((s) => {
+      if (!s) statsPromise = null;
+      return s;
+    });
     statsPromise.then(setStats);
   }, []);
   const index = useMemo(() => new Map((stats?.columns ?? []).map((c, i) => [c, i])), [stats]);

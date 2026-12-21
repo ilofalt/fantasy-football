@@ -2,8 +2,10 @@
 import { weeklyData } from "../../src/content/weekly";
 import { gamePoints, type SeasonPoints } from "../../src/lib/live/season";
 import { playerKey, type LivePoints } from "../../src/lib/live/types";
+import pool from "../../public/beta/players.json";
 import type { AuthResult } from "./core";
-import { cached, getJson, nameKey } from "./beta-news";
+import { getLive } from "./beta-live";
+import { getJson, lastGood, nameKey } from "./beta-news";
 
 // --- Player profile: bio, season stats and game log -------------------------
 
@@ -21,10 +23,17 @@ const OFFICIAL = new Map<string, number>();
 for (const w of weeklyData)
   for (const t of w.teams) for (const p of t.players) if (typeof p.points === "number") OFFICIAL.set(`${nameKey(p.name)}|${w.week}`, p.points);
 
-const LIVE_URL = "https://ff.isaiahofalt.com/data/live-points.json";
-const loadLive = () => cached("live-points", () => getJson(LIVE_URL).catch(() => null)) as Promise<LivePoints | null>;
 const SEASON_URL = "https://ff.isaiahofalt.com/data/season-points.json";
-export const loadSeasonPoints = () => cached("season-points", () => getJson(SEASON_URL).catch(() => null)) as Promise<SeasonPoints | null>;
+/** Every finished game's points. If the file can't be read, the last copy stands; null only if there's never been one. */
+export const loadSeasonPoints = (): Promise<SeasonPoints | null> =>
+  lastGood("season-points", async () => {
+    const sp = (await getJson(SEASON_URL)) as unknown as SeasonPoints;
+    if (!sp?.games) throw new Error("No games in the season file");
+    return sp;
+  }).catch(() => null);
+
+/** Name and team by ESPN id, so his points are found even when ESPN won't say who he is. */
+const known = new Map((pool as { espn?: string; name: string; team: string }[]).filter((p) => p.espn).map((p) => [p.espn!, p]));
 
 export interface Profile {
   bio: [string, string][];
@@ -126,36 +135,49 @@ function fillPoints(log: GameLog, name: string, team: string, live: LivePoints |
   return { title: log.title, labels: log.labels, rows };
 }
 
+/** A game log from the site's own scoring, for when ESPN's isn't available: the week and his points. */
+function ownLog(name: string, team: string, live: LivePoints | null, season: SeasonPoints | null): Table | null {
+  const key = nameKey(name);
+  const weeks = new Map<number, number>();
+  if (live?.seasonType === 2) {
+    const p = live.players[playerKey(name, team)]?.points;
+    if (p !== undefined) weeks.set(live.week, p);
+  }
+  for (const g of Object.values(season?.games ?? {})) if (key in g.players) weeks.set(g.week, g.players[key]);
+  if (!key || !weeks.size) return null;
+  const rows = [...weeks].sort((a, b) => b[0] - a[0]).map(([w, p]) => ({ key: String(w), cells: [`Week ${w}`, (OFFICIAL.get(`${key}|${w}`) ?? p).toFixed(2)] }));
+  return { title: "Regular season game log", labels: ["Week", "FPTS"], rows };
+}
+
+/** Each part of ESPN's profile keeps its last good copy; his points are always put in fresh. */
 export async function getPlayerProfile(espnId: string): Promise<AuthResult> {
   if (!/^\d{1,10}$/.test(espnId)) return { status: 400, body: { error: "Unknown player." } };
-  const profile = await cached(`profile:${espnId}`, async (): Promise<Profile> => {
-    let failed = 0;
-    const part = async <T>(path: string, parse: (d: Record<string, any>) => T, empty: T): Promise<T> => {
-      try {
-        return parse(await getJson(`${ATHLETE}/${espnId}${path}`));
-      } catch {
-        failed++;
-        return empty;
-      }
-    };
-    let who = { name: "", team: "" };
-    const [bio, stats, rawLog, live, season] = await Promise.all([
-      part(
-        "",
-        (d) => {
-          const a = d.athlete ?? d;
-          who = { name: text(a.displayName), team: text(a.team?.abbreviation) };
-          return parseBio(d);
-        },
-        [] as [string, string][]
-      ),
-      part("/stats", parseStats, [] as Table[]),
-      part("/gamelog", parseGamelog, null as GameLog | null),
-      loadLive(),
-      loadSeasonPoints(),
-    ]);
-    const gamelog = rawLog ? fillPoints(rawLog, who.name, who.team, live, season) : null;
-    return { bio, stats, gamelog, unavailable: failed === 3 };
-  });
+  let failed = 0;
+  const part = async <T>(path: string, parse: (d: Record<string, any>) => T, empty: T): Promise<T> => {
+    try {
+      return await lastGood(`athlete:${espnId}${path}`, async () => parse(await getJson(`${ATHLETE}/${espnId}${path}`)));
+    } catch {
+      failed++;
+      return empty;
+    }
+  };
+  const [who, stats, rawLog, live, season] = await Promise.all([
+    part(
+      "",
+      (d) => {
+        const a = d.athlete ?? d;
+        return { name: text(a.displayName), team: text(a.team?.abbreviation), bio: parseBio(d) };
+      },
+      { name: "", team: "", bio: [] as [string, string][] }
+    ),
+    part("/stats", parseStats, [] as Table[]),
+    part("/gamelog", parseGamelog, null as GameLog | null),
+    getLive(),
+    loadSeasonPoints(),
+  ]);
+  const name = who.name || (known.get(espnId)?.name ?? "");
+  const team = who.team || (known.get(espnId)?.team ?? "");
+  const gamelog = rawLog ? fillPoints(rawLog, name, team, live, season) : ownLog(name, team, live, season);
+  const profile: Profile = { bio: who.bio, stats, gamelog, unavailable: failed === 3 && !gamelog };
   return { status: 200, body: { ...profile } };
 }

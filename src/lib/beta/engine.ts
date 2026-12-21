@@ -1000,7 +1000,10 @@ export function autoScore(state: BetaState, live: LivePoints | null, now: number
     const mine = (frozen[t.manager] ??= {});
     for (const r of t.roster) {
       if (r.slot === "BN" || r.slot === "IR") continue;
-      if (live.games[r.team]?.state !== "post") continue;
+      const game = live.games[r.team];
+      if (game?.state !== "post" || game.unscored) continue;
+      // Missing from ESPN's data after he already had points: what he had stands.
+      if (!liveEntryOf(live, r) && r.id in mine) continue;
       const points = round2(livePointsOf(live, r));
       if (mine[r.id] !== points) {
         mine[r.id] = points;
@@ -1010,9 +1013,10 @@ export function autoScore(state: BetaState, live: LivePoints | null, now: number
   }
 
   // The week goes final once every game is over and past its post-game check (the live file stops
-  // re-reading a game POST_GAME_MS after kickoff). The NFL's stat corrections come after that.
+  // re-reading a game POST_GAME_MS after kickoff). The NFL's stat corrections come after that. A game
+  // ESPN hasn't given stats for holds it open, so nobody's week is closed with zeros that aren't real.
   const games = Object.values(live.games);
-  const over = games.length > 0 && games.every((g) => g.state === "post" && (!g.start || now - Date.parse(g.start) >= POST_GAME_MS));
+  const over = games.length > 0 && games.every((g) => g.state === "post" && !g.unscored && (!g.start || now - Date.parse(g.start) >= POST_GAME_MS));
   if (over && s.matchups[wk]?.length && !s.scores[wk]) {
     closeWeek(s, frozen, live, now);
     changed = true;

@@ -17,6 +17,32 @@ export interface LiveGame {
   home?: boolean;
   score?: number;
   oppScore?: number;
+  /** The game has started but ESPN hasn't given usable stats for it yet: its zeros aren't real. */
+  unscored?: true;
+}
+
+/**
+ * How much of a game a reading of ESPN's feeds held. These only grow while a game is played, so a
+ * reading with less than the last one is a problem at ESPN, not a change in the game (see keep.ts).
+ */
+export interface GameShape {
+  /** Teams whose game totals were there (2 when all is well). */
+  teams: number;
+  plays: number;
+  drives: number;
+  /** Lines in the player box score. */
+  rows: number;
+  /** Pass attempts, carries, catches and field goal tries. */
+  touches: number;
+  /** Both teams' points together. */
+  score: number;
+  /** The parts of the box score with anyone in them, e.g. "GB passing". */
+  parts: string[];
+}
+
+/** The last good reading of a game, and since when newer ones have been a little short of it. */
+export interface GameReading extends GameShape {
+  shortSince?: string;
 }
 
 /**
@@ -64,6 +90,8 @@ export interface LivePoints {
   players: Record<string, LiveEntry>;
   /** Team defenses, keyed by team abbreviation. */
   defenses: Record<string, LiveEntry>;
+  /** The last good reading of each started game, by ESPN event id. */
+  readings?: Record<string, GameReading>;
 }
 
 /** ESPN abbreviations that differ from Yahoo's. */

@@ -1,5 +1,7 @@
 import { scoreGame, type CorePlay, type EspnSummary } from "../../src/lib/live/scoring";
-import { playerKey, yahooTeam, type GameState, type LivePoints } from "../../src/lib/live/types";
+import { judge, keepLast, sameWeek, SHORT_HOLD_MS } from "../../src/lib/live/keep";
+import { POST_GAME_MS } from "../../src/lib/live/season";
+import { playerKey, yahooTeam, type GameReading, type GameState, type LivePoints } from "../../src/lib/live/types";
 
 // ESPN's public (unofficial, undocumented) NFL JSON. No key needed.
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
@@ -29,13 +31,41 @@ export function getScoreboard(week?: number): Promise<EspnScoreboard> {
   return getJson(week ? `${SITE}/scoreboard?seasontype=2&week=${week}` : `${SITE}/scoreboard`);
 }
 
+const REGULAR = 2;
+
+/** The NFL season a date can belong to starts in March: ESPN naming a later one before then is a mistake. */
+export const seasonStarted = (year: number, now: number) => now >= Date.UTC(year, 2, 1);
+
+/**
+ * The scoreboard to score from. ESPN's "current week" can jump while the last one still has games to
+ * play or finish, or jump back; scoring the wrong week would take everyone's points away. Then the week
+ * we're on is asked for by name. Throws if ESPN won't give it, and the file stays as it is.
+ */
+export async function trustedBoard(board: EspnScoreboard, previous: LivePoints | null, now: number): Promise<EspnScoreboard> {
+  if (!previous || previous.seasonType !== REGULAR) return board;
+  const at = (season: number, type: number, week: number) => season * 10_000 + type * 100 + week;
+  const was = at(previous.season, previous.seasonType, previous.week);
+  const is = at(board.season.year, board.season.type, board.week.number);
+  if (is === was) return board;
+  const games = Object.values(previous.games);
+  const unfinished = games.some((g) => !!g.start && Date.parse(g.start) + POST_GAME_MS > now);
+  const wrong = is < was ? games.some((g) => g.state !== "pre") : unfinished || !seasonStarted(board.season.year, now);
+  if (!wrong) return board;
+  console.error(`ESPN says season ${board.season.year} type ${board.season.type} week ${board.week.number}; staying on week ${previous.week}`);
+  const ours = await getScoreboard(previous.week);
+  if (at(ours.season.year, ours.season.type, ours.week.number) !== was) throw new Error(`ESPN won't give week ${previous.week}; keeping the last file`);
+  return ours;
+}
+
 async function getPlays(eventId: string): Promise<CorePlay[]> {
   const base = `${CORE}/events/${eventId}/competitions/${eventId}/plays?limit=500`;
-  const first = await getJson<{ pageCount: number; items: CorePlay[] }>(base);
+  const first = await getJson<{ count?: number; pageCount: number; items: CorePlay[] }>(base);
   const items = [...first.items];
   for (let page = 2; page <= (first.pageCount ?? 1); page++) {
     items.push(...(await getJson<{ items: CorePlay[] }>(`${base}&page=${page}`)).items);
   }
+  // ESPN says how many plays there are; a list well short of that is only part of the game.
+  if (typeof first.count === "number" && items.length < first.count * 0.9) throw new Error(`Only ${items.length} of ${first.count} plays for ${eventId}`);
   return items;
 }
 
@@ -46,9 +76,10 @@ export async function scoreEvent(eventId: string) {
 }
 
 /**
- * Fantasy points for every player and defense in the week's started games. A game ESPN won't answer
- * for (after one retry) keeps its players' points from `previous`, the last file written, so a
- * hiccup never makes a player's points vanish from the site for a minute.
+ * Fantasy points for every player and defense in the week's started games. A game ESPN won't answer for
+ * (after one retry), or answers with only part of (see judge), keeps its points from `previous`, the last
+ * file written, and so does any player or game missing from an answer: a problem at ESPN never takes
+ * points off the site.
  */
 export async function buildLivePoints(
   board: EspnScoreboard,
@@ -86,33 +117,46 @@ export async function buildLivePoints(
     }
   }
 
-  const started = board.events.filter((e) => e.status.type.state !== "pre");
+  const last = previous && sameWeek(previous, live) ? previous : null;
+  const readings: Record<string, GameReading> = { ...last?.readings };
+  const unread: string[] = [];
+  // A game ESPN has back at "not started" after its kickoff is treated as still on (keepLast keeps its status).
+  const started = board.events.filter(
+    (e) => e.status.type.state !== "pre" || (Date.parse(e.date) <= now.getTime() && !!last?.readings?.[e.id]),
+  );
   // A few games at a time, to be polite to ESPN.
   for (let i = 0; i < started.length; i += 4) {
     await Promise.all(
       started.slice(i, i + 4).map(async (e) => {
-        let scored: Awaited<ReturnType<typeof scoreEvent>> | null = null;
-        for (let attempt = 0; attempt < 2 && !scored; attempt++) {
+        const teams = (e.competitions[0]?.competitors ?? []).map((c) => yahooTeam(c.team.abbreviation));
+        for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            scored = await score(e.id);
+            const scored = await score(e.id);
+            const prev = readings[e.id];
+            const verdict = scored.shape ? judge(scored.shape, e.status.type.state === "post", prev) : "ok";
+            const shortSince = prev?.shortSince ?? now.toISOString();
+            if (verdict === "ok" || (verdict === "short" && now.getTime() - Date.parse(shortSince) >= SHORT_HOLD_MS)) {
+              for (const p of scored.players) live.players[playerKey(p.name, p.team)] = p;
+              for (const d of scored.defenses) live.defenses[d.team] = d;
+              if (scored.shape) readings[e.id] = scored.shape;
+              return;
+            }
+            if (verdict === "short") readings[e.id] = { ...prev, shortSince };
+            console.error(`Game ${e.id}, attempt ${attempt + 1}: ${verdict} answer ${JSON.stringify(scored.shape)}, last good ${JSON.stringify(prev)}`);
+            if (verdict === "short") break;
           } catch (err) {
             console.error(`Game ${e.id}, attempt ${attempt + 1}:`, err);
           }
         }
-        if (scored) {
-          for (const p of scored.players) live.players[playerKey(p.name, p.team)] = p;
-          for (const d of scored.defenses) live.defenses[d.team] = d;
-          return;
-        }
-        // ESPN didn't answer: this game's players keep the points from the last file.
-        if (!previous || previous.week !== live.week || previous.season !== live.season || previous.seasonType !== live.seasonType) return;
-        const teams = new Set((e.competitions[0]?.competitors ?? []).map((c) => yahooTeam(c.team.abbreviation)));
-        for (const [k, p] of Object.entries(previous.players)) if (teams.has(p.team)) live.players[k] = p;
-        for (const [k, d] of Object.entries(previous.defenses)) if (teams.has(d.team)) live.defenses[k] = d;
-        console.error(`Kept last points for game ${e.id} (${[...teams].join(" vs ")})`);
+        console.error(`Kept last points for game ${e.id} (${teams.join(" vs ")})`);
+        unread.push(...teams);
       }),
     );
   }
+  if (Object.keys(readings).length) live.readings = readings;
 
-  return live;
+  const kept = keepLast(last, live) ?? live;
+  // A started game with nothing from ESPN now or before: its zeros aren't real, so no week closes on them.
+  for (const team of unread) if (kept.games[team] && !kept.defenses[team]) kept.games[team] = { ...kept.games[team], unscored: true };
+  return kept;
 }

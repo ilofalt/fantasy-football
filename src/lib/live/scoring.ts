@@ -1,5 +1,5 @@
 import rules from "../../../rules/scoring.json";
-import { yahooTeam, type LiveEntry } from "./types";
+import { yahooTeam, type GameShape, type LiveEntry } from "./types";
 
 // Turns one NFL game's ESPN data into fantasy points with the league's rules
 // (rules/scoring.json; rules/README.md explains how each stat is read).
@@ -252,6 +252,31 @@ const NON_OFFENSIVE_SCORE = /(Interception Return|Fumble Return|Blocked .*Touchd
 export interface GameResult {
   players: LiveEntry[];
   defenses: LiveEntry[];
+  /** How much of the game ESPN's answer held. */
+  shape: GameShape;
+}
+
+/**
+ * The parts of the box score that, once a team has them, it has for good. Kicking is left out: a lone
+ * kick can be wiped out by a penalty, and a kicker who goes missing keeps his points anyway (keepLast).
+ */
+const LASTING_PARTS = new Set(["passing", "rushing", "receiving", "defensive"]);
+
+function shapeOf(summary: EspnSummary, plays: CorePlay[]): GameShape {
+  const shape: GameShape = { teams: 0, plays: plays.length, drives: summary.drives?.previous?.length ?? 0, rows: 0, touches: 0, score: 0, parts: [] };
+  for (const t of summary.boxscore.teams ?? []) if (t.statistics.some((s) => s.name === "totalYards")) shape.teams++;
+  for (const c of summary.header.competitions[0]?.competitors ?? []) shape.score += num(c.score);
+  for (const t of summary.boxscore.players ?? []) {
+    for (const cat of t.statistics) {
+      shape.rows += cat.athletes.length;
+      if (cat.athletes.length && LASTING_PARTS.has(cat.name)) shape.parts.push(`${t.team.abbreviation} ${cat.name}`);
+      for (const key of ["completions/passingAttempts", "rushingAttempts", "receptions", "fieldGoalsMade/fieldGoalAttempts"]) {
+        const i = cat.keys.indexOf(key);
+        if (i >= 0) for (const a of cat.athletes) shape.touches += num(String(a.stats[i] ?? "").split("/").at(-1));
+      }
+    }
+  }
+  return shape;
 }
 
 export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
@@ -482,5 +507,5 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
     players.push({ name: who.name, team: yahooTeam(who.team), points: playerPoints(s), line: playerLine(s), ...(glance ? { box: glance } : {}) });
   }
 
-  return { players, defenses };
+  return { players, defenses, shape: shapeOf(summary, plays) };
 }

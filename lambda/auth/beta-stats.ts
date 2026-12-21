@@ -1,15 +1,17 @@
-import { defenseTotals, seasonTotals } from "../../src/lib/live/season";
+import { defenseTotals, seasonLines } from "../../src/lib/live/season";
 import { nameKey } from "../../src/lib/live/types";
-import type { LivePoints } from "../../src/lib/live/types";
+import pool from "../../public/beta/players.json";
 import type { AuthResult } from "./core";
-import { cached, getJson, type Loose } from "./beta-news";
+import { getLive } from "./beta-live";
+import { getJson, lastGood, type Loose } from "./beta-news";
 import { loadSeasonPoints } from "./beta-profile";
 
 type StatLine = Record<string, number>;
 
 // Season stats for every NFL player, for the Players tab's stat grid. ESPN's "by athlete" list
 // with isqualified=false has everyone who has recorded a stat (about 2,100 players over 3 pages).
-// Cached by the shared 10-minute cache, so a dozen managers make one set of calls.
+// Cached for 10 minutes, so a dozen managers make one set of calls. Fantasy points don't come from this
+// list: they're the site's own scoring, so they're all there even when ESPN's list isn't.
 
 const BY_ATHLETE = "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/statistics/byathlete";
 
@@ -50,14 +52,14 @@ export interface SeasonStats {
   defenses: Record<string, { fpts: number; games: number }>;
 }
 
-async function load(): Promise<SeasonStats> {
-  // FPTS is the league's points summed over scored games: nothing is worked out from these stats.
-  const [sp, live] = await Promise.all([
-    loadSeasonPoints(),
-    getJson("https://ff.isaiahofalt.com/data/live-points.json").catch(() => null) as Promise<LivePoints | null>,
-  ]);
-  const totals = seasonTotals(sp, live);
-  const players: SeasonStats["players"] = {};
+interface EspnRows {
+  season: number;
+  /** By ESPN athlete id: his name key and season stats. */
+  players: Record<string, { key: string; line: StatLine }>;
+}
+
+async function loadRows(): Promise<EspnRows> {
+  const players: EspnRows["players"] = {};
   let season = 0;
   for (let page = 1; page <= 5; page++) {
     const data: Loose = await getJson(`${BY_ATHLETE}?isqualified=false&seasontype=2&limit=1000&page=${page}`);
@@ -74,20 +76,38 @@ async function load(): Promise<SeasonStats> {
         });
       });
       line.fumblesLost = (line.rushingFumblesLost ?? 0) + (line.receivingFumblesLost ?? 0);
-      const pts = totals.get(nameKey(String(a.athlete?.displayName ?? "")));
-      if (pts !== undefined) line.fpts = Math.round(pts * 100) / 100;
       const id = String(a.athlete?.id ?? "");
-      if (id) players[id] = STAT_COLUMNS.map((c) => (c in line ? line[c] : null));
+      if (id) players[id] = { key: nameKey(String(a.athlete?.displayName ?? "")), line };
     }
     if (page >= Number(data.pagination?.pages ?? 1)) break;
   }
-  return { season, columns: STAT_COLUMNS, players, defenses: defenseTotals(sp, live) };
+  // An empty or half list isn't an answer: the last good one stands.
+  const count = Object.keys(players).length;
+  if (!count || (season === most.season && count < most.count * 0.9)) throw new Error(`ESPN listed only ${count} players`);
+  most = { season, count };
+  return { season, players };
 }
+/** The most players ESPN has listed this season: the list only grows. */
+let most = { season: 0, count: 0 };
 
 export async function getSeasonStats(): Promise<AuthResult> {
-  try {
-    return { status: 200, body: { ...(await cached("season-stats", load)) } };
-  } catch {
-    return { status: 200, body: { season: 0, columns: STAT_COLUMNS, players: {}, defenses: {}, unavailable: true } };
-  }
+  const [sp, live, rows] = await Promise.all([
+    loadSeasonPoints(),
+    getLive(),
+    lastGood("season-stats", loadRows).catch((): EspnRows => ({ season: 0, players: {} })),
+  ]);
+  // Without the season's points every total would be this week's alone, so the grid says it's unavailable instead.
+  if (!sp) return { status: 200, body: { season: 0, columns: STAT_COLUMNS, players: {}, defenses: {}, unavailable: true } };
+  const totals = seasonLines(sp, live);
+  const players: SeasonStats["players"] = {};
+  const put = (id: string, key: string, line: StatLine) => {
+    const t = totals.get(key);
+    const full: StatLine = t ? { gamesPlayed: t.games, ...line, fpts: Math.round(t.fpts * 100) / 100 } : line;
+    players[id] = STAT_COLUMNS.map((c) => (c in full ? full[c] : null));
+  };
+  for (const [id, r] of Object.entries(rows.players)) put(id, r.key, r.line);
+  // Anyone ESPN's list left out still has his points and games.
+  for (const p of pool as { name: string; espn?: string }[]) if (p.espn && !players[p.espn] && totals.has(nameKey(p.name))) put(p.espn, nameKey(p.name), {});
+  const stats: SeasonStats = { season: rows.season || sp.season, columns: STAT_COLUMNS, players, defenses: defenseTotals(sp, live) };
+  return { status: 200, body: { ...stats } };
 }

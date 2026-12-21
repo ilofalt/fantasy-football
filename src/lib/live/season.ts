@@ -1,4 +1,4 @@
-import { nameKey, type LivePoints } from "./types";
+import { nameKey, type GameShape, type LivePoints } from "./types";
 
 // Every finished game's fantasy points, scored with the league's rules (src/lib/live/scoring.ts)
 // and kept in data/season-points.json by the scoreboard Lambda. Game logs and season totals read it,
@@ -9,7 +9,8 @@ export interface SeasonGame {
   /**
    * How far the game's scoring has been checked: 0 (or missing) scored at the final whistle, 1 checked
    * again once the post-game window is over (POST_GAME_MS after kickoff), 2 checked again after
-   * Tuesday's stat corrections. See checkDue.
+   * Tuesday's stat corrections. See checkDue. -1 is a finished game ESPN hasn't given a full box score
+   * for yet: these are its last live points, and it's tried again every minute.
    */
   checks?: number;
   /** Points by nameKey(name), for everyone who played in the game. */
@@ -18,6 +19,8 @@ export interface SeasonGame {
   defenses: Record<string, number>;
   /** What the re-checks changed, with the new stat line, so the beta can say what a correction was. */
   corrections?: StatCorrection[];
+  /** How much of the game the scoring was read from, so a later, thinner answer is turned down. */
+  shape?: GameShape;
 }
 
 export interface StatCorrection {
@@ -71,20 +74,28 @@ export function gamePoints(sp: SeasonPoints | null, eventId: string, name: strin
   return sp?.games[eventId]?.players[nameKey(name)];
 }
 
-/** Season totals by nameKey: finished games, plus this week's live points for games not yet finished. */
-export function seasonTotals(sp: SeasonPoints | null, live: LivePoints | null): Map<string, number> {
-  const totals = new Map<string, number>();
+/** Season points and games played by nameKey: finished games, plus this week's live points for games not yet finished. */
+export function seasonLines(sp: SeasonPoints | null, live: LivePoints | null): Map<string, { fpts: number; games: number }> {
+  const totals = new Map<string, { fpts: number; games: number }>();
+  const add = (k: string, points: number) => {
+    const t = totals.get(k);
+    if (!t) totals.set(k, { fpts: points, games: 1 });
+    else {
+      t.fpts += points;
+      t.games++;
+    }
+  };
   const scoredThisWeek = new Set<string>();
   for (const g of Object.values(sp?.games ?? {})) {
     for (const [k, v] of Object.entries(g.players)) {
-      totals.set(k, (totals.get(k) ?? 0) + v);
+      add(k, v);
       if (live && g.week === live.week) scoredThisWeek.add(k);
     }
   }
   if (live && live.seasonType === 2) {
     for (const p of Object.values(live.players)) {
       const k = nameKey(p.name);
-      if (!scoredThisWeek.has(k)) totals.set(k, (totals.get(k) ?? 0) + p.points);
+      if (!scoredThisWeek.has(k)) add(k, p.points);
     }
   }
   return totals;

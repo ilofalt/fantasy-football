@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { keepLast } from "./keep";
 import type { LivePoints } from "./types";
 
 // One copy of ESPN's live points (data/live-points.json) for the whole league site. The Matchups
@@ -17,31 +18,6 @@ const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | undefined;
 let inflight: Promise<void> | null = null;
 
-const updatedAt = (l: LivePoints | null) => (l ? Date.parse(l.updatedAt) || 0 : 0);
-
-/**
- * Points never drop off: a player or defense in the last file who's missing from the new one (ESPN
- * skipped his game for a minute) keeps his last points. A new week starts clean.
- */
-export function keepMissing(prev: LivePoints | null, next: LivePoints | null): LivePoints | null {
-  if (!next) return prev;
-  if (!prev || prev.week !== next.week || prev.season !== next.season || prev.seasonType !== next.seasonType) return next;
-  const players = { ...next.players };
-  const defenses = { ...next.defenses };
-  let kept = false;
-  for (const [k, p] of Object.entries(prev.players))
-    if (!(k in players)) {
-      players[k] = p;
-      kept = true;
-    }
-  for (const [k, d] of Object.entries(prev.defenses))
-    if (!(k in defenses)) {
-      defenses[k] = d;
-      kept = true;
-    }
-  return kept ? { ...next, players, defenses } : next;
-}
-
 /** Loads the live file now. Everything showing live points updates together. */
 export function refreshLive(): Promise<void> {
   inflight ??= (async () => {
@@ -49,9 +25,8 @@ export function refreshLive(): Promise<void> {
       const res = await fetch(URL, { cache: "no-store" });
       if (!res.ok) return;
       const next = (await res.json()) as LivePoints;
-      // A cached copy can be older than the one already shown; never go backwards.
-      if (current && updatedAt(next) < updatedAt(current)) return;
-      current = keepMissing(current, next) ?? next;
+      // Never go backwards: not to an older copy, and not to one with someone's points missing.
+      current = keepLast(current, next);
       listeners.forEach((l) => l());
     } catch {
       // No live file (off-season, or ESPN is down): the weekly file's points stand.

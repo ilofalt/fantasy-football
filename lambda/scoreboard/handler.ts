@@ -1,5 +1,5 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { buildLivePoints, getScoreboard, type ScoreboardEvent } from "./espn";
+import { buildLivePoints, getScoreboard, trustedBoard, type ScoreboardEvent } from "./espn";
 import { updateSeasonPoints } from "./season";
 import { POST_GAME_MS } from "../../src/lib/live/season";
 import type { LivePoints } from "../../src/lib/live/types";
@@ -26,17 +26,27 @@ const s3 = new S3Client({});
 
 /** The public copy of the live file, for when this instance has none in memory (it can't read S3's). */
 const PUBLIC_LIVE_URL = "https://ff.isaiahofalt.com/data/live-points.json";
-/** The last file this instance wrote. Lambdas stay warm between minutes, so this is usually there. */
-let lastWritten: LivePoints | null = null;
+/** The last file this instance wrote or read. Lambdas stay warm between minutes, so this is usually there. */
+let last: { at: number; live: LivePoints } | null = null;
+/** Older than this, another instance may have written since, so the public copy is read again. */
+const FRESH_MS = 150_000;
 
-async function previousFile(): Promise<LivePoints | null> {
-  if (lastWritten) return lastWritten;
-  try {
-    const res = await fetch(PUBLIC_LIVE_URL, { signal: AbortSignal.timeout(5_000) });
-    return res.ok ? ((await res.json()) as LivePoints) : null;
-  } catch {
-    return null;
+/** The last file written: null if there has never been one, undefined if it can't be read right now. */
+async function previousFile(now: number): Promise<LivePoints | null | undefined> {
+  if (last && now - last.at < FRESH_MS) return last.live;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(PUBLIC_LIVE_URL, { signal: AbortSignal.timeout(5_000) });
+      if (res.status === 403 || res.status === 404) return last?.live ?? null;
+      if (!res.ok) throw new Error(String(res.status));
+      const live = (await res.json()) as LivePoints;
+      if (!last || Date.parse(live.updatedAt) >= Date.parse(last.live.updatedAt)) last = { at: now, live };
+      return last.live;
+    } catch (err) {
+      console.error("Couldn't read the last live file:", err);
+    }
   }
+  return last?.live;
 }
 
 function isActive(e: ScoreboardEvent, now: number): boolean {
@@ -46,12 +56,15 @@ function isActive(e: ScoreboardEvent, now: number): boolean {
 
 export async function handler(event: { force?: boolean; week?: number } = {}) {
   const now = new Date();
-  const board = await getScoreboard(event.week);
+  // A backfill of a past week starts fresh; the current week never loses what the last file had.
+  const previous = event.week ? null : await previousFile(now.getTime());
+  const found = await getScoreboard(event.week);
+  const board = event.week ? found : await trustedBoard(found, previous ?? null, now.getTime());
 
   // Finished games are scored, checked twice more, and kept for game logs and season totals.
   if (SEASON_KEY && !event.week) {
     try {
-      await updateSeasonPoints(s3, BUCKET, SEASON_KEY, board, now.getTime());
+      await updateSeasonPoints(s3, BUCKET, SEASON_KEY, board, previous ?? null, now.getTime());
     } catch (err) {
       console.error("Season points failed:", err);
     }
@@ -66,8 +79,12 @@ export async function handler(event: { force?: boolean; week?: number } = {}) {
     return;
   }
 
-  // A backfill of a past week starts fresh; the current week keeps the last points for a game ESPN skips.
-  const live = await buildLivePoints(board, now, event.week ? null : await previousFile());
+  const live = await buildLivePoints(board, now, previous ?? null);
+  // A game couldn't be read, and neither could the points it had: leave the file as it is and try again in a minute.
+  if (previous === undefined && Object.values(live.games).some((g) => g.unscored)) {
+    console.error("Not writing: a game has no points and the last file couldn't be read");
+    return;
+  }
   await s3.send(
     new PutObjectCommand({
       Bucket: BUCKET,
@@ -79,7 +96,7 @@ export async function handler(event: { force?: boolean; week?: number } = {}) {
     }),
   );
 
-  if (!event.week) lastWritten = live;
+  if (!event.week) last = { at: now.getTime(), live };
   console.log(
     `Wrote week ${live.week}: ${Object.keys(live.players).length} players, ${Object.keys(live.defenses).length} defenses`,
   );

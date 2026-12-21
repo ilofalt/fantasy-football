@@ -50,7 +50,12 @@ export default function MainCompare({ first, onClose }: { first: RosterPlayer; o
   useEffect(() => {
     poolOnce ??= getJson<PoolPlayer[]>("/beta/players.json", []);
     photosOnce ??= getJson<Record<string, string>>("/beta/photos.json", {});
-    statsOnce ??= getJson<SeasonStats | null>("/api/stats", null).then((s) => (s && !(s as { unavailable?: boolean }).unavailable ? s : null));
+    statsOnce ??= getJson<SeasonStats | null>("/api/stats", null).then((s) => {
+      if (s && !(s as { unavailable?: boolean }).unavailable) return s;
+      // A failed load isn't kept: the next comparison asks again.
+      statsOnce = null;
+      return null;
+    });
     poolOnce.then(setPool);
     photosOnce.then(setPhotos);
     statsOnce.then(setStats);
