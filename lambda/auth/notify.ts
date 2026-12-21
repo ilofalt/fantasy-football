@@ -1,0 +1,155 @@
+import { createCipheriv, createECDH, createHash, createPrivateKey, generateKeyPairSync, hkdfSync, randomBytes, sign, type JsonWebKey } from "node:crypto";
+import { ownerOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
+import type { BetaState } from "../../src/lib/beta/types";
+import { NOTIFICATIONS_ENABLED } from "../../src/lib/notify/config";
+import { loadInjuries, nameKey } from "./beta-news";
+import type { AuthResult, AuthStore, PushState } from "./core";
+
+// Web push for the beta. Off while NOTIFICATIONS_ENABLED is false: nobody can subscribe and nothing is
+// sent. The signing keys are made the first time someone subscribes and kept in the table, so turning
+// it on needs no infrastructure change.
+
+export interface Note {
+  to: string;
+  title: string;
+  body: string;
+  /** The beta tab it opens. */
+  tab: string;
+}
+
+/** Who should hear about what changed between two saved states: new trade offers and settled claims. */
+export function notesFor(before: BetaState, after: BetaState): Note[] {
+  const out: Note[] = [];
+  const known = new Set(before.trades.map((t) => t.id));
+  for (const t of after.trades) {
+    if (known.has(t.id) || t.status !== "proposed") continue;
+    for (const to of waitingOn(t)) out.push({ to, title: `Trade offer from ${t.from}`, body: t.note || "Open the beta to answer it.", tab: "trades" });
+  }
+  const open = new Set(after.claims.map((c) => c.id));
+  for (const c of before.claims) {
+    // A claim that's gone with nothing new on his player was cancelled or replaced, not settled.
+    if (open.has(c.id) || after.claims.some((x) => x.manager === c.manager && x.player.id === c.player.id)) continue;
+    const settled = after.log.some((l) => l.kind === "waiver" && l.text.includes(c.player.name) && !before.log.some((o) => o.at === l.at && o.text === l.text));
+    if (!settled) continue;
+    const won = ownerOf(after, c.player.id) === c.manager;
+    out.push({ to: c.manager, title: won ? `You got ${c.player.name}` : `You didn't get ${c.player.name}`, body: won ? `Your $${c.bid} claim won.` : "Your waiver claim didn't go through.", tab: "waivers" });
+  }
+  return out;
+}
+
+export async function notifyChanges(store: AuthStore, before: BetaState, after: BetaState): Promise<void> {
+  if (!NOTIFICATIONS_ENABLED) return;
+  await deliver(store, notesFor(before, after));
+}
+
+/** Tells a manager when one of his starters is newly listed as Out. */
+export async function notifyInjuries(store: AuthStore): Promise<void> {
+  if (!NOTIFICATIONS_ENABLED) return;
+  const beta = await store.getBeta();
+  if (!beta) return;
+  let injuries: Awaited<ReturnType<typeof loadInjuries>>;
+  try {
+    injuries = await loadInjuries();
+  } catch {
+    return;
+  }
+  const push = await store.getPush();
+  const told = new Set(push.out ?? []);
+  const now: string[] = [];
+  const notes: Note[] = [];
+  for (const t of Object.values(beta.state.teams))
+    for (const r of t.roster) {
+      if (r.slot === "BN" || r.slot === "IR" || !isOutStatus(injuries[nameKey(r.name)]?.status)) continue;
+      const key = `${beta.state.week}|${r.id}`;
+      now.push(key);
+      // The first check after turning this on only records who's already out.
+      if (push.out && !told.has(key)) notes.push({ to: t.manager, title: `${r.name} is out`, body: "He's in your starting lineup.", tab: "team" });
+    }
+  if (now.length === told.size && now.every((k) => told.has(k))) return;
+  await store.putPush({ ...push, out: now });
+  await deliver(store, notes);
+}
+
+async function deliver(store: AuthStore, notes: Note[]): Promise<void> {
+  if (!notes.length) return;
+  try {
+    const push = await store.getPush();
+    if (!push.keys) return;
+    const gone: string[] = [];
+    await Promise.all(
+      notes.flatMap((n) =>
+        Object.entries(push.subs)
+          .filter(([, s]) => s.manager === n.to)
+          .map(async ([id, s]) => {
+            const status = await send(s, push.keys!, { title: n.title, body: n.body, url: `/beta.html#${n.tab}` }).catch(() => 0);
+            if (status === 404 || status === 410) gone.push(id);
+          })
+      )
+    );
+    if (gone.length) await store.putPush({ ...push, subs: Object.fromEntries(Object.entries(push.subs).filter(([id]) => !gone.includes(id))) });
+  } catch (err) {
+    console.error("notifications failed", err);
+  }
+}
+
+// --- Subscribing ---------------------------------------------------------------
+
+const off: AuthResult = { status: 400, body: { error: "Notifications are off." } };
+
+export async function pushKey(store: AuthStore): Promise<AuthResult> {
+  if (!NOTIFICATIONS_ENABLED) return off;
+  const push = await store.getPush();
+  if (!push.keys) {
+    const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const pub = publicKey.export({ format: "jwk" });
+    const raw = Buffer.concat([Buffer.from([4]), Buffer.from(pub.x!, "base64url"), Buffer.from(pub.y!, "base64url")]);
+    push.keys = { publicKey: raw.toString("base64url"), privateKey: privateKey.export({ format: "jwk" }) as Record<string, unknown> };
+    await store.putPush(push);
+  }
+  return { status: 200, body: { key: push.keys.publicKey } };
+}
+
+export async function subscribe(store: AuthStore, manager: string, body: Record<string, unknown>): Promise<AuthResult> {
+  if (!NOTIFICATIONS_ENABLED) return off;
+  const { endpoint, p256dh, auth } = body;
+  if (typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 1000 || typeof p256dh !== "string" || typeof auth !== "string")
+    return { status: 400, body: { error: "This browser's subscription isn't valid." } };
+  const push = await store.getPush();
+  const id = createHash("sha256").update(endpoint).digest("hex").slice(0, 24);
+  if (body.off === true) delete push.subs[id];
+  else push.subs[id] = { manager, endpoint, p256dh, auth };
+  await store.putPush(push);
+  return { status: 200, body: { on: body.off !== true } };
+}
+
+// --- Sending one message (RFC 8291 encryption, RFC 8292 signing) -------------------
+
+const hkdf = (salt: Buffer, key: Buffer, info: Buffer, length: number) => Buffer.from(hkdfSync("sha256", key, salt, info, length));
+
+function encrypt(text: string, p256dh: string, auth: string): Buffer {
+  const theirs = Buffer.from(p256dh, "base64url");
+  const ecdh = createECDH("prime256v1");
+  const ours = ecdh.generateKeys();
+  const secret = ecdh.computeSecret(theirs);
+  const ikm = hkdf(Buffer.from(auth, "base64url"), secret, Buffer.concat([Buffer.from("WebPush: info\0"), theirs, ours]), 32);
+  const salt = randomBytes(16);
+  const cipher = createCipheriv("aes-128-gcm", hkdf(salt, ikm, Buffer.from("Content-Encoding: aes128gcm\0"), 16), hkdf(salt, ikm, Buffer.from("Content-Encoding: nonce\0"), 12));
+  const data = Buffer.concat([cipher.update(Buffer.concat([Buffer.from(text), Buffer.from([2])])), cipher.final(), cipher.getAuthTag()]);
+  const size = Buffer.alloc(4);
+  size.writeUInt32BE(4096);
+  return Buffer.concat([salt, size, Buffer.from([ours.length]), ours, data]);
+}
+
+async function send(sub: PushState["subs"][string], keys: NonNullable<PushState["keys"]>, payload: object): Promise<number> {
+  const part = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const token = `${part({ typ: "JWT", alg: "ES256" })}.${part({ aud: new URL(sub.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://ff.isaiahofalt.com" })}`;
+  const key = createPrivateKey({ key: keys.privateKey as JsonWebKey, format: "jwk" });
+  const signature = sign("sha256", Buffer.from(token), { key, dsaEncoding: "ieee-p1363" }).toString("base64url");
+  const res = await fetch(sub.endpoint, {
+    method: "POST",
+    headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "43200", authorization: `vapid t=${token}.${signature}, k=${keys.publicKey}` },
+    body: new Uint8Array(encrypt(JSON.stringify(payload), sub.p256dh, sub.auth)),
+    signal: AbortSignal.timeout(5_000),
+  });
+  return res.status;
+}

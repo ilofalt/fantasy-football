@@ -1,4 +1,4 @@
-import { seasonTotals } from "../../src/lib/live/season";
+import { defenseTotals, seasonTotals } from "../../src/lib/live/season";
 import { nameKey } from "../../src/lib/live/types";
 import type { LivePoints } from "../../src/lib/live/types";
 import type { AuthResult } from "./core";
@@ -46,6 +46,8 @@ export interface SeasonStats {
   columns: readonly string[];
   /** Keyed by ESPN athlete id; values line up with `columns` (null = no stat). */
   players: Record<string, (number | null)[]>;
+  /** Team defenses: season points and games, by team (Yahoo style). */
+  defenses: Record<string, { fpts: number; games: number }>;
 }
 
 async function load(): Promise<SeasonStats> {
@@ -79,13 +81,13 @@ async function load(): Promise<SeasonStats> {
     }
     if (page >= Number(data.pagination?.pages ?? 1)) break;
   }
-  return { season, columns: STAT_COLUMNS, players };
+  return { season, columns: STAT_COLUMNS, players, defenses: defenseTotals(sp, live) };
 }
 
 export async function getSeasonStats(): Promise<AuthResult> {
   try {
     return { status: 200, body: { ...(await cached("season-stats", load)) } };
   } catch {
-    return { status: 200, body: { season: 0, columns: STAT_COLUMNS, players: {}, unavailable: true } };
+    return { status: 200, body: { season: 0, columns: STAT_COLUMNS, players: {}, defenses: {}, unavailable: true } };
   }
 }

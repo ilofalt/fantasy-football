@@ -9,6 +9,8 @@ import { COMMISSIONER } from "../../src/content/managers";
 import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
 import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
+import { betProblem, getLeague, leagueTick } from "./league";
+import { pushKey, subscribe } from "./notify";
 import { getSuperlatives, reveal, vote } from "./superlatives";
 import { getUsage, pingUsage } from "./usage";
 
@@ -77,6 +79,9 @@ export async function route(store: AuthStore, event: HttpEvent) {
   // Also public ESPN data (the beta's grid reads the same numbers from /api/beta/stats).
   if (method === "GET" && path === "/api/stats") return respond(await getSeasonStats());
 
+  // The league site's finished weeks and next week's matchups. The same scores the page shows everyone.
+  if (method === "GET" && path === "/api/league") return respond(await getLeague(store));
+
   if (path === "/api/bets" || path.startsWith("/api/bets/")) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to use the SportsBook." });
@@ -93,6 +98,12 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/beta/stats") return respond(await getSeasonStats());
     if (method === "GET" && path.startsWith("/api/beta/player/")) return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
     if (method === "GET" && path.startsWith("/api/beta/news/")) return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
+  }
+
+  if (path.startsWith("/api/push/")) {
+    const user = await currentUser(store, token);
+    if (!user) return json(401, { error: "Log in to turn on notifications." });
+    if (method === "GET" && path === "/api/push/key") return respond(await pushKey(store));
   }
 
   if (path === "/api/suggestions" || path.startsWith("/api/suggestions/")) {
@@ -129,10 +140,11 @@ export async function route(store: AuthStore, event: HttpEvent) {
 
     if (path.startsWith("/api/bets")) {
       const user = (await currentUser(store, token))!; // checked above
-      if (path === "/api/bets") return respond(await placeBet(store, user.manager, body));
+      const closed = (bet: { week: number; teams: readonly string[] }) => betProblem(store, bet);
+      if (path === "/api/bets") return respond(await placeBet(store, user.manager, body, closed));
       const [, , , id, action] = path.split("/");
-      if (action === "accept") return respond(await acceptBet(store, user.manager, id, body.seen));
-      if (action === "counter") return respond(await counterBet(store, user.manager, id, body));
+      if (action === "accept") return respond(await acceptBet(store, user.manager, id, body.seen, closed));
+      if (action === "counter") return respond(await counterBet(store, user.manager, id, body, closed));
       if (action === "cancel") return respond(await cancelBet(store, user.manager, id));
       if (action === "settle") return respond(await settleBet(store, user.manager, id, body.winner));
     }
@@ -144,6 +156,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
       if (path === "/api/beta/chat/delete") return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
     }
+
+    if (path === "/api/push/subscribe") return respond(await subscribe(store, (await currentUser(store, token))!.manager, body));
 
     if (path.startsWith("/api/suggestions")) {
       const user = (await currentUser(store, token))!; // checked above
@@ -190,7 +204,11 @@ let store: AuthStore | undefined;
 
 export const handler = (event: HttpEvent | SocketEvent | TickEvent) => {
   store ??= createDynamoStore(process.env.TABLE!);
-  if ("beta" in event) return tick(store);
+  // Each half runs even if the other fails.
+  if ("beta" in event) {
+    const s = store;
+    return Promise.allSettled([tick(s), leagueTick(s)]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
+  }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
   return route(store, event as HttpEvent);
 };

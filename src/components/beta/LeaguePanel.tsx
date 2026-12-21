@@ -42,7 +42,7 @@ export function useTeamScore() {
  * (a starter at halftime counts half), which is what keeps the win probability honest.
  */
 export function useTeamProjection() {
-  const { state, live, pointsOf, projOf } = useBeta();
+  const { state, live, pointsOf, projOf, gameOf } = useBeta();
   return (week: number, manager: string): { total: number; left: number; gamesLeft: number } | null => {
     if (!state || week !== state.week || weekScore(state, week, manager) !== null) return null;
     const starters = state.teams[manager].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR");
@@ -51,9 +51,9 @@ export function useTeamProjection() {
     // Like Yahoo and Sleeper: points so far plus the projection for the part of his game still to
     // play, so a starter with 0 a minute in is still projected nearly his full total.
     const thisWeek = !!live && live.seasonType === 2 && live.week === state.week;
-    const share = (r: (typeof starters)[number]) => (pointsOf(r) === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0);
+    const share = (r: (typeof starters)[number]) => (gameOf(r.team) === "bye" ? 0 : pointsOf(r) === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0);
     const total = starters.reduce((s, r) => s + (pointsOf(r) ?? 0) + (projOf(r) ?? 0) * share(r), 0) + adj;
-    return { total, left: starters.filter((r) => pointsOf(r) === null).length, gamesLeft: starters.reduce((s, r) => s + share(r), 0) };
+    return { total, left: starters.filter((r) => pointsOf(r) === null && gameOf(r.team) !== "bye").length, gamesLeft: starters.reduce((s, r) => s + share(r), 0) };
   };
 }
 
@@ -63,7 +63,7 @@ export function BetaStandings({ state }: { state: BetaState }) {
   const byPoints = [...rows].sort((a, b) => b.pf - a.pf);
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
-      <Section title="Standings" meta="Yahoo's records plus beta games">
+      <Section title="Standings" meta="Regular season">
         <DenseTable>
           <TableHead>
             <TableRow>
@@ -108,7 +108,7 @@ export function BetaStandings({ state }: { state: BetaState }) {
             ))}
           </TableBody>
         </DenseTable>
-        <Note>Only weeks the commissioner has closed in the beta count here. The winner gets their dues back.</Note>
+        <Note>Every finished week counts, Weeks 1–14 from Yahoo included. This week is added when it&apos;s final. The winner gets their dues back.</Note>
       </Section>
     </Box>
   );
@@ -140,6 +140,7 @@ export function TransactionList({ entries, dateOnly, empty = "Nothing yet.", rea
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography variant="body2" sx={{ fontSize: bodyText, lineHeight: 1.35 }}>
               <LinkedText text={l.text} />
+              {l.undone && " (undone)"}
             </Typography>
             {/* The date sits tight under the line, small, so a phone shows more moves at once. */}
             <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: { xs: "0.68rem", sm: "0.75rem" }, lineHeight: 1.4 }}>
@@ -160,9 +161,9 @@ export function TransactionList({ entries, dateOnly, empty = "Nothing yet.", rea
 export function BetaRules() {
   const items = [
     ["Teams", "12 teams, head-to-head."],
-    ["Roster", "QB, 2 RB, 2 WR, TE, W/R/T, K, DEF, 5 bench and 1 IR. 15 players total."],
+    ["Roster", "QB, 2 RB, 2 WR, TE, W/R/T, K, DEF and 5 bench: 14 active players, plus 1 on IR. A healthy player on IR blocks adds and claims until he's moved or dropped."],
     ["Scoring", "Not PPR. 1 point per 25 passing yards, 4 for a passing TD, 1 per 10 rushing or receiving yards, 6 per TD, 0.5 per rushing or receiving first down, −2 per fumble lost. Kickers get 1 per 10 yards on made field goals and −1 for any miss. Scores use the same ESPN-based live scoring as the Matchups tab."],
-    ["Waivers", "FAAB with a continual rolling list as the tiebreak. 2-day waiver period for dropped players. No limit on adds."],
+    ["Waivers", "FAAB with a continual rolling list as the tiebreak. Waivers settle at 11:59 PM Mountain. Once a player's team kicks off, he's on waivers until Wednesday night. A dropped player gets at least 2 days: dropped by Monday after playing, he clears Wednesday night; dropped Tuesday, Thursday night. Claims are private until they settle. No limit on adds."],
     ["Trades", "Players, picks and FAAB. The commissioner has a 2-day window to reject an accepted trade. No trade deadline."],
     ["Playoffs", "Top 6 make it, Weeks 15–17. Seeds 1–2 get byes; Round 1 is 3 vs 6 and 4 vs 5. The bottom 6 play the Toilet Bowl: 7 vs 10 and 8 vs 9, with seeds 11–12 on a bye."],
     ["Prize", "Most total points from Week 1 through Week 17, byes included, gets their dues back."],

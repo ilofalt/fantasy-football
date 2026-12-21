@@ -73,12 +73,17 @@ The **Beta** button in the header opens `/beta.html`, a separate trial of a leag
 - `npm run beta:seed` copies rosters, records and FAAB from the site's own Week data into `public/beta/seed.json`. The commissioner presses **Start the beta** on the Commissioner tab to load it.
 - `npm run beta:players` builds `public/beta/players.json` (all NFL players) from ESPN, for the Players tab. Run it on your own computer.
 - League Chat (League → League Chat, or the chat button in the header) lives in its own item, `BETA#CHAT` ([`lambda/auth/beta-chat.ts`](lambda/auth/beta-chat.ts)). Anyone can React (😂 😡 🔥 🤡 💀 👀 🗑️, plus a comment) to a trade, a pickup, drop or waiver win, or a player in another team's lineup on the matchup page. That posts a line like "Daniel laughed at Nicholas starting Justin Tucker" to the chat. The server writes that line from the league state ([`src/lib/beta/chat.ts`](src/lib/beta/chat.ts)).
-- Scores use the same ESPN live points as the Matchups tab. The commissioner closes each week on the Commissioner tab.
+- Scores use the same ESPN live points as the Matchups tab. Weeks close on their own about 8 hours after the last kickoff. The auth Lambda's every-minute check settles waivers, trades and weeks whether or not anyone has the beta open.
+- Waivers settle at 11:59 PM Mountain. Everyone whose NFL team has kicked off is on waivers until Wednesday night (`state.weekly`); a dropped player also gets at least 2 days. Claims are private until they settle.
+- The commissioner can edit any roster, undo a single move, open keeper picks and start the next season (Commissioner tab).
+- Notifications (trade offers, waiver results, a starter ruled Out) are built but switched off: set `NOTIFICATIONS_ENABLED` in [`src/lib/notify/config.ts`](src/lib/notify/config.ts) to `true` and push.
 - Changes to `lambda/` deploy on their own with the next push to `main`.
 
 ## Weekly updates
 
-After each NFL week is final, follow [`WEEKLY_UPDATE.md`](WEEKLY_UPDATE.md). It lists every file that changes: scores, standings and the Playoff Picture, trades, waivers, FAAB, news, the personal recaps, and the running jokes.
+The scores roll over by themselves ([`src/lib/season/auto.ts`](src/lib/season/auto.ts), [`lambda/auth/league.ts`](lambda/auth/league.ts), `/api/league`). When a week's games are over, its final scores are worked out from ESPN's stats and kept; the brackets, the Most Points race and side bets follow. After Tuesday's stat corrections the Matchups tab moves to the next week with last week's lineups, until the new week's file has Yahoo's. Yahoo numbers entered by hand always win.
+
+For the lineups and the write-ups, follow [`WEEKLY_UPDATE.md`](WEEKLY_UPDATE.md). It lists every file that changes: scores, standings and the Playoff Picture, trades, waivers, FAAB, news, the personal recaps, and the running jokes.
 
 ## Deployment
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Alert from "@mui/material/Alert";
 import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -25,8 +26,8 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { isOutStatus, ownerOf } from "@/lib/beta/engine";
-import { POSITIONS, ROSTER_SIZE, type BetaPlayer, type Pos } from "@/lib/beta/types";
+import { activeCount, clearDay, irProblem, isOutStatus, ownerOf, staysOnIr, waiverUntil } from "@/lib/beta/engine";
+import { ACTIVE_SIZE, POSITIONS, type BetaPlayer, type Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
 import { TransactionList } from "./LeaguePanel";
 import { yahooActivity } from "@/lib/beta/yahoo";
@@ -44,16 +45,20 @@ const fmtUntil = (ms: number, now: number) => {
 };
 
 export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: () => void }) {
-  const { me, state, run, busy, lockedOf, injuryOf } = useBeta();
+  const { me, state, run, busy, lockedOf, injuryOf, injuriesLoaded } = useBeta();
   const now = useNow();
   const [bid, setBid] = useState("0");
   const [dropId, setDropId] = useState("");
   const [toIr, setToIr] = useState(false);
   const team = me && state ? state.teams[me] : null;
   if (!player || !state || !team) return null;
-  const waiver = state.onWaivers[player.id];
-  const onWaivers = !!waiver && waiver.until > now;
-  const full = team.roster.length >= ROSTER_SIZE;
+  const until = waiverUntil(state, player, now);
+  // His game just started: he's on waivers as of now, before the league has caught up.
+  const onWaivers = until !== null || lockedOf(player);
+  const full = activeCount(team) >= ACTIVE_SIZE;
+  const blocked = injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status), dropId) : null;
+  // A starter who has played can't be dropped. A bench or IR player can.
+  const stuck = (r: { slot: string; team: string } & BetaPlayer) => !onWaivers && lockedOf(r) && r.slot !== "BN" && r.slot !== "IR";
   const canIr = isOutStatus(injuryOf(player)?.status);
   const needDrop = full && !(toIr && canIr);
 
@@ -77,7 +82,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           <Typography color="text.secondary">
             {player.pos} · {player.team}
             {onWaivers
-              ? `. He's on waivers for ${fmtUntil(waiver.until, now)}; the highest FAAB bid wins when it ends, and ties go to whoever is first on the rolling list.`
+              ? `. He's on waivers until ${until === null ? "Wednesday night" : clearDay(until)}; the highest FAAB bid wins then, and ties go to whoever is first on the rolling list. Nobody can see your claim before that.`
               : ". He's a free agent, so he joins your team right away."}
           </Typography>
           {onWaivers && (
@@ -89,6 +94,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
               slotProps={{ htmlInput: { min: 0, max: team.faab, step: 1 } }}
             />
           )}
+          {blocked && <Alert severity="warning">{blocked}</Alert>}
           <FormControlLabel
             control={<Checkbox checked={toIr && canIr} disabled={!canIr} onChange={(e) => setToIr(e.target.checked)} />}
             label={canIr ? "Put him in my IR spot" : "Put him in my IR spot (only players listed as Out or on injured reserve)"}
@@ -102,8 +108,8 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           >
             <MenuItem value="">{needDrop ? "Pick a player" : "No one"}</MenuItem>
             {team.roster.map((r) => (
-              <MenuItem key={r.id} value={r.id} disabled={!onWaivers && lockedOf(r)}>
-                {r.name} ({r.pos} · {r.team}){!onWaivers && lockedOf(r) ? " · game started" : ""}
+              <MenuItem key={r.id} value={r.id} disabled={stuck(r) || (needDrop && r.slot === "IR")}>
+                {r.name} ({r.pos} · {r.team}){stuck(r) ? " · game started" : r.slot === "IR" ? " · on IR" : ""}
               </MenuItem>
             ))}
           </TextField>
@@ -112,7 +118,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
       <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
         <DialogError />
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={submit} disabled={busy || (needDrop && !dropId)}>
+        <Button variant="contained" onClick={submit} disabled={busy || !!blocked || (needDrop && !dropId)}>
           {onWaivers ? "Place claim" : "Add player"}
         </Button>
       </DialogActions>
@@ -149,7 +155,7 @@ function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.React
 const fits = (p: BetaPlayer, want: Pos | "ALL" | "FLEX") => want === "ALL" || (want === "FLEX" ? p.pos === "RB" || p.pos === "WR" || p.pos === "TE" : p.pos === want);
 
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
-  const { me, state, players, poolLoaded, run, busy } = useBeta();
+  const { me, state, players, poolLoaded, run, busy, lockedOf } = useBeta();
   const now = useNow();
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<Pos | "ALL" | "FLEX">("ALL");
@@ -197,7 +203,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
     const q = query.trim().toLowerCase();
     return players
       .filter((p) => {
-        const wired = !!state.onWaivers[p.id] && state.onWaivers[p.id].until > now;
+        const wired = waiverUntil(state, p, now) !== null || lockedOf(p);
         if (show === "all") return true;
         if (show === "watch") return watch.includes(p.id);
         if (ownerOf(state, p.id)) return false;
@@ -215,7 +221,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         return (dir === "asc" ? va - vb : vb - va) || byFpts;
       });
     // statOf changes when the season stats arrive.
-  }, [players, state, query, pos, show, sort, dir, watch, now, statOf]);
+  }, [players, state, query, pos, show, sort, dir, watch, now, statOf, lockedOf]);
 
   // Dropdown suggestions as you type: names starting with what you typed first
   // (first or last name), then names that merely contain it.
@@ -236,7 +242,12 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
 
   if (!state || !me) return null;
   const team = state.teams[me];
-  const onWire = Object.values(state.onWaivers).filter((w) => w.until > now).sort((a, b) => a.until - b.until);
+  // Dropped players, each with the later of his own 2 days and Wednesday night if his team has played.
+  const onWire = Object.values(state.onWaivers)
+    .map((w) => ({ player: w.player, until: waiverUntil(state, w.player, now) ?? 0 }))
+    .filter((w) => w.until > now)
+    .sort((a, b) => a.until - b.until);
+  const weekly = state.weekly && state.weekly.until > now ? state.weekly : null;
 
   if (mode === "players") {
     return (
@@ -304,14 +315,13 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           onSort={onSort}
           value={statOf}
           status={(p) => {
-            const w = state.onWaivers[p.id];
+            const until = waiverUntil(state, p, now);
             const owner = ownerOf(state, p.id);
             if (owner) return owner === me ? "Your team" : owner;
-            return w && w.until > now ? `Waivers · ${fmtUntil(w.until, now)}` : "FA";
+            return until !== null ? `Waivers · ${fmtUntil(until, now)}` : lockedOf(p) ? "Waivers" : "FA";
           }}
           actions={(p) => {
             const owner = ownerOf(state, p.id);
-            const w = state.onWaivers[p.id];
             return (
               <Stack direction="row" sx={{ alignItems: "center" }}>
                 <IconButton
@@ -330,7 +340,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                 </IconButton>
                 {!owner && (
                   <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)} sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.7rem", md: "0.8125rem" } }}>
-                    {w && w.until > now ? "Claim" : "Add"}
+                    {waiverUntil(state, p, now) !== null || lockedOf(p) ? "Claim" : "Add"}
                   </Button>
                 )}
               </Stack>
@@ -386,7 +396,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         <Chip size="small" color="primary" label={`FAAB $${team.faab}`} />
         {myPriority > 0 && <Chip size="small" variant="outlined" label={`Waiver priority #${myPriority} of ${state.waiverPriority.length}`} />}
         <Chip size="small" variant="outlined" label={`${mine.length} claim${mine.length === 1 ? "" : "s"} in`} />
-        <Chip size="small" variant="outlined" label={`${onWire.length} on waivers`} />
+        <Chip size="small" variant="outlined" label={`${onWire.length} dropped, on waivers`} />
       </Stack>
 
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
@@ -456,13 +466,19 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             )}
             <Note>
               {mine.length > 1 && "Claims are settled top to bottom: if #1 wins, it’s done before #2 is looked at, so put the one you want most (and any that drop the same player) first. "}
-              Other managers can&apos;t see your bids.
+              Nobody else can see your claims until they settle.
             </Note>
           </Section>
 
           <Section title="On waivers now" meta={onWire.length > 0 ? "Soonest to clear first" : undefined}>
+            {weekly && (
+              <Note>
+                Everyone whose team has played in Week {weekly.week} is on waivers until {clearDay(weekly.until)} (11:59 PM Mountain). Claim them from the
+                Players tab. Dropped players are listed here.
+              </Note>
+            )}
             {onWire.length === 0 ? (
-              <Empty>Nobody is on waivers. Dropped players sit here for 2 days before they become free agents.</Empty>
+              <Empty>No dropped players right now. They sit here for at least 2 days before they become free agents.</Empty>
             ) : (
               <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
                 {onWire.map((w) => {

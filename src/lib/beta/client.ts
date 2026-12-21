@@ -142,6 +142,8 @@ export interface SeasonStats {
   columns: string[];
   /** Keyed by ESPN athlete id; values line up with `columns`. */
   players: Record<string, (number | null)[]>;
+  /** Team defenses' season points and games, by team. */
+  defenses?: Record<string, { fpts: number; games: number }>;
 }
 
 /** Season stats for every NFL player (the Players tab's grid). Null if ESPN didn't answer. */

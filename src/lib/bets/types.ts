@@ -2,8 +2,8 @@
 // picks a winner and puts up an amount, and one other manager accepts it by
 // taking the other team. Instead of accepting, that manager can counter with a
 // different amount; from then on the bet is locked between the two of them,
-// trading offers until one accepts. The league commissioner settles it
-// afterward and moves the FAAB in Yahoo by hand.
+// trading offers until one accepts. It settles itself from the final score
+// (lambda/auth/league.ts); the commissioner moves the FAAB in Yahoo by hand.
 
 export const COMMISSIONER_TITLE = "Great and Powerful League Commissioner";
 export const MAX_BET = 1000;
@@ -32,6 +32,8 @@ export interface Bet {
   offeredBy: string;
   /** The manager who won the bet, once settled. */
   winner: string | null;
+  /** Settled from the final score, not by the commissioner. */
+  auto?: true;
   /** Epoch milliseconds. */
   createdAt: number;
 }

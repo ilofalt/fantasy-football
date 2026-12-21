@@ -13,6 +13,7 @@ import { teamImage } from "@/content/teamImages";
 import Alert from "@mui/material/Alert";
 import {
   liveProjection,
+  matchupDone,
   projectedWinner,
   winChance,
   winPct,
@@ -200,7 +201,7 @@ function Row({ label, left, right }: { label: string; left: RosterPlayer | null;
 export function MatchupDetailContent({
   matchup,
   note,
-  final = false,
+  final: weekFinal = false,
   me = null,
 }: {
   matchup: RosterMatchup;
@@ -212,6 +213,9 @@ export function MatchupDetailContent({
 }) {
   const [a, b] = matchup.teams;
   const { starters, bench } = lineupRows(a, b);
+  // Over once nobody in this game has anything left to play, even if the week isn't.
+  const final = weekFinal || matchupDone(matchup);
+  const gap = (a.points ?? 0) - (b.points ?? 0);
   const projA = final ? undefined : liveProjection(a);
   const projB = final ? undefined : liveProjection(b);
   const favorite =
@@ -232,6 +236,17 @@ export function MatchupDetailContent({
         <ManagerHeader team={b} align="right" projected={projB} chance={chanceB} />
       </Box>
       {chanceA !== undefined && <WinBar a={a.manager} b={b.manager} chance={chanceA} me={me} />}
+      {final && a.points !== undefined && b.points !== undefined && (
+        <Typography variant="body2" sx={{ textAlign: "center" }} data-testid="result">
+          {gap === 0 ? (
+            "Final. Tied."
+          ) : (
+            <>
+              Final: <strong>{gap > 0 ? a.manager : b.manager}</strong> won by {Math.abs(gap).toFixed(2)}
+            </>
+          )}
+        </Typography>
+      )}
       {favorite !== undefined && (
         <Typography variant="body2" sx={{ textAlign: "center" }}>
           {favorite ? (
@@ -292,10 +307,13 @@ export function NeedBox({ headline, detail }: { headline: string; detail: string
   );
 }
 
+export const byeLabel = (bye: RosterBye) => (bye.idle ? "No game" : bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye");
+
 /** The message on a bye: no opponent, but the points still count for the Most Points Race. */
 export function byeMessage(bye: RosterBye, isMe: boolean): string {
   const who = isMe ? "You have" : `${bye.team.manager} has`;
   const your = isMe ? "your" : "their";
+  if (bye.idle) return `${who} no game this week. But the points scored still matter: ${your} lineup's points count toward the race for most points scored, and the season's points leader gets their dues back.`;
   return bye.bracket === "playoffs"
     ? `${who} a first-round playoff bye, so there's no opponent this week. But the points scored still matter: ${your} lineup's points count toward the race for most points scored, and the season's points leader gets their dues back.`
     : `${who} a Toilet Bowl bye, so there's nobody to lose to this week. But the points scored still matter: ${your} lineup's points count toward the race for most points scored, and the season's points leader gets their dues back.`;
@@ -340,8 +358,8 @@ export function ByeDetailContent({ bye, isMe = false, final = false }: { bye: Ro
         <Stack sx={{ alignItems: "flex-end", textAlign: "right" }}>
           <Chip
             size="small"
-            label={bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye"}
-            color={bye.bracket === "playoffs" ? "primary" : "default"}
+            label={byeLabel(bye)}
+            color={bye.bracket === "playoffs" && !bye.idle ? "primary" : "default"}
             variant="outlined"
             sx={{ mb: 1 }}
           />
@@ -412,7 +430,9 @@ export default function MatchupDetail({
   const title = matchup
     ? `${matchup.teams[0].manager} vs. ${matchup.teams[1].manager}`
     : shownBye
-      ? `${shownBye.team.manager}, ${shownBye.bracket === "playoffs" ? "playoff" : "Toilet Bowl"} bye`
+      ? shownBye.idle
+        ? shownBye.team.manager
+        : `${shownBye.team.manager}, ${shownBye.bracket === "playoffs" ? "playoff" : "Toilet Bowl"} bye`
       : "";
   const id = matchup?.id ?? shownBye?.id;
   return (

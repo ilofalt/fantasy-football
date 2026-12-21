@@ -11,9 +11,10 @@ import {
 import type { Bet } from "../../src/lib/bets/types";
 import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
+import type { Results } from "../../src/lib/season/auto";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, Session, Socket, UsageDay, User } from "./core";
+import type { AuthStore, PushState, Session, Socket, UsageDay, User } from "./core";
 
 /** A stored bet item back to a Bet (drops the key). */
 function toBet(item: Record<string, unknown>): Bet {
@@ -38,6 +39,8 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
 //   BETA#STATE        the Yahoo-replacement beta's whole league state (JSON in `state`) and a `version` for safe saves
+//   LEAGUE#RESULTS   finished weeks' scores for the league site (JSON in `results`)
+//   PUSH#STATE        notification keys and subscriptions (JSON in `push`)
 //   BETA#CHAT         the beta's league chat (JSON list in `messages`, newest last, capped) and a `version`
 //   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
 //   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
@@ -210,6 +213,24 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
         if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
         throw err;
       }
+    },
+
+    async getResults() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "LEAGUE#RESULTS" } }));
+      return Item ? (JSON.parse(Item.results as string) as Results) : {};
+    },
+
+    async putResults(results) {
+      await client.send(new PutCommand({ TableName: table, Item: { pk: "LEAGUE#RESULTS", results: JSON.stringify(results) } }));
+    },
+
+    async getPush() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "PUSH#STATE" } }));
+      return Item ? (JSON.parse(Item.push as string) as PushState) : { subs: {} };
+    },
+
+    async putPush(push) {
+      await client.send(new PutCommand({ TableName: table, Item: { pk: "PUSH#STATE", push: JSON.stringify(push) } }));
     },
 
     async getChat() {

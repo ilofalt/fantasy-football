@@ -102,6 +102,47 @@ export interface LogEntry {
   at: number;
   kind: "add" | "drop" | "claim" | "waiver" | "trade" | "lineup" | "commish" | "score";
   text: string;
+  /** What the move changed, so the commissioner can undo it (adds, drops, waiver wins, trades, roster edits). */
+  undo?: MoveUndo;
+  /** The commissioner undid this move. */
+  undone?: true;
+}
+
+export interface MoveUndo {
+  /** Each player who changed hands: where he was (null = nobody's), the slot he had, and where he went. */
+  players: { player: BetaPlayer; slot: string; from: string | null; to: string | null }[];
+  /** FAAB each manager gained (or lost, negative). */
+  faab: Record<string, number>;
+  picks: { pick: string; from: string; to: string }[];
+}
+
+/**
+ * Weekly waivers: once an NFL team's game kicks off, every player on it who isn't on a roster goes on
+ * waivers until Wednesday night.
+ */
+export interface WeeklyWaivers {
+  week: number;
+  /** Wednesday night after the week's last game (epoch ms). */
+  until: number;
+  /** NFL teams that have kicked off. */
+  teams: string[];
+}
+
+/** Keeper picks for next season. The commissioner opens them and sets how many each team can keep. */
+export interface KeeperState {
+  open: boolean;
+  limit: number;
+  /** Player ids by manager. */
+  picks: Record<string, string[]>;
+}
+
+/** A finished season, kept when the next one starts. */
+export interface SeasonArchive {
+  season: number;
+  standings: { manager: string; w: number; l: number; t: number; pf: number }[];
+  scores: Record<string, Record<string, number>>;
+  matchups: Record<string, Game[]>;
+  keepers: Record<string, string[]>;
 }
 
 export interface Notice {
@@ -136,6 +177,13 @@ export interface BetaState {
   teams: Record<string, BetaTeam>;
   /** Dropped players, claimable by waiver until `until` (epoch ms). */
   onWaivers: Record<string, { player: BetaPlayer; until: number }>;
+  /** Everyone who has played this week and isn't on a team, on waivers until Wednesday night. */
+  weekly?: WeeklyWaivers;
+  keepers?: KeeperState;
+  /** Finished seasons, oldest first. */
+  archive?: SeasonArchive[];
+  /** The picks each team held for this season's draft (in person), kept when the season starts. */
+  draft?: { year: number; picks: Record<string, string[]> };
   claims: Claim[];
   /** Continual rolling list: first has priority on tied bids. */
   waiverPriority: string[];
@@ -180,7 +228,10 @@ export interface BoxEntry extends RosterEntry {
 export const REGULAR_SEASON_WEEKS = 14;
 export const LAST_WEEK = 17;
 
+/** The most players a team can have: 14 active (9 starters and 5 bench) plus one on IR. */
 export const ROSTER_SIZE = 15;
+export const ACTIVE_SIZE = 14;
+export const FAAB_BUDGET = 100;
 export const WAIVER_PERIOD_MS = 2 * 24 * 60 * 60 * 1000;
 export const TRADE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_LOG = 300;
@@ -196,7 +247,7 @@ export const SLOT_LIMITS: Record<string, number> = {
   K: 1,
   DEF: 1,
   // The bench takes anyone who isn't starting, so a starter can always be benched (leaving his
-  // spot empty). The 15-player roster limit is what keeps it from growing.
+  // spot empty). The 14-player active limit is what keeps it from growing.
   BN: 15,
   IR: 1,
 };

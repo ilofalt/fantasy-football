@@ -97,7 +97,7 @@ export function BetaBrackets({ state }: { state: BetaState }) {
     // Nobody has played yet: no score to show, just as the Matchups tab shows none.
     if (!starters.some((r) => pointsOf(r) !== null)) continue;
     const points = starters.reduce((x, r) => x + (pointsOf(r) ?? 0), 0) + adj;
-    live.teams[manager] = { points: Math.round(points * 100) / 100, proj: proj.total };
+    live.teams[manager] = { points: Math.round(points * 100) / 100, proj: proj.total, done: proj.gamesLeft === 0 };
   }
   return (
     <Stack spacing={3}>
@@ -146,7 +146,7 @@ export function BetaPower({ state }: { state: BetaState }) {
     .map((s) => ({ ...s, power: 0.5 * zw(s.win) + 0.3 * za(s.avg) + 0.2 * zr(s.recent) }))
     .sort((a, b) => b.power - a.power);
   return (
-    <Section title="Power rankings" meta={weeks.length ? "Avg pts from finished beta weeks" : "Scoring uses this week's projection"}>
+    <Section title="Power rankings" meta={weeks.length ? "Avg pts from finished weeks" : "Scoring uses this week's projection"}>
       <DenseTable>
         <TableHead>
           <TableRow>
@@ -167,7 +167,7 @@ export function BetaPower({ state }: { state: BetaState }) {
           ))}
         </TableBody>
       </DenseTable>
-      <Note>50% record, 30% scoring, 20% the last three weeks. Before any beta weeks are finished, scoring uses this week&apos;s projection.</Note>
+      <Note>50% record, 30% scoring, 20% the last three weeks. Before any weeks are finished, scoring uses this week&apos;s projection.</Note>
     </Section>
   );
 }

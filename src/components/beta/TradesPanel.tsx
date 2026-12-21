@@ -20,8 +20,8 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloseIcon from "@mui/icons-material/Close";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { legsOf, partiesOf, sentBy, sentTo, waitingOn } from "@/lib/beta/engine";
-import { ROSTER_SIZE, type BetaState, type BetaTeam, type BetaTrade, type TradeLeg } from "@/lib/beta/types";
+import { activeCount, legsOf, partiesOf, sentBy, sizeAfter, waitingOn } from "@/lib/beta/engine";
+import { ACTIVE_SIZE, type BetaState, type BetaTeam, type BetaTrade, type TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
@@ -122,7 +122,7 @@ function SendsBox({
       <Stack direction="row" sx={{ px: 1.5, py: 0.75, bgcolor: "action.hover", justifyContent: "space-between", alignItems: "baseline" }}>
         <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{m === me ? "You send" : `${m} sends`}</Typography>
         <Typography color="text.secondary" sx={{ fontSize: "0.75rem" }}>
-          {team.roster.length}/{ROSTER_SIZE} players · ${team.faab} FAAB
+          {activeCount(team)}/{ACTIVE_SIZE} active · ${team.faab} FAAB
         </Typography>
       </Stack>
       <Stack spacing={1} sx={{ p: 1.5 }}>
@@ -230,9 +230,10 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
     }
   const names: Record<string, string> = Object.fromEntries(teams.flatMap((m) => state.teams[m].roster.map((r) => [r.id, r.name])));
   const sizeAfter = (m: string) =>
-    state.teams[m].roster.length - legs.filter((l) => l.from === m).reduce((n, l) => n + l.players.length, 0) + legs.filter((l) => l.to === m).reduce((n, l) => n + l.players.length, 0);
-  const over = sizeAfter(me) - drops.length - ROSTER_SIZE;
-  const needDrops = sizeAfter(me) - ROSTER_SIZE;
+    state.teams[m].roster.filter((r) => r.slot !== "IR" && !legs.some((l) => l.from === m && l.players.includes(r.id))).length + legs.filter((l) => l.to === m).reduce((n, l) => n + l.players.length, 0);
+  const onIr = new Set(state.teams[me].roster.filter((r) => r.slot === "IR").map((r) => r.id));
+  const over = sizeAfter(me) - drops.filter((d) => !onIr.has(d)).length - ACTIVE_SIZE;
+  const needDrops = sizeAfter(me) - ACTIVE_SIZE;
   const outgoing = new Set(legs.filter((l) => l.from === me).flatMap((l) => l.players));
   const emptyHanded = three ? teams.filter((m) => !legs.some((l) => l.to === m)) : [];
   const brokeTeams = teams.filter((m) => legs.filter((l) => l.from === m).reduce((n, l) => n + l.faab, 0) > state.teams[m].faab);
@@ -393,7 +394,7 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
   const legs = legsOf(trade);
   const mine = state.teams[me];
   const out = sentBy(trade, me);
-  const need = mine.roster.length - out.players.length + sentTo(trade, me).players.length - ROSTER_SIZE;
+  const need = sizeAfter(state, trade, me, []) - ACTIVE_SIZE;
   const still = waitingOn(trade).filter((m) => m !== me);
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">

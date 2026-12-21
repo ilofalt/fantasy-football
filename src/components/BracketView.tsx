@@ -1,22 +1,26 @@
+"use client";
+
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import type { Theme } from "@mui/material/styles";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import WcIcon from "@mui/icons-material/Wc";
 import type { BracketGame, PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 
 /** Live points for the week being played, by manager, for games that aren't final yet. */
-export type LiveScores = { week: number; teams: Record<string, { points: number; proj: number }> };
+export type LiveScores = { week: number; teams: Record<string, { points: number; proj: number; done?: boolean }> };
 
 /** Opens the matchup screen for a bracket game: its week and both managers. */
 export type OpenGame = (week: number, a: string, b: string) => void;
 
 // The bracket drawn as a bracket: one column per week plus the winner's box, games joined by lines.
 // A round that feeds a round of the same size (Round 1 into the reseeded semifinals) is joined by
-// dashed lines, since who meets whom isn't fixed until the round is over. On a phone the whole
-// thing scrolls sideways. With `onOpen`, a game whose two teams are known is a button that opens
+// dashed lines, since who meets whom isn't fixed until the round is over. On a phone the rounds
+// stack top to bottom instead. With `onOpen`, a game whose two teams are known is a button that opens
 // the matchup screen (only for weeks `canOpen` allows: ones with lineups to show).
 
 const GAP = 32; // px between columns, where the lines run
@@ -158,6 +162,8 @@ function GameCard({
   const managers = game.slots.map((s) => ("seed" in s ? seeded.find((t) => t.seed === s.seed)?.manager : undefined));
   const liveRows = !game.scores && live && live.week === week ? managers.map((m) => (m ? live.teams[m] : undefined)) : undefined;
   const isLive = !!liveRows && liveRows.every(Boolean);
+  // Nobody in it has anything left to play: over, though the week isn't closed yet.
+  const over = isLive && liveRows!.every((r) => r!.done);
   const scores = game.scores ?? (isLive ? ([liveRows![0]!.points, liveRows![1]!.points] as [number, number]) : undefined);
   const leader = game.scores ? w : isLive && scores && scores[0] !== scores[1] ? (scores[0] > scores[1] ? 0 : 1) : null;
 
@@ -188,11 +194,11 @@ function GameCard({
         <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
           {title}
         </Typography>
-        {isLive ? (
+        {isLive && !over ? (
           <Box component="span" sx={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em", color: "error.contrastText", bgcolor: "error.main", borderRadius: 0.5, px: 0.75 }}>
             LIVE
           </Box>
-        ) : game.scores ? (
+        ) : game.scores || over ? (
           <Typography component="span" color="text.secondary" sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase" }}>
             Final
           </Typography>
@@ -204,7 +210,7 @@ function GameCard({
           slot={game.slots[i]}
           seeded={seeded}
           score={scores?.[i]}
-          proj={isLive ? liveRows![i]!.proj : undefined}
+          proj={isLive && !over ? liveRows![i]!.proj : undefined}
           bold={leader === i}
           tag={tagFor(i)}
           byeSeed={byeSeed}
@@ -268,6 +274,7 @@ export default function BracketView({
   /** Whether a week's games can be opened (a week with lineups to show). */
   canOpen?: (week: number) => boolean;
 }) {
+  const phone = useMediaQuery((t: Theme) => t.breakpoints.down("sm"));
   const managerOf = (slot: Slot) => ("seed" in slot ? seeded.find((t) => t.seed === slot.seed)?.manager : undefined);
   const openerFor = (game: BracketGame, week: number) => {
     const [a, b] = game.slots.map(managerOf);
@@ -280,6 +287,68 @@ export default function BracketView({
   const columns = rounds.length + 1;
   const half = `${GAP / 2}px`;
   const lineX = (dashed: boolean) => ({ borderTop: 2, borderTopStyle: dashed ? "dashed" : "solid", borderColor: LINE });
+
+  const titleOf = (r: number, i: number) => (r === last ? rounds[r].name : rounds[r].games.length > 1 ? `Game ${i + 1}` : rounds[r].name);
+  const cardFor = (g: BracketGame, r: number, i: number) => (
+    <GameCard
+      game={g}
+      title={titleOf(r, i)}
+      seeded={seeded}
+      advances={bracket.advances}
+      final={r === last}
+      live={live}
+      week={rounds[r].week}
+      byeSeed={byeSeed}
+      onOpen={openerFor(g, rounds[r].week)}
+    />
+  );
+  const byeList = (seeds: number[]) => (
+    <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75, mt: 1 }}>
+      <Typography component="span" color="text.secondary" sx={{ width: "100%", fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+        Byes
+      </Typography>
+      {seeds.map((seed) => (
+        <Box
+          key={seed}
+          data-testid="bye-team"
+          sx={{ border: 1, borderColor: "divider", borderRadius: 3, px: 1.25, py: 0.25, fontSize: "0.8rem", whiteSpace: "nowrap" }}
+        >
+          <Box component="strong" sx={{ mr: 0.5 }}>
+            {seed}
+          </Box>
+          {seeded.find((x) => x.seed === seed)?.manager ?? "TBD"}
+        </Box>
+      ))}
+    </Stack>
+  );
+
+  // Phones: the rounds stack top to bottom, so every round is in view without scrolling sideways.
+  if (phone)
+    return (
+      <Box component="section" aria-label={label}>
+        <Stack spacing={2}>
+          {rounds.map((round, r) => (
+            <Box key={round.week} data-testid="bracket-round">
+              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
+                Week {round.week} · {round.name}
+              </Typography>
+              <Stack spacing={1}>
+                {round.games.map((g, i) => (
+                  <Box key={i}>{cardFor(g, r, i)}</Box>
+                ))}
+              </Stack>
+              {round.byes && round.byes.length > 0 && byeList(round.byes)}
+            </Box>
+          ))}
+          <Box>
+            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
+              {bracket.advances === "winner" ? "Champion" : "Last place"}
+            </Typography>
+            <EndBox bracket={bracket} seeded={seeded} />
+          </Box>
+        </Stack>
+      </Box>
+    );
 
   return (
     <Box component="section" aria-label={label}>
@@ -333,17 +402,7 @@ export default function BracketView({
                           : {}),
                       }}
                     >
-                      <GameCard
-                        game={g}
-                        title={r === last ? round.name : round.games.length > 1 ? `Game ${i + 1}` : round.name}
-                        seeded={seeded}
-                        advances={bracket.advances}
-                        final={r === last}
-                        live={live}
-                        week={round.week}
-                        byeSeed={byeSeed}
-                        onOpen={openerFor(g, round.week)}
-                      />
+                      {cardFor(g, r, i)}
                     </Box>
                   ))}
                   {/* The elbow's upright, from the middle of the first game of each pair to the second. */}
@@ -368,28 +427,7 @@ export default function BracketView({
                     })}
                 </Box>
                 <Box>
-                  {round.byes && round.byes.length > 0 && (
-                    <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75, mt: 1 }}>
-                      <Typography component="span" color="text.secondary" sx={{ width: "100%", fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                        Byes
-                      </Typography>
-                      {round.byes.map((seed) => {
-                        const t = seeded.find((x) => x.seed === seed);
-                        return (
-                          <Box
-                            key={seed}
-                            data-testid="bye-team"
-                            sx={{ border: 1, borderColor: "divider", borderRadius: 3, px: 1.25, py: 0.25, fontSize: "0.8rem", whiteSpace: "nowrap" }}
-                          >
-                            <Box component="strong" sx={{ mr: 0.5 }}>
-                              {seed}
-                            </Box>
-                            {t?.manager ?? "TBD"}
-                          </Box>
-                        );
-                      })}
-                    </Stack>
-                  )}
+                  {round.byes && round.byes.length > 0 && byeList(round.byes)}
                 </Box>
               </Box>
             );

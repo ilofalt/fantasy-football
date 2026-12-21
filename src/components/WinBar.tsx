@@ -9,7 +9,8 @@ import Typography from "@mui/material/Typography";
  * manager's side is green and their opponent's red; a game they're not in keeps the league colors.
  */
 export default function WinBar({ a, b, chance, me }: { a: string; b: string; chance: number; me?: string | null }) {
-  const pct = Math.round(chance * 100);
+  // Never 0% or 100% while there's something left to play (a decided game doesn't show the bar).
+  const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
   const colorOf = (m: string, other: string) => (me && m === me ? "success.main" : me && other === me ? "error.main" : null);
   const left = colorOf(a, b);
   const right = colorOf(b, a);

@@ -15,7 +15,7 @@ changes a setting, update both files.
 | Fractional / negative points | Yes / Yes |
 | Bench players locked | No |
 | Keeper league | Yes |
-| Waivers | FAB with a continual rolling list tiebreak; 2-day waiver period; weekly waivers run game time to Tuesday |
+| Waivers | FAB with a continual rolling list tiebreak; 2-day waiver period; weekly waivers run game time to Tuesday. In the beta: once a player's team kicks off he's on waivers until Wednesday at 11:59 PM Mountain, and a dropped player always gets at least 2 days (dropped Tuesday, he clears Thursday night) |
 | Injured free agents | Can go straight to the IR slot |
 | Post-draft players | Follow waiver rules |
 | Acquisitions | No limit per week or per season |

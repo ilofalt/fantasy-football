@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import LockIcon from "@mui/icons-material/Lock";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
+import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -21,10 +22,11 @@ import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { isOutStatus } from "@/lib/beta/engine";
-import { ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
+import { activeCount, irProblem, isOutStatus, staysOnIr } from "@/lib/beta/engine";
+import { ACTIVE_SIZE, ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { lineupProblems, optimalLineup, type LineupPlayer, type LineupProblem } from "@/lib/beta/lineup";
 import { useBeta } from "./BetaContext";
+import { KeeperPicks } from "./CommissionerTools";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
@@ -45,7 +47,7 @@ const SECTIONS: { label: string; slots: string[] }[] = [
 ];
 
 export default function TeamPanel() {
-  const { me, state, run, busy, pointsOf, projOf, injuryOf, lockedOf, gameOf } = useBeta();
+  const { me, state, run, busy, pointsOf, projOf, injuryOf, injuriesLoaded, lockedOf, gameOf } = useBeta();
   const { value: statOf } = useStatValue();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
@@ -117,8 +119,9 @@ export default function TeamPanel() {
   const pts = starters.reduce((s, r) => s + (pointsOf(r) ?? 0), 0);
   const hurt = starters.filter((r) => {
     const i = injuryOf(r);
-    // On your own team, starters who are Out are in the problem bar instead.
-    return i && /out|injured reserve|doubtful|questionable|suspend/i.test(i.status) && !(mine && isOutStatus(i.status) && !lockedOf(r));
+    // Once his game has started there's nothing left to decide. On your own team, starters who are Out
+    // are in the problem bar instead.
+    return i && !lockedOf(r) && /out|injured reserve|doubtful|questionable|suspend/i.test(i.status) && !(mine && isOutStatus(i.status));
   });
   const anyPts = team.roster.some((r) => pointsOf(r) !== null);
   // Projected total: points already scored plus projections for players who haven't played.
@@ -191,6 +194,11 @@ export default function TeamPanel() {
   const best = optimalLineup(lineupNow);
   const canOptimize = mine && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
 
+  // A healthy player on IR blocks every add and claim until he's moved or dropped.
+  const irBlock = mine && injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status)) : null;
+  const onIr = team.roster.find((r) => r.slot === "IR");
+  const droppable = (r: RosterEntry) => !lockedOf(r) || r.slot === "BN" || r.slot === "IR";
+
   // Phones get the compact sizes (so the whole lineup fits); desktops keep the roomier ones.
   const chip = wide ? "medium" : "small";
   return (
@@ -212,7 +220,7 @@ export default function TeamPanel() {
           ))}
         </TextField>
         <Chip size={chip} label={`FAAB $${team.faab}`} variant="outlined" />
-        <Chip size={chip} label={`${team.roster.length}/15 players`} variant="outlined" />
+        <Chip size={chip} label={`${activeCount(team)}/${ACTIVE_SIZE} active${onIr ? " + IR" : ""}`} variant="outlined" />
         {anyPts && <Chip size={chip} color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip size={chip} color="warning" label="Lineups locked" />}
         {canOptimize && problems.length === 0 && (
@@ -223,6 +231,28 @@ export default function TeamPanel() {
       </Stack>
 
       <MatchupStrip manager={viewing} />
+
+      {irBlock && onIr && (
+        <Alert
+          severity="warning"
+          sx={{ py: { xs: 0, md: 0.5 } }}
+          action={
+            activeCount(team) < ACTIVE_SIZE ? (
+              <Button color="inherit" size="small" disabled={busy} onClick={() => run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: r.id === onIr.id ? "BN" : r.slot })) })}>
+                Move to bench
+              </Button>
+            ) : (
+              <Button color="inherit" size="small" disabled={busy} onClick={() => window.confirm(`Drop ${onIr.name}? He goes on waivers for at least 2 days.`) && run("drop", { playerId: onIr.id })}>
+                Drop him
+              </Button>
+            )
+          }
+        >
+          {irBlock}
+          {activeCount(team) >= ACTIVE_SIZE ? " Your bench is full, so drop someone to make room for him." : ""}
+        </Alert>
+      )}
+      {mine && state.keepers?.open && <KeeperPicks />}
 
       {problems.length > 0 && <ProblemBar problems={problems} onFix={() => setShowBest(true)} />}
 
@@ -379,8 +409,8 @@ export default function TeamPanel() {
                                 <Button
                                   size="small"
                                   color="error"
-                                  disabled={busy || locked}
-                                  onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for 2 days.`) && run("drop", { playerId: r.id })}
+                                  disabled={busy || !droppable(r)}
+                                  onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for at least 2 days.`) && run("drop", { playerId: r.id })}
                                   sx={{ minWidth: 0 }}
                                 >
                                   Drop
@@ -504,7 +534,16 @@ export default function TeamPanel() {
                       </Stack>
                       <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}>
                         {r.pos} · {r.team}
-                        {status ? ` · ${status}` : ""} · Szn {cell(statOf(r, "fpts"))}
+                        {status ? ` · ${status}` : ""}
+                      </Typography>
+                    </Box>
+                    {/* Season points get their own column, so a long game line can't cut them off. */}
+                    <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      <Typography color="text.secondary" sx={{ fontWeight: 600, fontSize: "0.75rem", lineHeight: 1.15 }}>
+                        {cell(statOf(r, "fpts"))}
+                      </Typography>
+                      <Typography color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1 }}>
+                        season
                       </Typography>
                     </Box>
                     {/* Points once his game starts; until then his projection, in gray. */}

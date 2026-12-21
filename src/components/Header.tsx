@@ -5,12 +5,12 @@ import Toolbar from "@mui/material/Toolbar";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Link from "@mui/material/Link";
-import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import AccountMenu from "./AccountMenu";
 import { useAuth } from "./AuthProvider";
 import ColorModeToggle from "./ColorModeToggle";
 import FootballIcon from "./FootballIcon";
+import LeagueName from "./LeagueName";
 
 export default function Header() {
   // The beta is for logged-in managers only, so the switch only shows once you are.
@@ -36,7 +36,6 @@ export default function Header() {
               lineHeight: 1.15,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
-              whiteSpace: "nowrap",
               minWidth: 0,
               // Takes the room that's left; below ~11rem the buttons wrap to their own row instead.
               flex: "1 1 11rem",
@@ -46,10 +45,7 @@ export default function Header() {
             }}
           >
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
-            {/* Cut short with "…" on narrow phones rather than wrapping to a second line. */}
-            <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
-              Live Defined = Live Racist
-            </Box>
+            <LeagueName />
           </Link>
           <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
             <Link

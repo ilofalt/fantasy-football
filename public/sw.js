@@ -41,3 +41,24 @@ self.addEventListener("fetch", (event) => {
       }),
   );
 });
+
+// Notifications (off until NOTIFICATIONS_ENABLED in src/lib/notify/config.ts is true: nothing is sent before that).
+self.addEventListener("push", (event) => {
+  let note = {};
+  try {
+    note = event.data ? event.data.json() : {};
+  } catch {}
+  if (!note.title) return;
+  event.waitUntil(self.registration.showNotification(note.title, { body: note.body, icon: "/icons/icon-192.png", data: { url: note.url || "/beta.html" } }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data.url;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((pages) => {
+      const open = pages.find((p) => new URL(p.url).pathname.startsWith("/beta"));
+      return open ? open.navigate(url).then((p) => p && p.focus()) : self.clients.openWindow(url);
+    }),
+  );
+});

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { currentMatchups } from "@/content/matchups";
 import type { RosterMatchup, WeekMatchups } from "@/lib/matchups/types";
+import { finishWeek } from "@/lib/season/auto";
+import { useLeague } from "@/lib/season/leagueStore";
 import { useAuth } from "./AuthProvider";
 import MatchupDetail from "./MatchupDetail";
 import type { OpenGame } from "./BracketView";
@@ -13,6 +15,7 @@ import type { OpenGame } from "./BracketView";
 
 async function loadWeek(week: number, live: WeekMatchups): Promise<WeekMatchups | null> {
   if (week === live.week) return live;
+  if (week === currentMatchups.week) return currentMatchups;
   try {
     return (await import(`@/content/matchups/week-${week}.json`)).default as WeekMatchups;
   } catch {
@@ -21,8 +24,8 @@ async function loadWeek(week: number, live: WeekMatchups): Promise<WeekMatchups 
 }
 
 /** Bracket weeks that have lineups to show: the week being played (once it's started) and earlier ones. */
-export function canOpenWeek(week: number): boolean {
-  return week < currentMatchups.week || (week === currentMatchups.week && currentMatchups.status !== "upcoming");
+export function canOpenWeek(week: number, current: WeekMatchups = currentMatchups): boolean {
+  return week < current.week || (week === current.week && current.status !== "upcoming");
 }
 
 export function useBracketMatchup(live: WeekMatchups) {
@@ -40,7 +43,9 @@ export function useBracketMatchup(live: WeekMatchups) {
     };
   }, [open, live]);
 
-  const week = open ? (open.week === live.week ? live : past?.week === open.week ? past : null) : null;
+  const { results } = useLeague();
+  const shown = open ? (open.week === live.week ? live : past?.week === open.week ? past : null) : null;
+  const week = shown && finishWeek(shown, results[String(shown.week)]);
   const matchup: RosterMatchup | null =
     (open && week?.matchups.find((m) => m.teams.some((t) => t.manager === open.a) && m.teams.some((t) => t.manager === open.b))) || null;
 

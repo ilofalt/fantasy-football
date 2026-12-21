@@ -13,6 +13,7 @@ import { loadSeed } from "@/lib/beta/client";
 import type { BetaSeed, Game } from "@/lib/beta/types";
 import UsageReport from "@/components/UsageReport";
 import { useBeta } from "./BetaContext";
+import { NextSeason, RosterEditor, UndoMoves } from "./CommissionerTools";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -143,12 +144,18 @@ export default function CommissionerPanel() {
         <UsageReport />
       </Section>
 
-      <ResetRosters />
+      <Section title="Edit a roster">
+        <RosterEditor />
+      </Section>
+
+      <Section title="Undo a move">
+        <UndoMoves />
+      </Section>
 
       <Section title="Waivers">
         <Typography variant="body2" color="text.secondary">
-          Waivers settle on their own when each 2-day period ends. This settles every player on waivers right now (
-          {Object.keys(state.onWaivers).length} on waivers, {state.claims.length} claims).
+          Waivers settle on their own at 11:59 PM Mountain, with nobody online. This settles every claim right now instead, whatever day its
+          player clears.
         </Typography>
         <Button variant="outlined" disabled={busy} onClick={() => run("process-waivers")} sx={{ alignSelf: "flex-start" }}>
           Process waivers now
@@ -272,6 +279,11 @@ export default function CommissionerPanel() {
         </Button>
       </Section>
 
+      <Section title="Keepers and next season">
+        <NextSeason />
+      </Section>
+
+      <ResetRosters />
       <Start />
     </Box>
   );

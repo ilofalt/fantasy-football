@@ -39,7 +39,7 @@ import WinBar from "@/components/WinBar";
 import { NeedBox, shortName } from "@/components/MatchupDetail";
 import { seriesText } from "@/lib/history/stats";
 import { gameLeft } from "@/lib/live/progress";
-import { needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/need";
+import { aPct, needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/need";
 
 // The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
 // any game with both lineups side by side, slot by slot, scored live during the current week.
@@ -93,6 +93,12 @@ export function winChance(a: { total: number; gamesLeft: number }, b: { total: n
   const sd = Math.max(0.75, 6.5 * Math.sqrt(a.gamesLeft + b.gamesLeft));
   return cdf((a.total - b.total) / sd);
 }
+
+/** Never 0% or 100%: while there's something left to play, nothing's certain. */
+const pctOf = (chance: number) => Math.min(99, Math.max(1, Math.round(chance * 100)));
+
+/** Whether a game is decided: nobody on either team has anything left to play. */
+const isOver = (a: { gamesLeft: number } | null, b: { gamesLeft: number } | null) => !!a && !!b && a.gamesLeft === 0 && b.gamesLeft === 0;
 
 /** The whole season's schedule, from the beta, Yahoo's history and the brackets. */
 export function useSchedule(): ScheduleWeek[] {
@@ -269,8 +275,9 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
   const [left, right] = sides;
   const pa = projection(week, a);
   const pb = projection(week, b);
-  const chance = pa && pb ? winChance(pa, pb) : null;
-  const final = left.final && right.final && left.total !== null && right.total !== null;
+  // Decided: the week is final, or nobody in this game has anything left to play.
+  const final = ((left.final && right.final) || isOver(pa, pb)) && left.total !== null && right.total !== null;
+  const chance = pa && pb && !final ? winChance(pa, pb) : null;
   const winner = final ? (left.total! > right.total! ? a : right.total! > left.total! ? b : null) : null;
   const behind = useNeed(week, a, b);
 
@@ -309,7 +316,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
                   {s.final ? "Yahoo proj" : "Proj"} {fmt(s.proj)}
                 </Typography>
               )}
-              {s.left !== null && (
+              {s.left !== null && !final && (
                 <Typography variant="caption" color="text.secondary">
                   {s.left === 0 ? "Everyone has played" : `${s.left} yet to play`}
                 </Typography>
@@ -565,8 +572,10 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
   const shown = (s: typeof a) => s.score ?? live(s.manager)?.points ?? null;
   const pa = a.manager && current ? projection(game.week, a.manager) : null;
   const pb = b.manager && current ? projection(game.week, b.manager) : null;
-  const chance = pa && pb ? winChance(pa, pb) : null;
-  const result = resultOf(game);
+  const over = isOver(pa, pb);
+  const chance = pa && pb && !over ? winChance(pa, pb) : null;
+  const [sa, sb] = [shown(a), shown(b)];
+  const result = resultOf(game) ?? (over && sa !== null && sb !== null && sa !== sb ? (sa > sb ? "W" : "L") : null);
   const body = (
     <Box sx={{ p: 1.5 }}>
       <Stack direction="row" spacing={1} sx={{ mb: game.bracket || mine ? 1 : 0 }}>
@@ -588,7 +597,7 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
               )}
             </Typography>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: "baseline", flexShrink: 0 }}>
-              {p && (
+              {p && !over && (
                 <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
                   proj {fmt(p.total)}
                 </Typography>
@@ -600,12 +609,17 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
       })}
       {chance !== null && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          {chance >= 0.5 ? a.manager : b.manager} has a {Math.round((chance >= 0.5 ? chance : 1 - chance) * 100)}% chance to win
+          {chance >= 0.5 ? a.manager : b.manager} has {aPct(pctOf(chance >= 0.5 ? chance : 1 - chance))} chance to win
+        </Typography>
+      )}
+      {over && sa !== null && sb !== null && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          Final: {sa === sb ? "tied" : `${sa > sb ? a.manager : b.manager} won by ${fmt(Math.abs(sa - sb))}`}
         </Typography>
       )}
       {/* The all-time series between the two managers. */}
       {ready && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: chance !== null ? 0 : 0.5 }} data-testid="card-series">
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: chance !== null || over ? 0 : 0.5 }} data-testid="card-series">
           {seriesText(history, a.manager!, b.manager!, me)}
         </Typography>
       )}
@@ -773,8 +787,8 @@ export function MatchupStrip({ manager }: { manager: string }) {
   // Projected totals and the win chance, the same numbers the matchup window shows.
   const pa = projection(state.week, manager);
   const pb = opp ? projection(state.week, opp) : null;
-  const chance = pa && pb ? winChance(pa, pb) : null;
-  const pct = chance === null ? null : Math.round(chance * 100);
+  const over = isOver(pa, pb);
+  const pct = pa && pb && !over ? pctOf(winChance(pa, pb)) : null;
   const text = { fontSize: { xs: "0.85rem", sm: "1rem" }, fontVariantNumeric: "tabular-nums" };
   return (
     <Stack
@@ -795,7 +809,12 @@ export function MatchupStrip({ manager }: { manager: string }) {
           {mine === null ? "–" : fmt(mine)} – {theirs === null ? "–" : fmt(theirs)}
         </Typography>
       )}
-      {pa && pb && (
+      {over && mine !== null && theirs !== null && (
+        <Typography sx={{ ...text, fontWeight: 700, color: mine > theirs ? "success.main" : mine < theirs ? "error.main" : undefined }}>
+          {mine > theirs ? "Won" : mine < theirs ? "Lost" : "Tied"}
+        </Typography>
+      )}
+      {pa && pb && !over && (
         <Typography color="text.secondary" sx={{ ...text, fontSize: "0.85rem", display: { xs: "none", sm: "block" } }}>
           Proj {fmt(pa.total)} – {fmt(pb.total)}
         </Typography>

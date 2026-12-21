@@ -14,7 +14,8 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { FAAB_UPDATED, faabFor } from "@/content/faab";
-import { currentMatchups } from "@/content/matchups";
+import { useLiveSnapshot } from "@/lib/live/useLiveWeek";
+import { matchupDone } from "@/lib/matchups/types";
 import { COMMISSIONER } from "@/content/managers";
 import { acceptBet, cancelBet, counterBet, fetchBets, placeBet, settleBet, type BetsResponse } from "@/lib/bets/client";
 import { type Bet, COMMISSIONER_TITLE, faabOnTheLine, opposingTeam, responderOf, settledNet } from "@/lib/bets/types";
@@ -215,7 +216,11 @@ export default function SportsBook() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [matchupId, setMatchupId] = useState(currentMatchups.matchups[0]?.id ?? "");
+  // Matchups still being decided. A finished one is closed for bets.
+  const week = useLiveSnapshot();
+  const openGames = week.status === "final" ? [] : week.matchups.filter((m) => !matchupDone(m));
+  const [picked, setMatchupId] = useState("");
+  const matchupId = openGames.some((m) => m.id === picked) ? picked : (openGames[0]?.id ?? "");
   const [pick, setPick] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
 
@@ -281,7 +286,7 @@ export default function SportsBook() {
     const settled = all.filter((b) => b.status === "settled");
     const linked = linkedId ? all.find((b) => b.id === linkedId) : undefined;
 
-    const matchup = currentMatchups.matchups.find((m) => m.id === matchupId);
+    const matchup = openGames.find((m) => m.id === matchupId);
     const teams = matchup ? ([matchup.teams[0].manager, matchup.teams[1].manager] as [string, string]) : null;
     const amountNumber = Number(amount);
     const amountValid = Number.isInteger(amountNumber) && amountNumber >= 1;
@@ -339,12 +344,14 @@ export default function SportsBook() {
 
         <Section
           title="Place a bet"
-          subtitle={`Pick the winner of one matchup and how much FAAB you'll put behind it. If someone matches, the ${COMMISSIONER_TITLE} awards the winner.`}
+          subtitle={`Pick the winner of one matchup and how much FAAB you'll put behind it. If someone matches, it settles itself from the final score.`}
         >
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
               select
-              label={`Week ${currentMatchups.week} matchup`}
+              label={`Week ${week.week} matchup`}
+              helperText={openGames.length ? undefined : "Every matchup this week is over. Bets open again with next week's."}
+              disabled={!openGames.length}
               value={matchupId}
               onChange={(e) => {
                 setMatchupId(e.target.value);
@@ -352,7 +359,7 @@ export default function SportsBook() {
               }}
               fullWidth
             >
-              {currentMatchups.matchups.map((m) => (
+              {openGames.map((m) => (
                 <MenuItem key={m.id} value={m.id}>
                   {m.teams[0].manager} vs. {m.teams[1].manager}
                 </MenuItem>
@@ -396,7 +403,7 @@ export default function SportsBook() {
               onClick={async () => {
                 if (!teams || !pick) return;
                 const ok = await act(() =>
-                  placeBet({ week: currentMatchups.week, matchupId, teams, pick, amount: amountNumber })
+                  placeBet({ week: week.week, matchupId, teams, pick, amount: amountNumber })
                 );
                 if (ok) {
                   setPick(null);
@@ -409,7 +416,7 @@ export default function SportsBook() {
           </Stack>
         </Section>
 
-        <Section title="Live bets" subtitle="Matched and waiting on the result.">
+        <Section title="Live bets" subtitle="Matched and waiting on the result. They settle themselves after Tuesday's stat corrections; a game closer than a point waits for Yahoo's final score.">
           {live.length === 0 ? (
             <Typography color="text.secondary">Nothing locked in yet.</Typography>
           ) : (
@@ -458,7 +465,7 @@ export default function SportsBook() {
         </Section>
 
         {settled.length > 0 && (
-          <Section title="Settled" subtitle={`Awarded by the ${COMMISSIONER_TITLE}.`}>
+          <Section title="Settled" subtitle="Paid out from the final scores.">
             <Stack spacing={1} sx={{ mt: 1 }}>
               {settled.map((b) => (
                 <Stack
@@ -490,8 +497,8 @@ export default function SportsBook() {
           SportsBook
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          Side bets on the week&rsquo;s matchups, paid in FAAB. The {COMMISSIONER_TITLE} settles them and moves the FAAB in
-          Yahoo.
+          Side bets on the week&rsquo;s matchups, paid in FAAB. They settle themselves from the final scores, and the{" "}
+          {COMMISSIONER_TITLE} moves the FAAB in Yahoo.
         </Typography>
         {body}
         <FaabBalances />

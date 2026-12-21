@@ -146,20 +146,20 @@ describe("three-way trades", () => {
 
   it("a team getting more players than it sends has to drop someone to make room", async () => {
     const s0 = await state();
-    // B (14 players) gets two and sends a pick: 16, one over.
+    // B (14 active players, the limit) gets two and sends a pick: 16, two over.
     expect(s0.teams[B].roster.length).toBe(14);
     const [pa, pc] = [A, C].map((m) => s0.teams[m].roster.find((r) => r.slot === "BN")!.id);
     const legs = [leg(A, B, { players: [pa] }), leg(C, B, { players: [pc] }), leg(B, A, { picks: [s0.teams[B].picks[0]] })];
     expect(ok(await act(A, "trade", { legs }))).toBe(true);
     const t = await openTrade();
     expect(ok(await act(C, "trade-respond", { tradeId: t.id, action: "accept" }))).toBe(true);
-    expect(errorOf(await act(B, "trade-respond", { tradeId: t.id, action: "accept" }))).toMatch(/Drop 1 to make room/);
-    const drop = s0.teams[B].roster.find((r) => r.slot === "BN")!.id;
-    expect(ok(await act(B, "trade-respond", { tradeId: t.id, action: "accept", drops: [drop] }))).toBe(true);
+    expect(errorOf(await act(B, "trade-respond", { tradeId: t.id, action: "accept" }))).toMatch(/Drop 2 to make room/);
+    const drops = s0.teams[B].roster.filter((r) => r.slot === "BN").slice(0, 2).map((r) => r.id);
+    expect(ok(await act(B, "trade-respond", { tradeId: t.id, action: "accept", drops }))).toBe(true);
     const s = await state();
     expect(s.trades[0].status).toBe("completed");
-    expect(s.teams[B].roster).toHaveLength(15);
-    expect(s.onWaivers[drop]).toBeTruthy();
+    expect(s.teams[B].roster).toHaveLength(14);
+    for (const d of drops) expect(s.onWaivers[d]).toBeTruthy();
     expect([owner(s, pa), owner(s, pc)]).toEqual([B, B]);
   });
 

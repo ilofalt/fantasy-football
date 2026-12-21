@@ -82,6 +82,10 @@ export default function MainCompare({ first, onClose }: { first: RosterPlayer; o
       if (!g || g.state === "pre") return null;
       return (p.pos === "DEF" ? thisWeek!.defenses[p.team] : thisWeek!.players[p.id])?.points ?? 0;
     }
+    if (p.pos === "DEF") {
+      const d = stats?.defenses?.[p.team];
+      return !d ? null : id === "fpts" ? d.fpts : id === "gamesPlayed" ? d.games : id === "fptsPerGame" ? d.fpts / d.games : null;
+    }
     const row = p.espn && stats ? stats.players[p.espn] : undefined;
     if (!row) return null;
     const at = (c: string) => row[column.get(c) ?? -1] ?? null;

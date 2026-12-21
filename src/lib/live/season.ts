@@ -89,3 +89,21 @@ export function seasonTotals(sp: SeasonPoints | null, live: LivePoints | null): 
   }
   return totals;
 }
+
+/** Each defense's season points and games: finished games, plus this week's live points for one still on. */
+export function defenseTotals(sp: SeasonPoints | null, live: LivePoints | null): Record<string, { fpts: number; games: number }> {
+  const out: Record<string, { fpts: number; games: number }> = {};
+  const scoredThisWeek = new Set<string>();
+  const add = (team: string, points: number) => {
+    const t = (out[team] ??= { fpts: 0, games: 0 });
+    t.fpts = Math.round((t.fpts + points) * 100) / 100;
+    t.games++;
+  };
+  for (const g of Object.values(sp?.games ?? {}))
+    for (const [team, v] of Object.entries(g.defenses)) {
+      add(team, v);
+      if (live && g.week === live.week) scoredThisWeek.add(team);
+    }
+  if (live && live.seasonType === 2) for (const d of Object.values(live.defenses)) if (!scoredThisWeek.has(d.team)) add(d.team, d.points);
+  return out;
+}

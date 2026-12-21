@@ -5,6 +5,7 @@ import type { Bet } from "../../src/lib/bets/types";
 import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
+import type { Results } from "../../src/lib/season/auto";
 import type { Picks } from "../../src/lib/superlatives/types";
 import type { Site } from "../../src/lib/usage/types";
 
@@ -57,6 +58,12 @@ export interface AuthStore {
   getBeta(): Promise<{ state: BetaState; version: number } | null>;
   /** Saves only if the stored version is still `expectedVersion` (0 = not created yet). False if someone saved first. */
   putBeta(state: BetaState, expectedVersion: number): Promise<boolean>;
+  /** Finished weeks' scores for the league site (LEAGUE#RESULTS). */
+  getResults(): Promise<Results>;
+  putResults(results: Results): Promise<void>;
+  /** Notification keys and subscriptions (PUSH#STATE). Unused while notifications are off. */
+  getPush(): Promise<PushState>;
+  putPush(push: PushState): Promise<void>;
   /** The beta's league chat (its own item), with a `version` for safe saves (0 = no messages yet). */
   getChat(): Promise<{ messages: ChatMessage[]; version: number }>;
   /** Saves only if the stored version is still `expectedVersion`. False if someone posted first. */
@@ -75,6 +82,13 @@ export interface AuthStore {
   listAccounts(): Promise<{ email: string; manager: string }[]>;
   /** Every login session (expired ones may still be there until DynamoDB clears them). */
   listSessions(): Promise<Session[]>;
+}
+
+export interface PushState {
+  keys?: { publicKey: string; privateKey: Record<string, unknown> };
+  subs: Record<string, { manager: string; endpoint: string; p256dh: string; auth: string }>;
+  /** Starters already reported as Out, so nobody is told twice. */
+  out?: string[];
 }
 
 export interface UsageDay {

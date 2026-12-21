@@ -10,6 +10,8 @@ import { toiletBowlBracket } from "@/content/postseason";
 import { seedTeams } from "@/lib/playoffs/seed";
 import BracketView from "./BracketView";
 import { liveWeekOf, useLiveSnapshot } from "@/lib/live/useLiveWeek";
+import { fillBracket } from "@/lib/season/auto";
+import { useLeague } from "@/lib/season/leagueStore";
 import { canOpenWeek, useBracketMatchup } from "./BracketMatchup";
 import Permalink from "./Permalink";
 
@@ -25,6 +27,7 @@ export default function ToiletBowl() {
   const seeded = seedTeams(seedingStandings());
   const snapshot = useLiveSnapshot();
   const live = liveWeekOf(snapshot);
+  const { results } = useLeague();
   const { onOpen, dialog } = useBracketMatchup(snapshot);
 
   return (
@@ -54,7 +57,7 @@ export default function ToiletBowl() {
               </Typography>
               <Permalink tab="toiletbowl" anchor="toilet-bowl-bracket" label="the Toilet Bowl bracket" />
             </Stack>
-            <BracketView bracket={toiletBowlBracket} seeded={seeded} live={live} onOpen={onOpen} canOpen={canOpenWeek} label="Toilet Bowl bracket" />
+            <BracketView bracket={fillBracket(toiletBowlBracket, seeded, results)} seeded={seeded} live={live} onOpen={onOpen} canOpen={(week) => canOpenWeek(week, snapshot)} label="Toilet Bowl bracket" />
           </Card>
 
           <Card variant="outlined" id="rules" sx={{ p: { xs: 2.5, md: 3 } }}>

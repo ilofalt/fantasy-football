@@ -10,7 +10,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import PlayerCompare, { MAX_COMPARE, type ComparePlayer } from "@/components/PlayerCompare";
-import { ownerOf } from "@/lib/beta/engine";
+import { ownerOf, waiverUntil } from "@/lib/beta/engine";
 import type { BetaPlayer } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
 import { useStatValue } from "./PlayerGrid";
@@ -48,7 +48,7 @@ export function CompareBar({ ids, onRemove, onOpen, onClear }: { ids: string[]; 
 }
 
 export function BetaCompare({ ids, onAdd, onRemove, onClose, onPickup }: { ids: string[]; onAdd: (id: string) => void; onRemove: (id: string) => void; onClose: () => void; onPickup: (p: BetaPlayer) => void }) {
-  const { me, state, players, photoOf } = useBeta();
+  const { me, state, players, photoOf, lockedOf } = useBeta();
   const { value } = useStatValue();
   const now = useNow();
   const [query, setQuery] = useState("");
@@ -112,7 +112,7 @@ export function BetaCompare({ ids, onAdd, onRemove, onClose, onPickup }: { ids: 
           <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
             {free.map((p) => (
               <Button key={p.id} size="small" variant="outlined" onClick={() => onPickup(p)}>
-                {state?.onWaivers[p.id] && state.onWaivers[p.id].until > now ? "Claim" : "Add"} {p.name}
+                {state && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"} {p.name}
               </Button>
             ))}
           </Stack>

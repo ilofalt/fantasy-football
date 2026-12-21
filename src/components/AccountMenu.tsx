@@ -20,6 +20,7 @@ import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useAuth } from "./AuthProvider";
+import NotificationSwitch from "./NotificationSwitch";
 import { useRecap } from "./WeeklyRecap";
 
 type Mode = "login" | "signup";
@@ -52,6 +53,7 @@ export default function AccountMenu({ compact = false, links = [] }: { compact?:
             Recap
           </Button>
         )}
+        <NotificationSwitch />
         <Button size="small" color="inherit" onClick={() => logout()}>
           Log out
         </Button>

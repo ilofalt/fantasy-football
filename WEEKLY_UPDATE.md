@@ -16,6 +16,17 @@ files. Write everything once, here; there's no separate beta copy to update.
 All data comes from Yahoo (league 55635). Always use each manager's real name,
 never their Yahoo team name.
 
+**What the site already does by itself** once a week's games are over: final
+scores (from ESPN), the brackets and who moves on, the Most Points race, settling
+side bets, and next week's matchups with last week's lineups. The steps below
+replace ESPN's numbers and the carried-over lineups with Yahoo's, and add the
+write-ups. ESPN's points can be up to about a point off Yahoo's, so a game closer
+than a point waits for the week's file to be marked `"final"`.
+
+After the regular season, also put the week's scores in `postseasonWeekPoints`
+(`src/content/pointsRace.ts`) and `scores` (`src/content/postseason.ts`) to use
+Yahoo's exact numbers.
+
 ## 1. Scores and lineups
 
 | File | What to change |

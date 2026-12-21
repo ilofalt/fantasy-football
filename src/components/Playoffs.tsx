@@ -12,6 +12,8 @@ import { POINTS_PRIZE_LAST_WEEK, pointsRace } from "@/content/pointsRace";
 import { gamesBack, PLAYOFF_TEAMS, seedTeams, type SeededTeam } from "@/lib/playoffs/seed";
 import BracketView from "./BracketView";
 import { liveWeekOf, useLiveSnapshot } from "@/lib/live/useLiveWeek";
+import { fillBracket } from "@/lib/season/auto";
+import { useLeague } from "@/lib/season/leagueStore";
 import { canOpenWeek, useBracketMatchup } from "./BracketMatchup";
 import Permalink from "./Permalink";
 
@@ -23,8 +25,9 @@ export default function Playoffs() {
   const seeded = seedTeams(seedingStandings());
   const snapshot = useLiveSnapshot();
   const live = liveWeekOf(snapshot);
+  const { results } = useLeague();
   const { onOpen, dialog } = useBracketMatchup(snapshot);
-  const race = pointsRace();
+  const race = pointsRace(snapshot, results);
   const leader = race.rows[0];
   const raceAsOf =
     race.liveWeek !== null
@@ -58,7 +61,7 @@ export default function Playoffs() {
               </Typography>
               <Permalink tab="playoffs" anchor="playoff-bracket" label="the playoff bracket" />
             </Stack>
-            <BracketView bracket={playoffBracket} seeded={seeded} live={live} onOpen={onOpen} canOpen={canOpenWeek} label="Playoff bracket" />
+            <BracketView bracket={fillBracket(playoffBracket, seeded, results)} seeded={seeded} live={live} onOpen={onOpen} canOpen={(week) => canOpenWeek(week, snapshot)} label="Playoff bracket" />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 2.5, lineHeight: 1.6 }}>
               The bracket reseeds after round 1: the 1 seed plays the lowest remaining seed and the 2 seed plays the
               other winner. In a tied playoff game, the higher seed advances.

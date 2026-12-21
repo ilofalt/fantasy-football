@@ -116,9 +116,12 @@ describe("beta live updates", () => {
     expect(sent).toEqual([{ to: "a", msg: { type: "injuries" } }]);
   });
 
-  it("does nothing at all while no page is open", async () => {
+  it("settles waivers with no page open, and has nobody to tell", async () => {
+    const mine = (await store.getBeta())!.state.teams[ME].roster.find((r) => r.slot === "BN")!;
+    await act("drop", { playerId: mine.id });
     injuries = { "joe burrow": { status: "Out" } };
-    await tick(store);
+    await tick(store, Date.now() + 4 * 24 * 3_600_000);
+    expect(Object.keys((await store.getBeta())!.state.onWaivers)).not.toContain(mine.id);
     expect((await store.getSockets()).seen).toEqual({});
     expect(sent).toEqual([]);
   });

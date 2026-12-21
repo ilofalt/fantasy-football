@@ -56,6 +56,8 @@ export interface RosterBye {
   id: string;
   bracket: Bracket;
   team: RosterTeam;
+  /** Out of its bracket (or safe from it), not on a real bye: there's just no game this week. */
+  idle?: true;
 }
 
 export interface WeekMatchups {
@@ -67,6 +69,8 @@ export interface WeekMatchups {
    */
   status?: "upcoming" | "live" | "final";
   note?: string;
+  /** Rolled over automatically with last week's lineups; Yahoo's haven't been copied in yet. */
+  carried?: true;
   matchups: RosterMatchup[];
   /** Postseason teams on a bye this week, with their rosters and points. */
   byes?: RosterBye[];
@@ -76,6 +80,13 @@ export const STARTING_SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T", "K",
 
 /** Share of a starter's game still to play: all of it before kickoff, none once it's over. */
 const leftOf = (p: RosterPlayer) => (p.points === undefined ? 1 : (p.gameLeft ?? 0));
+
+/** Whether every starter's game is over (or he's on a bye), so the team's score can't move. */
+export const teamDone = (team: RosterTeam) =>
+  team.players.filter((p) => p.slot !== "BN" && p.slot !== "IR").every((p) => (p.points === undefined ? /^bye$/i.test(p.game.trim()) : !p.gameLeft));
+
+/** Whether a matchup is decided: neither team has anyone left to play. */
+export const matchupDone = (m: RosterMatchup) => m.teams.every(teamDone);
 
 /**
  * Projected final score from what's happened so far, the way Yahoo and Sleeper project live: each

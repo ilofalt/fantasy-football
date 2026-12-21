@@ -47,6 +47,10 @@ export function useStatValue() {
   const value = useCallback((p: BetaPlayer, id: string): number | null => {
     if (id === "proj") return projOf(p);
     if (id === "wk") return pointsOf(p);
+    if (p.pos === "DEF") {
+      const d = stats?.defenses?.[p.team];
+      return !d ? null : id === "fpts" ? d.fpts : id === "gamesPlayed" ? d.games : id === "fptsPerGame" ? d.fpts / d.games : null;
+    }
     const espn = espnIdOf(p);
     const row = espn && stats ? stats.players[espn] : undefined;
     if (!row) return null;
@@ -311,7 +315,7 @@ export default function PlayerGrid({
         <TableHead>
           {/* The group row is the shaded, small-caps title bar the other tabs use. */}
           <TableRow sx={{ "& th": { bgcolor: "action.hover", fontWeight: 700, fontSize: "0.78rem", textTransform: "uppercase", letterSpacing: "0.04em", py: 0.75 } }}>
-            <TableCell sx={{ ...sticky, zIndex: 3, bgcolor: (t) => `${t.palette.background.paper} !important`, backgroundImage: (t) => `linear-gradient(${t.palette.action.hover}, ${t.palette.action.hover})` }}>
+            <TableCell sx={{ ...sticky, zIndex: 3, bgcolor: "var(--mui-palette-background-paper) !important", backgroundImage: "linear-gradient(var(--mui-palette-action-hover), var(--mui-palette-action-hover))" }}>
               Players
             </TableCell>
             {groups.map((g) => (

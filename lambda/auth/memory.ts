@@ -1,9 +1,10 @@
 import type { Bet } from "../../src/lib/bets/types";
 import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
+import type { Results } from "../../src/lib/season/auto";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, Session, Socket, UsageDay, User } from "./core";
+import type { AuthStore, PushState, Session, Socket, UsageDay, User } from "./core";
 
 export interface MemoryData {
   users: Record<string, User>;
@@ -13,6 +14,8 @@ export interface MemoryData {
   ballots: Record<string, Picks>;
   superlativesRevealed?: boolean;
   beta?: { state: BetaState; version: number };
+  results?: Results;
+  push?: PushState;
   chat?: { messages: ChatMessage[]; version: number };
   sockets?: Record<string, Socket>;
   seen?: Record<string, string>;
@@ -107,6 +110,20 @@ export function createMemoryStore(
       data.beta = { state: JSON.parse(JSON.stringify(state)), version: expectedVersion + 1 };
       changed();
       return true;
+    },
+    async getResults() {
+      return JSON.parse(JSON.stringify(data.results ?? {}));
+    },
+    async putResults(results) {
+      data.results = JSON.parse(JSON.stringify(results));
+      changed();
+    },
+    async getPush() {
+      return JSON.parse(JSON.stringify(data.push ?? { subs: {} }));
+    },
+    async putPush(push) {
+      data.push = JSON.parse(JSON.stringify(push));
+      changed();
     },
     async getChat() {
       return data.chat ? JSON.parse(JSON.stringify(data.chat)) : { messages: [], version: 0 };

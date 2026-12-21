@@ -24,7 +24,8 @@ export const listBets = ok;
 export async function placeBet(
   store: AuthStore,
   manager: string,
-  input: { week?: unknown; matchupId?: unknown; teams?: unknown; pick?: unknown; amount?: unknown }
+  input: { week?: unknown; matchupId?: unknown; teams?: unknown; pick?: unknown; amount?: unknown },
+  closed: ClosedCheck = alwaysOpen
 ): Promise<AuthResult> {
   const { week, matchupId, teams, pick, amount } = input;
   if (!Number.isInteger(week) || (week as number) < 1 || (week as number) > 30) return fail(400, "Pick a matchup.");
@@ -42,6 +43,9 @@ export async function placeBet(
     return fail(400, `Bet a whole number of FAAB, 1 to ${MAX_BET}.`);
   }
 
+  const over = await closed({ week: week as number, teams: teams as string[] });
+  if (over) return fail(400, over);
+
   await store.createBet({
     id: randomBytes(6).toString("hex"),
     week: week as number,
@@ -58,6 +62,10 @@ export async function placeBet(
   });
   return ok(store);
 }
+
+/** Says why a matchup is closed for bets, or null while it's open. The handler passes the real check. */
+export type ClosedCheck = (bet: { week: number; teams: readonly string[] }) => Promise<string | null>;
+const alwaysOpen: ClosedCheck = async () => null;
 
 const CHANGED = "That bet just changed. Refresh and try again.";
 
@@ -78,12 +86,14 @@ function canAnswer(bet: Bet, manager: string): AuthResult | null {
 }
 
 /** Accept the offer on the table. `seen` is the amount the manager was looking at. */
-export async function acceptBet(store: AuthStore, manager: string, id: string, seen: unknown): Promise<AuthResult> {
+export async function acceptBet(store: AuthStore, manager: string, id: string, seen: unknown, closed: ClosedCheck = alwaysOpen): Promise<AuthResult> {
   const bet = await store.getBet(id);
   if (!bet) return noSuchBet();
   const denied = canAnswer(bet, manager);
   if (denied) return denied;
   if (seen !== bet.amount) return fail(409, CHANGED);
+  const over = await closed(bet);
+  if (over) return fail(400, over);
   const patch = bet.status === "open" ? { status: "matched" as const, taker: manager } : { status: "matched" as const };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
   return ok(store);
@@ -97,7 +107,8 @@ export async function counterBet(
   store: AuthStore,
   manager: string,
   id: string,
-  input: { amount?: unknown; seen?: unknown }
+  input: { amount?: unknown; seen?: unknown },
+  closed: ClosedCheck = alwaysOpen
 ): Promise<AuthResult> {
   const bet = await store.getBet(id);
   if (!bet) return noSuchBet();
@@ -109,6 +120,8 @@ export async function counterBet(
   }
   if (amount === bet.amount) return fail(400, "That's the same amount. Accept the bet, or counter with a different number.");
   if (seen !== bet.amount) return fail(409, CHANGED);
+  const over = await closed(bet);
+  if (over) return fail(400, over);
   const patch = { status: "countered" as const, amount: amount as number, offeredBy: manager, taker: bet.taker ?? manager };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
   return ok(store);

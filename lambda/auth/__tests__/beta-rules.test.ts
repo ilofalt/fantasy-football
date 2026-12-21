@@ -6,8 +6,8 @@
  *
  *  1. A league member can never change another member's team.
  *  2. A team can never add a player who is already on a roster (anyone's).
- *  3. Once a player's game starts, nothing moves him: no benching, swapping, dropping, trading,
- *     or waiver drop, until the next week.
+ *  3. Once a starter's game starts, nothing moves him: no benching, swapping, dropping, trading,
+ *     or waiver drop, until the next week. (A bench player can still be dropped after he plays.)
  */
 import seed from "../../../public/beta/seed.json";
 import pool from "../../../public/beta/players.json";
@@ -233,7 +233,7 @@ describe("rule 2: a team can never add a player who is already rostered", () => 
 });
 
 // ---------------------------------------------------------------------------------------------
-describe("rule 3: once his game starts, a player can't be moved at all", () => {
+describe("rule 3: once his game starts, a starter can't be moved at all", () => {
   // Lock one of my starters by starting his team's game.
   async function lockStarter() {
     const mine = (await team(ME)).roster;
@@ -327,11 +327,12 @@ describe("rule 3: once his game starts, a player can't be moved at all", () => {
     await expectNoDuplicates();
   });
 
-  it("a free agent whose game has started can't be added", async () => {
+  it("a free agent whose game has started can't be added right away (he's on waivers)", async () => {
     const s = await state();
     const fa = freeAgent(s, "TE");
     startedNow = new Set([fa.team]);
-    expect(ok(await act(ME, "add", { player: fa, dropId: s.teams[ME].roster.find((r) => r.slot === "BN")!.id }))).toBe(false);
+    await act(ME, "add", { player: fa, dropId: s.teams[ME].roster.find((r) => r.slot === "BN")!.id });
+    expect((await team(ME)).roster.some((r) => r.id === fa.id)).toBe(false);
   });
 
   it("other players still move freely around a locked one", async () => {

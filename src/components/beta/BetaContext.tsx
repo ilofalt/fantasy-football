@@ -27,6 +27,8 @@ interface BetaContextValue {
   live: LivePoints | null;
   /** His injury status from ESPN, or null if he isn't on the report. */
   injuryOf: (p: BetaPlayer) => Injury | null;
+  /** The injury report has loaded (without it, nobody is called healthy). */
+  injuriesLoaded: boolean;
   /** ESPN's id for him (from the player list), used to look up news. */
   espnIdOf: (p: BetaPlayer) => string | null;
   /** A picture for him: the main site's photo if it has one, else ESPN's headshot. */
@@ -388,6 +390,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
     lockedOf,
     gameOf,
     injuryOf,
+    injuriesLoaded: Object.keys(injuries).length > 0,
     espnIdOf,
     photoOf,
     projOf,

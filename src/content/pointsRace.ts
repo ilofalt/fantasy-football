@@ -1,4 +1,6 @@
 import { currentMatchups } from "./matchups";
+import type { WeekMatchups } from "@/lib/matchups/types";
+import type { Results } from "@/lib/season/auto";
 import { STANDINGS_THROUGH_WEEK, standings } from "./standings";
 
 // The most-points prize: whoever scores the most total points from Week 1
@@ -6,8 +8,9 @@ import { STANDINGS_THROUGH_WEEK, standings } from "./standings";
 // team, including a playoff bye week and Toilet Bowl weeks (Yahoo still scores
 // a team's lineup on a bye).
 //
-// Weeks 1-14 come from the standings (points for). After the regular season,
-// add each week's final scores for all 12 teams to `postseasonWeekPoints`.
+// Weeks 1-14 come from the standings (points for). After the regular season the
+// site adds each finished week by itself; put Yahoo's final scores for all 12
+// teams in `postseasonWeekPoints` to use those instead.
 // A week that's in progress is added live from the current matchups file.
 
 export const POINTS_PRIZE_LAST_WEEK = 17;
@@ -35,22 +38,29 @@ export interface PointsRace {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function pointsRace(): PointsRace {
+/**
+ * `week` is the current week as the page shows it (live points included), and `results` the finished
+ * weeks the site scored itself (src/lib/season/auto.ts), so a finished week stays in the totals even
+ * before its scores are added above.
+ */
+export function pointsRace(week: WeekMatchups = currentMatchups, results: Results = {}): PointsRace {
   const totals = new Map(standings.map((s) => [s.manager, s.pointsFor]));
   let finalThroughWeek = STANDINGS_THROUGH_WEEK;
-  for (const { week, points } of [...postseasonWeekPoints].sort((a, b) => a.week - b.week)) {
-    if (week <= finalThroughWeek) continue;
+  const entered = new Map<number, Record<string, number>>();
+  for (const r of Object.values(results)) entered.set(r.week, r.scores);
+  for (const w of postseasonWeekPoints) entered.set(w.week, w.points);
+  for (const [w, points] of [...entered].sort((a, b) => a[0] - b[0])) {
+    if (w <= finalThroughWeek || w > POINTS_PRIZE_LAST_WEEK) continue;
     for (const [manager, pts] of Object.entries(points)) totals.set(manager, (totals.get(manager) ?? 0) + pts);
-    finalThroughWeek = week;
+    finalThroughWeek = w;
   }
 
   const live = new Map<string, number>();
-  const cm = currentMatchups;
   const liveWeek =
-    cm.week > finalThroughWeek && cm.week <= POINTS_PRIZE_LAST_WEEK && cm.status !== "upcoming" ? cm.week : null;
+    week.week > finalThroughWeek && week.week <= POINTS_PRIZE_LAST_WEEK && week.status !== "upcoming" ? week.week : null;
   if (liveWeek !== null) {
-    for (const m of cm.matchups) for (const t of m.teams) live.set(t.manager, t.points ?? 0);
-    for (const b of cm.byes ?? []) live.set(b.team.manager, b.team.points ?? 0);
+    for (const m of week.matchups) for (const t of m.teams) live.set(t.manager, t.points ?? 0);
+    for (const b of week.byes ?? []) live.set(b.team.manager, b.team.points ?? 0);
   }
 
   const sorted = [...totals.entries()]

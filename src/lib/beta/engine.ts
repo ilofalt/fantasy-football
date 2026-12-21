@@ -15,14 +15,17 @@ import {
   type RosterEntry,
   type TradeAssets,
   type TradeLeg,
+  type MoveUndo,
+  type SeasonArchive,
+  ACTIVE_SIZE,
   ELIGIBLE,
+  FAAB_BUDGET,
+  LAST_WEEK,
   MAX_LOG,
   POSITIONS,
   REGULAR_SEASON_WEEKS,
-  ROSTER_SIZE,
   SLOT_LIMITS,
   TRADE_EXPIRY_MS,
-  WAIVER_PERIOD_MS,
 } from "./types";
 
 // The league's rules as pure functions over BetaState. The Lambda runs these
@@ -37,8 +40,39 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function log(state: BetaState, kind: LogEntry["kind"], text: string, at: number) {
-  state.log.unshift({ at, kind, text });
+  const entry: LogEntry = { at, kind, text };
+  state.log.unshift(entry);
   if (state.log.length > MAX_LOG) state.log.length = MAX_LOG;
+  return entry;
+}
+
+/** What changed between two sets of teams, so a move can be undone: players, FAAB and picks. */
+function diffMove(before: Record<string, BetaTeam>, after: Record<string, BetaTeam>): MoveUndo {
+  const where = (teams: Record<string, BetaTeam>) => {
+    const out = new Map<string, { m: string; r: RosterEntry }>();
+    for (const t of Object.values(teams)) for (const r of t.roster) out.set(r.id, { m: t.manager, r });
+    return out;
+  };
+  const a = where(before);
+  const b = where(after);
+  const players: MoveUndo["players"] = [];
+  for (const id of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(id);
+    const y = b.get(id);
+    if (x?.m === y?.m) continue;
+    players.push({ player: asPlayer((x ?? y)!.r), slot: x?.r.slot ?? "BN", from: x?.m ?? null, to: y?.m ?? null });
+  }
+  const faab: Record<string, number> = {};
+  const picks: MoveUndo["picks"] = [];
+  for (const m of Object.keys(after)) {
+    const d = after[m].faab - (before[m]?.faab ?? 0);
+    if (d) faab[m] = d;
+    for (const pick of after[m].picks ?? []) {
+      const from = Object.values(before).find((t) => t.picks?.includes(pick))?.manager;
+      if (from && from !== m) picks.push({ pick, from, to: m });
+    }
+  }
+  return { players, faab, picks };
 }
 
 export function ownerOf(state: BetaState, playerId: string): string | null {
@@ -72,6 +106,11 @@ function slotCount(team: BetaTeam, slot: string, except?: string) {
   return team.roster.filter((r) => r.slot === slot && r.id !== except).length;
 }
 
+/** Everyone but the player on IR. At most ACTIVE_SIZE. */
+export const activeCount = (team: BetaTeam, except?: string | null) => team.roster.filter((r) => r.slot !== "IR" && r.id !== except).length;
+
+const isStarter = (r: { slot: string }) => r.slot !== "BN" && r.slot !== "IR";
+
 const STARTER_KINDS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"];
 
 /**
@@ -79,6 +118,7 @@ const STARTER_KINDS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"];
  * whose game has started (`parkOnly`) can only go to the bench or IR, never into a starting spot.
  */
 function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean }): string | null {
+  if (!opts.ir && activeCount(team) >= ACTIVE_SIZE) return null;
   const order = opts.ir ? ["IR"] : opts.parkOnly ? ["BN"] : ["BN", ...STARTER_KINDS];
   for (const slot of order) {
     if (!ELIGIBLE[slot].includes(player.pos)) continue;
@@ -94,37 +134,61 @@ function put(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?
   return true;
 }
 
-/** Yahoo processes waivers overnight at a set time, 3:00 AM Eastern. */
-const PROCESS_HOUR_ET = 3;
+// Waivers clear at 11:59 PM Mountain, the league's time zone. A dropped player clears on the second
+// night after the day he's dropped, so he always gets at least 2 full days. Anyone whose NFL team has
+// kicked off this week stays on waivers until Wednesday night, whatever day he played. So a player
+// dropped by Monday after he played clears Wednesday night, one dropped Tuesday clears Thursday night.
+const LEAGUE_TZ = "America/Denver";
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function etParts(ms: number) {
-  const f = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    hourCycle: "h23",
-    weekday: "short",
-  });
+function leagueDay(ms: number) {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: LEAGUE_TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23", weekday: "short" });
   const o: Record<string, string> = {};
   for (const x of f.formatToParts(new Date(ms))) o[x.type] = x.value;
-  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, wd: o.weekday };
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, dow: DAYS.indexOf(o.weekday) };
 }
 
-/**
- * When a player dropped at `now` clears waivers: 3:00 AM Eastern, 2 days later. A player dropped on
- * Sunday (game time through Tuesday, per the league rules) clears Wednesday at 3:00 AM.
- */
-export function waiverClearTime(now: number): number {
-  const t = etParts(now);
-  const days = WAIVER_PERIOD_MS / 86_400_000 + (t.wd === "Sun" ? 1 : 0);
-  // 3:00 AM Eastern is 07:00 or 08:00 UTC depending on daylight saving: try both.
-  for (const utcHour of [PROCESS_HOUR_ET + 5, PROCESS_HOUR_ET + 4]) {
-    const guess = Date.UTC(t.y, t.m - 1, t.d + days, utcHour);
-    if (etParts(guess).h === PROCESS_HOUR_ET) return guess;
+/** 11:59 PM Mountain, `days` days after the day `from` falls on. */
+function nightAfter(from: number, days: number): number {
+  const t = leagueDay(from);
+  // 11:59 PM Mountain is 05:59 or 06:59 UTC the next day, depending on daylight saving: try both.
+  for (const offset of [7, 6]) {
+    const guess = Date.UTC(t.y, t.m - 1, t.d + days, 23 + offset, 59);
+    if (leagueDay(guess).h === 23) return guess;
   }
-  return now + WAIVER_PERIOD_MS;
+  return Date.UTC(t.y, t.m - 1, t.d + days, 30, 59);
+}
+
+/** When a player dropped at `now` has had his 2 days: 11:59 PM Mountain, two days later. */
+export const waiverClearTime = (now: number): number => nightAfter(now, 2);
+
+/** The Wednesday night after a week's last kickoff, when weekly waivers clear. */
+export const weeklyClearTime = (lastKickoff: number): number => nightAfter(lastKickoff, (3 - leagueDay(lastKickoff).dow + 7) % 7 || 7);
+
+/** "Wednesday night", for the day a player clears. */
+export const clearDay = (until: number) => `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long" })} night`;
+
+/**
+ * When a player nobody owns clears waivers, or null if he's a free agent. It's the later of his own
+ * 2 days (if he was dropped) and Wednesday night (if his NFL team has played this week).
+ */
+export function waiverUntil(state: BetaState, p: { id: string; team: string }, now: number): number | null {
+  const own = state.onWaivers[p.id]?.until ?? 0;
+  const weekly = state.weekly?.teams.includes(p.team) ? state.weekly.until : 0;
+  const until = Math.max(own, weekly);
+  return until > now ? until : null;
+}
+
+/** Puts the players of every NFL team that has kicked off this week on waivers until Wednesday night. */
+export function openWeeklyWaivers(state: BetaState, started: ReadonlySet<string>, lastKickoff: number | null | undefined, now: number): BetaState {
+  if (!started.size || !lastKickoff) return state;
+  const until = weeklyClearTime(lastKickoff);
+  const old = state.weekly;
+  // Last week's have to settle before this week's open.
+  if (until <= now || (old && old.week !== state.week)) return state;
+  const teams = [...new Set([...(old?.teams ?? []), ...started])].sort();
+  if (old && old.until === until && old.teams.length === teams.length) return state;
+  return { ...clone(state), weekly: { week: state.week, until, teams } };
 }
 
 function putOnWaivers(state: BetaState, player: BetaPlayer, now: number) {
@@ -136,18 +200,15 @@ function removeFrom(team: BetaTeam, id: string): RosterEntry | null {
   return i < 0 ? null : team.roster.splice(i, 1)[0];
 }
 
-/** Players still on waivers (their period hasn't ended). */
-export const isOnWaivers = (state: BetaState, id: string, now: number) => {
-  const w = state.onWaivers[id];
-  return !!w && w.until > now;
-};
-
 // --- Lineup -----------------------------------------------------------------
 
 // Lineups lock player by player at kickoff: once a player's NFL game has started this week, he stays
-// in the slot he had and can't be dropped until the next week. `started` is the set of NFL team
-// abbreviations whose game has kicked off (the Lambda gets it from ESPN).
+// in the slot he had until the next week, and a starter can't be dropped. A bench or IR player can be
+// dropped after he plays (the league doesn't lock bench players); he's on waivers until Wednesday night.
+// `started` is the set of NFL team abbreviations whose game has kicked off (the Lambda gets it from ESPN).
 const NO_GAMES: ReadonlySet<string> = new Set();
+/** A starter whose game has kicked off: he can't be dropped until next week. */
+const isLocked = (r: RosterEntry, started: ReadonlySet<string>) => isStarter(r) && started.has(r.team);
 const lockedMsg = (p: BetaPlayer) => `${p.name}'s game has started, so he's locked where he is until next week.`;
 
 /** NFL teams whose game this week has kicked off, from the live-points file (if it's for this week). */
@@ -165,6 +226,18 @@ export type IsOut = (p: BetaPlayer) => boolean;
 
 /** The injury report's statuses that make a player IR-eligible: Out and Injured Reserve. */
 export const isOutStatus = (status: string | undefined | null) => /^(out|injured reserve)$/i.test((status ?? "").trim());
+
+/**
+ * Whether someone already on IR can stay there. Looser than going on it: any listing that isn't one of
+ * these (Out, injured reserve, PUP, suspended) keeps his spot. Not on the report at all means healthy.
+ */
+export const staysOnIr = (status: string | undefined | null) => !!status && !/^(active|healthy|probable|questionable|doubtful|day-to-day)$/i.test(status.trim());
+
+/** A healthy player sitting in the IR spot blocks every add and claim until he's moved or dropped. */
+export function irProblem(team: BetaTeam, stays: IsOut | undefined, dropId?: string | null): string | null {
+  const r = stays && team.roster.find((x) => x.slot === "IR" && x.id !== dropId && !stays(x));
+  return r ? `${r.name} is healthy but still in the IR spot. Move him to the bench or drop him before adding anyone.` : null;
+}
 
 const irMsg = (p: BetaPlayer) => `Only players listed as Out or on injured reserve can go on IR, and ${p.name} isn't.`;
 
@@ -189,14 +262,20 @@ export function setLineup(
     seen.add(entry.id);
     if (typeof a.slot !== "string" || !ELIGIBLE[a.slot]) return fail("Unknown lineup slot.");
     if (!ELIGIBLE[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
-    if (a.slot !== entry.slot && started.has(entry.team)) return fail(lockedMsg(entry));
+    // Coming off IR to the bench is always allowed: neither spot scores.
+    if (a.slot !== entry.slot && started.has(entry.team) && !(entry.slot === "IR" && a.slot === "BN")) return fail(lockedMsg(entry));
     // Moving someone onto IR needs him listed as Out or on injured reserve. Anyone already there can stay.
     if (a.slot === "IR" && entry.slot !== "IR" && isOut && !isOut(entry)) return fail(irMsg(entry));
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
     if (counts[a.slot] > SLOT_LIMITS[a.slot]) return fail(`Too many players in ${a.slot}.`);
   }
+  const active = slots.filter((a) => a.slot !== "IR").length;
+  if (active > ACTIVE_SIZE && active > activeCount(team)) return fail(`That would put you at ${active} active players and the limit is ${ACTIVE_SIZE}. Drop someone first.`);
   for (const a of slots) team.roster.find((r) => r.id === a.id)!.slot = a.slot;
-  log(s, "lineup", `${manager} set a lineup.`, now);
+  // Several saves in a row show as one line in Activity.
+  const text = `${manager} set a lineup.`;
+  if (s.log[0]?.kind === "lineup" && s.log[0].text === text && now - s.log[0].at < 60 * 60_000) s.log[0].at = now;
+  else log(s, "lineup", text, now);
   return { ok: true, state: s };
 }
 
@@ -206,12 +285,13 @@ export function dropPlayer(state: BetaState, manager: string, playerId: string, 
   const s = clone(state);
   const team = s.teams[manager];
   if (!team) return fail("You don't have a team in the beta.");
-  const locked = team.roster.find((r) => r.id === playerId && started.has(r.team));
+  const locked = team.roster.find((r) => r.id === playerId && isLocked(r, started));
   if (locked) return fail(lockedMsg(locked));
   const dropped = removeFrom(team, playerId);
   if (!dropped) return fail("That player isn't on your team.");
   putOnWaivers(s, dropped, now);
-  log(s, "drop", `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). He's on waivers for 2 days.`, now);
+  const until = waiverUntil(s, dropped, now)!;
+  log(s, "drop", `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). He's on waivers until ${clearDay(until)}.`, now).undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
 }
 
@@ -223,8 +303,8 @@ export interface AddInput {
 }
 
 /**
- * Adds a free agent right away, or enters a waiver claim if he's on waivers.
- * Dropped players go on waivers for 2 days (the league's rule).
+ * Adds a free agent right away, or enters a waiver claim if he's on waivers (dropped in the last 2
+ * days, or his NFL team has played this week). A claim is private: nothing is logged until it settles.
  */
 export function addPlayer(
   state: BetaState,
@@ -233,7 +313,8 @@ export function addPlayer(
   now: number,
   claimId: string,
   started: ReadonlySet<string> = NO_GAMES,
-  isOut?: IsOut
+  isOut?: IsOut,
+  stays?: IsOut
 ): Result {
   const s = clone(state);
   const team = s.teams[manager];
@@ -244,43 +325,38 @@ export function addPlayer(
   const toIr = !!input.toIr;
   if (toIr && isOut && !isOut(player)) return fail(irMsg(player));
   if (ownerOf(s, player.id)) return fail(`${player.name} is already on a team.`);
-  if (dropId && !team.roster.some((r) => r.id === dropId)) return fail("The player you're dropping isn't on your team.");
-  const lockedDrop = team.roster.find((r) => r.id === dropId && started.has(r.team));
-  if (lockedDrop && !isOnWaivers(s, player.id, now)) return fail(lockedMsg(lockedDrop));
+  const drop = dropId ? team.roster.find((r) => r.id === dropId) : undefined;
+  if (dropId && !drop) return fail("The player you're dropping isn't on your team.");
+  const healthy = irProblem(team, stays, dropId);
+  if (healthy) return fail(healthy);
+  const waiting = waiverUntil(s, player, now) !== null;
+  if (toIr && team.roster.some((r) => r.slot === "IR" && r.id !== dropId)) return fail("Your IR spot is taken.");
+  if (!toIr && activeCount(team, dropId) >= ACTIVE_SIZE)
+    return fail(drop?.slot === "IR" ? "Dropping your IR player doesn't open an active spot. Pick someone else to drop." : `Your roster is full. Pick a player to drop${waiting ? " if this claim wins" : ""}.`);
 
-  const waiver = s.onWaivers[player.id];
-  if (waiver && waiver.until > now) {
+  if (waiting) {
     const bid = input.bid ?? 0;
     if (!Number.isInteger(bid) || bid < 0 || bid > team.faab) return fail(`Bid a whole number from $0 to $${team.faab}.`);
-    if (!toIr && team.roster.length >= ROSTER_SIZE && !dropId) return fail("Your roster is full. Pick a player to drop if this claim wins.");
     const old = s.claims.find((c) => c.manager === manager && c.player.id === player.id);
     s.claims = s.claims.filter((c) => !(c.manager === manager && c.player.id === player.id));
     const next = Math.max(-1, ...s.claims.filter((c) => c.manager === manager).map((c) => c.priority ?? 0)) + 1;
     s.claims.push({ id: claimId, manager, player, bid, dropId, toIr, createdAt: now, priority: old?.priority ?? next });
-    log(s, "claim", `${manager} put in a waiver claim for ${player.name}.`, now);
     return { ok: true, state: s };
   }
 
-  // Free agent: immediate, unless his game has started (then he's locked until next week).
-  if (started.has(player.team)) return fail(`${player.name}'s game has started, so he can't be added until next week.`);
+  // Free agent: immediate. (Once his game starts he's on waivers, so this only catches a missing kickoff time.)
+  if (started.has(player.team)) return fail(`${player.name}'s game has started, so he can't be added right now. Try a claim in a minute.`);
+  if (drop && isLocked(drop, started)) return fail(lockedMsg(drop));
   delete s.onWaivers[player.id];
-  let dropped: RosterEntry | null = null;
-  if (team.roster.length >= ROSTER_SIZE) {
-    if (!dropId) return fail("Your roster is full. Pick a player to drop.");
-    dropped = removeFrom(team, dropId);
-  } else if (dropId) {
-    dropped = removeFrom(team, dropId);
-  }
-  if (!put(team, player, { ir: toIr })) {
-    return fail(toIr ? "Your IR spot is taken." : "No open roster spot for him. Drop someone first.");
-  }
+  const dropped = drop ? removeFrom(team, drop.id) : null;
+  if (!put(team, player, { ir: toIr })) return fail("No open roster spot for him. Drop someone first.");
   if (dropped) putOnWaivers(s, dropped, now);
   log(
     s,
     "add",
     `${manager} added ${player.name} (${player.pos} · ${player.team})${dropped ? ` and dropped ${dropped.name}` : ""}.`,
     now
-  );
+  ).undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
 }
 
@@ -321,23 +397,28 @@ function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
 }
 
 /**
- * Settles every waiver that has reached its processing time (or all of them, with `force`), the way
- * Yahoo does: all claims are ranked together, highest FAAB bid first. Ties go to whoever is first on
- * the rolling list, and a winner drops to the back of it before the next claim is looked at. A claim
- * that can't be filled (not enough FAAB, no roster spot, drop player gone) is skipped and that team's
- * next claim is tried. Players nobody claims become free agents.
+ * Settles every waiver that has reached its time (or all the claims, with `force`), the way Yahoo does:
+ * all claims are ranked together, highest FAAB bid first. Ties go to whoever is first on the rolling
+ * list, and a winner drops to the back of it before the next claim is looked at. A claim that can't be
+ * filled (not enough FAAB, no roster spot, a healthy player on IR) is skipped and that team's next claim
+ * is tried. Players nobody claims become free agents. Results are public once they settle.
  */
-export function processWaivers(state: BetaState, now: number, force = false, started: ReadonlySet<string> = NO_GAMES): BetaState {
-  const due = Object.values(state.onWaivers)
-    .filter((w) => force || w.until <= now)
+export function processWaivers(state: BetaState, now: number, force = false, started: ReadonlySet<string> = NO_GAMES, isOut?: IsOut, stays?: IsOut): BetaState {
+  const cleared = (p: BetaPlayer) => force || waiverUntil(state, p, now) === null;
+  const dueDrops = Object.values(state.onWaivers)
+    .filter((w) => cleared(w.player))
     .sort((a, b) => a.until - b.until);
-  if (!due.length) return state;
+  const dueClaims = state.claims.filter((c) => cleared(c.player));
+  const weeklyDone = !!state.weekly && state.weekly.until <= now;
+  if (!dueDrops.length && !dueClaims.length && !weeklyDone) return state;
   const s = clone(state);
-  const dueIds = new Set(due.map((w) => w.player.id));
+  const dueIds = new Set(dueClaims.map((c) => c.player.id));
   const total: Record<string, number> = {};
   let queue = s.claims.filter((c) => dueIds.has(c.player.id));
   for (const c of queue) total[c.player.id] = (total[c.player.id] ?? 0) + 1;
-  const won = new Set<string>();
+  // Clear what's due first, so a player dropped by a winning claim keeps his own new 2 days.
+  for (const w of dueDrops) delete s.onWaivers[w.player.id];
+  if (weeklyDone) delete s.weekly;
 
   while (queue.length) {
     // A team's claims go in the order it set: its first one has to be settled before its next is looked at.
@@ -348,49 +429,46 @@ export function processWaivers(state: BetaState, now: number, force = false, sta
     const player = c.player;
     const team = s.teams[c.manager];
     if (!team || ownerOf(s, player.id)) continue;
+    const failed = (why: string) => log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: ${why}`, now);
     if (c.bid > team.faab) {
-      log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: not enough FAAB.`, now);
+      failed("not enough FAAB.");
       continue;
     }
-    const lockedDrop = c.dropId ? team.roster.find((r) => r.id === c.dropId && started.has(r.team)) : undefined;
-    if (lockedDrop) {
-      log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: ${lockedDrop.name}'s game has started, so he can't be dropped.`, now);
+    const drop = c.dropId ? team.roster.find((r) => r.id === c.dropId) : undefined;
+    if (drop && isLocked(drop, started)) {
+      failed(`${drop.name}'s game has started, so he can't be dropped.`);
       continue;
     }
-    let dropped: RosterEntry | null = null;
-    if (!c.toIr && team.roster.length >= ROSTER_SIZE) {
-      if (!c.dropId || !team.roster.some((r) => r.id === c.dropId)) {
-        log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no roster spot.`, now);
-        continue;
-      }
-      dropped = removeFrom(team, c.dropId);
-    } else if (c.dropId && team.roster.some((r) => r.id === c.dropId) && team.roster.length >= ROSTER_SIZE) {
-      dropped = removeFrom(team, c.dropId);
+    const healthy = irProblem(team, stays, drop?.id);
+    if (healthy) {
+      failed("a healthy player was in the IR spot.");
+      continue;
     }
-    if (!put(team, player, { ir: c.toIr, parkOnly: started.has(player.team) })) {
+    const before = clone(s.teams);
+    const dropped = drop ? removeFrom(team, drop.id) : null;
+    // Someone claimed for IR who has recovered since goes to the bench instead.
+    const ir = c.toIr && (!isOut || isOut(player));
+    if (!put(team, player, { ir, parkOnly: started.has(player.team) })) {
       if (dropped) team.roster.push(dropped);
-      log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: no open spot.`, now);
+      failed("no roster spot.");
       continue;
     }
     team.faab -= c.bid;
     if (dropped) putOnWaivers(s, dropped, now);
     s.waiverPriority = [...s.waiverPriority.filter((m) => m !== c.manager), c.manager];
-    won.add(player.id);
     const n = total[player.id] ?? 1;
     log(
       s,
       "waiver",
       `${c.manager} won ${player.name} (${player.pos} · ${player.team}) for $${c.bid}${dropped ? `, dropping ${dropped.name}` : ""}. ${n} claim${n === 1 ? "" : "s"}.`,
       now
-    );
+    ).undo = diffMove(before, s.teams);
     // Everyone else's claim on him lost.
     queue = queue.filter((x) => x.player.id !== player.id);
   }
 
-  for (const { player } of due) {
-    if (!won.has(player.id) && !ownerOf(s, player.id)) log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
-    delete s.onWaivers[player.id];
-  }
+  for (const { player } of dueDrops)
+    if (!ownerOf(s, player.id) && waiverUntil(s, player, now) === null) log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
   s.claims = s.claims.filter((c) => !dueIds.has(c.player.id));
   return s;
 }
@@ -475,13 +553,15 @@ function legsProblem(s: BetaState, t: Pick<BetaTrade, "legs" | "parties">): stri
   return null;
 }
 
-/** How many players a team would have after the trade, with the given drops. */
-const sizeAfter = (s: BetaState, t: BetaTrade, m: string, drops: string[]) =>
-  s.teams[m].roster.length - sentBy(t, m).players.length - drops.length + sentTo(t, m).players.length;
+/** How many active players (everyone but IR) a team would have after the trade, with the given drops. */
+export function sizeAfter(s: BetaState, t: BetaTrade, m: string, drops: string[]): number {
+  const gone = new Set([...sentBy(t, m).players, ...drops]);
+  return s.teams[m].roster.filter((r) => r.slot !== "IR" && !gone.has(r.id)).length + sentTo(t, m).players.length;
+}
 
 const roomProblem = (s: BetaState, t: BetaTrade, m: string, drops: string[]) => {
-  const over = sizeAfter(s, t, m, drops) - ROSTER_SIZE;
-  return over > 0 ? `That would put you at ${ROSTER_SIZE + over} players. Drop ${over} to make room.` : null;
+  const over = sizeAfter(s, t, m, drops) - ACTIVE_SIZE;
+  return over > 0 ? `That would put you at ${ACTIVE_SIZE + over} active players. Drop ${over} to make room.` : null;
 };
 
 /** "Kittle, 2027 R3 (Daniel), $10 FAAB" */
@@ -589,7 +669,7 @@ function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
     if (!dropsOf(t, m).every((id) => s.teams[m].roster.some((r) => r.id === id) && !outgoing.includes(id)))
       return "A player dropped for this trade isn't available.";
   }
-  for (const m of parties) if (sizeAfter(s, t, m, dropsOf(t, m)) > ROSTER_SIZE) return `${m}'s roster would be over ${ROSTER_SIZE}.`;
+  for (const m of parties) if (sizeAfter(s, t, m, dropsOf(t, m)) > ACTIVE_SIZE) return `${m} would be over ${ACTIVE_SIZE} active players.`;
 
   // Everyone's outgoing players leave first, then the drops, then the arrivals find spots.
   const arriving: Record<string, BetaPlayer[]> = Object.fromEntries(parties.map((m) => [m, []]));
@@ -625,12 +705,12 @@ function finishTrade(s: BetaState, t: BetaTrade, now: number) {
     const parties = partiesOf(t);
     if (parties.length === 2) {
       const [a, b] = parties;
-      log(s, "trade", `Trade done: ${a} sent ${describe(t, sentBy(t, a))} to ${b} for ${describe(t, sentBy(t, b))}.`, now);
+      log(s, "trade", `Trade done: ${a} sent ${describe(t, sentBy(t, a))} to ${b} for ${describe(t, sentBy(t, b))}.`, now).undo = diffMove(snapshot.teams, s.teams);
     } else {
       // "Trade done between A, B and C: A sent X to B; B sent Y to C; C sent Z to A." (the player
       // card's History reads this back, one "sent ... to" part at a time).
       const parts = legsOf(t).map((l) => `${l.from} sent ${describe(t, l)} to ${l.to}`);
-      log(s, "trade", `Trade done between ${and(parties)}: ${parts.join("; ")}.`, now);
+      log(s, "trade", `Trade done between ${and(parties)}: ${parts.join("; ")}.`, now).undo = diffMove(snapshot.teams, s.teams);
     }
   }
   t.resolvedAt = now;
@@ -738,6 +818,15 @@ export function processTrades(state: BetaState, now: number, started: ReadonlySe
   return s;
 }
 
+/** What the Lambda knows besides ESPN's scores: the week's last kickoff, scores from before the beta, and who's hurt. */
+export interface AdvanceInput {
+  lastKickoff?: number | null;
+  /** Final scores of regular-season weeks played on Yahoo: week, then manager. */
+  past?: Record<string, Record<string, number>>;
+  isOut?: IsOut;
+  stays?: IsOut;
+}
+
 /** Everything that happens on its own as time passes. */
 export const advance = (
   state: BetaState,
@@ -745,11 +834,34 @@ export const advance = (
   live?: LivePoints | null,
   started: ReadonlySet<string> = NO_GAMES,
   season?: SeasonPoints | null,
+  input: AdvanceInput = {},
 ) => {
   const locked = union(started, startedFromLive(state, live));
-  const scored = applyCorrections(autoScore(state, live ?? null, now), season ?? null, now);
-  return processTrades(processWaivers(scored, now, false, locked), now, locked);
+  const open = openWeeklyWaivers(fillPastScores(state, input.past), locked, input.lastKickoff, now);
+  const scored = applyCorrections(autoScore(open, live ?? null, now), season ?? null, now);
+  // If the week just closed, `locked` was last week's games: nobody is locked in the new one yet.
+  const nowLocked = scored.week === state.week ? locked : NO_GAMES;
+  return processTrades(processWaivers(scored, now, false, nowLocked, input.isOut, input.stays), now, nowLocked);
 };
+
+/**
+ * Weeks 1-14 played on Yahoo before the beta started. Their points count toward the Most Points race and
+ * break ties in the seeding. Their wins and losses are already in each team's `base` record, so only
+ * weeks the beta has no games for are filled in.
+ */
+export function fillPastScores(state: BetaState, past?: Record<string, Record<string, number>>): BetaState {
+  if (!past) return state;
+  let s: BetaState | null = null;
+  for (let w = 1; w <= REGULAR_SEASON_WEEKS && w < state.week; w++) {
+    const wk = String(w);
+    const scores = past[wk];
+    if (!scores || state.scores[wk] || state.matchups[wk]?.length) continue;
+    if (!Object.keys(state.teams).every((m) => typeof scores[m] === "number")) continue;
+    s ??= clone(state);
+    s.scores[wk] = Object.fromEntries(Object.keys(state.teams).map((m) => [m, round2(scores[m])]));
+  }
+  return s ?? state;
+}
 
 // --- Automatic scoring and the postseason ----------------------------------
 
@@ -912,7 +1024,8 @@ export function autoScore(state: BetaState, live: LivePoints | null, now: number
 function closeWeek(s: BetaState, frozen: Record<string, Record<string, number>>, live: LivePoints | null, now: number) {
   const wk = String(s.week);
   s.scores[wk] = Object.fromEntries(
-    Object.values(s.teams).map((t) => [t.manager, round2(Object.values(frozen[t.manager] ?? {}).reduce((x, y) => x + y, 0))])
+    // Only the starters he finished with count (the commissioner may have changed the roster mid-week).
+    Object.values(s.teams).map((t) => [t.manager, round2(t.roster.filter(isStarter).reduce((x, r) => x + (frozen[t.manager]?.[r.id] ?? 0), 0))])
   );
   (s.boxes ??= {})[wk] = boxScores(s, frozen, live);
   s.week += 1;
@@ -1112,7 +1225,7 @@ export interface StandingRow {
   w: number;
   l: number;
   t: number;
-  /** Points in the beta from Week 1 to 17, byes included (the Most Points prize), with commissioner adjustments. */
+  /** Points from Week 1 to 17, byes included (the Most Points prize), with commissioner adjustments. */
   pf: number;
 }
 
@@ -1132,6 +1245,8 @@ export function standings(state: BetaState): StandingRow[] {
   }
   for (const [wk, games] of Object.entries(state.matchups)) {
     const week = Number(wk);
+    // Records are the regular season's. Playoff and Toilet Bowl games are in the brackets.
+    if (week > REGULAR_SEASON_WEEKS) continue;
     for (const [a, b] of games) {
       const sa = weekScore(state, week, a);
       const sb = weekScore(state, week, b);
@@ -1146,6 +1261,157 @@ export function standings(state: BetaState): StandingRow[] {
     }
   }
   return Object.values(rows).sort((x, y) => y.w - x.w || x.l - y.l || y.pf - x.pf);
+}
+
+// --- Commissioner: rosters and undo ------------------------------------------
+
+/**
+ * Commissioner: sets one team's roster and lineup to exactly this list. Players taken off go on waivers;
+ * players added can't be on another team. Game locks don't apply.
+ */
+export function editRoster(state: BetaState, manager: string, entries: unknown, now: number): Result {
+  const s = clone(state);
+  const team = s.teams[manager];
+  if (!team) return fail("Pick a manager.");
+  if (!Array.isArray(entries)) return fail("That roster isn't valid.");
+  const roster: RosterEntry[] = [];
+  const counts: Record<string, number> = {};
+  for (const e of entries as { player?: unknown; slot?: unknown }[]) {
+    const p = e?.player;
+    const slot = e?.slot;
+    if (!isPlayer(p) || typeof slot !== "string" || !ELIGIBLE[slot]) return fail("A player on that roster isn't valid.");
+    if (!ELIGIBLE[slot].includes(p.pos)) return fail(`${p.name} can't play ${slot}.`);
+    if (roster.some((r) => r.id === p.id)) return fail(`${p.name} is on there twice.`);
+    const owner = ownerOf(s, p.id);
+    if (owner && owner !== manager) return fail(`${p.name} is on ${owner}'s team. Take him off there first.`);
+    counts[slot] = (counts[slot] ?? 0) + 1;
+    if (counts[slot] > SLOT_LIMITS[slot]) return fail(`Too many players in ${slot}.`);
+    roster.push({ ...asPlayer(p), slot });
+  }
+  if (roster.filter((r) => r.slot !== "IR").length > ACTIVE_SIZE) return fail(`A team can have ${ACTIVE_SIZE} active players, plus one on IR.`);
+  const added = roster.filter((r) => !team.roster.some((x) => x.id === r.id));
+  const removed = team.roster.filter((r) => !roster.some((x) => x.id === r.id));
+  team.roster = roster;
+  for (const r of added) delete s.onWaivers[r.id];
+  for (const r of removed) putOnWaivers(s, r, now);
+  const names = (list: RosterEntry[]) => and(list.map((r) => r.name));
+  const bits = [added.length ? `added ${names(added)}` : "", removed.length ? `dropped ${names(removed)}` : ""].filter(Boolean);
+  const entry = log(s, "commish", bits.length ? `Commissioner edited ${manager}'s roster: ${bits.join(" and ")}.` : `Commissioner set ${manager}'s lineup.`, now);
+  if (bits.length) entry.undo = diffMove(state.teams, s.teams);
+  return { ok: true, state: s };
+}
+
+/**
+ * Commissioner: puts one move back (an add, drop, waiver win, trade or roster edit): the players, FAAB
+ * and picks return to where they were. Refused if a player or pick has moved again since.
+ */
+export function undoMove(state: BetaState, at: number, text: string, now: number, started: ReadonlySet<string> = NO_GAMES): Result {
+  const s = clone(state);
+  const entry = s.log.find((l) => l.at === at && l.text === text);
+  const u = entry?.undo;
+  if (!entry || !u || entry.undone) return fail("That move can't be undone.");
+  for (const x of u.players) if (ownerOf(s, x.player.id) !== x.to) return fail(`${x.player.name} has moved again since, so this can't be undone.`);
+  for (const x of u.picks) if (!s.teams[x.to]?.picks.includes(x.pick)) return fail(`${x.pick} has moved again since, so this can't be undone.`);
+  for (const [m, d] of Object.entries(u.faab)) if (!s.teams[m] || s.teams[m].faab - d < 0) return fail(`${m} has already spent that FAAB.`);
+
+  for (const x of u.players) if (x.to) removeFrom(s.teams[x.to], x.player.id);
+  for (const x of u.players) {
+    if (!x.from) continue;
+    const team = s.teams[x.from];
+    if (!team) return fail(`${x.from} isn't in the league.`);
+    delete s.onWaivers[x.player.id];
+    // Back to his old spot if it's open. A player whose game has started can't go back into a starting spot.
+    const open = slotCount(team, x.slot) < SLOT_LIMITS[x.slot] && !(isStarter(x) && started.has(x.player.team));
+    team.roster.push({ ...x.player, slot: open ? x.slot : "BN" });
+  }
+  for (const m of new Set(u.players.map((x) => x.from))) if (m && activeCount(s.teams[m]) > ACTIVE_SIZE) return fail(`${m} would have more than ${ACTIVE_SIZE} active players. Open a spot first.`);
+  for (const x of u.picks) {
+    s.teams[x.to].picks = s.teams[x.to].picks.filter((p) => p !== x.pick);
+    s.teams[x.from].picks.push(x.pick);
+  }
+  for (const [m, d] of Object.entries(u.faab)) s.teams[m].faab -= d;
+  entry.undone = true;
+  const trade = s.trades.find((t) => t.status === "completed" && t.resolvedAt === at);
+  if (trade && text.startsWith("Trade done")) {
+    trade.status = "cancelled";
+    trade.reason = "Undone by the commissioner.";
+    trade.resolvedAt = now;
+  }
+  log(s, "commish", `Commissioner undid a move: ${text}`, now);
+  return { ok: true, state: s };
+}
+
+// --- Next season -------------------------------------------------------------
+
+/** Commissioner: opens or closes keeper picks and sets how many players each team can keep. */
+export function setKeeperRules(state: BetaState, open: boolean, limit: number, now: number): Result {
+  if (!Number.isInteger(limit) || limit < 0 || limit > ACTIVE_SIZE) return fail(`Pick a number of keepers from 0 to ${ACTIVE_SIZE}.`);
+  const s = clone(state);
+  const picks = s.keepers?.picks ?? {};
+  s.keepers = { open, limit, picks: Object.fromEntries(Object.entries(picks).map(([m, ids]) => [m, ids.slice(0, limit)])) };
+  log(s, "commish", open ? `Commissioner opened keeper picks: up to ${limit} per team.` : "Commissioner closed keeper picks.", now);
+  return { ok: true, state: s };
+}
+
+/** A manager picks who to keep for next season. */
+export function setKeepers(state: BetaState, manager: string, ids: unknown): Result {
+  const s = clone(state);
+  const team = s.teams[manager];
+  if (!team) return fail("You don't have a team in the beta.");
+  if (!s.keepers?.open) return fail("Keeper picks aren't open right now.");
+  if (!Array.isArray(ids) || ids.some((x) => typeof x !== "string" || !team.roster.some((r) => r.id === x))) return fail("You can only keep players on your own team.");
+  const unique = [...new Set(ids as string[])];
+  if (unique.length > s.keepers.limit) return fail(`You can keep up to ${s.keepers.limit}.`);
+  s.keepers.picks[manager] = unique;
+  return { ok: true, state: s };
+}
+
+/**
+ * Commissioner: files this season away and starts the next one. Each team keeps its keepers (on the
+ * bench), its FAAB goes back to $100 and its record to 0-0, and waiver priority runs from the worst team
+ * to the best. The league drafts in person, so drafted players go in with the roster editor.
+ */
+export function startNextSeason(state: BetaState, now: number): Result {
+  if (!state.scores[String(LAST_WEEK)]) return fail(`The season isn't over yet. This opens once Week ${LAST_WEEK} is final.`);
+  const s = clone(state);
+  const final = standings(state);
+  const kept = (m: string) => (state.keepers?.picks[m] ?? []).filter((id) => state.teams[m].roster.some((r) => r.id === id));
+  const done: SeasonArchive = {
+    season: state.season,
+    standings: final,
+    scores: state.scores,
+    matchups: state.matchups,
+    keepers: Object.fromEntries(Object.keys(state.teams).map((m) => [m, kept(m)])),
+  };
+  const season = state.season + 1;
+  s.archive = [...(state.archive ?? []), done];
+  s.draft = { year: season, picks: Object.fromEntries(Object.values(state.teams).map((t) => [t.manager, t.picks])) };
+  for (const t of Object.values(s.teams)) {
+    const keep = new Set(kept(t.manager));
+    t.roster = t.roster.filter((r) => keep.has(r.id)).map((r) => ({ ...r, slot: "BN" }));
+    t.faab = FAAB_BUDGET;
+    t.base = { w: 0, l: 0, t: 0 };
+    t.picks = Array.from({ length: 5 }, (_, i) => `${season + 1} R${i + 1} (${t.manager})`);
+  }
+  s.season = season;
+  s.week = 1;
+  s.waiverPriority = final.map((r) => r.manager).reverse();
+  s.onWaivers = {};
+  delete s.weekly;
+  s.claims = [];
+  s.block = {};
+  s.trades = [];
+  s.matchups = {};
+  s.scores = {};
+  s.frozen = {};
+  s.correcting = {};
+  s.boxes = {};
+  s.notices = [];
+  s.adjustments = [];
+  s.keepers = { open: false, limit: state.keepers?.limit ?? 0, picks: {} };
+  s.log = [];
+  log(s, "commish", `The ${season} season is set up. Each team starts with its keepers.`, now);
+  return { ok: true, state: s };
 }
 
 // --- Starting the beta ------------------------------------------------------
@@ -1209,12 +1475,17 @@ export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Res
   s.onWaivers = {};
   s.claims = [];
   s.block = {};
+  // Moves from before the reset can't be undone onto the new rosters.
+  for (const l of s.log) delete l.undo;
   for (const t of s.trades) if (t.status === "proposed" || t.status === "review") t.status = "cancelled";
   log(s, "commish", `Commissioner reset every roster to Yahoo's (Week ${seed.week}). Waivers, claims and open trades were cleared.`, now);
   return { ok: true, state: s };
 }
 
-/** Hides every manager's waiver bids but their own. */
+/**
+ * What one manager gets to see. Waiver claims are private until they settle: nobody else is told that a
+ * player has a claim on him, not even the commissioner. (Claims used to be logged, so old lines are left out.)
+ */
 export function viewFor(state: BetaState, manager: string): BetaState {
-  return { ...state, claims: state.claims.filter((c) => c.manager === manager) };
+  return { ...state, claims: state.claims.filter((c) => c.manager === manager), log: state.log.filter((l) => l.kind !== "claim") };
 }

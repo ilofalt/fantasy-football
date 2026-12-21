@@ -17,20 +17,23 @@ import {
   projectedWinner,
   winChance,
   winPct,
+  matchupDone,
   type RosterBye,
   type RosterMatchup,
   type WeekMatchups,
 } from "@/lib/matchups/types";
 import { GAME_SD } from "@/content/odds";
 import { teamImage } from "@/content/teamImages";
-import { currentMatchups } from "@/content/matchups";
+import { useWeekFile } from "@/lib/live/useLiveWeek";
+import { finishWeek } from "@/lib/season/auto";
+import { useLeague } from "@/lib/season/leagueStore";
 import { applyLivePoints, liveAppliesTo } from "@/lib/live/apply";
 import { useLivePoints } from "@/lib/live/liveStore";
 import { parseHash } from "@/lib/permalink";
 import { managerForTeamKey } from "@/content/managers";
 import { history } from "@/content/history";
 import { seriesText } from "@/lib/history/stats";
-import MatchupDetail from "./MatchupDetail";
+import MatchupDetail, { byeLabel } from "./MatchupDetail";
 import { useAuth } from "./AuthProvider";
 import { useRecap } from "./WeeklyRecap";
 
@@ -148,6 +151,7 @@ function MatchupCard({
         { name: displayName(b), projected: b.projectedPoints! },
       )
     : null;
+  const gap = Math.abs(a.points - b.points);
   const body = (
     <Stack spacing={{ xs: 0.5, sm: 2 }} sx={{ px: { xs: 1.25, sm: 2.5 }, py: { xs: 1, sm: 2.5 } }}>
       {/* On a phone the status and bracket move to the headings above the cards. */}
@@ -197,6 +201,20 @@ function MatchupCard({
           )}
         </Typography>
       )}
+      {matchup.status === "final" && (
+        <Typography variant="body2" color="text.secondary" data-testid="result" sx={{ display: { xs: "none", sm: "block" } }}>
+          {gap === 0 ? (
+            "Tied"
+          ) : (
+            <>
+              <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
+                {displayName(a.points > b.points ? a : b)}
+              </Box>{" "}
+              won by {gap.toFixed(2)}
+            </>
+          )}
+        </Typography>
+      )}
       {/* The all-time series between the two. Phones keep the card to two lines; it's in the matchup window there. */}
       <Typography variant="body2" color="text.secondary" data-testid="card-series" sx={{ display: { xs: "none", sm: "block" }, mt: { sm: "2px !important" } }}>
         {seriesText(history, displayName(a), displayName(b), me)}
@@ -238,8 +256,8 @@ function ByeCard({
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: { xs: "none", sm: "flex" } }}>
             <Chip
               size="small"
-              label={bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye"}
-              color={bye.bracket === "playoffs" ? "primary" : "default"}
+              label={byeLabel(bye)}
+              color={bye.bracket === "playoffs" && !bye.idle ? "primary" : "default"}
               variant="outlined"
             />
             <Typography variant="caption" color="primary" sx={{ ml: "auto", fontWeight: 600 }}>
@@ -267,7 +285,7 @@ function ByeCard({
                 noWrap
                 sx={{ display: { xs: "block", sm: "none" }, fontVariantNumeric: "tabular-nums" }}
               >
-                {bye.bracket === "playoffs" ? "Playoff bye" : "Toilet Bowl bye"}
+                {byeLabel(bye)}
                 {!final && ` · Proj ${liveProjection(team).toFixed(2)}`}
               </Typography>
             </Box>
@@ -300,8 +318,10 @@ function ByeCard({
  * with no points; a live or final snapshot shows each team's points so far.
  */
 export function snapshotToMatchups(snapshot: WeekMatchups): Matchup[] {
-  const status = snapshot.status ?? "upcoming";
-  return snapshot.matchups.map((m) => ({
+  return snapshot.matchups.map((m) => {
+    // A game is final as soon as nobody in it has anything left to play, even while the week goes on.
+    const status = snapshot.status === "live" && matchupDone(m) ? "final" : (snapshot.status ?? "upcoming");
+    return {
     status,
     isPlayoffs: m.bracket === "playoffs",
     teams: m.teams.map((t, i) => ({
@@ -314,10 +334,14 @@ export function snapshotToMatchups(snapshot: WeekMatchups): Matchup[] {
       winProbability:
         status === "final" ? null : winChance(t, m.teams[1 - i], GAME_SD),
     })) as [ScoreboardTeam, ScoreboardTeam],
-  }));
+    };
+  });
 }
 
-export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: { snapshot?: WeekMatchups | null }) {
+export default function Matchups({ snapshot: given }: { snapshot?: WeekMatchups | null }) {
+  const file = useWeekFile();
+  const weekSnapshot = given === undefined ? file : given;
+  const { results } = useLeague();
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
   // The site's one shared copy of the live points, so the player card and this page always agree.
   const live = useLivePoints();
@@ -366,10 +390,10 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
 
   // The week's lineups, with ESPN's live points laid over them while games are on.
   const snapshot = useMemo(
-    () => (weekSnapshot ? applyLivePoints(weekSnapshot, live) : weekSnapshot),
-    [weekSnapshot, live],
+    () => (weekSnapshot ? finishWeek(applyLivePoints(weekSnapshot, live), results[String(weekSnapshot.week)]) : weekSnapshot),
+    [weekSnapshot, live, results],
   );
-  const liveUpdatedAt = weekSnapshot && liveAppliesTo(weekSnapshot, live) ? live.updatedAt : null;
+  const liveUpdatedAt = weekSnapshot && snapshot?.status !== "final" && liveAppliesTo(weekSnapshot, live) ? live.updatedAt : null;
 
   // The snapshot (with rosters) wins unless the live scoreboard is for a newer week.
   const useSnapshot = snapshot !== null && (scoreboard === null || scoreboard.week <= snapshot.week);
@@ -449,6 +473,7 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
                   minute: "2-digit",
                 })}. Yahoo's official totals can differ slightly. `
               : ""}
+            {snapshot.carried ? `Lineups are carried over from Week ${snapshot.week - 1} until they're updated from Yahoo. ` : ""}
             Tap a matchup to see both lineups.
           </Typography>
         )}
@@ -510,7 +535,7 @@ export default function Matchups({ snapshot: weekSnapshot = currentMatchups }: {
         {matchups && byes.length > 0 && (
           <Box sx={{ mt: { xs: 2, sm: 4 } }}>
             <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: { xs: 1, sm: 1.5 } }}>
-              On a bye
+              {byes.some((b) => b.idle) ? "No game this week" : "On a bye"}
             </Typography>
             <Box sx={{ display: "grid", gap: { xs: 1, sm: 2 }, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
               {byes.map((b) => (

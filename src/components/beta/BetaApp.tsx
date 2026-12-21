@@ -33,6 +33,7 @@ import BottomNav from "@/components/BottomNav";
 import Notices from "./Notices";
 import ColorModeToggle from "@/components/ColorModeToggle";
 import FootballIcon from "@/components/FootballIcon";
+import LeagueName from "@/components/LeagueName";
 import News from "@/components/News";
 import WeeklyReport from "@/components/WeeklyReport";
 import Trades from "@/components/Trades";
@@ -66,14 +67,14 @@ const TITLES = {
   players: ["Players", "Free agents join your team right away. Anyone on waivers takes a claim."],
   waivers: [
     "Waivers",
-    "FAAB waivers with a rolling priority list as the tiebreak. Dropped players clear after 2 days; the highest bid wins and the winner moves to the back of the list.",
+    "The highest FAAB bid wins, with a rolling priority list for ties. Players whose teams have played clear Wednesday night; a dropped player always gets at least 2 days.",
   ],
   trades: ["Trades", "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window."],
   matchups: ["Matchups", "Each week's games, Week 1 through 17, scored live with the league's own scoring. Open any game to see both lineups."],
   schedule: ["Schedule", "The whole season for every team: who they play each week and how it went."],
   standings: ["Standings", "Records, the Most Points race, and the power rankings: every team ranked by record and how it is scoring."],
   bracket: ["Playoffs & Toilet Bowl", "The postseason brackets, filled in as the games are played."],
-  activity: ["Activity", "Every add, drop, claim, trade and lineup change in the beta."],
+  activity: ["Activity", "Every add, drop, settled waiver, trade and lineup change in the beta. Claims stay private until they settle."],
   rules: ["League Rules", "The beta follows the league's own settings."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
   league: ["League", "Everything else in the league: the clubhouse pages and the league office."],
@@ -150,7 +151,7 @@ const sectionsFor = (commish: boolean): readonly NavItem[] => [
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
 // The Commissioner page, for the commissioner only. Set this to false to hide it: the beta runs without
-// it (weeks close and advance on their own from live scores, and waivers settle when their 2 days are
+// it (weeks close and advance on their own from live scores, and waivers settle on their own when their time is
 // up). It always shows before the beta has been started, since starting it is the only thing to do then.
 const COMMISSIONER_TAB = true;
 
@@ -560,7 +561,6 @@ function Header() {
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
             <Typography
               component="h1"
-              noWrap
               sx={{
                 fontWeight: 700,
                 fontFamily: "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif",
@@ -570,7 +570,7 @@ function Header() {
                 lineHeight: 1.15,
               }}
             >
-              Live Defined = Live Racist
+              <LeagueName />
             </Typography>
             <Tooltip
               title="Beta test: a separate trial of a Yahoo replacement. Nothing you do here changes Yahoo or the league site's other pages."

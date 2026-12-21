@@ -95,10 +95,13 @@ export function rosterNeed(a: RosterTeam, b: RosterTeam): { team: string; oppone
 export function chanceText(p: number): string {
   if (p < 0.01) return "less than a 1%";
   if (p > 0.99) return "better than a 99%";
-  const pct = Math.round(p * 100);
-  // "an 8%", "an 11%", "an 18%", "an 80-something%".
+  return `about ${aPct(Math.round(p * 100))}`;
+}
+
+/** "a 14%", "an 82%": 8, 11, 18 and the eighties take "an". */
+export function aPct(pct: number): string {
   const an = pct === 8 || pct === 11 || pct === 18 || (pct >= 80 && pct < 90);
-  return `about ${an ? "an" : "a"} ${pct}%`;
+  return `${an ? "an" : "a"} ${pct}%`;
 }
 
 /** "Travis Kelce", "T.J. Hockenson and Jake Moody", "A, B, C and D", "A, B, C and 2 others". */

@@ -20,7 +20,7 @@ import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { liveEntryOf, ownerOf } from "@/lib/beta/engine";
+import { clearDay, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
 import LiveGameBox from "@/components/LiveGameBox";
 import PlayerStatTable from "@/components/PlayerStatTable";
 import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile } from "@/lib/beta/client";
@@ -277,8 +277,10 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
     moves.push({ at: startedAt, text: `On ${seedOwner}'s team when the beta started` });
   moves.sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
-  const wire = state.onWaivers[p.id];
-  const onWire = !!wire && wire.until > now;
+  const until = owner ? null : waiverUntil(state, p, now);
+  const onWire = until !== null || (!owner && lockedOf(p));
+  // A bench or IR player can be dropped even after he plays.
+  const benched = owner === me && state.teams[owner!].roster.some((r) => r.id === p.id && (r.slot === "BN" || r.slot === "IR"));
   const pts = pointsOf(p);
   const proj = projOf(p);
 
@@ -291,7 +293,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
       ? "On your team"
       : `On ${owner}'s team`
     : onWire
-      ? `On waivers · clears ${new Date(wire.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}`
+      ? `On waivers${until === null ? "" : ` · clears ${clearDay(until)}`}`
       : "Free agent";
 
   return (
@@ -450,9 +452,9 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
         {owner === me ? (
           <Button
             color="error"
-            disabled={busy || lockedOf(p)}
+            disabled={busy || (lockedOf(p) && !benched)}
             onClick={async () => {
-              if (window.confirm(`Drop ${p.name}? He goes on waivers for 2 days.`) && (await run("drop", { playerId: p.id }))) onClose();
+              if (window.confirm(`Drop ${p.name}? He goes on waivers for at least 2 days.`) && (await run("drop", { playerId: p.id }))) onClose();
             }}
           >
             Drop
