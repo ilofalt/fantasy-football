@@ -11,77 +11,127 @@ const supported = () => "serviceWorker" in navigator && "PushManager" in window 
 /** The server's key as the bytes every browser takes. */
 const keyBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-async function save(s: PushSubscription, off: boolean) {
+/** A problem worth showing as it is. */
+class Problem extends Error {}
+
+/** Tells the server about this browser. Turning on (or asking again) sends it a test; returns what its push service answered. */
+async function save(s: PushSubscription, off: boolean): Promise<number> {
   const j = s.toJSON();
   const res = await fetch("/api/push/subscribe", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth, off }),
   });
-  if (!res.ok) throw new Error();
+  const body = (await res.json().catch(() => ({}))) as { error?: string; sent?: number };
+  if (!res.ok) throw new Problem(`${body.error ?? "The site couldn't save this phone."} (${res.status})`);
+  return body.sent ?? 0;
 }
 
-/** Whether this browser's notifications are on, and a way to switch them. */
+/** The page's service worker, which shows the notifications. */
+async function worker(): Promise<ServiceWorkerRegistration> {
+  const waited = new Promise<never>((_, no) => setTimeout(() => no(new Problem("The app isn't ready yet. Close it, open it again and retry.")), 10_000));
+  return Promise.race([navigator.serviceWorker.ready, waited]);
+}
+
+/** Signs this browser up with its push service (Apple's, Google's...). One left over from before that won't work is replaced. */
+async function signUp(reg: ServiceWorkerRegistration): Promise<PushSubscription> {
+  const res = await fetch("/api/push/key");
+  const { key, error } = (await res.json().catch(() => ({}))) as { key?: string; error?: string };
+  if (!res.ok || !key) throw new Problem(`${error ?? "The site didn't answer."} (${res.status})`);
+  const options = { userVisibleOnly: true, applicationServerKey: keyBytes(key) };
+  try {
+    return await reg.pushManager.subscribe(options);
+  } catch {
+    try {
+      await (await reg.pushManager.getSubscription())?.unsubscribe();
+      return await reg.pushManager.subscribe(options);
+    } catch (err) {
+      const e = err as Error;
+      throw new Problem(`Your phone's notification service said no: ${e.name}${e.message ? `, ${e.message}` : ""}`);
+    }
+  }
+}
+
+/** Whether this browser's notifications are on, a way to switch them, and a test. */
 function useNotifications() {
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (!NOTIFICATIONS_ON || !supported()) return;
     navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => setOn(!!s && Notification.permission === "granted")).catch(() => {});
   }, []);
 
-  const toggle = async () => {
-    setError(null);
+  const run = async (work: () => Promise<void>) => {
+    setNote(null);
     // iPhones only offer notifications to a site that's been added to the Home Screen.
-    if (!supported()) return setError(/iPad|iPhone|iPod/.test(navigator.userAgent) ? "Add the site to your Home Screen and turn them on there" : "This browser can't show notifications");
+    if (!supported()) return setNote(/iPad|iPhone|iPod/.test(navigator.userAgent) ? "Add the site to your Home Screen and turn them on there" : "This browser can't show notifications");
     setBusy(true);
     try {
-      // Asked first: phones only allow it straight after a tap.
-      if (!on && (await Notification.requestPermission()) !== "granted") return setError("Notifications are blocked in your settings");
-      const reg = await navigator.serviceWorker.ready;
-      const old = await reg.pushManager.getSubscription();
-      if (on) {
-        if (old) {
-          await save(old, true);
-          await old.unsubscribe();
-        }
-        setOn(false);
-        return;
-      }
-      const res = await fetch("/api/push/key");
-      if (!res.ok) throw new Error();
-      const { key } = (await res.json()) as { key: string };
-      const sub = old ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
-      await save(sub, false);
-      setOn(true);
-    } catch {
-      setError("Couldn't change notifications. Try again");
+      await work();
+    } catch (err) {
+      setNote(err instanceof Problem ? err.message : `Couldn't change notifications: ${(err as Error).message || "no answer"}`);
     } finally {
       setBusy(false);
     }
   };
-  return { busy, toggle, label: error ?? (on ? "Turn off notifications" : "Turn on notifications") };
+
+  const turnOn = () =>
+    run(async () => {
+      // Asked first: phones only allow it straight after a tap.
+      if ((await Notification.requestPermission()) !== "granted") throw new Problem("Notifications are blocked in your settings");
+      const sub = await signUp(await worker());
+      let sent: number;
+      try {
+        sent = await save(sub, false);
+      } catch (err) {
+        // The site doesn't know this phone, so don't let it look switched on.
+        await sub.unsubscribe().catch(() => {});
+        setOn(false);
+        throw err;
+      }
+      setOn(true);
+      setNote(sent >= 200 && sent < 300 ? "Test sent" : `They're on, but the test didn't go out (${sent || "no answer"})`);
+    });
+
+  const turnOff = () =>
+    run(async () => {
+      const sub = await (await worker()).pushManager.getSubscription();
+      if (sub) {
+        await save(sub, true);
+        await sub.unsubscribe();
+      }
+      setOn(false);
+    });
+
+  return { on, busy, note, turnOn, turnOff };
 }
 
 /** Turns this browser's notifications on or off. Shows nothing while notifications are off for everyone. */
 export default function NotificationSwitch() {
-  const { busy, toggle, label } = useNotifications();
+  const { on, busy, note, turnOn, turnOff } = useNotifications();
   if (!NOTIFICATIONS_ON) return null;
   return (
-    <Button size="small" color="inherit" onClick={toggle} disabled={busy}>
-      {label}
+    <Button size="small" color="inherit" onClick={on ? turnOff : turnOn} disabled={busy} title={note ?? undefined}>
+      {note && !on ? note : on ? "Turn off notifications" : "Turn on notifications"}
     </Button>
   );
 }
 
-/** The same switch in the phone's account menu. The menu stays open so the answer can be read. */
+/** The same switch in the phone's account menu, with a test. The menu stays open so the answer can be read. */
 export function NotificationMenuItem() {
-  const { busy, toggle, label } = useNotifications();
+  const { on, busy, note, turnOn, turnOff } = useNotifications();
   if (!NOTIFICATIONS_ON) return null;
-  return (
-    <MenuItem onClick={toggle} disabled={busy} sx={{ whiteSpace: "normal", maxWidth: 280 }}>
-      <ListItemText primary={label} />
-    </MenuItem>
-  );
+  const sx = { whiteSpace: "normal", maxWidth: 300 };
+  // A list, not a fragment: the menu moves the focus between its items.
+  return [
+    <MenuItem key="switch" onClick={on ? turnOff : turnOn} disabled={busy} sx={sx}>
+      <ListItemText primary={on ? "Turn off notifications" : "Turn on notifications"} secondary={on ? undefined : note} />
+    </MenuItem>,
+    on && (
+      <MenuItem key="test" onClick={turnOn} disabled={busy} sx={sx}>
+        <ListItemText primary="Send a test notification" secondary={note} />
+      </MenuItem>
+    ),
+  ];
 }

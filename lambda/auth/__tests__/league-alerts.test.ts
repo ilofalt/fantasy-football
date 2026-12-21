@@ -3,7 +3,7 @@
  *
  * The league site's notifications: who gets them, what they say, and that nothing is said twice.
  */
-import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto";
+import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from "node:crypto";
 import type { LivePoints } from "../../../src/lib/live/types";
 import { ROASTS } from "../../../src/lib/notify/roasts";
 import { resultAlert, touchdownAlerts } from "../../../src/lib/notify/alerts";
@@ -71,10 +71,19 @@ beforeEach(async () => {
   store = createMemoryStore();
   global.fetch = jest.fn(async (url: string, init: RequestInit) => {
     const to = String(url).split("/").at(-1)!;
+    // Signed the way push services check it (RFC 8292).
+    const [, head, claims, signature, k] = /^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/.exec((init.headers as Record<string, string>).authorization)!;
+    const raw = Buffer.from(k, "base64url");
+    const key = createPublicKey({ key: { kty: "EC", crv: "P-256", x: raw.subarray(1, 33).toString("base64url"), y: raw.subarray(33).toString("base64url") }, format: "jwk" });
+    expect(verify("sha256", Buffer.from(`${head}.${claims}`), { key, dsaEncoding: "ieee-p1363" }, Buffer.from(signature, "base64url"))).toBe(true);
+    expect(JSON.parse(Buffer.from(claims, "base64url").toString()).aud).toBe("https://push.example.com");
     sent.push({ to, ...open(to, init.body as Uint8Array) });
     return { status: 201 };
   }) as unknown as typeof fetch;
-  for (const m of ["Isaiah", "Daniel", "Andrew"]) expect((await join(m)).status).toBe(200);
+  for (const m of ["Isaiah", "Daniel", "Andrew"]) expect((await join(m)).body).toEqual({ on: true, sent: 201 });
+  // Each phone gets a test as soon as it's turned on.
+  expect(sent.map((s) => [s.to, s.title])).toEqual(["Isaiah", "Daniel", "Andrew"].map((m) => [m, "Notifications are on 🏈"]));
+  sent = [];
 });
 
 describe("Toilet Bowl alerts", () => {
@@ -113,6 +122,7 @@ describe("Toilet Bowl alerts", () => {
 
   it("doesn't tell the playoff teams about touchdowns", async () => {
     await join("Zachary");
+    sent = [];
     live = game({});
     await leagueAlerts(store, NOW);
     live = game({ "james cook|LAC": entry("James Cook", "LAC", "1 Rush TD"), "george kittle|SF": entry("George Kittle", "SF", "1 Rec TD") });
@@ -122,6 +132,7 @@ describe("Toilet Bowl alerts", () => {
 
   it("sends everyone's result once, when a new recap goes live, and opens the recap", async () => {
     for (const m of ["Zachary", "Matthew"]) await join(m);
+    sent = [];
     await leagueAlerts(store, NOW); // Week 14's was already up when this was turned on
     expect(sent).toEqual([]);
     mockRecapWeek = 15;
@@ -137,7 +148,7 @@ describe("Toilet Bowl alerts", () => {
     expect(ROASTS.Daniel.them.some((r) => by.Isaiah.body.endsWith(r))).toBe(true);
     // A playoff loser isn't headed for the Toilet Bowl.
     expect(by.Zachary.body).toMatch(/^Uh Oh, time to work on that 40 time, you lost to lanny by 1\.00\. ./);
-    expect(by.Matthew.title).toBe("Week 15 recaps are up");
+    expect([by.Matthew.title, by.Matthew.body]).toEqual(["Week 15: you scored 90.00", "You had a bye, and that was the 5th-best score of the week. Good week to have off. Your recap is up."]);
   });
 
   it("roasts whoever's behind: the opponent if you're winning, you if you're losing", () => {

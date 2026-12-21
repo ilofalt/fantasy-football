@@ -6,9 +6,10 @@ import { isStarter, managerLines } from "./report";
 export interface ManagerRecap {
   week: number;
   manager: string;
-  opponent: string;
+  /** Null on a bye: the lineup still scored, but nobody was on the other side. */
+  opponent: string | null;
   points: number;
-  opponentPoints: number;
+  opponentPoints: number | null;
   projected: number;
   won: boolean;
   tied: boolean;
@@ -26,10 +27,10 @@ export interface ManagerRecap {
 export function managerRecap(week: WeekData, manager: string): ManagerRecap | null {
   const pair = week.matchups.find((m) => m.includes(manager));
   const team = week.teams.find((t) => t.manager === manager);
-  if (!pair || !team) return null;
-  const opponent = pair[0] === manager ? pair[1] : pair[0];
+  if (!team) return null;
+  const opponent = pair ? (pair[0] === manager ? pair[1] : pair[0]) : null;
   const opp = week.teams.find((t) => t.manager === opponent);
-  if (!opp) return null;
+  if (opponent && !opp) return null;
 
   const line = managerLines(week).find((l) => l.manager === manager)!;
   const starters = team.players.filter(isStarter);
@@ -40,10 +41,10 @@ export function managerRecap(week: WeekData, manager: string): ManagerRecap | nu
     manager,
     opponent,
     points: team.points,
-    opponentPoints: opp.points,
+    opponentPoints: opp?.points ?? null,
     projected: team.projected,
-    won: team.points > opp.points,
-    tied: team.points === opp.points,
+    won: !!opp && team.points > opp.points,
+    tied: !!opp && team.points === opp.points,
     scoreRank: 1 + week.teams.filter((t) => t.points > team.points).length,
     teamCount: week.teams.length,
     topPlayer,

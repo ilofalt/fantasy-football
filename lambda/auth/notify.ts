@@ -114,6 +114,12 @@ export async function pushKey(store: AuthStore): Promise<AuthResult> {
   return { status: 200, body: { key: push.keys.publicKey } };
 }
 
+const TEST = { title: "Notifications are on 🏈", body: "This is a test. The next one will have a roast in it.", url: "/" };
+
+/**
+ * Saves (or forgets) one phone or browser. Turning them on, or asking again, sends it a test straight
+ * away and says whether its push service took it, so a problem shows up now and not on game day.
+ */
 export async function subscribe(store: AuthStore, manager: string, body: Record<string, unknown>): Promise<AuthResult> {
   // Turning them off always works.
   if (body.off !== true && !NOTIFICATIONS_ON) return off;
@@ -125,7 +131,13 @@ export async function subscribe(store: AuthStore, manager: string, body: Record<
   if (body.off === true) delete push.subs[id];
   else push.subs[id] = { manager, endpoint, p256dh, auth };
   await store.putPush(push);
-  return { status: 200, body: { on: body.off !== true } };
+  if (body.off === true) return { status: 200, body: { on: false } };
+  if (!push.keys) return { status: 409, body: { error: "Notifications aren't set up yet. Try again." } };
+  const sent = await send(push.subs[id], push.keys, TEST).catch((err) => {
+    console.error("test notification failed", new URL(endpoint).host, err);
+    return 0;
+  });
+  return { status: 200, body: { on: true, sent } };
 }
 
 // --- Sending one message (RFC 8291 encryption, RFC 8292 signing) -------------------
@@ -157,5 +169,7 @@ async function send(sub: PushState["subs"][string], keys: NonNullable<PushState[
     body: new Uint8Array(encrypt(JSON.stringify(payload), sub.p256dh, sub.auth)),
     signal: AbortSignal.timeout(5_000),
   });
+  // Says why in the log: who refused it and what they answered.
+  if (res.status >= 300) console.error("push refused", new URL(sub.endpoint).host, res.status, await res.text().catch(() => ""));
   return res.status;
 }

@@ -1,4 +1,4 @@
-import type { PostseasonBracket } from "@/content/postseason";
+import { ordinal, type PostseasonBracket } from "@/content/postseason";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 import { POST_GAME_MS } from "@/lib/live/season";
 import type { RosterTeam } from "@/lib/matchups/types";
@@ -42,6 +42,12 @@ export function resultAlert(me: { manager: string; points: number }, them: { man
             : `You lost to ${name} by ${by}`;
   const line = margin === 0 ? "" : roast(won ? name : me.manager, won ? "them" : "you", `${week}|final|${score}`);
   return { to: me.manager, title: `Week ${week} final: ${score}`, body: line ? `${body.replace(/\.$/, "")}. ${line}` : body };
+}
+
+/** The same for a team on a bye: no result, but its lineup still scored. */
+export function byeAlert(manager: string, points: number, rank: number, teams: number, week: number): Alert {
+  const line = rank <= 3 ? " And nobody to beat with it." : rank > teams - 3 ? " Good week to have off." : "";
+  return { to: manager, title: `Week ${week}: you scored ${points.toFixed(2)}`, body: `You had a bye, and that was the ${rank === 1 ? "best" : `${ordinal(rank)}-best`} score of the week.${line} Your recap is up.` };
 }
 
 /** The Toilet Bowl's games in a week, by manager. A game still waiting on an earlier result isn't listed. */

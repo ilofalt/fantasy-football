@@ -598,11 +598,40 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
         ))}
       </Box>
       {sw.byes.length > 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
-          On a bye (their points still count toward the Most Points prize): {sw.byes.join(", ")}
-        </Typography>
+        <Box>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: { xs: 0.5, sm: 1 }, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
+            <strong>On a bye.</strong> Points still count toward the Most Points prize.
+          </Typography>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: { xs: 0.75, sm: 1.5 } }}>
+            {sw.byes.map((m) => (
+              <ByeCard key={m} manager={m} week={week} mine={m === me} />
+            ))}
+          </Box>
+        </Box>
       )}
     </Stack>
+  );
+}
+
+/** A team with no opponent this week: its lineup is scored all the same. */
+function ByeCard({ manager, week, mine }: { manager: string; week: number; mine: boolean }) {
+  const { points } = useTeamScore()(week, manager);
+  const proj = useTeamProjection()(week, manager);
+  return (
+    <Card variant="outlined" data-testid="bye" sx={{ px: { xs: 1, sm: 1.5 }, py: { xs: 0.375, sm: 1 }, ...(mine ? { borderColor: "primary.main" } : {}) }}>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
+        <ManagerAvatar name={manager} logo={yahooLogos[manager]} size={20} sx={{ flexShrink: 0 }} />
+        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: { xs: "0.875rem", sm: "1rem" } }}>
+          {manager}
+        </Typography>
+        {proj && proj.gamesLeft > 0 && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" }, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+            proj {fmt(proj.total)}
+          </Typography>
+        )}
+        <Typography sx={{ fontWeight: 600, fontSize: { xs: "0.9rem", sm: "1rem" }, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{points === null ? "–" : fmt(points)}</Typography>
+      </Stack>
+    </Card>
   );
 }
 

@@ -8,7 +8,7 @@ import { applyLivePoints } from "../../src/lib/live/apply";
 import { POST_GAME_MS } from "../../src/lib/live/season";
 import { playerKey, type LivePoints } from "../../src/lib/live/types";
 import { LEAGUE_ALERTS } from "../../src/lib/notify/config";
-import { gamesIn, resultAlert, touchdownAlerts, touchdownsIn, type Touchdowns } from "../../src/lib/notify/alerts";
+import { byeAlert, gamesIn, resultAlert, touchdownAlerts, touchdownsIn, type Touchdowns } from "../../src/lib/notify/alerts";
 import { seedTeams } from "../../src/lib/playoffs/seed";
 import { decided, fillBracket, nextWeek, resultOf, type Results, type WeekResult } from "../../src/lib/season/auto";
 import { managerRecap } from "../../src/lib/weekly/recap";
@@ -102,10 +102,10 @@ async function newRecap(store: AuthStore, bracket: PostseasonBracket, seen: Reco
   // The first check ever only records the recap that was already up.
   if (seen[RECAP_SEEN] === undefined) return [];
   const inToiletBowl = new Set(gamesIn(bracket, seeded, week.week).flatMap((g) => g.teams));
-  return week.teams.map(({ manager }) => {
+  return week.teams.map(({ manager, points }) => {
     const r = managerRecap(week, manager);
     const url = `/?recap=${week.week}`;
-    if (!r) return { to: manager, title: `Week ${week.week} recaps are up`, body: "You had the week off. See how everyone else did.", url };
+    if (!r?.opponent || r.opponentPoints === null) return { ...byeAlert(manager, points, r?.scoreRank ?? week.teams.length, week.teams.length, week.week), url };
     const safe = week.week > REGULAR_SEASON_WEEKS && !inToiletBowl.has(manager);
     return { ...resultAlert({ manager, points: r.points }, { manager: r.opponent, points: r.opponentPoints }, week.week, safe), url };
   });

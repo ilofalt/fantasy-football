@@ -200,7 +200,7 @@ function RecapBody({
     .find((names) => names.includes(recap.manager))
     ?.find((n) => n !== recap.manager);
   const result = recap.tied ? "T" : recap.won ? "W" : "L";
-  const margin = Math.abs(recap.points - recap.opponentPoints).toFixed(2);
+  const margin = Math.abs(recap.points - (recap.opponentPoints ?? 0)).toFixed(2);
 
   const stats: string[] = [
     `${ordinal(recap.scoreRank)}-highest score of ${recap.teamCount}`,
@@ -216,28 +216,35 @@ function RecapBody({
           Week {recap.week} recap{isMe ? ` · for ${recap.manager}` : ` · ${recap.manager}`}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1.5 }}>
-          <ScoreSide manager={recap.manager} points={recap.points} winner={recap.won} />
-          <Stack sx={{ alignItems: "center" }}>
-            <Box
-              sx={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 700,
-                fontSize: "1.1rem",
-                px: 1.25,
-                py: 0.25,
-                borderRadius: 1,
-                color: recap.won ? "#14211a" : "#fff",
-                bgcolor: recap.won ? FIRST_DOWN_YELLOW : "rgba(0,0,0,0.35)",
-              }}
-            >
-              {result}
-            </Box>
-            <Typography variant="caption" sx={{ mt: 0.5, opacity: 0.85, whiteSpace: "nowrap" }}>
-              by {margin}
-            </Typography>
-          </Stack>
-          <ScoreSide manager={recap.opponent} points={recap.opponentPoints} winner={!recap.won && !recap.tied} />
+          <ScoreSide manager={recap.manager} points={recap.points} winner={recap.won || !recap.opponent} />
+          {recap.opponent && (
+            <Stack sx={{ alignItems: "center" }}>
+              <Box
+                sx={{
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 700,
+                  fontSize: "1.1rem",
+                  px: 1.25,
+                  py: 0.25,
+                  borderRadius: 1,
+                  color: recap.won ? "#14211a" : "#fff",
+                  bgcolor: recap.won ? FIRST_DOWN_YELLOW : "rgba(0,0,0,0.35)",
+                }}
+              >
+                {result}
+              </Box>
+              <Typography variant="caption" sx={{ mt: 0.5, opacity: 0.85, whiteSpace: "nowrap" }}>
+                by {margin}
+              </Typography>
+            </Stack>
+          )}
+          {recap.opponent && <ScoreSide manager={recap.opponent} points={recap.opponentPoints ?? 0} winner={!recap.won && !recap.tied} />}
         </Stack>
+        {!recap.opponent && (
+          <Typography variant="body2" sx={{ textAlign: "center", mt: 1, opacity: 0.9 }}>
+            On a bye. These points still count toward the Most Points prize.
+          </Typography>
+        )}
       </Banner>
       <DialogContent sx={{ px: { xs: 2.5, sm: 3.5 }, py: 3 }}>
         <Stack spacing={2}>
