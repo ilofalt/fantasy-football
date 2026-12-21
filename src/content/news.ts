@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 15 in progress, after Saturday's games (Dec 19, 2026).
+// Last updated: Week 15 in progress, after Sunday night (Dec 20, 2026).
 
 export type NewsCategory =
   | "Recap"
@@ -34,6 +34,28 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-15-sunday",
+    category: "Recap",
+    title: "Week 15, Sunday: Isaiah survives Daniel, Ray runs Chris down, and two playoff games come down to Monday night",
+    dek: "Isaiah 117.54, Daniel 113.74, with Dak Prescott's 31.04 on Daniel's bench. Ray put up the week's best score so far. Jonathan needs 27.10 from Rhamondre Stevenson and lanny needs 14.98 from Travis Kelce.",
+    date: "2026-12-20",
+    paragraphs: [
+      "Nicholas finished at 117.88 and is done. Garrett Wilson caught a touchdown (15.20), Raheim Sanders ran one in (12.70) and Brock Bowers went for 110 yards (12.50). He asked the chatbot who to start, and the chatbot said Zay Flowers (6.40) over Konata Mumpfield (13.40, on the bench), but it was still enough. Jonathan is at 90.78. Burrow (17.18) and Tee Higgins (17.60) both scored in a 45-20 loss to Carolina, and the Commanders defense scored a touchdown (17.50). But Drake London, questionable all week, started and finished with 0.00, while Elic Ayomanor caught a touchdown (15.00) on the bench. Jonathan needs 27.10 from Rhamondre Stevenson on Monday night. Yahoo projects 12.77. Stevenson needs something like two touchdowns and 100 yards. His catches won't help: this still isn't a PPR league, no matter how many times Jonathan asks.",
+      "Zachary finished at 121.98. Tony Pollard ran for 143 yards (18.80), Malik Nabers (17.90) and Pat Bryant (15.90) caught touchdowns, and Tommy Tremble, who Zachary picked up as a free agent at 5 a.m. Saturday, caught one too (13.00). That's real police work. lanny is at 107.00 with Travis Kelce left. Jordan Love scored 29.30 and Sean Tucker, his $30 waiver pickup, ran for two touchdowns (23.80). But Jalen Coker started and scored 2.30 while Jaylen Waddle scored 8.40 on the bench. lanny needs 14.98 from Kelce, who's projected for 9.12. He needs a rare pull, and he knows exactly what that feels like.",
+      "In the Toilet Bowl, Isaiah beat Daniel 117.54 to 113.74, so Daniel moves on toward the bottom of the bracket. Tetairoa McMillan caught two touchdowns for 171 yards (31.60) and Josh Jacobs added 19.50. Isaiah also made two lineup moves that won it: Geno Smith (13.34) at quarterback over Trevor Lawrence, who sat out, and a Sunday-morning pickup of Brandon McManus (4.90) for Chris Boswell, who also sat out. That's an 18.24-point swing in a 3.80-point game, from a man who weighs under 200 pounds and has nothing else to do on a Sunday morning. Daniel left Dak Prescott on his bench, and Dak ran for three touchdowns (31.04). Sam Darnold scored 16.74 instead. Dak over Darnold would have won by 10.50. Daniel swears by peptides for everything. They can't set a lineup.",
+      "Chris is down to Raymond, 125.94 to 109.84, after leading by 18.60 on Saturday. Blake Corum ran for 149 yards and a touchdown (26.90), and that was the good news. Jonathan Taylor scored 5.10, Jacory Croskey-Merritt scored 1.90 in the flex, and Harrison Wallace III caught a touchdown (15.90) on the bench. Chris needs 16.10 from the Chiefs defense against the Patriots on Monday night. Projected: 10.29. It's a bold, visionary play and we're all behind him. Ray got 20.70 from Cam Skattebo, 17.90 from Chris Olave and 17.00 from the Jets defense, and he left Audric Estime's two touchdowns (20.80) on the bench. Ray has the best score of the week so far, which mostly proves that anyone can do it.",
+      "On the byes, Noah scored 122.78, the second-best score of the week, in a week that doesn't count for him. Ashton Jeanty went for 22.00 and Kirk Cousins threw three touchdowns (21.28). Noah would like everyone to know it's a great sign for his dynasty team. Ethan finished at 107.66: Chuba Hubbard ran for two scores (25.00), and Cam Ward added 19.26. The glare off his head was visible from the Minnesota roof. Matthew is at 63.82 with Kenneth Walker III left on Monday. Jahmyr Gibbs scored 29.70 on Sunday night, J.J. McCarthy scored 8.52, and Matthew picked up Bo Nix just after noon, an hour after McCarthy's game started, so Nix threw three touchdowns (23.54) on his bench. Matthew has never passed up a big opportunity, but this one came an hour late. Andrew is at 66.40. Cameron Dicker scored 0.00, CeeDee Lamb 2.60, Woody Marks 2.10. Andrew's lineup has been on cruise control since October, and it's showing.",
+    ],
+    list: [
+      { label: "Nicholas 117.88 · Jonathan 90.78", detail: "Final for Nicholas. Jonathan needs 27.10 from Rhamondre Stevenson (projected 12.77)" },
+      { label: "Zachary 121.98 · lanny 107.00", detail: "Final for Zachary. lanny needs 14.98 from Travis Kelce (projected 9.12)" },
+      { label: "Isaiah 117.54 · Daniel 113.74", detail: "Toilet Bowl, final. Daniel moves on. Dak Prescott's 31.04 sat on Daniel's bench" },
+      { label: "Raymond 125.94 · Chris 109.84", detail: "Toilet Bowl. Chris needs 16.10 from the Chiefs defense (projected 10.29)" },
+      { label: "Byes: Noah 122.78, Ethan 107.66, Andrew 66.40, Matthew 63.82", detail: "Matthew has Kenneth Walker III left. Bo Nix's 23.54 sat on his bench" },
+    ],
+    outro: "Most Points Race: Ethan 1,867.74, Matthew 1,747.64, Raymond 1,688.82, Zachary 1,675.12, Isaiah 1,664.04, Jonathan 1,656.36. Ethan needs 190.76 more over Weeks 16 and 17 to pass Isaiah's 2022 record of 2,058.50. Patriots-Chiefs on Monday night settles the rest of Week 15.",
+  },
   {
     id: "week-15-saturday",
     category: "Recap",
