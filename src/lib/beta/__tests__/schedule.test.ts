@@ -177,6 +177,33 @@ describe("box scores", () => {
     expect(fixed.correcting).toEqual({ "15": true }); // not every game has had its Tuesday check
   });
 
+  it("alerts every manager to what a stat correction was", () => {
+    const s = makeState(16, ["A", "B"]);
+    s.scores["15"] = { A: 21, B: 0 };
+    s.boxes = { "15": { A: [{ ...roster[0], points: 21, line: "210 Pass Yds, 2 Pass TD" }, { ...roster[1], points: 9 }], B: [] } };
+    s.correcting = { "15": true };
+    const season: SeasonPoints = {
+      season: 2026, updatedAt: "", weeksDone: [15],
+      games: {
+        "1": {
+          week: 15, checks: 2, players: { "qb guy": 21.4 }, defenses: { PHI: 5, DAL: 2 },
+          corrections: [{ key: "qb guy", name: "QB Guy", before: 21, after: 21.4, line: "220 Pass Yds, 2 Pass TD", check: 2 }],
+        },
+        "2": { week: 15, checks: 2, players: { "rb guy": 9 }, defenses: { SEA: 1, LAR: 3 } },
+      },
+    };
+    const next = applyCorrections(s, season, 5);
+    expect(next.notices).toEqual([
+      {
+        id: "correction-15-5",
+        at: 5,
+        title: "Stat corrections for Week 15",
+        items: ["QB Guy (A): 21.00 → 21.40 (Pass Yds 210 → 220)", "Score: A 21.00 → 21.40"],
+      },
+    ]);
+    expect(next.boxes?.["15"].A[0].line).toBe("220 Pass Yds, 2 Pass TD");
+  });
+
   it("never corrects a week it didn't score itself", () => {
     const s = makeState(16, ["A", "B"]);
     s.scores["15"] = { A: 21, B: 0 };

@@ -30,6 +30,7 @@ import AccountMenu from "@/components/AccountMenu";
 import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
+import Notices from "./Notices";
 import ColorModeToggle from "@/components/ColorModeToggle";
 import FootballIcon from "@/components/FootballIcon";
 import News from "@/components/News";
@@ -509,6 +510,7 @@ function Body({ header }: { header?: ReactNode }) {
                   </Typography>
                 )}
                 {busy && <LinearProgress sx={{ mb: 1 }} />}
+                <Notices notices={state?.notices} me={me} />
                 {error && (
                   <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
                     {error}

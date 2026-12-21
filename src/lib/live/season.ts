@@ -16,6 +16,20 @@ export interface SeasonGame {
   players: Record<string, number>;
   /** Defense points by team abbreviation (Yahoo style). */
   defenses: Record<string, number>;
+  /** What the re-checks changed, with the new stat line, so the beta can say what a correction was. */
+  corrections?: StatCorrection[];
+}
+
+export interface StatCorrection {
+  /** nameKey(name) for a player, the team abbreviation for a defense. */
+  key: string;
+  name: string;
+  before: number;
+  after: number;
+  /** The stat line after the correction, e.g. "46 Rec Yds, 1 Rec TD". */
+  line: string;
+  /** The check that found it (see SeasonGame.checks). */
+  check: number;
 }
 
 export interface SeasonPoints {

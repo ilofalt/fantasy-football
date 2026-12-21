@@ -8,6 +8,7 @@
 //   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
 //   npm run beta:shots -- team --problem    # a starter benched, so My Team shows a lineup problem
+//   npm run beta:shots -- team --notice     # a sample stat-correction alert at the top of every tab
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
 // and a dev server on port 3100 (its build in .next-shots), so a `npm run dev` you already have
@@ -37,6 +38,7 @@ const OUT = DARK ? "test-results/beta-shots/dark" : "test-results/beta-shots";
 const args = process.argv.slice(2);
 const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
 const PROBLEM = args.includes("--problem");
+const NOTICE = args.includes("--notice");
 const tabArgs = args.filter((a) => !a.startsWith("--"));
 const tabs = tabArgs.length ? tabArgs : ["team", "players", "waivers"];
 // --as=Name: whose account the pictures are taken from (default Isaiah).
@@ -219,6 +221,24 @@ async function main() {
       [AS, RECAP_WEEK]
     );
     const page = await context.newPage();
+    // --notice: the browser's copy of the league gets a sample stat-correction alert (the server's doesn't change).
+    if (NOTICE) {
+      await page.route("**/api/beta/state", async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        if (body.state) {
+          body.state.notices = [
+            {
+              id: "shots-sample",
+              at: Date.now(),
+              title: `Stat corrections for Week ${body.state.week - 1}`,
+              items: ["Bhayshul Tuten (Isaiah): 14.40 → 14.50 (Rec Yds -1 → 0)", "Score: Isaiah 101.20 → 101.30"],
+            },
+          ];
+        }
+        await route.fulfill({ response: res, json: body });
+      });
+    }
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     // Console errors (React warnings and the like) are listed after the checks, without failing them.

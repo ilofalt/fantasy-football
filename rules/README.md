@@ -102,6 +102,10 @@ own points for every rostered player in Weeks 10–14 (720 player-weeks). Apart
 from the kicker fix above and the fumble rule below, all but five defenses
 matched; those five are off by 0.5 to 1 point (see the end of this section).
 When a play is overturned on review, the ruling after the review counts.
+Each game is scored again a few hours after it ends and again at 6 pm Eastern
+on Tuesday for the NFL's stat corrections. If a correction changes a finished
+beta week, every manager sees an alert saying which player, which stat and
+whose score changed.
 
 - **First downs:** a carry or catch that gains the yards needed, or scores a TD. It still counts if the player fumbles afterward, even if the other team recovers. It doesn't count if a penalty on the same play takes it back (offensive holding behind the line to gain); with any other accepted penalty it counts only if his team's next snap is a 1st down. On a catch pitched back on laterals, the receiver gets the first down if the whole play reaches the line to gain. Yahoo doesn't count a first down on a play the player fumbles away, so those players run 0.5 higher here (Omarion Hampton in Week 15: 5.6 here, 5.1 on Yahoo).
 - **Negative yards** count: a catch for −1 yard is −0.1.

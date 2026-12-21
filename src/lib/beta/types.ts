@@ -104,6 +104,14 @@ export interface LogEntry {
   text: string;
 }
 
+export interface Notice {
+  id: string;
+  at: number;
+  title: string;
+  /** One line each, e.g. "Bhayshul Tuten (Isaiah): 14.40 → 14.50 (Rec Yds 45 → 46)". */
+  items: string[];
+}
+
 export interface Adjustment {
   week: number;
   manager: string;
@@ -145,6 +153,8 @@ export interface BetaState {
   frozen?: Record<string, Record<string, Record<string, number>>>;
   /** Weeks the beta scored itself that still take the NFL's stat corrections (see applyCorrections). */
   correcting?: Record<string, true>;
+  /** League-wide alerts every manager sees until they dismiss them (stat corrections), newest last. */
+  notices?: Notice[];
   /** Each team's lineup and player points for a finished week, saved when the week goes final: week, then manager. */
   boxes?: Record<string, Record<string, BoxEntry[]>>;
   adjustments: Adjustment[];

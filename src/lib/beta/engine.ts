@@ -1,5 +1,5 @@
 import { nameKey, playerKey, type LivePoints } from "../live/types";
-import { POST_GAME_MS, type SeasonPoints } from "../live/season";
+import { POST_GAME_MS, type SeasonPoints, type StatCorrection } from "../live/season";
 import { seedTeams, type SeededTeam } from "../playoffs/seed";
 import {
   type Adjustment,
@@ -923,6 +923,28 @@ function closeWeek(s: BetaState, frozen: Record<string, Record<string, number>>,
   (s.correcting ??= {})[wk] = true;
 }
 
+/** "45 Rec Yds, 1 Rec TD" as label → number. */
+function statsOf(line: string | undefined): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const part of (line ?? "").split(",")) {
+    const m = part.trim().match(/^(-?\d+(?:\.\d+)?) (.+)$/);
+    if (m) out.set(m[2], Number(m[1]));
+  }
+  return out;
+}
+
+/** "Bhayshul Tuten (Isaiah): 14.40 → 14.50 (Rec Yds 45 → 46)", with "bench" for a player who didn't count. */
+export function correctionText(e: BoxEntry, manager: string, after: number, fix: StatCorrection): string {
+  const was = statsOf(e.line);
+  const now = statsOf(fix.line);
+  const diffs = [...new Set([...was.keys(), ...now.keys()])]
+    .filter((k) => (was.get(k) ?? 0) !== (now.get(k) ?? 0))
+    .map((k) => `${k} ${was.get(k) ?? 0} → ${now.get(k) ?? 0}`);
+  const bench = e.slot === "BN" || e.slot === "IR" ? ", bench" : "";
+  const what = e.line && diffs.length ? ` (${diffs.join(", ")})` : "";
+  return `${e.name} (${manager}${bench}): ${(e.points ?? 0).toFixed(2)} → ${after.toFixed(2)}${what}`;
+}
+
 /**
  * The NFL's stat corrections for a week the beta scored itself: when ESPN's re-checked points in
  * data/season-points.json differ from the week's box scores, the box scores and final scores follow,
@@ -940,15 +962,20 @@ export function applyCorrections(state: BetaState, season: SeasonPoints | null, 
     const gameOf = (team: string) => games.find((g) => team in g.defenses && (g.checks ?? 0) >= 1);
     const boxes = state.boxes?.[wk];
     const changes: string[] = [];
+    const items: string[] = [];
     if (boxes) {
       for (const [manager, entries] of Object.entries(boxes)) {
         entries.forEach((e, i) => {
           const g = gameOf(e.team);
+          const key = e.pos === "DEF" ? e.team : nameKey(e.name);
           // A player missing from a game he played in had no stats: 0. One whose team didn't play stays as is.
-          const v = !g ? undefined : e.pos === "DEF" ? g.defenses[e.team] : (g.players[nameKey(e.name)] ?? (e.points === null ? 0 : undefined));
+          const v = !g ? undefined : e.pos === "DEF" ? g.defenses[e.team] : (g.players[key] ?? (e.points === null ? 0 : undefined));
           if (v === undefined || (e.points !== null && Math.abs(v - e.points) < 0.005)) return;
           const next = edit();
-          next.boxes![wk][manager][i] = { ...e, points: round2(v) };
+          const fix = g!.corrections?.filter((c) => c.key === key).at(-1);
+          next.boxes![wk][manager][i] = { ...e, points: round2(v), ...(fix?.line ? { line: fix.line } : {}) };
+          // Only a correction ESPN's re-check found is news; filling in points the week closed without isn't.
+          if (e.points !== null && fix) items.push(correctionText(e, manager, round2(v), fix));
         });
         if (!s) continue;
         const total = round2(
@@ -960,6 +987,11 @@ export function applyCorrections(state: BetaState, season: SeasonPoints | null, 
           changes.push(`${manager} ${was.toFixed(2)} → ${total.toFixed(2)}`);
         }
       }
+    }
+    if (items.length) {
+      const next = edit();
+      const notice = { id: `correction-${wk}-${now}`, at: now, title: `Stat corrections for Week ${wk}`, items: [...items, ...changes.map((c) => `Score: ${c}`)] };
+      next.notices = [...(next.notices ?? []), notice].slice(-10);
     }
     if (changes.length) {
       const next = edit();

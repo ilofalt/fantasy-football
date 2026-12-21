@@ -1,5 +1,6 @@
 import { GetObjectCommand, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3";
-import { checkDue, emptySeason, SEASON_VERSION, type SeasonPoints } from "../../src/lib/live/season";
+import { checkDue, emptySeason, SEASON_VERSION, type SeasonGame, type SeasonPoints, type StatCorrection } from "../../src/lib/live/season";
+import type { GameResult } from "../../src/lib/live/scoring";
 import { nameKey } from "../../src/lib/live/types";
 import { getScoreboard, scoreEvent, type EspnScoreboard } from "./espn";
 
@@ -22,15 +23,19 @@ async function load(s3: S3Client, bucket: string, key: string): Promise<SeasonPo
   }
 }
 
-/** Logs who a re-check changed, so CloudWatch shows each stat correction. */
-function logChanges(game: string, before: SeasonPoints["games"][string], after: SeasonPoints["games"][string]) {
-  const diffs: string[] = [];
-  for (const [kind, a, b] of [["", before.players, after.players], ["DEF ", before.defenses, after.defenses]] as const) {
-    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      if (Math.abs((a[k] ?? 0) - (b[k] ?? 0)) >= 0.005) diffs.push(`${kind}${k} ${a[k] ?? 0} -> ${b[k] ?? 0}`);
-    }
+/** What a re-check changed: logged for CloudWatch, and kept with the game for the beta's alerts. */
+function corrections(game: SeasonGame, scored: GameResult, check: number): StatCorrection[] {
+  const found: StatCorrection[] = [];
+  for (const p of scored.players) {
+    const key = nameKey(p.name);
+    const before = game.players[key] ?? 0;
+    if (Math.abs(before - p.points) >= 0.005) found.push({ key, name: p.name, before, after: p.points, line: p.line, check });
   }
-  if (diffs.length) console.log(`Re-check of ${game} (check ${after.checks}) changed: ${diffs.join("; ")}`);
+  for (const d of scored.defenses) {
+    const before = game.defenses[d.team] ?? 0;
+    if (Math.abs(before - d.points) >= 0.005) found.push({ key: d.team, name: `${d.team} DEF`, before, after: d.points, line: d.line, check });
+  }
+  return found;
 }
 
 export async function updateSeasonPoints(s3: S3Client, bucket: string, key: string, board: EspnScoreboard, now = Date.now()): Promise<void> {
@@ -53,16 +58,23 @@ export async function updateSeasonPoints(s3: S3Client, bucket: string, key: stri
     const todo = wb.events.filter((e) => e.status.type.state === "post" && (!sp.games[e.id] || (sp.games[e.id].checks ?? 0) < due(e)));
     for (const e of todo.slice(0, budget)) {
       try {
-        const { players, defenses } = await scoreEvent(e.id);
+        const scored = await scoreEvent(e.id);
         const before = sp.games[e.id];
-        const game = {
+        const check = due(e);
+        // A game first scored by older rules (no checks recorded) changes by today's rules, not by a
+        // stat correction.
+        const found = before && before.checks !== undefined ? corrections(before, scored, check) : [];
+        if (found.length) {
+          console.log(`Re-check ${check} of game ${e.id} (week ${week}) changed: ${found.map((c) => `${c.name} ${c.before} -> ${c.after}`).join("; ")}`);
+        }
+        const kept = [...(before?.corrections ?? []), ...found];
+        sp.games[e.id] = {
           week,
-          checks: due(e),
-          players: Object.fromEntries(players.map((p) => [nameKey(p.name), p.points])),
-          defenses: Object.fromEntries(defenses.map((d) => [d.team, d.points])),
+          checks: check,
+          players: Object.fromEntries(scored.players.map((p) => [nameKey(p.name), p.points])),
+          defenses: Object.fromEntries(scored.defenses.map((d) => [d.team, d.points])),
+          ...(kept.length ? { corrections: kept } : {}),
         };
-        if (before) logChanges(`${e.id} (week ${week})`, before, game);
-        sp.games[e.id] = game;
         changed = true;
       } catch (err) {
         console.error(`Couldn't score game ${e.id}:`, err);
