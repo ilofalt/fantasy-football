@@ -1,6 +1,6 @@
 import { buildLivePoints, type EspnScoreboard } from "../../../../lambda/scoreboard/espn";
 import { applyLivePoints } from "../apply";
-import { finalLine, type LivePoints } from "../types";
+import { finalLine, liveLine, type LivePoints } from "../types";
 import { gameLabel, gameStatus } from "@/components/beta/Matchups";
 import type { WeekMatchups } from "@/lib/matchups/types";
 
@@ -66,6 +66,36 @@ describe("a finished game's line", () => {
       defenses: {},
     };
     expect(applyLivePoints(week, live).matchups[0].teams[0].players[0].game).toBe("Final W 28-7 vs MIA");
+  });
+
+  it("shows the score, opponent and clock while the game is on", () => {
+    const g = { state: "in" as const, detail: "Q3 4:12", opp: "MIA", home: false, score: 14, oppScore: 7 };
+    expect(liveLine(g)).toBe("14-7 @ MIA · Q3 4:12");
+    expect(liveLine({ ...g, state: "pre" })).toBeNull();
+    expect(liveLine({ state: "in", detail: "Q1 15:00" })).toBeNull();
+    expect(gameLabel(g)).toBe("14-7 @ MIA · Q3 4:12");
+    expect(gameLabel(g, true)).toBe("14-7 @ MIA · Q3 4:12");
+    const week = {
+      week: 15,
+      updated: "",
+      matchups: [
+        {
+          id: "a-b",
+          bracket: "playoffs",
+          teams: [
+            { manager: "A", record: "", rank: 1, logoUrl: null, projected: 0, players: [{ slot: "K", name: "Jake Bates", position: "K", nflTeam: "DET", projected: 9, game: "Sun 11:00 am @ Mia", imageUrl: null }] },
+            { manager: "B", record: "", rank: 2, logoUrl: null, projected: 0, players: [] },
+          ],
+        },
+      ],
+    } as unknown as WeekMatchups;
+    const live: LivePoints = {
+      source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "",
+      games: { DET: g },
+      players: {},
+      defenses: {},
+    };
+    expect(applyLivePoints(week, live).matchups[0].teams[0].players[0].game).toBe("14-7 @ MIA · Q3 4:12");
   });
 
   it("shows on the beta's lineups and team page", () => {

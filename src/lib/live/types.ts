@@ -30,6 +30,16 @@ export function finalLine(g: Partial<Pick<LiveGame, "state" | "detail" | "opp" |
   return `${final} ${result} ${g.score}-${g.oppScore} ${g.home ? "vs" : "@"} ${g.opp}`;
 }
 
+/**
+ * A game in progress: the score from this team's side, the opponent and the clock,
+ * e.g. "14-7 vs MIA · Q3 4:12". Null unless the game is on and the score is known.
+ */
+export function liveLine(g: Partial<Pick<LiveGame, "state" | "detail" | "opp" | "home" | "score" | "oppScore">> | null | undefined): string | null {
+  if (!g || g.state !== "in" || g.score === undefined || g.oppScore === undefined || !g.opp) return null;
+  const line = `${g.score}-${g.oppScore} ${g.home ? "vs" : "@"} ${g.opp}`;
+  return g.detail ? `${line} · ${g.detail}` : line;
+}
+
 export interface LiveEntry {
   name: string;
   /** Team abbreviation in Yahoo's style (WAS, not ESPN's WSH). */

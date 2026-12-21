@@ -1,6 +1,6 @@
 import type { RosterPlayer, RosterTeam, WeekMatchups } from "@/lib/matchups/types";
 import { gameLeft } from "./progress";
-import { finalLine, playerKey, type LivePoints } from "./types";
+import { finalLine, liveLine, playerKey, type LivePoints } from "./types";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -25,11 +25,12 @@ function livePlayer(player: RosterPlayer, live: LivePoints): RosterPlayer {
   // gameLeft lets the live projection keep counting the rest of his game.
   const left = gameLeft(game);
   const statLine = entry?.box ?? entry?.line;
-  // Once it's over: "Final W 28-7 vs MIA", in place of the kickoff time the weekly file was saved with.
-  const final = finalLine(game);
+  // In place of the kickoff time the weekly file was saved with: the score, opponent and
+  // clock while it's on ("14-7 vs MIA · Q3 4:12"), then "Final W 28-7 vs MIA" once it's over.
+  const line = finalLine(game) ?? liveLine(game);
   return {
     ...player,
-    ...(final ? { game: final } : {}),
+    ...(line ? { game: line } : {}),
     points: entry?.points ?? player.points ?? 0,
     ...(left > 0 ? { gameLeft: left } : {}),
     ...(statLine ? { statLine } : {}),

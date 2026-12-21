@@ -28,7 +28,7 @@ import { liveEntryOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
 import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Bracket, type Pos, type RosterEntry } from "@/lib/beta/types";
 import type { NflGame } from "@/lib/beta/client";
-import { finalLine, playerKey } from "@/lib/live/types";
+import { finalLine, liveLine, playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
 import { DenseTable, Section } from "./ui";
@@ -67,6 +67,9 @@ export function gameLabel(g: NflGame | "bye" | null, short = false): string {
   if (g === "bye") return "Bye";
   const final = finalLine(g);
   if (final) return final;
+  // On now: "14-7 vs KC · Q3 4:12".
+  const live = liveLine(g);
+  if (live) return live;
   const where = `${g.home ? "vs" : "@"} ${g.opp}`;
   if (!short) return `${where} · ${gameStatus(g)}`;
   const t = g.start ? new Date(g.start) : null;
