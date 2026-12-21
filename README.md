@@ -87,7 +87,8 @@ The **Beta** button in the header opens `/beta.html`, a separate trial of a leag
 - Scores use the same ESPN live points as the Matchups tab. Weeks close on their own about 8 hours after the last kickoff. The auth Lambda's every-minute check settles waivers, trades and weeks whether or not anyone has the beta open.
 - Waivers settle at 11:59 PM Mountain. Everyone whose NFL team has kicked off is on waivers until Wednesday night (`state.weekly`); a dropped player also gets at least 2 days. Claims are private until they settle.
 - The commissioner can edit any roster, undo a single move, open keeper picks and start the next season (Commissioner tab).
-- Notifications (trade offers, waiver results, a starter ruled Out) are built but switched off: set `NOTIFICATIONS_ENABLED` in [`src/lib/notify/config.ts`](src/lib/notify/config.ts) to `true` and push.
+- The beta's notifications (trade offers, waiver results, a starter ruled Out) are built but switched off: set `BETA_NOTIFICATIONS` in [`src/lib/notify/config.ts`](src/lib/notify/config.ts) to `true` and push.
+- The league site's alerts are on, for managers who turn notifications on in its account menu. When a week's recap goes live (`RECAP_WEEK` moves on), everyone hears how their game came out; tapping it opens the recap. Managers with a Toilet Bowl game that week also hear about their players' touchdowns. The wording is in [`src/lib/notify/alerts.ts`](src/lib/notify/alerts.ts) and the roasts in [`src/lib/notify/roasts.ts`](src/lib/notify/roasts.ts).
 - Changes to `lambda/` deploy on their own with the next push to `main`.
 
 ## Weekly updates

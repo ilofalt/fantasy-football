@@ -1,12 +1,17 @@
 import { currentMatchups } from "../../src/content/matchups";
-import { playoffBracket, toiletBowlBracket } from "../../src/content/postseason";
+import { playoffBracket, toiletBowlBracket, type PostseasonBracket } from "../../src/content/postseason";
+import { RECAP_WEEK } from "../../src/content/recaps";
 import { standings } from "../../src/content/standings";
+import { weeklyData } from "../../src/content/weekly";
 import { matchupDone, type WeekMatchups } from "../../src/lib/matchups/types";
 import { applyLivePoints } from "../../src/lib/live/apply";
 import { POST_GAME_MS } from "../../src/lib/live/season";
 import { playerKey, type LivePoints } from "../../src/lib/live/types";
+import { LEAGUE_ALERTS } from "../../src/lib/notify/config";
+import { gamesIn, resultAlert, touchdownAlerts, touchdownsIn, type Touchdowns } from "../../src/lib/notify/alerts";
 import { seedTeams } from "../../src/lib/playoffs/seed";
 import { decided, fillBracket, nextWeek, resultOf, type Results, type WeekResult } from "../../src/lib/season/auto";
+import { managerRecap } from "../../src/lib/weekly/recap";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
 import pool from "../../public/beta/players.json";
 import { cached } from "./beta-news";
@@ -14,6 +19,7 @@ import { getLive } from "./beta-live";
 import { loadSeasonPoints } from "./beta-profile";
 import { loadProjections } from "./beta-projections";
 import type { AuthResult, AuthStore } from "./core";
+import { deliver, type Note } from "./notify";
 
 // The league site moving from week to week on its own (see src/lib/season/auto.ts). Every minute, once
 // the week's games are over, the week's final scores are worked out and saved, and finished side bets
@@ -69,6 +75,63 @@ async function settleFinished(store: AuthStore, results: Results): Promise<void>
     const winner = bet.teams[side] === bet.pick ? bet.bettor : bet.taker;
     await store.updateBet(bet.id, "matched", { status: "settled", winner, auto: true });
   }
+}
+
+/**
+ * The league site's notifications, checked every minute: how everyone's game came out, once the week's
+ * recap is up, and touchdowns by the players of anyone with a Toilet Bowl game this week. What's been
+ * sent is saved before sending, so nobody hears the same thing twice.
+ */
+export async function leagueAlerts(store: AuthStore, now = Date.now()): Promise<void> {
+  if (!LEAGUE_ALERTS) return;
+  const [results, live, { seen }] = await Promise.all([store.getResults(), getLive(now), store.getSockets()]);
+  const bracket = fillBracket(toiletBowlBracket, seeded, results);
+  const recaps = await newRecap(store, bracket, seen);
+  const touchdowns = await newTouchdowns(store, bracket, results, live, seen, now);
+  await deliver(store, [...recaps, ...touchdowns]);
+}
+
+/**
+ * Everyone's result when a new week's recap goes live (RECAP_WEEK moves on). It opens the recap, and uses
+ * the same scores. The site deploys before this does, so the recap is there by the time anyone taps.
+ */
+async function newRecap(store: AuthStore, bracket: PostseasonBracket, seen: Record<string, string>): Promise<Note[]> {
+  const week = weeklyData.find((w) => w.week === RECAP_WEEK);
+  if (!week || seen[RECAP_SEEN] === String(RECAP_WEEK)) return [];
+  await store.setSeen(RECAP_SEEN, String(RECAP_WEEK));
+  // The first check ever only records the recap that was already up.
+  if (seen[RECAP_SEEN] === undefined) return [];
+  const inToiletBowl = new Set(gamesIn(bracket, seeded, week.week).flatMap((g) => g.teams));
+  return week.teams.map(({ manager }) => {
+    const r = managerRecap(week, manager);
+    const url = `/?recap=${week.week}`;
+    if (!r) return { to: manager, title: `Week ${week.week} recaps are up`, body: "You had the week off. See how everyone else did.", url };
+    const safe = week.week > REGULAR_SEASON_WEEKS && !inToiletBowl.has(manager);
+    return { ...resultAlert({ manager, points: r.points }, { manager: r.opponent, points: r.opponentPoints }, week.week, safe), url };
+  });
+}
+const RECAP_SEEN = "alert-recap";
+const REGULAR_SEASON_WEEKS = 14;
+
+async function newTouchdowns(store: AuthStore, bracket: PostseasonBracket, results: Results, live: LivePoints | null, seen: Record<string, string>, now: number): Promise<Note[]> {
+  if (!live || live.season !== SEASON || live.seasonType !== 2 || !Object.values(live.games).some((g) => g.state !== "pre")) return [];
+  const key = `alert-td-${live.week}`;
+  const before = seen[key] ? (JSON.parse(seen[key]) as Touchdowns) : null;
+  const after = touchdownsIn(live, before ?? {});
+  const saved = JSON.stringify(after);
+  if (saved === seen[key]) return [];
+  await store.setSeen(key, saved);
+  // The first look at a week only records what's already happened.
+  if (!before) return [];
+  const playing = new Set(gamesIn(bracket, seeded, live.week).flatMap((g) => g.teams));
+  if (!playing.size) return [];
+  const week = live.week === currentMatchups.week ? currentMatchups : await upcoming(results);
+  if (week?.week !== live.week) return [];
+  // Tapping one opens the league site, which opens on your own matchup.
+  return applyLivePoints(week, live)
+    .matchups.filter((m) => m.teams.every((t) => playing.has(t.manager)))
+    .flatMap(({ teams: [a, b] }) => [...touchdownAlerts(a, b, before, after, live, now), ...touchdownAlerts(b, a, before, after, live, now)])
+    .map((n) => ({ ...n, url: "/" }));
 }
 
 /** Next week's matchups, once this week's scores are corrected (Tuesday evening) and the brackets are set. */

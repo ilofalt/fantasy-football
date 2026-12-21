@@ -26,13 +26,18 @@ describe("the league site", () => {
     expect(screen.queryByText("Beta test.")).toBeNull();
   });
 
+  it("opens on your own matchup when you're logged in", async () => {
+    open("", "Isaiah");
+    expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Daniel/.test(d.textContent ?? ""))).toBe(true);
+  });
+
   it("asks a visitor to log in for My Team", async () => {
     open("#team");
     expect(await screen.findByText("Log in to see My Team")).toBeInTheDocument();
   });
 
   it("greys out moves, which are made on Yahoo", async () => {
-    open("", "Isaiah");
+    open("#team", "Isaiah");
     expect(await screen.findByRole("heading", { level: 2, name: "My Team" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save lineup" })).toBeDisabled();
     expect(screen.getAllByRole("note", { name: YAHOO_TIP }).length).toBeGreaterThan(10);

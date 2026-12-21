@@ -1,20 +1,20 @@
 import { createCipheriv, createECDH, createHash, createPrivateKey, generateKeyPairSync, hkdfSync, randomBytes, sign, type JsonWebKey } from "node:crypto";
 import { ownerOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
 import type { BetaState } from "../../src/lib/beta/types";
-import { NOTIFICATIONS_ENABLED } from "../../src/lib/notify/config";
+import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON } from "../../src/lib/notify/config";
 import { loadInjuries, nameKey } from "./beta-news";
 import type { AuthResult, AuthStore, PushState } from "./core";
 
-// Web push for the beta. Off while NOTIFICATIONS_ENABLED is false: nobody can subscribe and nothing is
-// sent. The signing keys are made the first time someone subscribes and kept in the table, so turning
-// it on needs no infrastructure change.
+// Web push: subscribing, sending, and the beta's own notes, which are off while BETA_NOTIFICATIONS is
+// false. The league site's alerts are worked out in league.ts. The signing keys are made the first time
+// someone subscribes and kept in the table, so none of this needs an infrastructure change.
 
 export interface Note {
   to: string;
   title: string;
   body: string;
-  /** The beta tab it opens. */
-  tab: string;
+  /** The page it opens. */
+  url: string;
 }
 
 /** Who should hear about what changed between two saved states: new trade offers and settled claims. */
@@ -23,7 +23,7 @@ export function notesFor(before: BetaState, after: BetaState): Note[] {
   const known = new Set(before.trades.map((t) => t.id));
   for (const t of after.trades) {
     if (known.has(t.id) || t.status !== "proposed") continue;
-    for (const to of waitingOn(t)) out.push({ to, title: `Trade offer from ${t.from}`, body: t.note || "Open the beta to answer it.", tab: "trades" });
+    for (const to of waitingOn(t)) out.push({ to, title: `Trade offer from ${t.from}`, body: t.note || "Open the beta to answer it.", url: "/beta.html#trades" });
   }
   const open = new Set(after.claims.map((c) => c.id));
   for (const c of before.claims) {
@@ -32,19 +32,19 @@ export function notesFor(before: BetaState, after: BetaState): Note[] {
     const settled = after.log.some((l) => l.kind === "waiver" && l.text.includes(c.player.name) && !before.log.some((o) => o.at === l.at && o.text === l.text));
     if (!settled) continue;
     const won = ownerOf(after, c.player.id) === c.manager;
-    out.push({ to: c.manager, title: won ? `You got ${c.player.name}` : `You didn't get ${c.player.name}`, body: won ? `Your $${c.bid} claim won.` : "Your waiver claim didn't go through.", tab: "waivers" });
+    out.push({ to: c.manager, title: won ? `You got ${c.player.name}` : `You didn't get ${c.player.name}`, body: won ? `Your $${c.bid} claim won.` : "Your waiver claim didn't go through.", url: "/beta.html#waivers" });
   }
   return out;
 }
 
 export async function notifyChanges(store: AuthStore, before: BetaState, after: BetaState): Promise<void> {
-  if (!NOTIFICATIONS_ENABLED) return;
+  if (!BETA_NOTIFICATIONS) return;
   await deliver(store, notesFor(before, after));
 }
 
 /** Tells a manager when one of his starters is newly listed as Out. */
 export async function notifyInjuries(store: AuthStore): Promise<void> {
-  if (!NOTIFICATIONS_ENABLED) return;
+  if (!BETA_NOTIFICATIONS) return;
   const beta = await store.getBeta();
   if (!beta) return;
   let injuries: Awaited<ReturnType<typeof loadInjuries>>;
@@ -63,14 +63,15 @@ export async function notifyInjuries(store: AuthStore): Promise<void> {
       const key = `${beta.state.week}|${r.id}`;
       now.push(key);
       // The first check after turning this on only records who's already out.
-      if (push.out && !told.has(key)) notes.push({ to: t.manager, title: `${r.name} is out`, body: "He's in your starting lineup.", tab: "team" });
+      if (push.out && !told.has(key)) notes.push({ to: t.manager, title: `${r.name} is out`, body: "He's in your starting lineup.", url: "/beta.html#team" });
     }
   if (now.length === told.size && now.every((k) => told.has(k))) return;
   await store.putPush({ ...push, out: now });
   await deliver(store, notes);
 }
 
-async function deliver(store: AuthStore, notes: Note[]): Promise<void> {
+/** Sends each note to every phone and browser its manager has turned notifications on in. Never throws. */
+export async function deliver(store: AuthStore, notes: Note[]): Promise<void> {
   if (!notes.length) return;
   try {
     const push = await store.getPush();
@@ -81,12 +82,16 @@ async function deliver(store: AuthStore, notes: Note[]): Promise<void> {
         Object.entries(push.subs)
           .filter(([, s]) => s.manager === n.to)
           .map(async ([id, s]) => {
-            const status = await send(s, push.keys!, { title: n.title, body: n.body, url: `/beta.html#${n.tab}` }).catch(() => 0);
+            const status = await send(s, push.keys!, { title: n.title, body: n.body, url: n.url }).catch(() => 0);
             if (status === 404 || status === 410) gone.push(id);
           })
       )
     );
-    if (gone.length) await store.putPush({ ...push, subs: Object.fromEntries(Object.entries(push.subs).filter(([id]) => !gone.includes(id))) });
+    if (gone.length) {
+      // Read again: someone may have subscribed while these were being sent.
+      const latest = await store.getPush();
+      await store.putPush({ ...latest, subs: Object.fromEntries(Object.entries(latest.subs).filter(([id]) => !gone.includes(id))) });
+    }
   } catch (err) {
     console.error("notifications failed", err);
   }
@@ -97,7 +102,7 @@ async function deliver(store: AuthStore, notes: Note[]): Promise<void> {
 const off: AuthResult = { status: 400, body: { error: "Notifications are off." } };
 
 export async function pushKey(store: AuthStore): Promise<AuthResult> {
-  if (!NOTIFICATIONS_ENABLED) return off;
+  if (!NOTIFICATIONS_ON) return off;
   const push = await store.getPush();
   if (!push.keys) {
     const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -110,7 +115,8 @@ export async function pushKey(store: AuthStore): Promise<AuthResult> {
 }
 
 export async function subscribe(store: AuthStore, manager: string, body: Record<string, unknown>): Promise<AuthResult> {
-  if (!NOTIFICATIONS_ENABLED) return off;
+  // Turning them off always works.
+  if (body.off !== true && !NOTIFICATIONS_ON) return off;
   const { endpoint, p256dh, auth } = body;
   if (typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 1000 || typeof p256dh !== "string" || typeof auth !== "string")
     return { status: 400, body: { error: "This browser's subscription isn't valid." } };
@@ -147,7 +153,7 @@ async function send(sub: PushState["subs"][string], keys: NonNullable<PushState[
   const signature = sign("sha256", Buffer.from(token), { key, dsaEncoding: "ieee-p1363" }).toString("base64url");
   const res = await fetch(sub.endpoint, {
     method: "POST",
-    headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "43200", authorization: `vapid t=${token}.${signature}, k=${keys.publicKey}` },
+    headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "43200", urgency: "high", authorization: `vapid t=${token}.${signature}, k=${keys.publicKey}` },
     body: new Uint8Array(encrypt(JSON.stringify(payload), sub.p256dh, sub.auth)),
     signal: AbortSignal.timeout(5_000),
   });

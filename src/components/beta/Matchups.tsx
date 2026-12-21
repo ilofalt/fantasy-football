@@ -561,7 +561,9 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
   // Your own game first.
   const games = [...sw.games].sort((x, y) => Number(y.sides.some((s) => s.manager === me)) - Number(x.sides.some((s) => s.manager === me)));
   return (
-    <Stack spacing={2}>
+    // On a phone the games come right under the weeks, small enough that all six fit on the first
+    // screen; the notes go below them.
+    <Stack useFlexGap sx={{ gap: { xs: 0.75, sm: 2 } }}>
       <Tabs
         ref={strip}
         value={week}
@@ -570,13 +572,13 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
         scrollButtons="auto"
         allowScrollButtonsMobile
         aria-label="Week"
-        sx={{ borderBottom: 1, borderColor: "divider", minHeight: 40, "& .MuiTab-root": { minWidth: 44, minHeight: 40, px: 1 } }}
+        sx={{ borderBottom: 1, borderColor: "divider", minHeight: { xs: 34, sm: 40 }, "& .MuiTab-root": { minWidth: 44, minHeight: { xs: 34, sm: 40 }, px: 1, py: { xs: 0.5, sm: 1.5 } } }}
       >
         {schedule.map((w) => (
           <Tab key={w.week} value={w.week} label={w.week} aria-label={`Week ${w.week}${w.week === state.week ? " (this week)" : ""}`} sx={w.week === state.week ? { fontWeight: 800 } : undefined} />
         ))}
       </Tabs>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="text.secondary" sx={{ order: { xs: 1, sm: 0 }, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
         <strong>Week {week}{week === state.week ? " (this week)" : ""}.</strong> {sw.kind === "postseason" ? "Playoffs and Toilet Bowl. " : "Regular season. "}
         {sw.games[0]?.source === "yahoo"
           ? league
@@ -590,19 +592,22 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
         {league && week === state.week && ` ${league.lineups}`}
       </Typography>
       {games.length === 0 && <Typography color="text.secondary">No games set up for Week {week} yet.</Typography>}
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "1fr 1fr" }, gap: { xs: 0.75, sm: 1.5 } }}>
         {games.map((g, i) => (
           <GameCard key={`${g.sides[0].label}-${g.sides[1].label}-${i}`} game={g} current={week === state.week} mine={g.sides.some((s) => s.manager === me)} />
         ))}
       </Box>
       {sw.byes.length > 0 && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
           On a bye (their points still count toward the Most Points prize): {sw.byes.join(", ")}
         </Typography>
       )}
     </Stack>
   );
 }
+
+/** A short phone screen (an iPhone SE in Safari): the cards close up a little more so six still fit. */
+const SHORT = "@media (max-height: 620px)";
 
 function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolean; mine: boolean }) {
   const { me } = useBeta();
@@ -620,8 +625,47 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
   const chance = pa && pb && !over ? winChance(pa, pb) : null;
   const [sa, sb] = [shown(a), shown(b)];
   const result = resultOf(game) ?? (over && sa !== null && sb !== null && sa !== sb ? (sa > sb ? "W" : "L") : null);
+  // Phones: two short lines and a word on how it's going. The rest (records, the series) is in the matchup itself.
+  const favorite = chance === null ? null : `${aPct(pctOf(chance >= 0.5 ? chance : 1 - chance)).replace(/^an? /, "")} ${chance >= 0.5 ? a.manager : b.manager}`;
+  const phone = (
+    <Stack direction="row" sx={{ display: { xs: "flex", sm: "none" }, alignItems: "center", gap: 1, px: 1, py: 0.5, [SHORT]: { py: 0.125 } }} data-testid="phone-game">
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        {[a, b].map((s, i) => {
+          const pts = shown(s);
+          const won = result && (i === 0 ? result === "W" : result === "L");
+          const p = i === 0 ? pa : pb;
+          return (
+            <Stack key={i} direction="row" sx={{ alignItems: "center", gap: 0.75, height: 25, [SHORT]: { height: 21 } }}>
+              {s.manager && <ManagerAvatar name={s.manager} logo={yahooLogos[s.manager]} size={20} sx={{ flexShrink: 0 }} />}
+              <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.875rem", fontWeight: s.manager ? 600 : 400, fontStyle: s.manager ? "normal" : "italic", color: s.manager ? "text.primary" : "text.secondary" }}>
+                {s.label}
+              </Typography>
+              {p && !over && (
+                <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+                  proj {fmt(p.total)}
+                </Typography>
+              )}
+              <Typography sx={{ minWidth: 48, textAlign: "right", flexShrink: 0, fontSize: "0.9rem", fontVariantNumeric: "tabular-nums", fontWeight: won ? 800 : 600, opacity: result && !won ? 0.6 : 1 }}>{pts === null ? "–" : fmt(pts)}</Typography>
+            </Stack>
+          );
+        })}
+      </Box>
+      <Box sx={{ width: 82, flexShrink: 0, textAlign: "right", color: "text.secondary", "& > span": { display: "block", lineHeight: 1.35 } }}>
+        {game.bracket && (
+          <Typography variant="caption" noWrap sx={{ fontWeight: 600, ...(game.bracket === "playoffs" ? { color: "primary.main" } : {}) }}>
+            {bracketLabel(game.bracket, game.place)}
+          </Typography>
+        )}
+        {(over || favorite || result) && (
+          <Typography variant="caption" noWrap>
+            {over || result ? "Final" : favorite}
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  );
   const body = (
-    <Box sx={{ p: 1.5 }}>
+    <Box sx={{ p: 1.5, display: { xs: "none", sm: "block" } }}>
       <Stack direction="row" spacing={1} sx={{ mb: game.bracket || mine ? 1 : 0 }}>
         {game.bracket && <Chip size="small" label={bracketLabel(game.bracket, game.place)} color={game.bracket === "playoffs" ? "primary" : "default"} />}
         {mine && <Chip size="small" variant="outlined" label="Your game" />}
@@ -672,7 +716,7 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
   );
   return (
     <Card variant="outlined" sx={mine ? { borderColor: "primary.main" } : undefined}>
-      {ready ? <CardActionArea onClick={() => open(game.week, a.manager!, b.manager!)}>{body}</CardActionArea> : body}
+      {ready ? <CardActionArea onClick={() => open(game.week, a.manager!, b.manager!)}>{phone}{body}</CardActionArea> : <>{phone}{body}</>}
     </Card>
   );
 }

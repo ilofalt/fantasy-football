@@ -9,7 +9,7 @@ import { COMMISSIONER } from "../../src/content/managers";
 import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
 import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
-import { betProblem, getLeague, leagueTick } from "./league";
+import { betProblem, getLeague, leagueAlerts, leagueTick } from "./league";
 import { pushKey, subscribe } from "./notify";
 import { getSuperlatives, reveal, vote } from "./superlatives";
 import { getUsage, pingUsage } from "./usage";
@@ -204,10 +204,10 @@ let store: AuthStore | undefined;
 
 export const handler = (event: HttpEvent | SocketEvent | TickEvent) => {
   store ??= createDynamoStore(process.env.TABLE!);
-  // Each half runs even if the other fails.
+  // Each part runs even if another fails.
   if ("beta" in event) {
     const s = store;
-    return Promise.allSettled([tick(s), leagueTick(s)]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
+    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s)]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
   }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
   return route(store, event as HttpEvent);

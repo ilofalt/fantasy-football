@@ -43,14 +43,14 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Notifications (off until NOTIFICATIONS_ENABLED in src/lib/notify/config.ts is true: nothing is sent before that).
+// Notifications (src/lib/notify/config.ts says which ones are on).
 self.addEventListener("push", (event) => {
   let note = {};
   try {
     note = event.data ? event.data.json() : {};
   } catch {}
   if (!note.title) return;
-  event.waitUntil(self.registration.showNotification(note.title, { body: note.body, icon: "/icons/icon-192.png", data: { url: note.url || "/beta.html" } }));
+  event.waitUntil(self.registration.showNotification(note.title, { body: note.body, icon: "/icons/icon-192.png", data: { url: note.url || "/" } }));
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -58,8 +58,14 @@ self.addEventListener("notificationclick", (event) => {
   const url = event.notification.data.url;
   event.waitUntil(
     self.clients.matchAll({ type: "window" }).then((pages) => {
-      const open = pages.find((p) => new URL(p.url).pathname.startsWith("/beta"));
-      return open ? open.navigate(url).then((p) => p && p.focus()) : self.clients.openWindow(url);
+      // Reuse the page if that site is already open (the league site and the beta are separate pages).
+      const beta = (u) => new URL(u, self.location.origin).pathname.startsWith("/beta");
+      const open = pages.find((p) => beta(p.url) === beta(url));
+      if (!open) return self.clients.openWindow(url);
+      return open
+        .navigate(url)
+        .then((p) => (p || open).focus())
+        .catch(() => self.clients.openWindow(url));
     }),
   );
 });

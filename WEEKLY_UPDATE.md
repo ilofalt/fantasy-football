@@ -102,6 +102,7 @@ Replace last week's articles. Keep the evergreen features at the bottom.
 - Rewrite every manager's `headline`, `story`, and `mistakes` (the film room). Every manager needs at least one mistake.
 - Isaiah keeps the default film room title.
 - Managers who dismissed last week's recap get the new one on their next visit.
+- **Pushing a new `RECAP_WEEK` live sends everyone's result notification** (who won, by how much, and a roast), and tapping it opens the recap. It goes out once per week, so have Yahoo's final scores in first.
 
 ## 8. Roasts
 

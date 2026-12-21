@@ -1,0 +1,109 @@
+import type { PostseasonBracket } from "@/content/postseason";
+import { playerKey, type LivePoints } from "@/lib/live/types";
+import { POST_GAME_MS } from "@/lib/live/season";
+import type { RosterTeam } from "@/lib/matchups/types";
+import type { SeededTeam } from "@/lib/playoffs/seed";
+import { roast } from "./roasts";
+
+// What the league site's notifications say. Touchdowns are only for the Toilet Bowl's own games: not a
+// bye week, and not the 7th and 9th place games, whose teams are already out of it.
+
+export interface Alert {
+  to: string;
+  title: string;
+  body: string;
+}
+
+// --- How a game came out ----------------------------------------------------------
+
+const CLOSE = 10;
+const BLOWOUT = 20;
+
+/** `safe`: a playoff or placement game, so losing it doesn't lead to the Toilet Bowl. */
+export function resultAlert(me: { manager: string; points: number }, them: { manager: string; points: number }, week: number, safe = false): Alert {
+  const margin = Math.round(Math.abs(me.points - them.points) * 100) / 100;
+  const by = margin.toFixed(2);
+  const score = `${me.points.toFixed(2)} to ${them.points.toFixed(2)}`;
+  const name = them.manager;
+  const won = me.points > them.points;
+  const body =
+    margin === 0
+      ? `You tied ${name}.`
+      : won
+        ? margin < CLOSE
+          ? `Phew! Close one! You beat ${name} by ${by}`
+          : margin >= BLOWOUT
+            ? `Damn! Somebody better call Zach cause you beat ${name}'s ass! ${score}`
+            : `You beat ${name} by ${by}`
+        : margin < CLOSE
+          ? `Uh Oh, time to work on that 40 time, ${safe ? "" : "the toilet bowl awaits, "}you lost to ${name} by ${by}`
+          : margin >= BLOWOUT
+            ? `You pulled an Abiy! Get training for the combine! You lost to ${name} by ${by}`
+            : `You lost to ${name} by ${by}`;
+  const line = margin === 0 ? "" : roast(won ? name : me.manager, won ? "them" : "you", `${week}|final|${score}`);
+  return { to: me.manager, title: `Week ${week} final: ${score}`, body: line ? `${body.replace(/\.$/, "")}. ${line}` : body };
+}
+
+/** The Toilet Bowl's games in a week, by manager. A game still waiting on an earlier result isn't listed. */
+export function gamesIn(bracket: PostseasonBracket, seeded: SeededTeam[], week: number) {
+  const name = (seed: number) => seeded.find((t) => t.seed === seed)?.manager;
+  return bracket.rounds
+    .filter((r) => r.week === week)
+    .flatMap((r) => r.games)
+    .flatMap((g) => {
+      const [a, b] = g.slots.map((s) => ("seed" in s ? name(s.seed) : undefined));
+      return a && b ? [{ teams: [a, b] as [string, string], scores: g.scores }] : [];
+    });
+}
+
+// --- Touchdowns -------------------------------------------------------------------
+
+const KINDS = ["Pass TD", "Rush TD", "Rec TD", "Ret TD", "TD"] as const;
+const WORDS = ["touchdown pass", "rushing touchdown", "touchdown catch", "return touchdown", "defensive touchdown"];
+
+/** Touchdowns so far, in KINDS order, by playerKey (or "DEF|team"). Only those with one. */
+export type Touchdowns = Record<string, number[]>;
+
+const countIn = (line: string) => {
+  const parts = line.split(", ");
+  return KINDS.map((k) => Number(parts.map((p) => /^(\d+) (.+)$/.exec(p)).find((m) => m?.[2] === k)?.[1] ?? 0));
+};
+
+/** Everyone's touchdowns now. Someone missing from the live file keeps what he had. */
+export function touchdownsIn(live: LivePoints, before: Touchdowns = {}): Touchdowns {
+  const out = { ...before };
+  const add = (key: string, line: string) => {
+    const n = countIn(line);
+    if (n.some(Boolean)) out[key] = n;
+    else delete out[key]; // taken back on review
+  };
+  for (const e of Object.values(live.players)) add(playerKey(e.name, e.team), e.line);
+  for (const [team, e] of Object.entries(live.defenses)) add(`DEF|${team}`, e.line);
+  return out;
+}
+
+const listOf = (counts: number[]) =>
+  counts.flatMap((n, i) => (n > 0 ? [n === 1 ? WORDS[i] : `${n} ${WORDS[i].replace(/touchdown( pass| catch)?$/, (_, x) => (x ? `touchdown${x}es` : "touchdowns"))}`] : [])).join(" and ");
+
+/**
+ * One alert for each of a team's players who has scored since the last look, with the score of the matchup
+ * and a roast of whoever's behind. Bench players count too. Both teams carry their live points.
+ */
+export function touchdownAlerts(team: RosterTeam, opponent: RosterTeam, before: Touchdowns, after: Touchdowns, live: LivePoints, now: number): Alert[] {
+  return team.players.flatMap((p) => {
+    const game = live.games[p.nflTeam];
+    // Only while his game is on or just over: a scoring change days later isn't news.
+    if (!game || game.state === "pre" || (game.state === "post" && (!game.start || now - Date.parse(game.start) >= POST_GAME_MS))) return [];
+    const def = p.position === "DEF";
+    const key = def ? `DEF|${p.nflTeam}` : playerKey(p.name, p.nflTeam);
+    const fresh = (after[key] ?? []).map((n, i) => n - (before[key]?.[i] ?? 0));
+    if (!fresh.some((n) => n > 0)) return [];
+    const entry = def ? live.defenses[p.nflTeam] : live.players[key];
+    const what = `${listOf(fresh)}${p.slot === "BN" || p.slot === "IR" ? " (on your bench)" : ""}${entry ? `, ${entry.points.toFixed(2)} points` : ""}`;
+    const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
+    const [won, name] = [mine > theirs, opponent.manager];
+    const score = mine === theirs ? `You and ${name} are tied at ${mine.toFixed(2)}.` : `You're ${won ? "beating" : "losing to"} ${name} ${mine.toFixed(2)} to ${theirs.toFixed(2)}.`;
+    const line = mine === theirs ? "" : roast(won ? name : team.manager, won ? "them" : "you", `${live.week}|${key}|${after[key]}`);
+    return [{ to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim() }];
+  });
+}

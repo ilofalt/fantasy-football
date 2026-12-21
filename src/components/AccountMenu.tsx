@@ -20,7 +20,7 @@ import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useAuth } from "./AuthProvider";
-import NotificationSwitch from "./NotificationSwitch";
+import NotificationSwitch, { NotificationMenuItem } from "./NotificationSwitch";
 import { useRecap } from "./WeeklyRecap";
 
 type Mode = "login" | "signup";
@@ -28,8 +28,9 @@ type Mode = "login" | "signup";
 /**
  * `compact`: on phones, everything folds into one round account button with a menu, so the header
  * fits on one line. `links` are extra pages listed in that menu (e.g. back to the league site).
+ * `notifications` shows the switch for them.
  */
-export default function AccountMenu({ compact = false, links = [] }: { compact?: boolean; links?: { label: string; href: string }[] }) {
+export default function AccountMenu({ compact = false, notifications = false, links = [] }: { compact?: boolean; notifications?: boolean; links?: { label: string; href: string }[] }) {
   const { user, ready, login, signup, logout, loginOpen: open, openLogin, closeLogin } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -53,7 +54,7 @@ export default function AccountMenu({ compact = false, links = [] }: { compact?:
             Recap
           </Button>
         )}
-        <NotificationSwitch />
+        {notifications && <NotificationSwitch />}
         <Button size="small" color="inherit" onClick={() => logout()}>
           Log out
         </Button>
@@ -88,6 +89,7 @@ export default function AccountMenu({ compact = false, links = [] }: { compact?:
                 Weekly recap
               </MenuItem>
             )}
+            {notifications && <NotificationMenuItem />}
             <MenuItem
               onClick={() => {
                 close();

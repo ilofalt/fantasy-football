@@ -1,0 +1,160 @@
+/**
+ * @jest-environment node
+ *
+ * The league site's notifications: who gets them, what they say, and that nothing is said twice.
+ */
+import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto";
+import type { LivePoints } from "../../../src/lib/live/types";
+import { ROASTS } from "../../../src/lib/notify/roasts";
+import { resultAlert, touchdownAlerts } from "../../../src/lib/notify/alerts";
+import type { AuthStore } from "../core";
+import { leagueAlerts } from "../league";
+import { createMemoryStore } from "../memory";
+import { pushKey, subscribe } from "../notify";
+
+let live: LivePoints | null = null;
+let mockRecapWeek = 14;
+function mockTeams() {
+  return Object.entries({ Isaiah: 118.04, Daniel: 113.74, Zachary: 100, lanny: 101, Matthew: 90 }).map(([manager, points]) => ({ manager, points, projected: 0, players: [] }));
+}
+jest.mock("../../../src/content/recaps", () => ({
+  get RECAP_WEEK() {
+    return mockRecapWeek;
+  },
+}));
+jest.mock("../../../src/content/weekly", () => ({
+  get weeklyData() {
+    return [15, 14].map((week) => ({ week, matchups: [["Isaiah", "Daniel"], ["lanny", "Zachary"]], teams: mockTeams() }));
+  },
+}));
+jest.mock("../beta-live", () => ({ getLive: async () => live }));
+jest.mock("../beta-profile", () => ({ ...jest.requireActual("../beta-profile"), loadSeasonPoints: async () => null }));
+jest.mock("../../../src/content/matchups", () => ({ currentMatchups: jest.requireActual("../../../src/content/matchups/week-15.json") }));
+
+const NOW = Date.parse("2026-12-20T21:00:00Z");
+let store: AuthStore;
+let sent: { to: string; title: string; body: string; url: string }[];
+const phones: Record<string, { ecdh: ReturnType<typeof createECDH>; auth: Buffer }> = {};
+
+/** Opens a message the way a phone does (RFC 8291). */
+function open(to: string, body: Uint8Array) {
+  const b = Buffer.from(body);
+  const [salt, theirs, data] = [b.subarray(0, 16), b.subarray(21, 21 + b[20]), b.subarray(21 + b[20])];
+  const { ecdh, auth } = phones[to];
+  const hk = (s: Buffer, k: Buffer, info: Buffer, n: number) => Buffer.from(hkdfSync("sha256", k, s, info, n));
+  const ikm = hk(auth, ecdh.computeSecret(theirs), Buffer.concat([Buffer.from("WebPush: info\0"), ecdh.getPublicKey(), theirs]), 32);
+  const d = createDecipheriv("aes-128-gcm", hk(salt, ikm, Buffer.from("Content-Encoding: aes128gcm\0"), 16), hk(salt, ikm, Buffer.from("Content-Encoding: nonce\0"), 12));
+  d.setAuthTag(data.subarray(-16));
+  const text = Buffer.concat([d.update(data.subarray(0, -16)), d.final()]);
+  return JSON.parse(text.subarray(0, -1).toString());
+}
+
+async function join(manager: string) {
+  const ecdh = createECDH("prime256v1");
+  ecdh.generateKeys();
+  const auth = randomBytes(16);
+  phones[manager] = { ecdh, auth };
+  await pushKey(store);
+  return subscribe(store, manager, { endpoint: `https://push.example.com/${manager}`, p256dh: ecdh.getPublicKey().toString("base64url"), auth: auth.toString("base64url") });
+}
+
+const entry = (name: string, team: string, line: string, points = 10) => ({ name, team, points, line });
+function game(players: Record<string, ReturnType<typeof entry>>, defenses: LivePoints["defenses"] = {}, start = "2026-12-20T18:00:00Z"): LivePoints {
+  const g = { state: "in" as const, detail: "Q2 4:12", start };
+  return { source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "", games: { SF: g, LAC: g, GB: g, CAR: g, NYJ: g }, players, defenses };
+}
+
+beforeEach(async () => {
+  live = null;
+  mockRecapWeek = 14;
+  sent = [];
+  store = createMemoryStore();
+  global.fetch = jest.fn(async (url: string, init: RequestInit) => {
+    const to = String(url).split("/").at(-1)!;
+    sent.push({ to, ...open(to, init.body as Uint8Array) });
+    return { status: 201 };
+  }) as unknown as typeof fetch;
+  for (const m of ["Isaiah", "Daniel", "Andrew"]) expect((await join(m)).status).toBe(200);
+});
+
+describe("Toilet Bowl alerts", () => {
+  it("tells a manager about his own players' touchdowns once, the bench too", async () => {
+    live = game({ "george kittle|SF": entry("George Kittle", "SF", "20 Rec Yds, 1 Rec TD") });
+    await leagueAlerts(store, NOW);
+    expect(sent).toEqual([]); // the first look only records what already happened
+
+    live = game({
+      "george kittle|SF": entry("George Kittle", "SF", "50 Rec Yds, 2 Rec TD", 21.5),
+      "braelon allen|NYJ": entry("Braelon Allen", "NYJ", "50 Rush Yds, 1 Rush TD", 12),
+      "nobody special|SF": entry("Nobody Special", "SF", "1 Rec TD"),
+    }, { LAC: entry("LAC", "LAC", "2 Sack, 1 TD, 14 Pts Allow, 200 Yds Allow", 14) });
+    await leagueAlerts(store, NOW);
+    expect(sent.map((s) => [s.to, s.title, s.url]).sort()).toEqual([
+      ["Isaiah", "Touchdown! Braelon Allen", "/"],
+      ["Isaiah", "Touchdown! Chargers", "/"],
+      ["Isaiah", "Touchdown! George Kittle", "/"],
+    ]);
+    const says = (name: string) => sent.find((s) => s.title.endsWith(name))!.body;
+    expect(says("Kittle")).toMatch(/^Touchdown catch, 21\.50 points\. You're (beating|losing to) Daniel \d+\.\d\d to \d+\.\d\d\. ./);
+    expect(says("Allen")).toMatch(/^Rushing touchdown \(on your bench\), 12\.00 points\. /);
+    sent = [];
+    await leagueAlerts(store, NOW);
+    expect(sent).toEqual([]);
+  });
+
+  it("says nothing about a scoring change long after the game", async () => {
+    live = game({});
+    await leagueAlerts(store, NOW);
+    live = game({ "george kittle|SF": entry("George Kittle", "SF", "1 Rec TD") });
+    live.games.SF.state = "post";
+    await leagueAlerts(store, NOW + 2 * 24 * 3600_000);
+    expect(sent).toEqual([]);
+  });
+
+  it("doesn't tell the playoff teams about touchdowns", async () => {
+    await join("Zachary");
+    live = game({});
+    await leagueAlerts(store, NOW);
+    live = game({ "james cook|LAC": entry("James Cook", "LAC", "1 Rush TD"), "george kittle|SF": entry("George Kittle", "SF", "1 Rec TD") });
+    await leagueAlerts(store, NOW);
+    expect(sent.map((s) => s.to)).toEqual(["Isaiah"]);
+  });
+
+  it("sends everyone's result once, when a new recap goes live, and opens the recap", async () => {
+    for (const m of ["Zachary", "Matthew"]) await join(m);
+    await leagueAlerts(store, NOW); // Week 14's was already up when this was turned on
+    expect(sent).toEqual([]);
+    mockRecapWeek = 15;
+    await leagueAlerts(store, NOW);
+    await leagueAlerts(store, NOW);
+    const by = Object.fromEntries(sent.map((s) => [s.to, s]));
+    expect(sent.map((s) => s.to).sort()).toEqual(["Daniel", "Isaiah", "Matthew", "Zachary"]);
+    expect(new Set(sent.map((s) => s.url))).toEqual(new Set(["/?recap=15"]));
+    expect(by.Daniel.title).toBe("Week 15 final: 113.74 to 118.04");
+    expect(by.Daniel.body).toMatch(/^Uh Oh, time to work on that 40 time, the toilet bowl awaits, you lost to Isaiah by 4\.30\. ./);
+    expect(ROASTS.Daniel.you.some((r) => by.Daniel.body.endsWith(r))).toBe(true);
+    expect(by.Isaiah.body).toMatch(/^Phew! Close one! You beat Daniel by 4\.30\. ./);
+    expect(ROASTS.Daniel.them.some((r) => by.Isaiah.body.endsWith(r))).toBe(true);
+    // A playoff loser isn't headed for the Toilet Bowl.
+    expect(by.Zachary.body).toMatch(/^Uh Oh, time to work on that 40 time, you lost to lanny by 1\.00\. ./);
+    expect(by.Matthew.title).toBe("Week 15 recaps are up");
+  });
+
+  it("roasts whoever's behind: the opponent if you're winning, you if you're losing", () => {
+    const team = (manager: string, points: number) => ({ manager, points, record: "", rank: 1, logoUrl: null, projected: 0, players: [{ slot: "TE", name: "George Kittle", position: "TE", nflTeam: "SF", projected: 0, game: "", imageUrl: null }] });
+    const now = game({ "george kittle|SF": entry("George Kittle", "SF", "1 Rec TD") });
+    const say = (mine: number, theirs: number) => touchdownAlerts(team("Isaiah", mine), team("Daniel", theirs), {}, { "george kittle|SF": [0, 0, 1, 0, 0] }, now, NOW)[0].body;
+    expect(ROASTS.Daniel.them.some((r) => say(90, 80).endsWith(r))).toBe(true);
+    expect(ROASTS.Isaiah.you.some((r) => say(80, 90).endsWith(r))).toBe(true);
+    expect(say(80, 80)).toBe("Touchdown catch, 10.00 points. You and Daniel are tied at 80.00.");
+  });
+
+  it("changes the wording with the margin", () => {
+    const say = (a: number, b: number) => resultAlert({ manager: "Isaiah", points: a }, { manager: "Daniel", points: b }, 15).body.replace(new RegExp(`\\. (${Object.values(ROASTS).flatMap((r) => [...r.them, ...r.you]).map((r) => r.replace(/[.?]/g, "\\$&")).join("|")})$`), "");
+    expect(say(120, 100)).toBe("Damn! Somebody better call Zach cause you beat Daniel's ass! 120.00 to 100.00");
+    expect(say(100, 120)).toBe("You pulled an Abiy! Get training for the combine! You lost to Daniel by 20.00");
+    expect(say(110, 100)).toBe("You beat Daniel by 10.00");
+    expect(say(100, 119.99)).toBe("You lost to Daniel by 19.99");
+    expect(say(109.99, 100)).toMatch(/^Phew!/);
+  });
+});

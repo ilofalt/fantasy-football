@@ -87,12 +87,17 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
   // Pop up for the logged-in manager, once per week. `ready` only turns true
   // after the client-side login check, so this never runs during the static render.
   const autoOpen = !!(ready && me && recapWeek && recapStories[me] && closedBy !== me && dismissedWeek(me) !== RECAP_WEEK && stillPopsUp());
-  const open = manual !== null || autoOpen;
-  const viewing = manual ? manual.viewing : me;
+  // A notification's link ("/?recap=15") opens it too, even if it was closed before. Read once logged in or not is known.
+  const [linkDone, setLinkDone] = useState(false);
+  const linked = ready && !linkDone && new URLSearchParams(window.location.search).has("recap");
+  const open = manual !== null || autoOpen || linked;
+  const viewing = manual ? manual.viewing : me && recapStories[me] ? me : null;
   const setViewing = useCallback((v: string | null) => setManual({ viewing: v }), []);
 
   const close = useCallback(() => {
     setManual(null);
+    setLinkDone(true);
+    if (new URLSearchParams(window.location.search).has("recap")) window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
     if (me) {
       setClosedBy(me);
       rememberDismissed(me);

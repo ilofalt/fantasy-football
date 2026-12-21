@@ -65,7 +65,7 @@ interface BetaContextValue {
   deleteChat: (id: string) => Promise<string | null>;
   /** Puts your quick reaction on a message, or takes it back if it's already there. */
   reactChat: (id: string, reaction: string) => Promise<string | null>;
-  /** Messages from others since you last had the chat open. */
+  /** Messages from others since you last had the chat open, or last posted or reacted yourself. */
   unreadChat: number;
   /** Marks everything in the chat as read (the chat page calls this while it's open). */
   markChatRead: () => void;
@@ -305,7 +305,12 @@ export default function BetaProvider({ children, league = null }: { children: Re
     return null;
   }, []);
   const me = user?.manager ?? null;
-  const unreadChat = useMemo(() => chat.filter((m) => m.at > chatReadAt && m.manager !== me).length, [chat, chatReadAt, me]);
+  // Your own posts and reactions are never new to you, and neither is anything from before them: you'd
+  // seen the chat by then, even if it was on another device.
+  const unreadChat = useMemo(() => {
+    const seenTo = chat.reduce((at, m) => (me && (m.manager === me || m.reactions?.[me]) ? Math.max(at, m.at) : at), chatReadAt);
+    return chat.filter((m) => m.at > seenTo && m.manager !== me).length;
+  }, [chat, chatReadAt, me]);
   const lastChatAt = chat.length ? chat[chat.length - 1].at : 0;
   const markChatRead = useCallback(() => {
     if (!lastChatAt || lastChatAt <= chatReadAt) return;

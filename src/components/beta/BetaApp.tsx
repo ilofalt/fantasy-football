@@ -537,11 +537,11 @@ function Body({ header }: { header?: ReactNode }) {
               <Alert severity="warning">The beta hasn&apos;t been started yet. The commissioner has to start it first.</Alert>
             ) : (
               <>
-                {/* On a phone, My Team drops the title (the bottom bar names the tab, the matchup bar the week) to fit the lineup. */}
+                {/* On a phone, My Team and Matchups drop the title (the bars name the tab and the week) to fit the lineup and every game. */}
                 <Stack
                   direction="row"
                   spacing={1}
-                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" ? "none" : "flex", sm: "flex" } }}
+                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" || current === "matchups" ? "none" : "flex", sm: "flex" } }}
                 >
                   <Stack direction="row" sx={{ alignItems: "center", minWidth: 0 }}>
                     <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
@@ -683,7 +683,7 @@ function Header() {
                 </IconButton>
               </Tooltip>
             )}
-            <AccountMenu compact links={[league ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" } : { label: "← League site", href: "/" }]} />
+            <AccountMenu compact notifications={!!league} links={[league ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" } : { label: "← League site", href: "/" }]} />
             <ColorModeToggle />
           </Stack>
         </Toolbar>
