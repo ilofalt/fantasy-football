@@ -204,7 +204,7 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
   return false;
 }
 
-function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onOpen: (id: TabId) => void }) {
+function Panel({ tab, landing, showAbout, onOpen }: { tab: TabId; landing: boolean; showAbout: boolean; onOpen: (id: TabId) => void }) {
   const { state, commissioner, unreadChat, league } = useBeta();
   if (isSitePage(tab)) return <SitePage showAbout={showAbout}>{SITE_PAGES[tab][1]}</SitePage>;
   if (tab === "commissioner")
@@ -239,7 +239,7 @@ function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onO
     case "trades":
       return <TradesPanel />;
     case "matchups":
-      return <BetaMatchups />;
+      return <BetaMatchups landing={landing} />;
     case "schedule":
       return <BetaSchedule />;
     case "standings":
@@ -266,8 +266,10 @@ function Body({ header }: { header?: ReactNode }) {
   const { league, me, commissioner, state, loaded, error, clearError, busy, unreadChat } = useBeta();
   const { ready, openLogin } = useAuth();
   const openMatchup = useOpenMatchup();
-  // My Team first. The league site is open to everyone, so a visitor who isn't logged in starts on Matchups.
-  const home: TabId = league && !me ? "matchups" : "team";
+  // The beta opens on My Team; the league site on this week's matchups, with your own game open on top.
+  const home: TabId = league ? "matchups" : "team";
+  // Still on the page the site opened on: nothing tapped yet, and no link to somewhere else.
+  const [landing, setLanding] = useState(true);
   const [chosen, setTab] = useState<TabId | null>(null);
   const tab = chosen ?? home;
   // The page last open in each section, so its button goes back there.
@@ -298,6 +300,7 @@ function Body({ header }: { header?: ReactNode }) {
       if (!found) return;
       setTab(found.tab);
       const { anchor } = found;
+      if (found.tab !== "matchups" || anchor) setLanding(false);
       // The league site's old links to one matchup: "#matchups/isaiah-vs-daniel".
       const game = found.tab === "matchups" && anchor ? matchupOf(anchor) : null;
       if (game) {
@@ -337,6 +340,7 @@ function Body({ header }: { header?: ReactNode }) {
     const sec = navOf(next);
     if (sec) lastIn.current[sec.id] = next;
     setTab(next);
+    setLanding(false);
     setShowAbout(false);
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next === home ? "" : `#${next}`}`);
   }
@@ -577,7 +581,7 @@ function Body({ header }: { header?: ReactNode }) {
                     {error}
                   </Alert>
                 )}
-                <Panel tab={current} showAbout={showAbout} onOpen={select} />
+                <Panel tab={current} landing={landing} showAbout={showAbout} onOpen={select} />
               </>
             )}
           </Container>
