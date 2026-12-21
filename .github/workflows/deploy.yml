@@ -41,6 +41,15 @@ jobs:
           aws s3 cp out/ s3://ff-isaiahofalt-com-site --recursive --exclude "data/*" --exclude "_next/static/*" --cache-control "no-cache"
           aws s3 sync out/ s3://ff-isaiahofalt-com-site --delete --exclude "data/*" --exclude "_next/static/*" --cache-control "no-cache"
 
+      # Pages saved by a browser before Dec 21, 2026 still ask for these deleted files. They get a small
+      # script that loads the current page. Safe to remove once nobody has a page that old (January 2027).
+      - name: Refresh old saved pages
+        run: |
+          set -euo pipefail
+          for f in 0v7llxbn9a8zi 2htn0-70n88h9 07thd27gqyn-d 21z2scza_811f; do
+            [ -e "out/_next/static/chunks/$f.js" ] || aws s3 cp infra/stale/refresh.js "s3://ff-isaiahofalt-com-site/_next/static/chunks/$f.js" --cache-control "no-cache"
+          done
+
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id E11B9NOX7PQN0L --paths "/*"
 
