@@ -14,6 +14,8 @@ export interface MemoryData {
   ballots: Record<string, Picks>;
   superlativesRevealed?: boolean;
   beta?: { state: BetaState; version: number };
+  second?: { state: BetaState; version: number };
+  secondChat?: { messages: ChatMessage[]; version: number };
   results?: Results;
   push?: PushState;
   chat?: { messages: ChatMessage[]; version: number };
@@ -111,6 +113,15 @@ export function createMemoryStore(
       changed();
       return true;
     },
+    async getSecond() {
+      return data.second ? JSON.parse(JSON.stringify(data.second)) : null;
+    },
+    async putSecond(state, expectedVersion) {
+      if ((data.second?.version ?? 0) !== expectedVersion) return false;
+      data.second = { state: JSON.parse(JSON.stringify(state)), version: expectedVersion + 1 };
+      changed();
+      return true;
+    },
     async getResults() {
       return JSON.parse(JSON.stringify(data.results ?? {}));
     },
@@ -131,6 +142,15 @@ export function createMemoryStore(
     async putChat(messages, expectedVersion) {
       if ((data.chat?.version ?? 0) !== expectedVersion) return false;
       data.chat = { messages: JSON.parse(JSON.stringify(messages)), version: expectedVersion + 1 };
+      changed();
+      return true;
+    },
+    async getSecondChat() {
+      return data.secondChat ? JSON.parse(JSON.stringify(data.secondChat)) : { messages: [], version: 0 };
+    },
+    async putSecondChat(messages, expectedVersion) {
+      if ((data.secondChat?.version ?? 0) !== expectedVersion) return false;
+      data.secondChat = { messages: JSON.parse(JSON.stringify(messages)), version: expectedVersion + 1 };
       changed();
       return true;
     },

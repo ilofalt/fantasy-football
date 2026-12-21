@@ -15,7 +15,10 @@ export type PushMessage =
   /** Live scores or kickoffs changed. */
   | { type: "live" }
   /** Someone posted in (or deleted from) the league chat. */
-  | { type: "chat" };
+  | { type: "chat" }
+  /** The same two, for Second Season's league and chat. */
+  | { type: "ss"; version: number }
+  | { type: "ss-chat" };
 
 /** Sends one message to one connection. Throws an error named GoneException when the page has gone. */
 export type Sender = (connectionId: string, data: string) => Promise<void>;

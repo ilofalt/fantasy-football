@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { act, fetchBeta, loadChat, removeChat, reactToChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, loadEspnProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
+import { eliminated, liveNow, onBye, rulesOf } from "@/lib/beta/rules";
 import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
@@ -25,6 +26,8 @@ export interface LeagueData {
 interface BetaContextValue {
   /** Set on the league site: these pages are showing the Yahoo league, read-only. Null in the beta. */
   league: LeagueData | null;
+  /** This is Second Season (/ss.html): the beta's pages over its own league and chat. */
+  second: boolean;
   /** Logged-in manager and whether they're the commissioner. */
   me: string | null;
   commissioner: boolean;
@@ -55,8 +58,9 @@ interface BetaContextValue {
   pointsOf: (p: BetaPlayer) => number | null;
   /** True once his NFL game has kicked off this week: he's locked in his slot and can't be dropped. */
   lockedOf: (p: BetaPlayer) => boolean;
-  /** An NFL team's game this week (opponent, kickoff, status); "bye" if it has none; null if not known yet. */
-  gameOf: (team: string) => NflGame | "bye" | null;
+  /** An NFL team's game this week (opponent, kickoff, status); "bye" if it has none, "out" if it's out of the
+   * playoffs (Second Season); null if not known yet. */
+  gameOf: (team: string) => NflGame | "bye" | "out" | null;
   /** The league chat, oldest first (reactions to trades, moves and lineups are messages too). */
   chat: ChatMessage[];
   chatLoaded: boolean;
@@ -96,9 +100,10 @@ const subscribeNow = (onChange: () => void) => {
 const readNow = () => nowSnap || (nowSnap = Date.now());
 export const useNow = () => useSyncExternalStore(subscribeNow, readNow, () => 0);
 
-export default function BetaProvider({ children, league = null }: { children: ReactNode; league?: LeagueData | null }) {
+export default function BetaProvider({ children, league = null, second = false }: { children: ReactNode; league?: LeagueData | null; second?: boolean }) {
   const { user, ready } = useAuth();
   const yahoo = league !== null;
+  const api = second ? "ss" : "beta";
   const [betaState, setState] = useState<BetaState | null>(null);
   const state = league ? league.state : betaState;
   const [betaCommissioner, setCommissioner] = useState(false);
@@ -121,7 +126,7 @@ export default function BetaProvider({ children, league = null }: { children: Re
   const [chatLoaded, setChatLoaded] = useState(false);
   // When you last had the chat open, kept in this browser per manager.
   const [chatReadAt, setChatReadAt] = useState(0);
-  const chatReadKey = user ? `ff-beta-chat-read:${user.manager}` : null;
+  const chatReadKey = user ? `ff-${api}-chat-read:${user.manager}` : null;
   useEffect(() => {
     if (!chatReadKey) return;
     let stored = 0;
@@ -148,7 +153,7 @@ export default function BetaProvider({ children, league = null }: { children: Re
     }
     setLoaded(true);
   }, []);
-  const reload = useCallback(() => fetchBeta().then((res) => apply(res)), [apply]);
+  const reload = useCallback(() => fetchBeta(api).then((res) => apply(res)), [apply, api]);
 
   // Nothing here checks on a timer. The page keeps a WebSocket open (/ws), and the server sends a
   // short note only when something actually happened: a trade, claim, drop or lineup was saved,
@@ -157,18 +162,18 @@ export default function BetaProvider({ children, league = null }: { children: Re
   useEffect(() => {
     if (!ready || !user) return;
     // The league site has the league and its live points already (LeagueSource); only the rest is loaded here.
-    const loadLeague = () => (yahoo ? Promise.resolve() : fetchBeta().then((res) => apply(res, true)));
+    const loadLeague = () => (yahoo ? Promise.resolve() : fetchBeta(api).then((res) => apply(res, true)));
     const loadInj = () => loadInjuries().then((i) => Object.keys(i).length > 0 && setInjuries((old) => keepIfSame(old, i)));
     // Points never drop off: anyone ESPN skipped this minute keeps his last points (same week only).
     const loadScores = () => yahoo ? Promise.resolve() : loadLive().then((l) => setLive((old) => keepIfSame(old, keepLast(old, l))));
     const loadMessages = () =>
-      loadChat().then((res) => {
+      loadChat(api).then((res) => {
         if (res.messages) setChat((old) => keepIfSame(old, res.messages));
         setChatLoaded(true);
       });
     const catchUp = () => Promise.all([loadLeague(), loadInj(), loadScores(), loadMessages()]);
 
-    if (!yahoo) fetchBeta().then((res) => apply(res));
+    if (!yahoo) fetchBeta(api).then((res) => apply(res));
     loadInj();
     loadScores();
     loadMessages();
@@ -199,10 +204,10 @@ export default function BetaProvider({ children, league = null }: { children: Re
         } catch {
           return;
         }
-        if (msg.type === "beta" && (msg.version ?? Infinity) > version.current) loadLeague();
+        if (msg.type === api && (msg.version ?? Infinity) > version.current) loadLeague();
         else if (msg.type === "injuries") loadInj();
         else if (msg.type === "live") loadScores();
-        else if (msg.type === "chat") loadMessages();
+        else if (msg.type === (second ? "ss-chat" : "chat")) loadMessages();
       };
       sock.onclose = () => {
         if (ws === sock) ws = null;
@@ -239,7 +244,7 @@ export default function BetaProvider({ children, league = null }: { children: Re
       document.removeEventListener("visibilitychange", onVisibility);
       ws?.close();
     };
-  }, [ready, user, apply, yahoo]);
+  }, [ready, user, apply, yahoo, api, second]);
 
   // The league site is open to everyone; the beta is for logged-in managers.
   const viewing = !!user || yahoo;
@@ -257,8 +262,8 @@ export default function BetaProvider({ children, league = null }: { children: Re
   const week = state?.week;
   useEffect(() => {
     if (!user || week === undefined) return;
-    loadEspnProjections().then(setEspnProj);
-  }, [user, week]);
+    loadEspnProjections(api).then(setEspnProj);
+  }, [user, week, api]);
 
   // The season's NFL schedule: opponents and kickoffs.
   useEffect(() => {
@@ -272,7 +277,7 @@ export default function BetaProvider({ children, league = null }: { children: Re
       if (yahoo) return false;
       setBusy(true);
       setError(null);
-      const res = await act(action, body);
+      const res = await act(action, body, api);
       setBusy(false);
       if (res.error !== undefined) {
         setError(res.error);
@@ -283,27 +288,27 @@ export default function BetaProvider({ children, league = null }: { children: Re
       setCommissioner(res.view.commissioner);
       return true;
     },
-    [yahoo]
+    [yahoo, api]
   );
 
   const postChat = useCallback(async (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => {
-    const res = await sendChat(body);
+    const res = await sendChat(body, api);
     if (res.error !== undefined) return res.error;
     setChat(res.messages);
     return null;
-  }, []);
+  }, [api]);
   const deleteChat = useCallback(async (id: string) => {
-    const res = await removeChat(id);
+    const res = await removeChat(id, api);
     if (res.error !== undefined) return res.error;
     setChat(res.messages);
     return null;
-  }, []);
+  }, [api]);
   const reactChat = useCallback(async (id: string, reaction: string) => {
-    const res = await reactToChat(id, reaction);
+    const res = await reactToChat(id, reaction, api);
     if (res.error !== undefined) return res.error;
     setChat(res.messages);
     return null;
-  }, []);
+  }, [api]);
   const me = user?.manager ?? null;
   // Your own posts and reactions are never new to you, and neither is anything from before them: you'd
   // seen the chat by then, even if it was on another device.
@@ -329,6 +334,8 @@ export default function BetaProvider({ children, league = null }: { children: Re
       for (const t of Object.values(state.teams)) for (const r of t.roster as RosterEntry[]) byId.set(r.id, { id: r.id, name: r.name, pos: r.pos, team: r.team });
       for (const w of Object.values(state.onWaivers)) byId.set(w.player.id, w.player);
     }
+    // Second Season has no kickers or defenses, and nobody whose team is out.
+    if (state?.ss) return [...byId.values()].filter((p) => rulesOf(state).positions.includes(p.pos) && !eliminated(state, p));
     return [...byId.values()];
   }, [pool, state]);
 
@@ -378,7 +385,7 @@ export default function BetaProvider({ children, league = null }: { children: Re
       // The league site's points for a rostered player: ESPN's while games are on, then Yahoo's final ones.
       const real = league?.points.get(p.id);
       if (real !== undefined) return real;
-      if (!live || !state || live.seasonType !== 2 || live.week !== state.week) return null;
+      if (!live || !state || !liveNow(state, live)) return null;
       const game = live.games[p.team];
       if (!game || game.state === "pre") return null;
       const entry = p.pos === "DEF" ? live.defenses[p.team] : live.players[playerKey(p.name, p.team)];
@@ -389,7 +396,7 @@ export default function BetaProvider({ children, league = null }: { children: Re
 
   const lockedOf = useCallback(
     (p: BetaPlayer) => {
-      if (!live || !state || live.seasonType !== 2 || live.week !== state.week) return false;
+      if (!live || !state || !liveNow(state, live)) return false;
       const game = live.games[p.team];
       return !!game && game.state !== "pre";
     },
@@ -397,13 +404,19 @@ export default function BetaProvider({ children, league = null }: { children: Re
   );
 
   const gameOf = useCallback(
-    (team: string): NflGame | "bye" | null => {
+    (team: string): NflGame | "bye" | "out" | null => {
+      if (state?.ss) {
+        // The playoffs aren't in the schedule file: the live file has the round's games.
+        const g = live && liveNow(state, live) ? live.games[team] : undefined;
+        if (g?.opp) return { opp: g.opp, home: !!g.home, state: g.state, detail: g.detail, start: g.start, score: g.score, oppScore: g.oppScore };
+        return eliminated(state, { team }) ? "out" : onBye(state, { team }) ? "bye" : null;
+      }
       const week = nfl && state && nfl.season === state.season ? nfl.weeks[String(state.week)] : undefined;
       if (!week) return null;
       const g = week[team];
       if (!g) return "bye";
       // On game days the live file (written every minute) has the status and any moved kickoff.
-      const l = live && state && live.seasonType === 2 && live.week === state.week ? live.games[team] : undefined;
+      const l = live && liveNow(state, live) ? live.games[team] : undefined;
       return l ? { ...g, state: l.state, detail: l.detail, start: l.start ?? g.start, score: l.score, oppScore: l.oppScore } : g;
     },
     [nfl, live, state]
@@ -411,6 +424,7 @@ export default function BetaProvider({ children, league = null }: { children: Re
 
   const value: BetaContextValue = {
     league,
+    second,
     me,
     commissioner,
     // Signed out: no league to show, and nothing left to load.

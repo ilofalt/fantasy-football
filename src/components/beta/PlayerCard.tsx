@@ -21,6 +21,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { clearDay, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
+import { liveNow } from "@/lib/beta/rules";
 import LiveGameBox from "@/components/LiveGameBox";
 import PlayerStatTable from "@/components/PlayerStatTable";
 import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile } from "@/lib/beta/client";
@@ -279,7 +280,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   // back as the site can see for most players.
   const startedAt = state.log.find((l) => l.text.startsWith("The beta started"))?.at ?? 0;
   const seedOwner = seed ? Object.entries(seed.teams).find(([, t]) => t.roster.some((r) => r.name === p.name))?.[0] : undefined;
-  if (!league && seedOwner && !moves.some((m) => (!startedAt || m.at <= startedAt) && (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`))))
+  if (!league && !state.ss && seedOwner && !moves.some((m) => (!startedAt || m.at <= startedAt) && (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`))))
     moves.push({ at: startedAt, text: `On ${seedOwner}'s team when the beta started` });
   moves.sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
@@ -366,13 +367,13 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           <Stack spacing={2}>
             {/* His game this week, live: status, points so far, box score and the stats that scored. */}
             {(() => {
-              const thisWeek = live && live.seasonType === 2 && live.week === state.week ? live : null;
+              const thisWeek = live && liveNow(state, live) ? live : null;
               const g = gameOf(p.team);
               return (
                 <LiveGameBox
                   game={thisWeek?.games[p.team] ?? null}
                   entry={thisWeek ? liveEntryOf(thisWeek, p) : null}
-                  opponent={g === "bye" ? "Bye week" : g ? `${g.home ? "vs" : "@"} ${g.opp}` : undefined}
+                  opponent={g === "bye" ? "Bye week" : g === "out" ? "Eliminated" : g ? `${g.home ? "vs" : "@"} ${g.opp}` : undefined}
                   projected={proj}
                 />
               );

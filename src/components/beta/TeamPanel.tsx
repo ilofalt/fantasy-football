@@ -23,7 +23,8 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { activeCount, irProblem, isOutStatus, staysOnIr } from "@/lib/beta/engine";
-import { ACTIVE_SIZE, ELIGIBLE, SLOT_LIMITS, SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
+import { canBench, rulesOf, weekName } from "@/lib/beta/rules";
+import { SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { lineupProblems, optimalLineup, type LineupPlayer, type LineupProblem } from "@/lib/beta/lineup";
 import { useBeta } from "./BetaContext";
 import { KeeperPicks } from "./CommissionerTools";
@@ -31,6 +32,7 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, MatchupStrip } from "./Matchups";
+import { SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
 
@@ -41,7 +43,7 @@ const outEdge = (t: Theme) => `inset 3px 0 0 ${t.palette.error.main}`;
 const fmt = (n: number) => n.toFixed(2);
 
 const cell = (v: number | null, digits = 2) => (v === null ? "–" : v.toFixed(digits));
-const SECTIONS: { label: string; slots: string[] }[] = [
+const SECTIONS: { label: string; slots: readonly string[] }[] = [
   { label: "Starters", slots: SLOT_ORDER.filter((x) => x !== "BN" && x !== "IR") },
   { label: "Bench", slots: ["BN"] },
   { label: "Injured reserve", slots: ["IR"] },
@@ -81,6 +83,10 @@ export default function TeamPanel() {
 
   if (!state || !team) return null;
 
+  const { eligible, slotLimits, slotOrder, activeSize, bench } = rulesOf(state);
+  const sections = SECTIONS.filter((x) => x.slots.some((slot) => slotOrder.includes(slot)));
+  // Second Season after the cut: 7 spots and no bench, except for players on a bye.
+  const tight = !!state.ss?.cut;
   const dirty = team.roster.some((r) => draft[r.id] !== r.slot);
   const slotOf = (r: RosterEntry) => draft[r.id] ?? r.slot;
 
@@ -93,7 +99,11 @@ export default function TeamPanel() {
       setNote(`${r.name}'s game has started, so he's locked where he is until next week.`);
       return;
     }
-    if (!ELIGIBLE[to].includes(r.pos)) {
+    if (to === "BN" && !canBench(state, r)) {
+      setNote(`Only players on a bye can be benched, and ${r.name} isn't on one.`);
+      return;
+    }
+    if (!eligible[to].includes(r.pos)) {
       setNote(`${r.name} can't play ${SLOT_LABEL[to] ?? to}.`);
       return;
     }
@@ -106,10 +116,10 @@ export default function TeamPanel() {
     const others = team.roster.filter((x) => x.id !== r.id);
     const inTo = others.filter((x) => next[x.id] === to);
     const parking = to === "BN" || to === "IR";
-    if (inTo.length >= SLOT_LIMITS[to]) {
-      const other = inTo.find((x) => ELIGIBLE[from].includes(x.pos) && !lockedOf(x) && (from !== "IR" || x.slot === "IR" || isOutStatus(injuryOf(x)?.status)));
+    if (inTo.length >= slotLimits[to]) {
+      const other = inTo.find((x) => eligible[from].includes(x.pos) && !lockedOf(x) && (from !== "IR" || x.slot === "IR" || isOutStatus(injuryOf(x)?.status)));
       if (!other) {
-        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !ELIGIBLE[from].includes(x.pos)) ? `${SLOT_LABEL[to] ?? to} is held by a player whose game has started.` : parking ? "Your IR spot is taken." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
+        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !eligible[from].includes(x.pos)) ? `${SLOT_LABEL[to] ?? to} is held by a player whose game has started.` : tight && to === "BN" ? "Your bench spots are taken." : parking ? "Your IR spot is taken." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
         return;
       }
       next[other.id] = from;
@@ -132,12 +142,12 @@ export default function TeamPanel() {
   const anyProj = starters.some((r) => projOf(r) !== null);
 
   const draggingIn = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
-  const rows = SLOT_ORDER.flatMap((slot) => {
+  const rows = slotOrder.flatMap((slot) => {
     const have = team.roster.filter((r) => slotOf(r) === slot);
     // Show the bench's 5 spots and the IR spot even when open, so there's somewhere to drop a player.
     // While a starter (or IR player) is being dragged, the bench always shows one more open spot.
-    const benchRoom = draggingIn && slotOf(draggingIn) !== "BN" ? Math.max(1, 5 - have.length) : 5 - have.length;
-    const empties = Math.max(0, slot === "BN" ? benchRoom : SLOT_LIMITS[slot] - have.length);
+    const benchRoom = draggingIn && slotOf(draggingIn) !== "BN" && !tight ? Math.max(1, bench - have.length) : bench - have.length;
+    const empties = Math.max(0, slot === "BN" ? benchRoom : slotLimits[slot] - have.length);
     return [...have.map((r) => ({ slot, r })), ...Array.from({ length: empties }, () => ({ slot, r: null }))];
   });
 
@@ -150,16 +160,18 @@ export default function TeamPanel() {
     for (const x of team.roster) {
       const to = slotOf(x);
       if (x.id === r.id || to === from || lockedOf(x)) continue;
-      if (!ELIGIBLE[to].includes(r.pos) || !ELIGIBLE[from].includes(x.pos)) continue;
+      if (!eligible[to].includes(r.pos) || !eligible[from].includes(x.pos)) continue;
+      if ((to === "BN" && !canBench(state, r)) || (from === "BN" && !canBench(state, x))) continue;
       if ((to === "IR" && !outOrIr(r)) || (from === "IR" && !outOrIr(x))) continue;
       out.push({ key: x.id, slot: to, other: x });
     }
-    for (const slot of [...new Set(SLOT_ORDER)]) {
-      if (slot === from || slot === "BN" || !ELIGIBLE[slot].includes(r.pos) || (slot === "IR" && !outOrIr(r))) continue;
-      const open = SLOT_LIMITS[slot] - team.roster.filter((x) => x.id !== r.id && slotOf(x) === slot).length;
+    for (const slot of slotOrder) {
+      if (slot === from || slot === "BN" || !eligible[slot].includes(r.pos) || (slot === "IR" && !outOrIr(r))) continue;
+      const open = slotLimits[slot] - team.roster.filter((x) => x.id !== r.id && slotOf(x) === slot).length;
       if (open > 0) out.push({ key: `open-${slot}`, slot, other: null });
     }
-    if (from !== "BN") out.push({ key: "bench", slot: "BN", other: null });
+    const benchOpen = !tight || team.roster.filter((x) => slotOf(x) === "BN").length < bench;
+    if (from !== "BN" && benchOpen && canBench(state, r)) out.push({ key: "bench", slot: "BN", other: null });
     const rank = (o: SwapOption) => SLOT_ORDER.indexOf(o.slot as (typeof SLOT_ORDER)[number]);
     return out.sort((a, b) => rank(a) - rank(b) || (b.other ? (projOf(b.other) ?? 0) : -1) - (a.other ? (projOf(a.other) ?? 0) : -1));
   };
@@ -171,7 +183,7 @@ export default function TeamPanel() {
     const where = (x: RosterEntry) => SLOT_ORDER.indexOf(slotOf(x) as (typeof SLOT_ORDER)[number]);
     const benchFirst = (x: RosterEntry) => (slotOf(x) === "BN" ? 0 : 1);
     return team.roster
-      .filter((x) => slotOf(x) !== slot && !lockedOf(x) && ELIGIBLE[slot].includes(x.pos) && (slot !== "IR" || outOrIr(x)))
+      .filter((x) => slotOf(x) !== slot && !lockedOf(x) && eligible[slot].includes(x.pos) && (slot !== "BN" || canBench(state, x)) && (slot !== "IR" || outOrIr(x)))
       .sort((a, b) =>
         slot === "BN"
           ? where(a) - where(b)
@@ -193,9 +205,9 @@ export default function TeamPanel() {
     bye: onBye(r),
   }));
   // An empty spot only counts while someone could still move into it.
-  const problems = mine && !state.settings.lineupsLocked ? lineupProblems(lineupNow).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0) : [];
+  const problems = mine && !tight && !state.settings.lineupsLocked ? lineupProblems(lineupNow).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0) : [];
   const best = optimalLineup(lineupNow);
-  const canOptimize = mine && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
+  const canOptimize = mine && !tight && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
 
   // A healthy player on IR blocks every add and claim until he's moved or dropped.
   const irBlock = canEdit && injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status)) : null;
@@ -223,8 +235,8 @@ export default function TeamPanel() {
           ))}
         </TextField>
         <Chip size={chip} label={`FAAB $${team.faab}`} variant="outlined" />
-        <Chip size={chip} label={`${activeCount(team)}/${ACTIVE_SIZE} active${onIr ? " + IR" : ""}`} variant="outlined" />
-        {anyPts && <Chip size={chip} color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
+        <Chip size={chip} label={`${activeCount(team)}/${activeSize} active${onIr ? " + IR" : ""}`} variant="outlined" />
+        {anyPts && <Chip size={chip} color="primary" label={`${weekName(state, state.week)} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip size={chip} color="warning" label="Lineups locked" />}
         {canOptimize && problems.length === 0 && (
           <YahooLock sx={{ ml: "auto !important" }}>
@@ -236,13 +248,14 @@ export default function TeamPanel() {
       </Stack>
 
       <MatchupStrip manager={viewing} />
+      {mine && state.ss && <SecondNotes />}
 
       {irBlock && onIr && (
         <Alert
           severity="warning"
           sx={{ py: { xs: 0, md: 0.5 } }}
           action={
-            activeCount(team) < ACTIVE_SIZE ? (
+            activeCount(team) < activeSize ? (
               <Button color="inherit" size="small" disabled={busy} onClick={() => run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: r.id === onIr.id ? "BN" : r.slot })) })}>
                 Move to bench
               </Button>
@@ -254,7 +267,7 @@ export default function TeamPanel() {
           }
         >
           {irBlock}
-          {activeCount(team) >= ACTIVE_SIZE ? " Your bench is full, so drop someone to make room for him." : ""}
+          {activeCount(team) >= activeSize ? " Your bench is full, so drop someone to make room for him." : ""}
         </Alert>
       )}
       {mine && state.keepers?.open && <KeeperPicks />}
@@ -306,7 +319,7 @@ export default function TeamPanel() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {SECTIONS.map((section) => {
+            {sections.map((section) => {
               const sectionRows = rows.filter((x) => section.slots.includes(x.slot));
               return [
                 <TableRow key={`${section.label}-head`}>
@@ -320,7 +333,7 @@ export default function TeamPanel() {
                   const locked = !!r && lockedOf(r);
                   const out = !!r && section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
                   const canDrop =
-                    canEdit && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id && !locked;
+                    canEdit && !state.settings.lineupsLocked && !!dragging && eligible[slot].includes(dragging.pos) && (slot !== "BN" || canBench(state, dragging)) && dragging.id !== r?.id && !locked;
                   return (
                     <TableRow
                       key={key}
@@ -409,8 +422,8 @@ export default function TeamPanel() {
                                   inputProps={{ "aria-label": `Slot for ${r.name}` }}
                                   sx={{ minWidth: 92, "& .MuiSelect-select": { py: 0.5 } }}
                                 >
-                                  {[...new Set(SLOT_ORDER)]
-                                    .filter((x) => ELIGIBLE[x].includes(r.pos) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
+                                  {slotOrder
+                                    .filter((x) => eligible[x].includes(r.pos) && (x !== "BN" || r.slot === "BN" || canBench(state, r)) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
                                     .map((x) => (
                                       <MenuItem key={x} value={x}>
                                         {SLOT_LABEL[x] ?? x}
@@ -470,7 +483,7 @@ export default function TeamPanel() {
 
       {/* Phones: one card per player instead of a wide table, so nothing scrolls sideways. */}
       <Box sx={{ display: { xs: "block", md: "none" } }}>
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <Box key={section.label} sx={{ mb: 1 }}>
             <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", bgcolor: "action.hover", px: 1, py: 0.25, borderRadius: 1 }}>
               <Typography sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>{section.label}</Typography>
@@ -590,7 +603,11 @@ export default function TeamPanel() {
 
       {canEdit && !state.settings.lineupsLocked && (
         <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
-          Drag a player onto another spot, the bench or IR (only players listed as Out or on injured reserve), then save. A starter you bench leaves his spot empty. Players whose game has started are locked.
+          {state.ss
+            ? tight
+              ? "Drag a player onto another spot, then save. Only players on a bye can go on the bench."
+              : "Drag the players you're keeping into the starting spots, then save."
+            : `Drag a player onto another spot, the bench or IR (only players listed as Out or on injured reserve), then save. A starter you bench leaves his spot empty. Players whose game has started are locked.`}
         </Typography>
       )}
 

@@ -1,0 +1,182 @@
+import { COMMISSIONER } from "../../src/content/managers";
+import { currentMatchups } from "../../src/content/matchups";
+import pool from "../../public/beta/players.json";
+import { leagueDay } from "../../src/lib/beta/engine";
+import { type BonusId, eliminated, onBye, weekName } from "../../src/lib/beta/rules";
+import { newSecondSeason, payAll, type SecondSeed } from "../../src/lib/beta/second";
+import type { BetaState, Pos } from "../../src/lib/beta/types";
+import type { WeekProjections } from "../../src/lib/live/projections";
+import { nameKey, playerKey, yahooTeam } from "../../src/lib/live/types";
+import { SS_NOTIFICATIONS } from "../../src/lib/notify/config";
+import { teamsOf } from "../../src/lib/season/auto";
+import { betaAction, getBeta, settle } from "./beta";
+import { cached, getJson, type Loose } from "./beta-news";
+import { loadSeasonPoints } from "./beta-profile";
+import { broadcast } from "./beta-push";
+import type { AuthResult, AuthStore } from "./core";
+import { deliver, type Note } from "./notify";
+
+// Second Season (/ss.html, src/lib/beta/second.ts) on the server. It's the beta's code over its own saved
+// league and chat: secondStore hands the beta's functions a store whose league and chat are these, so
+// nothing done here can touch the beta.
+
+const SEASON = 2026;
+const LAST_YAHOO_WEEK = 17;
+/** Tuesday, Jan 5, 2027, midnight Mountain: the real game can start from here. */
+const OPENS = Date.UTC(2027, 0, 5, 7);
+
+export const secondStore = (store: AuthStore): AuthStore => ({
+  ...store,
+  site: "ss",
+  getBeta: store.getSecond,
+  putBeta: store.putSecond,
+  getChat: store.getSecondChat,
+  putChat: store.putSecondChat,
+});
+
+/** Everyone's roster on Yahoo, from the league site's current week file. */
+const seed = (): SecondSeed[] =>
+  teamsOf(currentMatchups).map((t) => ({
+    manager: t.manager,
+    wins: Number(t.record.split("-")[0]) || 0,
+    roster: t.players.map((p) => ({ id: playerKey(p.name, p.nflTeam), name: p.name, pos: p.position as Pos, team: p.nflTeam, slot: p.slot })),
+  }));
+
+export const getSecond = (store: AuthStore, manager: string) => getBeta(secondStore(store), manager);
+
+/** The beta's tools that make no sense for four rounds. */
+const NOT_HERE = new Set(["reset-rosters", "keepers", "keeper-rules", "next-season", "generate-schedule"]);
+
+export async function secondAction(store: AuthStore, manager: string, action: string, body: Record<string, unknown>): Promise<AuthResult> {
+  const ss = secondStore(store);
+  if (NOT_HERE.has(action)) return { status: 404, body: { error: "Second Season doesn't have that." } };
+  if (action !== "init") return betaAction(ss, manager, action, body);
+  if (manager !== COMMISSIONER) return { status: 403, body: { error: "Only the commissioner can start Second Season." } };
+  const now = Date.now();
+  const old = await ss.getBeta();
+  if (old && body.confirmReset !== true) return { status: 400, body: { error: "Second Season is already on. Confirm to start it over." } };
+  const version = old?.version ?? 0;
+  if (!(await ss.putBeta(newSecondSeason(seed(), SEASON, now, now < OPENS), version))) return { status: 409, body: { error: "Try again." } };
+  await broadcast(ss, { type: "ss", version: version + 1 }, now);
+  return getBeta(ss, manager);
+}
+
+/** Pays a bonus for something done outside the league state (a chat post, a suggestion). Never fails the thing itself. */
+export async function reward(store: AuthStore, manager: string, id: BonusId): Promise<void> {
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const cur = await store.getSecond();
+      if (!cur) return;
+      const next = payAll(cur.state, [[manager, id]]);
+      if (next === cur.state) return;
+      if (await store.putSecond(next, cur.version)) return await broadcast(store, { type: "ss", version: cur.version + 1 });
+    }
+  } catch (err) {
+    console.error("bonus failed", err);
+  }
+}
+
+// --- Every minute ----------------------------------------------------------------
+
+/**
+ * Starts the real game once Week 17's file has Yahoo's final numbers (replacing any practice run), then
+ * keeps it moving with nobody online, pays for notifications, and tells managers when players are out.
+ */
+export async function secondTick(store: AuthStore, now = Date.now()): Promise<void> {
+  const ss = secondStore(store);
+  const stored = await ss.getBeta();
+  const ready = now >= OPENS && currentMatchups.week === LAST_YAHOO_WEEK && currentMatchups.status === "final";
+  if (ready && (!stored || stored.state.ss?.practice)) {
+    const state = newSecondSeason(seed(), SEASON, now, false);
+    const version = stored?.version ?? 0;
+    if (!(await ss.putBeta(state, version))) return;
+    await broadcast(ss, { type: "ss", version: version + 1 }, now);
+    if (SS_NOTIFICATIONS)
+      await deliver(
+        store,
+        Object.keys(state.teams).map((to) => ({
+          to,
+          title: "Second Season is on 🏈",
+          body: "Pick the 7 players you're keeping for the NFL playoffs. Do nothing and your Week 17 starters stay.",
+          url: "/ss.html#team",
+        })),
+      );
+    return;
+  }
+  if (!stored) return;
+  const cur = await settle(ss, now);
+  if (!cur) return;
+
+  let next = cur.state;
+  if (Object.keys(next.teams).some((m) => !next.ss!.earned[m]?.includes("notify"))) {
+    const { subs } = await store.getPush();
+    next = payAll(next, Object.values(subs).map((x) => [x.manager, "notify"] as const));
+  }
+  const notes = outNotes(next, now);
+  if (notes) next = { ...next, ss: { ...next.ss!, nudged: next.week } };
+  if (next === cur.state || !(await ss.putBeta(next, cur.version))) return;
+  await broadcast(ss, { type: "ss", version: cur.version + 1 }, now);
+  if (notes && SS_NOTIFICATIONS) await deliver(store, notes);
+}
+
+/** Once a round, in the daytime: who has players that won't score again. Null when it isn't time. */
+function outNotes(state: BetaState, now: number): Note[] | null {
+  const { ss } = state;
+  if (!ss?.cut || ss.practice || ss.done || !ss.field?.final || ss.nudged === state.week) return null;
+  const { h } = leagueDay(now);
+  if (h < 9 || h >= 21) return null;
+  return Object.values(state.teams).flatMap((t) => {
+    const out = t.roster.filter((r) => eliminated(state, r));
+    if (!out.length) return [];
+    const n = out.length;
+    return [{ to: t.manager, title: `${n} of your player${n === 1 ? " is" : "s are"} out of the playoffs`, body: `${out.map((r) => r.name).join(", ")}. Replace ${n === 1 ? "him" : "them"} before the ${weekName(state, state.week)} round.`, url: "/ss.html#players" }];
+  });
+}
+
+// --- What it needs from ESPN -----------------------------------------------------
+
+/** 3 AM Eastern on Monday, Jan 11, 2027: the regular season's last game (Sunday night) is over and in the seeds. */
+const FIELD_SET = Date.UTC(2027, 0, 11, 8);
+
+/** The NFL's playoff teams by seed (as things stand until its regular season is over). Null if ESPN won't say. */
+export async function playoffField(now: number): Promise<{ teams: string[]; byes: string[]; final: boolean } | null> {
+  try {
+    const seeds = await cached("nfl-field", async () => {
+      const data = await getJson(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${SEASON}&seasontype=2`);
+      const found = (data.children ?? []).flatMap((c: Loose) =>
+        (c.standings?.entries ?? []).map((e: Loose) => ({ team: yahooTeam(String(e.team?.abbreviation ?? "")), seed: Number((e.stats ?? []).find((x: Loose) => x.name === "playoffSeed")?.value) })),
+      ) as { team: string; seed: number }[];
+      const teams = found.filter((t) => t.seed >= 1 && t.seed <= 7);
+      const byes = found.filter((t) => t.seed === 1);
+      if (teams.length !== 14 || byes.length !== 2) throw new Error(`ESPN listed ${teams.length} playoff teams`);
+      return { teams: teams.map((t) => t.team).sort(), byes: byes.map((t) => t.team).sort() };
+    }, 30 * 60_000);
+    return { ...seeds, final: now >= FIELD_SET };
+  } catch (err) {
+    console.error("Couldn't get the playoff teams:", err);
+    return null;
+  }
+}
+
+/** GET /api/ss/projections: there are no playoff projections, so it's what each player averaged this season. */
+export async function getSecondProjections(store: AuthStore): Promise<AuthResult> {
+  const cur = await store.getSecond();
+  const season = await loadSeasonPoints();
+  if (!cur || !season) return { status: 200, body: { unavailable: true } };
+  const { state } = cur;
+  const averages = await cached("ss-averages", async () => {
+    const games = Object.values(season.games);
+    const out: Record<string, { team: string; avg: number }> = {};
+    for (const p of pool as { name: string; team: string; pos: string; espn?: string }[]) {
+      if (!p.espn || p.pos === "K" || p.pos === "DEF") continue;
+      const key = nameKey(p.name);
+      const played = games.filter((g) => p.team in g.defenses && key in g.players).map((g) => g.players[key]);
+      if (played.length) out[p.espn] = { team: p.team, avg: Math.round((played.reduce((a, b) => a + b, 0) / played.length) * 100) / 100 };
+    }
+    return out;
+  }, 30 * 60_000);
+  const body: WeekProjections = { season: state.season, week: state.week, players: {}, defenses: {} };
+  // Nobody whose team is out or off this round scores.
+  for (const [id, { team, avg }] of Object.entries(averages)) body.players[id] = eliminated(state, { team }) || onBye(state, { team }) ? 0 : avg;
+  return { status: 200, body: { ...body } };
+}

@@ -8,6 +8,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { standings, weekScore } from "@/lib/beta/engine";
+import { liveNow } from "@/lib/beta/rules";
 import type { BetaState, LogEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { LinkedText } from "./PlayerCard";
@@ -15,6 +16,7 @@ import { ReactButton } from "./Chat";
 import { moveTarget } from "@/lib/beta/chat";
 import { yahooActivity } from "@/lib/beta/yahoo";
 import { bodyText, DenseTable, Empty, Note, Section } from "./ui";
+import { SECOND_RULES, SecondStandings } from "./Second";
 import { gameLeft } from "@/lib/live/progress";
 
 const fmt = (n: number) => n.toFixed(2);
@@ -50,15 +52,16 @@ export function useTeamProjection() {
     const adj = state.adjustments.filter((a) => a.week === week && a.manager === manager).reduce((s, a) => s + a.delta, 0);
     // Like Yahoo and Sleeper: points so far plus the projection for the part of his game still to
     // play, so a starter with 0 a minute in is still projected nearly his full total.
-    const thisWeek = !!live && live.seasonType === 2 && live.week === state.week;
-    const share = (r: (typeof starters)[number]) => (gameOf(r.team) === "bye" ? 0 : pointsOf(r) === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0);
+    const noGame = (team: string) => gameOf(team) === "bye" || gameOf(team) === "out";
+    const thisWeek = liveNow(state, live);
+    const share = (r: (typeof starters)[number]) => (noGame(r.team) ? 0 : pointsOf(r) === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0);
     const total = starters.reduce((s, r) => s + (pointsOf(r) ?? 0) + (projOf(r) ?? 0) * share(r), 0) + adj;
-    return { total, left: starters.filter((r) => pointsOf(r) === null && gameOf(r.team) !== "bye").length, gamesLeft: starters.reduce((s, r) => s + share(r), 0) };
+    return { total, left: starters.filter((r) => pointsOf(r) === null && !noGame(r.team)).length, gamesLeft: starters.reduce((s, r) => s + share(r), 0) };
   };
 }
 
 export function BetaStandings({ state }: { state: BetaState }) {
-  const { me } = useBeta();
+  const { me, second } = useBeta();
   const score = useTeamScore();
   const rows = standings(state);
   // The week in progress counts as it goes, like the league site's race.
@@ -66,6 +69,7 @@ export function BetaStandings({ state }: { state: BetaState }) {
   const liveWeek = Object.values(now).some((x) => !x.final && x.points !== null);
   const total = (r: (typeof rows)[number]) => r.pf + (now[r.manager].final ? 0 : (now[r.manager].points ?? 0));
   const byPoints = [...rows].sort((a, b) => total(b) - total(a));
+  if (second) return <SecondStandings state={state} />;
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
       <Section title="Standings" meta="Regular season">
@@ -120,7 +124,7 @@ export function BetaStandings({ state }: { state: BetaState }) {
 }
 
 export function BetaActivity({ state }: { state: BetaState }) {
-  const { league } = useBeta();
+  const { league, second } = useBeta();
   if (league)
     return (
       <Section title="This season" meta="From Yahoo">
@@ -130,12 +134,14 @@ export function BetaActivity({ state }: { state: BetaState }) {
     );
   return (
     <Stack spacing={1.5}>
-      <Section title="In the beta" meta={`${state.log.length} moves`}>
-        <TransactionList entries={state.log} empty="Nothing yet in the beta." reactable />
+      <Section title={second ? "In Second Season" : "In the beta"} meta={`${state.log.length} moves`}>
+        <TransactionList entries={state.log} empty={second ? "Nothing yet." : "Nothing yet in the beta."} reactable />
       </Section>
-      <Section title="Earlier this season (Yahoo)" meta="Before the beta started">
-        <TransactionList entries={yahooActivity().slice(0, 60)} dateOnly />
-      </Section>
+      {!second && (
+        <Section title="Earlier this season (Yahoo)" meta="Before the beta started">
+          <TransactionList entries={yahooActivity().slice(0, 60)} dateOnly />
+        </Section>
+      )}
     </Stack>
   );
 }
@@ -172,7 +178,7 @@ export function TransactionList({ entries, dateOnly, empty = "Nothing yet.", rea
 }
 
 export function BetaRules() {
-  const { league } = useBeta();
+  const { league, second } = useBeta();
   const beta = [
     ["Teams", "12 teams, head-to-head."],
     ["Roster", "QB, 2 RB, 2 WR, TE, W/R/T, K, DEF and 5 bench: 14 active players, plus 1 on IR. A healthy player on IR blocks adds and claims until he's moved or dropped."],
@@ -189,9 +195,9 @@ export function BetaRules() {
     Waivers: "FAAB with a continual rolling list as the tiebreak. 2-day waiver period, and weekly waivers run from game time to Tuesday. No limit on adds. All on Yahoo.",
     Trades: "Made on Yahoo. Draft picks can be traded. The commissioner has a 2-day window to reject a trade. The deadline was Nov 28.",
   };
-  const items = league ? beta.map(([k, v]) => [k, yahoo[k] ?? v]) : beta;
+  const items = second ? SECOND_RULES : league ? beta.map(([k, v]) => [k, yahoo[k] ?? v]) : beta;
   return (
-    <Section title="League settings">
+    <Section title={second ? "Second Season" : "League settings"}>
       <Box component="dl" sx={{ m: 0 }}>
         {items.map(([k, v]) => (
           <Box key={k} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "120px 1fr" }, columnGap: 2, px: { xs: 1.5, sm: 2 }, py: { xs: 0.75, sm: 1 }, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}>

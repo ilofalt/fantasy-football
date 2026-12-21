@@ -26,8 +26,9 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { activeCount, clearDay, irProblem, isOutStatus, ownerOf, staysOnIr, waiverUntil } from "@/lib/beta/engine";
-import { ACTIVE_SIZE, POSITIONS, type BetaPlayer, type Pos } from "@/lib/beta/types";
+import { clearDay, irProblem, isOutStatus, ownerOf, roomFor, staysOnIr, waiverUntil } from "@/lib/beta/engine";
+import { addsClosed, eliminated, rulesOf, weekName } from "@/lib/beta/rules";
+import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
 import { TransactionList } from "./LeaguePanel";
 import { yahooActivity } from "@/lib/beta/yahoo";
@@ -57,8 +58,9 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   const until = waiverUntil(state, player, now);
   // His game just started: he's on waivers as of now, before the league has caught up.
   const onWaivers = until !== null || lockedOf(player);
-  const full = activeCount(team) >= ACTIVE_SIZE;
-  const blocked = injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status), dropId) : null;
+  const full = !roomFor(state, team, player);
+  const closed = addsClosed(state);
+  const blocked = closed ?? (injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status), dropId) : null);
   // A starter who has played can't be dropped. A bench or IR player can.
   const stuck = (r: { slot: string; team: string } & BetaPlayer) => !onWaivers && lockedOf(r) && r.slot !== "BN" && r.slot !== "IR";
   const canIr = isOutStatus(injuryOf(player)?.status);
@@ -97,10 +99,10 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
             />
           )}
           {blocked && <Alert severity="warning">{blocked}</Alert>}
-          <FormControlLabel
+          {!state.ss && <FormControlLabel
             control={<Checkbox checked={toIr && canIr} disabled={!canIr} onChange={(e) => setToIr(e.target.checked)} />}
             label={canIr ? "Put him in my IR spot" : "Put him in my IR spot (only players listed as Out or on injured reserve)"}
-          />
+          />}
           <TextField
             select
             label={needDrop ? "Drop (your roster is full)" : "Drop (optional)"}
@@ -248,7 +250,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   // Dropped players, each with the later of his own 2 days and Wednesday night if his team has played.
   const onWire = Object.values(state.onWaivers)
     .map((w) => ({ player: w.player, until: waiverUntil(state, w.player, now) ?? 0 }))
-    .filter((w) => w.until > now)
+    .filter((w) => w.until > now && !eliminated(state, w.player))
     .sort((a, b) => a.until - b.until);
   const weekly = state.weekly && state.weekly.until > now ? state.weekly : null;
 
@@ -287,7 +289,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             sx={{ width: { xs: "100%", sm: "auto" }, minWidth: { sm: 240 } }}
           />
           <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ alignItems: "center", ml: { xs: "0 !important", sm: 1 }, overflowX: { xs: "auto", sm: "visible" }, maxWidth: "100%", pb: { xs: 0.25, sm: 0 } }}>
-            {(["ALL", ...POSITIONS.flatMap((x) => (x === "TE" ? [x, "FLEX" as const] : [x]))] as const).map((p) => (
+            {(["ALL", ...rulesOf(state).positions.flatMap((x) => (x === "TE" ? [x, "FLEX" as const] : [x]))] as const).map((p) => (
               <Chip key={p} size="small" label={p === "ALL" ? "All" : p === "FLEX" ? "Flex" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} sx={{ flexShrink: 0 }} />
             ))}
           </Stack>
@@ -481,7 +483,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           <Section title="On waivers now" meta={onWire.length > 0 ? "Soonest to clear first" : undefined}>
             {weekly && (
               <Note>
-                Everyone whose team has played in Week {weekly.week} is on waivers until {clearDay(weekly.until)} (11:59 PM Mountain). Claim them from the
+                Everyone whose team has played in {state.ss ? `the ${weekName(state, weekly.week)} round` : `Week ${weekly.week}`} is on waivers until {clearDay(weekly.until)} (11:59 PM Mountain). Claim them from the
                 Players tab. Dropped players are listed here.
               </Note>
             )}
@@ -562,7 +564,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
 
           <Section title="Recent transactions">
             <Box sx={{ maxHeight: 360, overflowY: "auto" }}>
-              <TransactionList entries={recent} empty="Nothing yet in the beta." reactable />
+              <TransactionList entries={recent} empty={state.ss ? "Nothing yet." : "Nothing yet in the beta."} reactable />
             </Box>
             <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 0.5, bgcolor: "action.hover", borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
               <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.7rem", sm: "0.78rem" }, textTransform: "uppercase", letterSpacing: "0.04em" }}>Earlier this season (Yahoo)</Typography>

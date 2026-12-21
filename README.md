@@ -49,6 +49,8 @@ The league site (`/`) and the beta (`/beta.html`) are one app, [`src/components/
 
 `useBeta().league` is set on the league site and null in the beta, for the few places they differ. The league chat is shared.
 
+- **Second Season (SS Beta):** the same app again at `/ss.html`, over its own league and chat (see Second Season).
+
 ## League data
 
 Lineups, matchups, standings and write-ups come from Yahoo by hand each week
@@ -75,6 +77,15 @@ To rebuild a past week's file, invoke the function with `{"week": 15}` (or `{"fo
 The deploy sync excludes `data/*` so deploys never delete the live points.
 
 The old Yahoo API path (`scripts/yahoo-auth.mjs`, `lambda/scoreboard/yahoo.ts`, `npm run scoreboard:local`) is still in the repo but no longer used by the Lambda.
+
+## Second Season
+
+The **SS Beta** button opens `/ss.html`: the league's game over the real NFL playoffs, and a trial run of the app for next year. It's the beta's pages and engine with `state.ss` set, so changes to the look or to a shared page apply to it too. `useBeta().second` is true there.
+
+- [`src/lib/beta/rules.ts`](src/lib/beta/rules.ts): what differs per league. Use `rulesOf(state)`, `weekName` and `liveNow` instead of the constants in `types.ts`. [`src/lib/beta/second.ts`](src/lib/beta/second.ts): the cut to 7, scoring, eliminated teams, the bye bench and FAAB bonuses.
+- Its data is `SS#STATE` and `SS#CHAT`, served by `/api/ss/*` ([`lambda/auth/second.ts`](lambda/auth/second.ts)), which runs the beta's code on a store of its own. Weeks 19-22 are the four rounds; ESPN's week 4 is the Pro Bowl.
+- The commissioner can start a practice run any time. The real game starts by itself, replacing it, on or after Jan 5, 2027, once the Week 17 file is marked `"final"`. Keep-7 picks are due Jan 6 at 11:59 PM Mountain, or the night after it starts if that's later.
+- Notifications (the start, and once a round for eliminated players) are `SS_NOTIFICATIONS` in [`src/lib/notify/config.ts`](src/lib/notify/config.ts).
 
 ## Yahoo replacement beta
 

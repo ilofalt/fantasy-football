@@ -26,12 +26,13 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** This week's games, or a given week's (regular season) for backfills. */
-export function getScoreboard(week?: number): Promise<EspnScoreboard> {
-  return getJson(week ? `${SITE}/scoreboard?seasontype=2&week=${week}` : `${SITE}/scoreboard`);
+/** This week's games, or a given week's for backfills (the regular season's, or with `type` 3 a playoff round's). */
+export function getScoreboard(week?: number, type = 2): Promise<EspnScoreboard> {
+  return getJson(week ? `${SITE}/scoreboard?seasontype=${type}&week=${week}` : `${SITE}/scoreboard`);
 }
 
 const REGULAR = 2;
+const PLAYOFFS = 3;
 
 /** The NFL season a date can belong to starts in March: ESPN naming a later one before then is a mistake. */
 export const seasonStarted = (year: number, now: number) => now >= Date.UTC(year, 2, 1);
@@ -42,7 +43,7 @@ export const seasonStarted = (year: number, now: number) => now >= Date.UTC(year
  * we're on is asked for by name. Throws if ESPN won't give it, and the file stays as it is.
  */
 export async function trustedBoard(board: EspnScoreboard, previous: LivePoints | null, now: number): Promise<EspnScoreboard> {
-  if (!previous || previous.seasonType !== REGULAR) return board;
+  if (!previous || (previous.seasonType !== REGULAR && previous.seasonType !== PLAYOFFS)) return board;
   const at = (season: number, type: number, week: number) => season * 10_000 + type * 100 + week;
   const was = at(previous.season, previous.seasonType, previous.week);
   const is = at(board.season.year, board.season.type, board.week.number);
@@ -52,7 +53,7 @@ export async function trustedBoard(board: EspnScoreboard, previous: LivePoints |
   const wrong = is < was ? games.some((g) => g.state !== "pre") : unfinished || !seasonStarted(board.season.year, now);
   if (!wrong) return board;
   console.error(`ESPN says season ${board.season.year} type ${board.season.type} week ${board.week.number}; staying on week ${previous.week}`);
-  const ours = await getScoreboard(previous.week);
+  const ours = await getScoreboard(previous.week, previous.seasonType);
   if (at(ours.season.year, ours.season.type, ours.week.number) !== was) throw new Error(`ESPN won't give week ${previous.week}; keeping the last file`);
   return ours;
 }

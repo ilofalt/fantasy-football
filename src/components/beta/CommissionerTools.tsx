@@ -12,7 +12,8 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { activeCount, ownerOf } from "@/lib/beta/engine";
-import { ACTIVE_SIZE, ELIGIBLE, LAST_WEEK, SLOT_LIMITS, SLOT_ORDER, type BetaPlayer, type RosterEntry } from "@/lib/beta/types";
+import { overBy, rulesOf } from "@/lib/beta/rules";
+import { ACTIVE_SIZE, LAST_WEEK, type BetaPlayer, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { Section, SectionBody } from "./ui";
 
@@ -32,8 +33,11 @@ export function RosterEditor() {
   };
   const add = (p: BetaPlayer | null) => p && setDraft([...roster, { id: p.id, name: p.name, pos: p.pos, team: p.team, slot: "BN" }]);
   const active = team ? activeCount({ ...team, roster }) : 0;
-  const crowded = SLOT_ORDER.filter((s) => roster.filter((r) => r.slot === s).length > SLOT_LIMITS[s]);
-  const problem = active > ACTIVE_SIZE ? `${active} active players; the limit is ${ACTIVE_SIZE}.` : crowded.length ? `Too many players in ${crowded.map(slotName).join(", ")}.` : null;
+  const { activeSize, slotOrder, slotLimits, eligible } = rulesOf(state);
+  // Second Season finds everyone a spot when it saves.
+  const fits = !!state.ss?.cut;
+  const crowded = fits ? [] : slotOrder.filter((s) => roster.filter((r) => r.slot === s).length > slotLimits[s]);
+  const problem = fits ? (overBy(state, roster) > 0 ? "Those players don't all fit: QB (or anyone), 2 RB, 2 WR, TE and FLEX." : null) : active > activeSize ? `${active} active players; the limit is ${activeSize}.` : crowded.length ? `Too many players in ${crowded.map(slotName).join(", ")}.` : null;
   const free = players.filter((p) => !roster.some((r) => r.id === p.id) && (!ownerOf(state, p.id) || ownerOf(state, p.id) === manager));
   return (
     <>
@@ -51,7 +55,7 @@ export function RosterEditor() {
         <>
           <Stack spacing={0.75} sx={{ width: "100%", maxWidth: 520 }}>
             {[...roster]
-              .sort((a, b) => SLOT_ORDER.indexOf(a.slot as (typeof SLOT_ORDER)[number]) - SLOT_ORDER.indexOf(b.slot as (typeof SLOT_ORDER)[number]))
+              .sort((a, b) => slotOrder.indexOf(a.slot) - slotOrder.indexOf(b.slot))
               .map((r) => (
                 <Stack key={r.id} direction="row" spacing={1} sx={{ alignItems: "center" }}>
                   <TextField
@@ -62,7 +66,7 @@ export function RosterEditor() {
                     slotProps={{ htmlInput: { "aria-label": `Spot for ${r.name}` } }}
                     sx={{ width: 100, flexShrink: 0 }}
                   >
-                    {SLOT_ORDER.filter((s) => ELIGIBLE[s].includes(r.pos)).map((s) => (
+                    {(slotOrder.includes(r.slot) ? slotOrder : [...slotOrder, r.slot]).filter((s) => eligible[s].includes(r.pos)).map((s) => (
                       <MenuItem key={s} value={s}>
                         {slotName(s)}
                       </MenuItem>

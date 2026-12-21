@@ -58,6 +58,13 @@ export interface AuthStore {
   getBeta(): Promise<{ state: BetaState; version: number } | null>;
   /** Saves only if the stored version is still `expectedVersion` (0 = not created yet). False if someone saved first. */
   putBeta(state: BetaState, expectedVersion: number): Promise<boolean>;
+  /** Second Season's league and chat (lambda/auth/second.ts), apart from the beta's. */
+  getSecond(): Promise<{ state: BetaState; version: number } | null>;
+  putSecond(state: BetaState, expectedVersion: number): Promise<boolean>;
+  getSecondChat(): Promise<{ messages: ChatMessage[]; version: number }>;
+  putSecondChat(messages: ChatMessage[], expectedVersion: number): Promise<boolean>;
+  /** Set on the store secondStore makes, where getBeta and getChat are Second Season's. */
+  site?: "ss";
   /** Finished weeks' scores for the league site (LEAGUE#RESULTS). */
   getResults(): Promise<Results>;
   putResults(results: Results): Promise<void>;

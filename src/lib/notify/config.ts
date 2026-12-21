@@ -13,4 +13,7 @@ export const LEAGUE_ALERTS: boolean = true;
  */
 export const BETA_NOTIFICATIONS: boolean = false;
 
-export const NOTIFICATIONS_ON = LEAGUE_ALERTS || BETA_NOTIFICATIONS;
+/** Second Season's (lambda/auth/second.ts): when it starts, and once a round if any of your players are out. */
+export const SS_NOTIFICATIONS: boolean = true;
+
+export const NOTIFICATIONS_ON = LEAGUE_ALERTS || BETA_NOTIFICATIONS || SS_NOTIFICATIONS;

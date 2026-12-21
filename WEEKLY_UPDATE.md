@@ -105,6 +105,8 @@ Replace last week's articles. Keep the evergreen features at the bottom.
 - Managers who dismissed last week's recap get the new one on their next visit.
 - **Pushing a new `RECAP_WEEK` live sends everyone's result notification** (who won, by how much, and a roast), and tapping it opens the recap. It goes out once per week, so have Yahoo's final scores in first.
 
+**Week 17 only:** marking `week-17.json` `"final"` and pushing on or after Jan 5 starts Second Season (`/ss.html`) for everyone and sends its notification. It copies the rosters and lineups in that file, so have every team's final Yahoo roster in it, bench and IR included.
+
 ## 8. Roasts
 
 Work these into the news, recaps, trades, waivers, and bubble notes. Keep them

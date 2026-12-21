@@ -103,7 +103,8 @@ function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function UsageReport() {
+/** `second`: also Second Season's use (on its own Commissioner page). */
+export default function UsageReport({ second = false }: { second?: boolean }) {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -188,6 +189,13 @@ export default function UsageReport() {
         Any manager with an account can open it ({withAccount.length}).{neverBeta.length ? ` Hasn't opened it: ${neverBeta.join(", ")}.` : ""}
       </Typography>
       <SiteTable rows={report.beta} now={now} timeZone={timeZone} label="Beta usage" />
+
+      {second && (
+        <>
+          <Heading>Second Season</Heading>
+          <SiteTable rows={report.ss ?? []} now={now} timeZone={timeZone} label="Second Season usage" />
+        </>
+      )}
     </Box>
   );
 }

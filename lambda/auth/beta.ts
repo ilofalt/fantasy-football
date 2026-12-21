@@ -31,6 +31,8 @@ import {
   type IsOut,
   type Result,
 } from "../../src/lib/beta/engine";
+import { liveNow, roundOf } from "../../src/lib/beta/rules";
+import { advanceSecond, payMoves, settleClaims } from "../../src/lib/beta/second";
 import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
 import type { LivePoints } from "../../src/lib/live/types";
 import { history } from "../../src/content/history";
@@ -38,6 +40,7 @@ import nflSchedule from "../../public/beta/nfl-schedule.json";
 import { notifyChanges, notifyInjuries } from "./notify";
 import { startedTeams } from "./beta-games";
 import { broadcast, pushIfChanged } from "./beta-push";
+import { playoffField } from "./second";
 import { loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
 import { loadSeasonPoints } from "./beta-profile";
@@ -46,6 +49,15 @@ import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 // The Yahoo-replacement beta. Its league state is one item of its own in the
 // table (BETA#STATE), changed only through the rules in src/lib/beta/engine.ts.
 // It never reads or writes Yahoo, and the live league pages don't use it.
+
+// Second Season (lambda/auth/second.ts) runs through here too, with its own store. `state.ss` tells them apart.
+
+/** The rules that run as time passes. */
+const step = (state: BetaState) => (state.ss ? advanceSecond : advance);
+/** NFL teams that have kicked off in the league's week. */
+const kickedOff = (s: BetaState) => (s.ss ? startedTeams(s.season, roundOf(s.week)?.espn ?? 1, undefined, 3) : startedTeams(s.season, s.week));
+/** Tells the league's open pages it changed. */
+const announce = (store: AuthStore, version: number, now: number) => broadcast(store, { type: store.site ?? "beta", version }, now);
 
 const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
 const id = () => randomBytes(6).toString("hex");
@@ -84,21 +96,27 @@ function pastScores(season: number): Record<string, Record<string, number>> {
   return out;
 }
 
-/** The week's last kickoff, from the live file, or the season's schedule when the file is on another week. */
-function lastKickoff(state: BetaState, live: LivePoints | null): number | null {
+/** The week's last (or first) kickoff, from the live file, or the season's schedule when the file is on another week. */
+function kickoff(pick: (...times: number[]) => number, state: BetaState, live: LivePoints | null): number | null {
   const starts =
-    live && live.season === state.season && live.week === state.week
+    state.ss
+      ? liveNow(state, live) && live!.season === state.season
+        ? Object.values(live!.games).map((g) => g.start)
+        : []
+      : live && live.season === state.season && live.week === state.week
       ? Object.values(live.games).map((g) => g.start)
       : nflSchedule.season === state.season
         ? Object.values((nflSchedule.weeks as Record<string, Record<string, { start?: string }>>)[String(state.week)] ?? {}).map((g) => g.start)
         : [];
   const times = starts.map((x) => Date.parse(x ?? "")).filter((x) => !Number.isNaN(x));
-  return times.length ? Math.max(...times) : null;
+  return times.length ? pick(...times) : null;
 }
 
 /** Everything the rules need that isn't in the league state. Without an injury report, IR isn't checked. */
 async function surroundings(state: BetaState, live: LivePoints | null): Promise<AdvanceInput> {
-  const input: AdvanceInput = { lastKickoff: lastKickoff(state, live), past: pastScores(state.season) };
+  const input: AdvanceInput = { lastKickoff: kickoff(Math.max, state, live) };
+  if (state.ss) return { ...input, firstKickoff: kickoff(Math.min, state, live), field: state.ss.field?.final ? null : await playoffField(Date.now()) };
+  input.past = pastScores(state.season);
   try {
     const injuries = await loadInjuries();
     input.isOut = (p) => p.pos !== "DEF" && isOutStatus(injuries[nameKey(p.name)]?.status);
@@ -114,16 +132,16 @@ async function surroundings(state: BetaState, live: LivePoints | null): Promise<
  * ending, weeks finishing) and saves it. If someone else saved first, theirs is as current as ours.
  * Open pages are told when it saved.
  */
-async function settle(store: AuthStore, now: number) {
+export async function settle(store: AuthStore, now: number) {
   const stored = await store.getBeta();
   if (!stored) return null;
   const live = await getLive(now);
-  const [started, season, input] = await Promise.all([startedTeams(stored.state.season, stored.state.week), loadSeasonPoints(), surroundings(stored.state, live)]);
-  const next = advance(stored.state, now, live, started, season, input);
+  const [started, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live)]);
+  const next = step(stored.state)(stored.state, now, live, started, season, input);
   if (next === stored.state) return { state: next, version: stored.version };
   const saved = await store.putBeta(next, stored.version);
   if (saved) {
-    await broadcast(store, { type: "beta", version: stored.version + 1 }, now);
+    await announce(store, stored.version + 1, now);
     await notifyChanges(store, stored.state, next);
   }
   return { state: next, version: saved ? stored.version + 1 : stored.version };
@@ -163,15 +181,16 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
     const stored = await store.getBeta();
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
     const live = await getLive(now);
-    const [espn, season, input] = await Promise.all([startedTeams(stored.state.season, stored.state.week), loadSeasonPoints(), surroundings(stored.state, live)]);
+    const [espn, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live)]);
     const locked = new Set([...espn, ...startedFromLive(stored.state, live)]);
-    const current = advance(stored.state, now, live, locked, season, input);
+    const current = step(stored.state)(stored.state, now, live, locked, season, input);
     // If the week closed just now, last week's games don't lock anyone in the new one.
     const started: ReadonlySet<string> = current.week === stored.state.week ? locked : new Set();
     const result = run(current, now, started, input);
     if (!result.ok) return fail(400, result.error);
+    if (result.state.ss) result.state = payMoves(result.state);
     if (await store.putBeta(result.state, stored.version)) {
-      await broadcast(store, { type: "beta", version: stored.version + 1 }, now);
+      await announce(store, stored.version + 1, now);
       await notifyChanges(store, stored.state, result.state);
       return respond(manager, result.state, stored.version + 1);
     }
@@ -296,7 +315,7 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     case "reset-rosters":
       return change(store, manager, (s, t) => resetRosters(s, body.seed as BetaSeed, t));
     case "process-waivers":
-      return change(store, manager, (s, t, started, input) => ({ ok: true, state: processWaivers(s, t, true, started, input.isOut, input.stays) }));
+      return change(store, manager, (s, t, started, input) => ({ ok: true, state: s.ss ? settleClaims(s, t, started, true) : processWaivers(s, t, true, started, input.isOut, input.stays) }));
     case "edit-roster":
       return change(store, manager, (s, t) => editRoster(s, str(body.manager), body.roster, t));
     case "undo":

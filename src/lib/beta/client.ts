@@ -2,13 +2,16 @@ import type { GameState, LivePoints } from "@/lib/live/types";
 import type { ChatMessage, ChatTargetInput } from "./chat";
 import type { BetaPlayer, BetaSeed, BetaView } from "./types";
 
+/** Which league: the beta's, or Second Season's own (/api/ss). Injuries, stats and news are shared. */
+export type Api = "beta" | "ss";
+
 export type BetaResponse = { view: BetaView; error?: undefined } | { view?: undefined; error: string };
 
 const UNAVAILABLE = "The beta isn't available right now.";
 
-async function request(path: string, init?: RequestInit): Promise<BetaResponse> {
+async function request(api: Api, path: string, init?: RequestInit): Promise<BetaResponse> {
   try {
-    const res = await fetch(`/api/beta/${path}`, {
+    const res = await fetch(`/api/${api}/${path}`, {
       credentials: "same-origin",
       ...init,
       headers: init?.body ? { "content-type": "application/json" } : undefined,
@@ -21,10 +24,10 @@ async function request(path: string, init?: RequestInit): Promise<BetaResponse> 
   }
 }
 
-export const fetchBeta = () => request("state");
+export const fetchBeta = (api: Api = "beta") => request(api, "state");
 /** Every change goes through here, e.g. act("add", { player, dropId }). */
-export const act = (action: string, body: Record<string, unknown> = {}) =>
-  request(action, { method: "POST", body: JSON.stringify(body) });
+export const act = (action: string, body: Record<string, unknown> = {}, api: Api = "beta") =>
+  request(api, action, { method: "POST", body: JSON.stringify(body) });
 
 async function json<T>(url: string, fallback: T): Promise<T> {
   try {
@@ -44,9 +47,9 @@ export const loadPhotos = () => json<Record<string, string>>("/beta/photos.json"
 export const loadProjections = () => json<{ week: number; players: Record<string, number> } | null>("/beta/projections.json", null);
 
 /** This week's projection for every NFL player, from ESPN in the league's scoring: players by ESPN id, defenses by team. */
-export async function loadEspnProjections(): Promise<{ week: number; players: Record<string, number>; defenses: Record<string, number> } | null> {
+export async function loadEspnProjections(api: Api = "beta"): Promise<{ week: number; players: Record<string, number>; defenses: Record<string, number> } | null> {
   try {
-    const res = await fetch("/api/beta/projections", { credentials: "same-origin" });
+    const res = await fetch(`/api/${api}/projections`, { credentials: "same-origin" });
     if (!res.ok) return null;
     const data = await res.json();
     return data.unavailable || typeof data.week !== "number" ? null : data;
@@ -172,9 +175,9 @@ export async function loadProfile(espnId: string, open = false): Promise<Profile
 
 export type ChatResponse = { messages: ChatMessage[]; error?: undefined } | { messages?: undefined; error: string };
 
-async function chatRequest(path: string, init?: RequestInit): Promise<ChatResponse> {
+async function chatRequest(api: Api, path: string, init?: RequestInit): Promise<ChatResponse> {
   try {
-    const res = await fetch(`/api/beta/${path}`, { credentials: "same-origin", ...init, headers: init?.body ? { "content-type": "application/json" } : undefined });
+    const res = await fetch(`/api/${api}/${path}`, { credentials: "same-origin", ...init, headers: init?.body ? { "content-type": "application/json" } : undefined });
     const data = await res.json();
     if (!res.ok) return { error: typeof data?.error === "string" ? data.error : "The chat isn't available right now." };
     return { messages: (data.messages ?? []) as ChatMessage[] };
@@ -184,9 +187,9 @@ async function chatRequest(path: string, init?: RequestInit): Promise<ChatRespon
 }
 
 /** The league chat, oldest first. */
-export const loadChat = () => chatRequest("chat");
+export const loadChat = (api: Api = "beta") => chatRequest(api, "chat");
 /** A message, or a reaction (with or without a comment) to a trade, a move or a lineup. */
-export const sendChat = (body: { text?: string; reaction?: string; target?: ChatTargetInput }) =>
-  chatRequest("chat", { method: "POST", body: JSON.stringify(body) });
-export const reactToChat = (id: string, reaction: string) => chatRequest("chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
-export const removeChat = (id: string) => chatRequest("chat/delete", { method: "POST", body: JSON.stringify({ id }) });
+export const sendChat = (body: { text?: string; reaction?: string; target?: ChatTargetInput }, api: Api = "beta") =>
+  chatRequest(api, "chat", { method: "POST", body: JSON.stringify(body) });
+export const reactToChat = (id: string, reaction: string, api: Api = "beta") => chatRequest(api, "chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
+export const removeChat = (id: string, api: Api = "beta") => chatRequest(api, "chat/delete", { method: "POST", body: JSON.stringify({ id }) });

@@ -13,6 +13,7 @@ import { loadSeed } from "@/lib/beta/client";
 import type { BetaSeed, Game } from "@/lib/beta/types";
 import UsageReport from "@/components/UsageReport";
 import { useBeta } from "./BetaContext";
+import { SecondStart } from "./Second";
 import { NextSeason, RosterEditor, UndoMoves } from "./CommissionerTools";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -86,7 +87,7 @@ function Start() {
 }
 
 export default function CommissionerPanel() {
-  const { state, run, busy, pointsOf } = useBeta();
+  const { state, run, busy, pointsOf, second } = useBeta();
   const managers = state ? Object.keys(state.teams) : [];
 
   const [review, setReview] = useState("48");
@@ -133,7 +134,7 @@ export default function CommissionerPanel() {
       );
   }
 
-  if (!state) return <Start />;
+  if (!state) return second ? <SecondStart /> : <Start />;
 
   // The kind of game is its bracket, or for a placement game the bracket and place ("playoffs-3").
   const setGame = (i: number, idx: 0 | 1 | 2, v: string) =>
@@ -149,7 +150,7 @@ export default function CommissionerPanel() {
   return (
     <Box>
       <Section title="Who uses the sites">
-        <UsageReport />
+        <UsageReport second={second} />
       </Section>
 
       <Section title="Edit a roster">
@@ -193,7 +194,7 @@ export default function CommissionerPanel() {
         </Button>
       </Section>
 
-      <Section title="Set a week's games">
+      {!second && <Section title="Set a week's games">
         <Typography variant="body2" color="text.secondary">
           For the playoff and Toilet Bowl rounds. Teams not listed are on a bye.
         </Typography>
@@ -231,7 +232,7 @@ export default function CommissionerPanel() {
         <Button variant="outlined" disabled={busy || !games.length} onClick={() => run("set-matchups", { week: Number(gWeek), games })}>
           Save games
         </Button>
-      </Section>
+      </Section>}
 
       <Section title="Finish a week">
         <Typography variant="body2" color="text.secondary">
@@ -291,12 +292,18 @@ export default function CommissionerPanel() {
         </Button>
       </Section>
 
-      <Section title="Keepers and next season">
-        <NextSeason />
-      </Section>
+      {second ? (
+        <SecondStart />
+      ) : (
+        <>
+          <Section title="Keepers and next season">
+            <NextSeason />
+          </Section>
 
-      <ResetRosters />
-      <Start />
+          <ResetRosters />
+          <Start />
+        </>
+      )}
     </Box>
   );
 }

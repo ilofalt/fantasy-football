@@ -1,6 +1,7 @@
 import type { BracketGame, PostseasonBracket } from "@/content/postseason";
 import type { HistoryGame } from "@/lib/history/types";
 import { seedingOf, weekScore } from "./engine";
+import { ROUNDS } from "./rules";
 import { LAST_WEEK, REGULAR_SEASON_WEEKS, type BetaState, type Bracket } from "./types";
 
 // The whole season's schedule, Week 1 through 17, in one place. Weeks the beta has games for come from the
@@ -42,6 +43,15 @@ export function seasonSchedule(
   brackets: { playoffs: PostseasonBracket; toiletbowl: PostseasonBracket }
 ): ScheduleWeek[] {
   const managers = Object.keys(state.teams);
+  // Second Season: just its four rounds.
+  if (state.ss)
+    return ROUNDS.map(({ week }) => {
+      const games = (state.matchups[String(week)] ?? []).map(
+        ([a, b]): ScheduleGame => ({ week, source: "beta", sides: [a, b].map((m) => ({ manager: m, label: m, score: weekScore(state, week, m) })) as [ScheduleSide, ScheduleSide] }),
+      );
+      const playing = new Set(games.flatMap((g) => g.sides.map((s) => s.manager)));
+      return { week, kind: "regular", games, byes: games.length ? managers.filter((m) => !playing.has(m)) : [] };
+    });
   const seeded = seedingOf(state);
   // Seeds only mean something once the regular season is over.
   const seedReady = Object.values(state.teams).every((t) => t.base.w + t.base.l + t.base.t >= REGULAR_SEASON_WEEKS) || state.week > REGULAR_SEASON_WEEKS;

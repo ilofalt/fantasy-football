@@ -20,8 +20,9 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloseIcon from "@mui/icons-material/Close";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { activeCount, legsOf, partiesOf, sentBy, sizeAfter, waitingOn } from "@/lib/beta/engine";
-import { ACTIVE_SIZE, type BetaState, type BetaTeam, type BetaTrade, type TradeLeg } from "@/lib/beta/types";
+import { activeCount, legsOf, overAfter, partiesOf, sentBy, waitingOn } from "@/lib/beta/engine";
+import { overBy, rulesOf } from "@/lib/beta/rules";
+import type { BetaState, BetaTeam, BetaTrade, TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
@@ -123,7 +124,7 @@ function SendsBox({
       <Stack direction="row" sx={{ px: 1.5, py: 0.75, bgcolor: "action.hover", justifyContent: "space-between", alignItems: "baseline" }}>
         <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{m === me ? "You send" : `${m} sends`}</Typography>
         <Typography color="text.secondary" sx={{ fontSize: "0.75rem" }}>
-          {activeCount(team)}/{ACTIVE_SIZE} active · ${team.faab} FAAB
+          {activeCount(team)}/{rulesOf(state).activeSize} active · ${team.faab} FAAB
         </Typography>
       </Stack>
       <Stack spacing={1} sx={{ p: 1.5 }}>
@@ -178,7 +179,7 @@ function SendsBox({
           value={null}
           blurOnSelect
           onChange={(_, o) => o && onAdd({ kind: o.kind, id: o.id, from: m })}
-          renderInput={(params) => <TextField {...params} label={mine.length ? "Add another player or pick" : "Add a player or pick"} />}
+          renderInput={(params) => <TextField {...params} label={state.ss ? (mine.length ? "Add another player" : "Add a player") : mine.length ? "Add another player or pick" : "Add a player or pick"} />}
         />
         <Stack direction="row" spacing={1}>
           {others.map((o) => (
@@ -233,8 +234,15 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
   const sizeAfter = (m: string) =>
     state.teams[m].roster.filter((r) => r.slot !== "IR" && !legs.some((l) => l.from === m && l.players.includes(r.id))).length + legs.filter((l) => l.to === m).reduce((n, l) => n + l.players.length, 0);
   const onIr = new Set(state.teams[me].roster.filter((r) => r.slot === "IR").map((r) => r.id));
-  const over = sizeAfter(me) - drops.filter((d) => !onIr.has(d)).length - ACTIVE_SIZE;
-  const needDrops = sizeAfter(me) - ACTIVE_SIZE;
+  const { activeSize } = rulesOf(state);
+  // Second Season has no bench to hold extras: what counts is whether everyone left has a spot he can play.
+  const overWith = (gone: string[]) =>
+    overBy(state, [
+      ...state.teams[me].roster.filter((r) => !gone.includes(r.id) && !legs.some((l) => l.from === me && l.players.includes(r.id))),
+      ...teams.flatMap((m) => state.teams[m].roster.filter((r) => legs.some((l) => l.from === m && l.to === me && l.players.includes(r.id))).map((r) => ({ id: r.id, name: r.name, pos: r.pos, team: r.team }))),
+    ]);
+  const over = state.ss?.cut ? overWith(drops) : sizeAfter(me) - drops.filter((d) => !onIr.has(d)).length - activeSize;
+  const needDrops = state.ss?.cut ? overWith([]) : sizeAfter(me) - activeSize;
   const outgoing = new Set(legs.filter((l) => l.from === me).flatMap((l) => l.players));
   const emptyHanded = three ? teams.filter((m) => !legs.some((l) => l.to === m)) : [];
   const brokeTeams = teams.filter((m) => legs.filter((l) => l.from === m).reduce((n, l) => n + l.faab, 0) > state.teams[m].faab);
@@ -395,7 +403,7 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
   const legs = legsOf(trade);
   const mine = state.teams[me];
   const out = sentBy(trade, me);
-  const need = sizeAfter(state, trade, me, []) - ACTIVE_SIZE;
+  const need = overAfter(state, trade, me, []);
   const still = waitingOn(trade).filter((m) => m !== me);
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">

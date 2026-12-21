@@ -54,7 +54,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const visitSent = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    const site = window.location.pathname.startsWith("/beta") ? "beta" : "main";
+    const path = window.location.pathname;
+    const site = path.startsWith("/beta") ? "beta" : path.startsWith("/ss") ? "ss" : "main";
     const ping = (body: { visit?: boolean; minute?: boolean }) => pingUsage(site, body);
     if (!visitSent.current) {
       visitSent.current = true;

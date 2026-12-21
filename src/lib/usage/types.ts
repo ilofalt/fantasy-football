@@ -1,6 +1,6 @@
 // Who uses the league site and the beta, and how much: what the commissioner's usage section shows.
 
-export type Site = "main" | "beta";
+export type Site = "main" | "beta" | "ss";
 
 /** One manager's use of one site (or, with manager "", everyone not logged in). */
 export interface UsageRow {
@@ -35,4 +35,6 @@ export interface UsageReport {
   accounts: UsageAccount[];
   main: UsageRow[];
   beta: UsageRow[];
+  /** Second Season. Shown on its own Commissioner page. */
+  ss?: UsageRow[];
 }

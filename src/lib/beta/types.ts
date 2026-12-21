@@ -171,7 +171,28 @@ export interface BetaSettings {
   lineupsLocked: boolean;
 }
 
+/** Second Season: the league's game over the real NFL playoffs (see rules.ts and second.ts). */
+export interface SecondSeason {
+  /** A practice run from the current rosters. The real one replaces it after Week 17. */
+  practice: boolean;
+  /** When teams are cut to their 7 starters (epoch ms), and whether that has happened. */
+  keepUntil: number;
+  cut: boolean;
+  /** The NFL's 14 playoff teams and the two with a first-round bye. Not `final` until its regular season ends. */
+  field?: { teams: string[]; byes: string[]; final: boolean };
+  /** Teams knocked out so far. */
+  out?: string[];
+  /** The FAAB bonuses each manager has been paid (BONUSES). */
+  earned: Record<string, string[]>;
+  /** The last round managers were told about their eliminated players. */
+  nudged?: number;
+  /** The Super Bowl is scored. */
+  done?: true;
+}
+
 export interface BetaState {
+  /** Set only in Second Season's own league, never in the beta's. */
+  ss?: SecondSeason;
   season: number;
   week: number;
   settings: BetaSettings;

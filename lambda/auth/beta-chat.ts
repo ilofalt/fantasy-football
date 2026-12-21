@@ -21,7 +21,7 @@ async function save(store: AuthStore, change: (messages: ChatMessage[]) => ChatM
     const next = change(messages);
     if (typeof next === "string") return fail(400, next);
     if (await store.putChat(next.slice(-MAX_CHAT), version)) {
-      await broadcast(store, { type: "chat" }, now);
+      await broadcast(store, { type: store.site ? "ss-chat" : "chat" }, now);
       return { status: 200, body: { messages: next.slice(-MAX_CHAT) } };
     }
   }

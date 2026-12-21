@@ -42,6 +42,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   LEAGUE#RESULTS   finished weeks' scores for the league site (JSON in `results`)
 //   PUSH#STATE        notification keys and subscriptions (JSON in `push`)
 //   BETA#CHAT         the beta's league chat (JSON list in `messages`, newest last, capped) and a `version`
+//   SS#STATE, SS#CHAT  the same two for Second Season (/ss.html)
 //   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
 //   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
@@ -215,6 +216,28 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
       }
     },
 
+    async getSecond() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "SS#STATE" } }));
+      return Item ? { state: JSON.parse(Item.state as string) as BetaState, version: Item.version as number } : null;
+    },
+
+    async putSecond(state, expectedVersion) {
+      try {
+        await client.send(
+          new PutCommand({
+            TableName: table,
+            Item: { pk: "SS#STATE", version: expectedVersion + 1, state: JSON.stringify(state) },
+            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
+            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
+          })
+        );
+        return true;
+      } catch (err) {
+        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
+        throw err;
+      }
+    },
+
     async getResults() {
       const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "LEAGUE#RESULTS" } }));
       return Item ? (JSON.parse(Item.results as string) as Results) : {};
@@ -244,6 +267,28 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           new PutCommand({
             TableName: table,
             Item: { pk: "BETA#CHAT", version: expectedVersion + 1, messages: JSON.stringify(messages) },
+            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
+            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
+          })
+        );
+        return true;
+      } catch (err) {
+        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
+        throw err;
+      }
+    },
+
+    async getSecondChat() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "SS#CHAT" } }));
+      return Item ? { messages: JSON.parse(Item.messages as string) as ChatMessage[], version: Item.version as number } : { messages: [], version: 0 };
+    },
+
+    async putSecondChat(messages, expectedVersion) {
+      try {
+        await client.send(
+          new PutCommand({
+            TableName: table,
+            Item: { pk: "SS#CHAT", version: expectedVersion + 1, messages: JSON.stringify(messages) },
             ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
             ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
           })

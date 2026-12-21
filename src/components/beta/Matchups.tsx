@@ -30,7 +30,8 @@ import type { PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { liveEntryOf, seedingOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
-import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Pos, type RosterEntry } from "@/lib/beta/types";
+import { lastWeekOf, liveNow, rulesOf, weekName, weekShort } from "@/lib/beta/rules";
+import type { BetaPlayer, Pos, RosterEntry } from "@/lib/beta/types";
 import type { NflGame } from "@/lib/beta/client";
 import { finalLine, liveLine, playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
@@ -68,9 +69,10 @@ export function gameStatus(g: NonNullable<Parameters<typeof finalLine>[0]> & { s
  * "@ KC · Sun 1:00 PM EST", "vs KC · Q3 4:12", "Bye", or "" while the schedule is loading.
  * `short` is for phones: "@ KC Sun 1p".
  */
-export function gameLabel(g: NflGame | "bye" | null, short = false): string {
+export function gameLabel(g: NflGame | "bye" | "out" | null, short = false): string {
   if (!g) return "";
   if (g === "bye") return "Bye";
+  if (g === "out") return "Eliminated";
   const final = finalLine(g);
   if (final) return final;
   // On now: "14-7 vs KC · Q3 4:12".
@@ -189,9 +191,9 @@ interface Side {
 }
 
 /** Puts players in lineup order: each starting slot in turn (empty if nobody's in it), then the bench, then IR. */
-function arrange(rows: Row[]): { starters: Row[]; bench: Row[]; ir: Row[] } {
+function arrange(rows: Row[], slots: readonly string[]): { starters: Row[]; bench: Row[]; ir: Row[] } {
   const pool = [...rows];
-  const starters = STARTER_SLOTS.map((slot): Row => {
+  const starters = slots.map((slot): Row => {
     const i = pool.findIndex((r) => r.slot === slot);
     return i >= 0 ? pool.splice(i, 1)[0] : { slot, p: null, points: null, proj: null, status: "", line: "" };
   });
@@ -215,7 +217,7 @@ function useYahooWeek(week: number, needed: boolean): WeekData | null | undefine
 }
 
 function useSides(week: number, managers: [string, string], game: ScheduleGame | null): { sides: [Side, Side]; loading: boolean } {
-  const { state, live, pointsOf, projOf } = useBeta();
+  const { state, live, pointsOf, projOf, gameOf } = useBeta();
   const score = useTeamScore();
   const projection = useTeamProjection();
   const fromYahoo = game?.source === "yahoo";
@@ -247,7 +249,7 @@ function useSides(week: number, managers: [string, string], game: ScheduleGame |
     if (week !== state.week) return { manager: m, total: null, proj: null, left: null, final: false, rows: null };
 
     // The week in progress: the team as it stands, with ESPN's live points.
-    const thisWeek = !!live && live.seasonType === 2 && live.week === state.week;
+    const thisWeek = liveNow(state, live);
     const rows = state.teams[m].roster.map((r: RosterEntry): Row => {
       const g = thisWeek ? live!.games[r.team] : undefined;
       const started = !!g && g.state !== "pre";
@@ -256,7 +258,7 @@ function useSides(week: number, managers: [string, string], game: ScheduleGame |
         p: r,
         points: pointsOf(r),
         proj: projOf(r),
-        status: g ? gameStatus(g) : thisWeek ? "Bye" : "",
+        status: g ? gameStatus(g) : state.ss ? gameLabel(gameOf(r.team)) : thisWeek ? "Bye" : "",
         // The box score at a glance ("4 tgt, 3 rec, 56 yds, 1 TD"); a defense's scoring line.
         line: started ? (() => { const e = liveEntryOf(live!, r); return e?.box ?? e?.line ?? ""; })() : "",
       };
@@ -280,7 +282,7 @@ function useNeed(week: number, a: string, b: string) {
   if (!pa || !pb || pa.total === pb.total) return null;
   const [behind, ahead, from, target] = pa.total < pb.total ? [a, b, pa.total, pb.total] : [b, a, pb.total, pa.total];
   // The same share of each game still to play that the projections use.
-  const thisWeek = !!live && live.seasonType === 2 && live.week === state.week;
+  const thisWeek = liveNow(state, live);
   const players = state.teams[behind].roster
     .filter((r) => r.slot !== "BN" && r.slot !== "IR")
     .map((r): NeedPlayer => {
@@ -294,7 +296,7 @@ function useNeed(week: number, a: string, b: string) {
 // --- The matchup window -----------------------------------------------------------
 
 function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: string; onClose: () => void }) {
-  const { me, league } = useBeta();
+  const { me, league, state } = useBeta();
   const schedule = useSchedule();
   const records = useRecords();
   const projection = useTeamProjection();
@@ -314,7 +316,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
     <>
       <DialogTitle id="matchup-title" sx={{ pr: 6, pb: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
-          <span>Week {week}</span>
+          <span>{weekName(state, week)}</span>
           {game?.bracket && <Chip size="small" label={bracketLabel(game.bracket, game.place)} color={game.bracket === "playoffs" ? "primary" : "default"} />}
           {game?.source === "yahoo" && !league && <Chip size="small" variant="outlined" label="Played on Yahoo" />}
           {final && <Chip size="small" variant="outlined" label="Final" />}
@@ -392,8 +394,10 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
 }
 
 function Lineups({ left, right, showProj, week, managers }: { left: Row[]; right: Row[]; showProj: boolean; week: number; managers: [string, string] }) {
-  const l = arrange(left);
-  const r = arrange(right);
+  const { state } = useBeta();
+  const { starterSlots } = rulesOf(state);
+  const l = arrange(left, starterSlots);
+  const r = arrange(right, starterSlots);
   const pad = (x: Row[], n: number, slot: string) => [...x, ...Array.from({ length: n - x.length }, (): Row => ({ slot, p: null, points: null, proj: null, status: "", line: "" }))];
   const sections: { label: string; pairs: [Row, Row][] }[] = [{ label: "Starters", pairs: l.starters.map((x, i) => [x, r.starters[i]]) }];
   for (const [label, xs, ys, slot] of [
@@ -521,7 +525,7 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
 export function BetaMatchups({ landing = false }: { landing?: boolean }) {
   const { state, me, league } = useBeta();
   const schedule = useSchedule();
-  const [week, setWeek] = useState(state ? Math.min(state.week, LAST_WEEK) : 1);
+  const [week, setWeek] = useState(state ? Math.min(state.week, lastWeekOf(state)) : 1);
   const sw = schedule.find((w) => w.week === week);
   // Keep the chosen week in the middle of the strip: on a phone the strip only fits about six weeks,
   // and it would otherwise open on the early weeks with this week out of sight.
@@ -575,11 +579,11 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
         sx={{ borderBottom: 1, borderColor: "divider", minHeight: { xs: 34, sm: 40 }, "& .MuiTab-root": { minWidth: 44, minHeight: { xs: 34, sm: 40 }, px: 1, py: { xs: 0.5, sm: 1.5 } } }}
       >
         {schedule.map((w) => (
-          <Tab key={w.week} value={w.week} label={w.week} aria-label={`Week ${w.week}${w.week === state.week ? " (this week)" : ""}`} sx={w.week === state.week ? { fontWeight: 800 } : undefined} />
+          <Tab key={w.week} value={w.week} label={weekShort(state, w.week)} aria-label={`${weekName(state, w.week)}${w.week === state.week ? " (this week)" : ""}`} sx={w.week === state.week ? { fontWeight: 800 } : undefined} />
         ))}
       </Tabs>
       <Typography variant="body2" color="text.secondary" sx={{ order: { xs: 1, sm: 0 }, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
-        <strong>Week {week}{week === state.week ? " (this week)" : ""}.</strong> {sw.kind === "postseason" ? "Playoffs and Toilet Bowl. " : "Regular season. "}
+        <strong>{weekName(state, week)}{week === state.week ? (state.ss ? " (this round)" : " (this week)") : ""}.</strong> {state.ss ? "Total points win Second Season; matchups are for bragging rights. " : sw.kind === "postseason" ? "Playoffs and Toilet Bowl. " : "Regular season. "}
         {sw.games[0]?.source === "yahoo"
           ? league
             ? "Yahoo's final scores. Tap a game to see both lineups."
@@ -591,7 +595,7 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
               : "Tap a game to see both lineups."}
         {league && week === state.week && ` ${league.lineups}`}
       </Typography>
-      {games.length === 0 && <Typography color="text.secondary">No games set up for Week {week} yet.</Typography>}
+      {games.length === 0 && <Typography color="text.secondary">No games set up for {weekName(state, week)} yet.</Typography>}
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "1fr 1fr" }, gap: { xs: 0.75, sm: 1.5 } }}>
         {games.map((g, i) => (
           <GameCard key={`${g.sides[0].label}-${g.sides[1].label}-${i}`} game={g} current={week === state.week} mine={g.sides.some((s) => s.manager === me)} />
@@ -813,7 +817,7 @@ export function BetaSchedule() {
                     sx={{ cursor: ready ? "pointer" : "default" }}
                   >
                     <TableCell>
-                      {w.week}
+                      {state.ss ? weekName(state, w.week) : w.week}
                       {w.kind === "postseason" && (
                         <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, display: { xs: "none", sm: "inline" } }}>
                           {game?.bracket ? bracketLabel(game.bracket, game.place) : "Postseason"}
@@ -841,7 +845,7 @@ export function BetaSchedule() {
                 <TableCell sx={{ position: "sticky", left: 0, bgcolor: "background.paper", zIndex: 1, textAlign: "left !important" }}>Team</TableCell>
                 {schedule.map((w) => (
                   <TableCell key={w.week} sx={{ fontWeight: w.week === state.week ? 800 : 500 }}>
-                    {w.week}
+                    {weekShort(state, w.week)}
                   </TableCell>
                 ))}
               </TableRow>
@@ -856,7 +860,7 @@ export function BetaSchedule() {
                     return (
                       <TableCell
                         key={w.week}
-                        title={game ? `Week ${w.week}: ${m} vs ${game.sides[1].label}` : undefined}
+                        title={game ? `${weekName(state, w.week)}: ${m} vs ${game.sides[1].label}` : undefined}
                         onClick={opp ? () => open(w.week, m, opp) : undefined}
                         sx={{
                           cursor: opp ? "pointer" : "default",
@@ -916,7 +920,7 @@ export function MatchupStrip({ manager }: { manager: string }) {
     >
       <Typography sx={{ ...text, fontWeight: 700 }}>
         <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-          Week {state.week}{" "}
+          {weekName(state, state.week)}{" "}
         </Box>
         vs {g.sides[1].label}
       </Typography>

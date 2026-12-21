@@ -7,6 +7,7 @@
 // can post a reaction to a move that didn't happen.
 
 import { partiesOf } from "./engine";
+import { weekName } from "./rules";
 import { STARTER_SLOTS, type BetaState, type BetaTrade, type LogEntry } from "./types";
 
 export const REACTIONS = [
@@ -139,7 +140,7 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
     const name = found?.name ?? (yahoo || (week < state.week && !rows) ? clean(t.name, 60) : "");
     const slot = found?.slot ?? clean(t.slot, 8);
     if (!name || !(STARTER_SLOTS as readonly string[]).concat("BN", "IR").includes(slot)) return null;
-    const when = week === state.week ? "" : ` in Week ${week}`;
+    const when = week === state.week ? "" : state.ss ? ` in the ${weekName(state, week)} round` : ` in Week ${week}`;
     return { kind: "lineup", key: `lineup:${yahoo ? "yahoo:" : ""}${week}:${manager}:${playerId}`, label: `${lineupLabel(manager, name, slot)}${when}`, week, manager };
   }
   return null;

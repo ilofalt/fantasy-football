@@ -1,4 +1,4 @@
-import type { UsageReport } from "./types";
+import type { Site, UsageReport } from "./types";
 
 /** The commissioner's usage report, or an error to show. */
 export async function fetchUsage(): Promise<{ report: UsageReport; error?: undefined } | { report?: undefined; error: string }> {
@@ -13,7 +13,7 @@ export async function fetchUsage(): Promise<{ report: UsageReport; error?: undef
 }
 
 /** Counts a page load or a minute in view on one site. Never throws: usage is best effort. */
-export function pingUsage(site: "main" | "beta", body: { visit?: boolean; minute?: boolean }) {
+export function pingUsage(site: Site, body: { visit?: boolean; minute?: boolean }) {
   try {
     fetch("/api/usage", {
       method: "POST",

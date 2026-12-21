@@ -24,9 +24,9 @@ import {
   MAX_LOG,
   POSITIONS,
   REGULAR_SEASON_WEEKS,
-  SLOT_LIMITS,
   TRADE_EXPIRY_MS,
 } from "./types";
+import { addsClosed, canBench, eliminated, fitLineup, LAST_ROUND, liveNow, overBy, rulesOf, weekName } from "./rules";
 
 // The league's rules as pure functions over BetaState. The Lambda runs these
 // against the stored state; the page imports the same helpers to show who can
@@ -36,10 +36,10 @@ import {
 export type Result = { ok: true; state: BetaState } | { ok: false; error: string };
 
 const fail = (error: string): Result => ({ ok: false, error });
-const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
-const round2 = (n: number) => Math.round(n * 100) / 100;
+export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+export const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function log(state: BetaState, kind: LogEntry["kind"], text: string, at: number) {
+export function log(state: BetaState, kind: LogEntry["kind"], text: string, at: number) {
   const entry: LogEntry = { at, kind, text };
   state.log.unshift(entry);
   if (state.log.length > MAX_LOG) state.log.length = MAX_LOG;
@@ -100,7 +100,7 @@ export function isPlayer(p: unknown): p is BetaPlayer {
   );
 }
 
-const asPlayer = (p: BetaPlayer): BetaPlayer => ({ id: p.id, name: p.name, pos: p.pos, team: p.team });
+export const asPlayer = (p: BetaPlayer): BetaPlayer => ({ id: p.id, name: p.name, pos: p.pos, team: p.team });
 
 function slotCount(team: BetaTeam, slot: string, except?: string) {
   return team.roster.filter((r) => r.slot === slot && r.id !== except).length;
@@ -117,21 +117,39 @@ const STARTER_KINDS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"];
  * New players land on the bench (or IR if asked), like Yahoo; the manager moves them up. A player
  * whose game has started (`parkOnly`) can only go to the bench or IR, never into a starting spot.
  */
-function openSlot(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean }): string | null {
-  if (!opts.ir && activeCount(team) >= ACTIVE_SIZE) return null;
+function openSlot(state: BetaState, team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean }): string | null {
+  const rules = rulesOf(state);
+  if (!opts.ir && activeCount(team) >= rules.activeSize) return null;
   const order = opts.ir ? ["IR"] : opts.parkOnly ? ["BN"] : ["BN", ...STARTER_KINDS];
   for (const slot of order) {
-    if (!ELIGIBLE[slot].includes(player.pos)) continue;
-    if (slotCount(team, slot) < SLOT_LIMITS[slot]) return slot;
+    if (!rules.eligible[slot].includes(player.pos)) continue;
+    if (slotCount(team, slot) < rules.slotLimits[slot]) return slot;
   }
   return null;
 }
 
-function put(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean } = {}): boolean {
-  const slot = openSlot(team, player, opts);
+function put(state: BetaState, team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean } = {}): boolean {
+  if (state.ss?.cut) {
+    // Second Season has no bench to park him on: everyone moves over to make a spot, or he can't join.
+    const fit = opts.parkOnly ? null : fitLineup(state, [...team.roster, asPlayer(player)]);
+    if (fit) team.roster = fit;
+    return !!fit;
+  }
+  const slot = openSlot(state, team, player, opts);
   if (!slot) return false;
   team.roster.push({ ...asPlayer(player), slot });
   return true;
+}
+
+/** Whether a team can take him (with someone dropped), without breaking its roster limits. */
+export function roomFor(state: BetaState, team: BetaTeam, player: BetaPlayer, dropId?: string | null): boolean {
+  if (state.ss?.cut) return !!fitLineup(state, [...team.roster.filter((r) => r.id !== dropId), asPlayer(player)]);
+  return activeCount(team, dropId) < rulesOf(state).activeSize;
+}
+
+/** Second Season: anyone on the bench steps into a spot that has just opened. */
+function stepUp(state: BetaState, team: BetaTeam) {
+  if (state.ss?.cut) team.roster = fitLineup(state, team.roster) ?? team.roster;
 }
 
 // Waivers clear at 11:59 PM Mountain, the league's time zone. A dropped player clears on the second
@@ -141,7 +159,7 @@ function put(team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?
 const LEAGUE_TZ = "America/Denver";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function leagueDay(ms: number) {
+export function leagueDay(ms: number) {
   const f = new Intl.DateTimeFormat("en-US", { timeZone: LEAGUE_TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23", weekday: "short" });
   const o: Record<string, string> = {};
   for (const x of f.formatToParts(new Date(ms))) o[x.type] = x.value;
@@ -149,7 +167,7 @@ function leagueDay(ms: number) {
 }
 
 /** 11:59 PM Mountain, `days` days after the day `from` falls on. */
-function nightAfter(from: number, days: number): number {
+export function nightAfter(from: number, days: number): number {
   const t = leagueDay(from);
   // 11:59 PM Mountain is 05:59 or 06:59 UTC the next day, depending on daylight saving: try both.
   for (const offset of [7, 6]) {
@@ -191,11 +209,13 @@ export function openWeeklyWaivers(state: BetaState, started: ReadonlySet<string>
   return { ...clone(state), weekly: { week: state.week, until, teams } };
 }
 
-function putOnWaivers(state: BetaState, player: BetaPlayer, now: number) {
+export function putOnWaivers(state: BetaState, player: BetaPlayer, now: number) {
+  // Second Season: nobody wants a player whose team is out, so he's just gone.
+  if (eliminated(state, player)) return;
   state.onWaivers[player.id] = { player: asPlayer(player), until: waiverClearTime(now) };
 }
 
-function removeFrom(team: BetaTeam, id: string): RosterEntry | null {
+export function removeFrom(team: BetaTeam, id: string): RosterEntry | null {
   const i = team.roster.findIndex((r) => r.id === id);
   return i < 0 ? null : team.roster.splice(i, 1)[0];
 }
@@ -214,7 +234,7 @@ const lockedMsg = (p: BetaPlayer) => `${p.name}'s game has started, so he's lock
 /** NFL teams whose game this week has kicked off, from the live-points file (if it's for this week). */
 export function startedFromLive(state: BetaState, live: LivePoints | null | undefined): Set<string> {
   const out = new Set<string>();
-  if (!live || live.seasonType !== 2 || live.week !== state.week || live.season !== state.season) return out;
+  if (!live || !liveNow(state, live) || live.season !== state.season) return out;
   for (const [team, g] of Object.entries(live.games)) if (g.state !== "pre") out.add(team);
   return out;
 }
@@ -254,23 +274,25 @@ export function setLineup(
   if (!team) return fail("You don't have a team in the beta.");
   if (s.settings.lineupsLocked) return fail("Lineups are locked right now.");
   if (!Array.isArray(slots) || slots.length !== team.roster.length) return fail("That lineup doesn't match your roster.");
+  const rules = rulesOf(s);
   const counts: Record<string, number> = {};
   const seen = new Set<string>();
   for (const a of slots) {
     const entry = team.roster.find((r) => r.id === a?.id);
     if (!entry || seen.has(entry.id)) return fail("That lineup doesn't match your roster.");
     seen.add(entry.id);
-    if (typeof a.slot !== "string" || !ELIGIBLE[a.slot]) return fail("Unknown lineup slot.");
-    if (!ELIGIBLE[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
+    if (typeof a.slot !== "string" || !rules.eligible[a.slot]) return fail("Unknown lineup slot.");
+    if (!rules.eligible[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
     // Coming off IR to the bench is always allowed: neither spot scores.
     if (a.slot !== entry.slot && started.has(entry.team) && !(entry.slot === "IR" && a.slot === "BN")) return fail(lockedMsg(entry));
+    if (a.slot === "BN" && entry.slot !== "BN" && !canBench(s, entry)) return fail(`Only players on a bye can be benched, and ${entry.name} isn't on one.`);
     // Moving someone onto IR needs him listed as Out or on injured reserve. Anyone already there can stay.
     if (a.slot === "IR" && entry.slot !== "IR" && isOut && !isOut(entry)) return fail(irMsg(entry));
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
-    if (counts[a.slot] > SLOT_LIMITS[a.slot]) return fail(`Too many players in ${a.slot}.`);
+    if (counts[a.slot] > rules.slotLimits[a.slot]) return fail(`Too many players in ${a.slot === "BN" ? "the bench" : a.slot}.`);
   }
   const active = slots.filter((a) => a.slot !== "IR").length;
-  if (active > ACTIVE_SIZE && active > activeCount(team)) return fail(`That would put you at ${active} active players and the limit is ${ACTIVE_SIZE}. Drop someone first.`);
+  if (active > rules.activeSize && active > activeCount(team)) return fail(`That would put you at ${active} active players and the limit is ${rules.activeSize}. Drop someone first.`);
   for (const a of slots) team.roster.find((r) => r.id === a.id)!.slot = a.slot;
   // Several saves in a row show as one line in Activity.
   const text = `${manager} set a lineup.`;
@@ -290,8 +312,9 @@ export function dropPlayer(state: BetaState, manager: string, playerId: string, 
   const dropped = removeFrom(team, playerId);
   if (!dropped) return fail("That player isn't on your team.");
   putOnWaivers(s, dropped, now);
-  const until = waiverUntil(s, dropped, now)!;
-  log(s, "drop", `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). He's on waivers until ${clearDay(until)}.`, now).undo = diffMove(state.teams, s.teams);
+  stepUp(s, team);
+  const until = waiverUntil(s, dropped, now);
+  log(s, "drop", `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). ${until === null ? "His team is out of the playoffs." : `He's on waivers until ${clearDay(until)}.`}`, now).undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
 }
 
@@ -323,6 +346,11 @@ export function addPlayer(
   const player = asPlayer(input.player);
   const dropId = input.dropId || null;
   const toIr = !!input.toIr;
+  const closed = addsClosed(s);
+  if (closed) return fail(closed);
+  if (!rulesOf(s).positions.includes(player.pos)) return fail("Second Season has no kickers or defenses.");
+  if (toIr && s.ss) return fail("There's no IR spot in Second Season.");
+  if (eliminated(s, player)) return fail(`${player.name}'s team is out of the playoffs.`);
   if (toIr && isOut && !isOut(player)) return fail(irMsg(player));
   if (ownerOf(s, player.id)) return fail(`${player.name} is already on a team.`);
   const drop = dropId ? team.roster.find((r) => r.id === dropId) : undefined;
@@ -331,7 +359,8 @@ export function addPlayer(
   if (healthy) return fail(healthy);
   const waiting = waiverUntil(s, player, now) !== null;
   if (toIr && team.roster.some((r) => r.slot === "IR" && r.id !== dropId)) return fail("Your IR spot is taken.");
-  if (!toIr && activeCount(team, dropId) >= ACTIVE_SIZE)
+  if (s.ss && drop && !roomFor(s, team, player, dropId)) return fail(`Dropping ${drop.name} doesn't open a spot ${player.name} can play. Pick someone else to drop.`);
+  if (!toIr && !roomFor(s, team, player, dropId))
     return fail(drop?.slot === "IR" ? "Dropping your IR player doesn't open an active spot. Pick someone else to drop." : `Your roster is full. Pick a player to drop${waiting ? " if this claim wins" : ""}.`);
 
   if (waiting) {
@@ -349,7 +378,7 @@ export function addPlayer(
   if (drop && isLocked(drop, started)) return fail(lockedMsg(drop));
   delete s.onWaivers[player.id];
   const dropped = drop ? removeFrom(team, drop.id) : null;
-  if (!put(team, player, { ir: toIr })) return fail("No open roster spot for him. Drop someone first.");
+  if (!put(s, team, player, { ir: toIr })) return fail("No open roster spot for him. Drop someone first.");
   if (dropped) putOnWaivers(s, dropped, now);
   log(
     s,
@@ -448,7 +477,7 @@ export function processWaivers(state: BetaState, now: number, force = false, sta
     const dropped = drop ? removeFrom(team, drop.id) : null;
     // Someone claimed for IR who has recovered since goes to the bench instead.
     const ir = c.toIr && (!isOut || isOut(player));
-    if (!put(team, player, { ir, parkOnly: started.has(player.team) })) {
+    if (!put(s, team, player, { ir, parkOnly: started.has(player.team) })) {
       if (dropped) team.roster.push(dropped);
       failed("no roster spot.");
       continue;
@@ -559,9 +588,21 @@ export function sizeAfter(s: BetaState, t: BetaTrade, m: string, drops: string[]
   return s.teams[m].roster.filter((r) => r.slot !== "IR" && !gone.has(r.id)).length + sentTo(t, m).players.length;
 }
 
+/** Who a team would have after the trade, with the given drops. */
+function rosterAfter(s: BetaState, t: BetaTrade, m: string, drops: string[]): BetaPlayer[] {
+  const gone = new Set([...sentBy(t, m).players, ...drops]);
+  const arriving = new Set(sentTo(t, m).players);
+  return [...s.teams[m].roster.filter((r) => !gone.has(r.id)), ...partiesOf(t).flatMap((x) => (x === m ? [] : s.teams[x].roster.filter((r) => arriving.has(r.id)).map(asPlayer)))];
+}
+
+/** How many players a team still has to drop for the trade to fit (0 or less when it does). */
+export const overAfter = (s: BetaState, t: BetaTrade, m: string, drops: string[]): number =>
+  s.ss?.cut ? overBy(s, rosterAfter(s, t, m, drops)) : sizeAfter(s, t, m, drops) - rulesOf(s).activeSize;
+
 const roomProblem = (s: BetaState, t: BetaTrade, m: string, drops: string[]) => {
-  const over = sizeAfter(s, t, m, drops) - ACTIVE_SIZE;
-  return over > 0 ? `That would put you at ${ACTIVE_SIZE + over} active players. Drop ${over} to make room.` : null;
+  const over = overAfter(s, t, m, drops);
+  if (over > 0 && s.ss?.cut) return `Those players don't all fit in your 7 spots. Drop ${over} to make room.`;
+  return over > 0 ? `That would put you at ${rulesOf(s).activeSize + over} active players. Drop ${over} to make room.` : null;
 };
 
 /** "Kittle, 2027 R3 (Daniel), $10 FAAB" */
@@ -669,7 +710,7 @@ function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
     if (!dropsOf(t, m).every((id) => s.teams[m].roster.some((r) => r.id === id) && !outgoing.includes(id)))
       return "A player dropped for this trade isn't available.";
   }
-  for (const m of parties) if (sizeAfter(s, t, m, dropsOf(t, m)) > ACTIVE_SIZE) return `${m} would be over ${ACTIVE_SIZE} active players.`;
+  for (const m of parties) if (overAfter(s, t, m, dropsOf(t, m)) > 0) return s.ss?.cut ? `${m} wouldn't have a spot for everyone.` : `${m} would be over ${rulesOf(s).activeSize} active players.`;
 
   // Everyone's outgoing players leave first, then the drops, then the arrivals find spots.
   const arriving: Record<string, BetaPlayer[]> = Object.fromEntries(parties.map((m) => [m, []]));
@@ -680,7 +721,8 @@ function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
       if (d) putOnWaivers(s, d, now);
     }
   }
-  for (const m of parties) for (const p of arriving[m]) if (!put(s.teams[m], p, {})) return `No spot for ${p.name} on ${m}.`;
+  for (const m of parties) for (const p of arriving[m]) if (!put(s, s.teams[m], p, {})) return `No spot for ${p.name} on ${m}.`;
+  for (const m of parties) stepUp(s, s.teams[m]);
   for (const l of legs) {
     s.teams[l.from].picks = s.teams[l.from].picks.filter((p) => !l.picks.includes(p));
     s.teams[l.to].picks.push(...l.picks);
@@ -821,6 +863,9 @@ export function processTrades(state: BetaState, now: number, started: ReadonlySe
 /** What the Lambda knows besides ESPN's scores: the week's last kickoff, scores from before the beta, and who's hurt. */
 export interface AdvanceInput {
   lastKickoff?: number | null;
+  /** Second Season: the round's first kickoff, and the NFL's playoff teams. */
+  firstKickoff?: number | null;
+  field?: { teams: string[]; byes: string[]; final: boolean } | null;
   /** Final scores of regular-season weeks played on Yahoo: week, then manager. */
   past?: Record<string, Record<string, number>>;
   isOut?: IsOut;
@@ -880,7 +925,7 @@ export function liveEntryOf(live: LivePoints, p: { name: string; team: string; p
  * scored. Starters get the points locked in as their games ended (the ones that count); the bench and IR
  * get ESPN's live points when there are any.
  */
-function boxScores(state: BetaState, frozen: Record<string, Record<string, number>>, live: LivePoints | null): Record<string, BoxEntry[]> {
+export function boxScores(state: BetaState, frozen: Record<string, Record<string, number>>, live: LivePoints | null): Record<string, BoxEntry[]> {
   const out: Record<string, BoxEntry[]> = {};
   for (const t of Object.values(state.teams)) {
     const mine = frozen[t.manager] ?? {};
@@ -1151,8 +1196,9 @@ export function finalizeWeek(state: BetaState, week: number, scores: Record<stri
   s.scores[String(week)] = clean;
   // Keep the lineups as they stood, with whatever player points were locked in, unless the week already has a box score.
   if (!s.boxes?.[String(week)]) (s.boxes ??= {})[String(week)] = boxScores(s, s.frozen?.[String(week)] ?? {}, null);
-  s.week = Math.max(s.week, week + 1);
-  log(s, "score", `Week ${week} is final.`, now);
+  s.week = Math.max(s.week, s.ss ? Math.min(week + 1, LAST_ROUND) : week + 1);
+  if (s.ss && week === LAST_ROUND) s.ss.done = true;
+  log(s, "score", s.ss ? `${weekName(s, week)} is final.` : `Week ${week} is final.`, now);
   return { ok: true, state: s };
 }
 
@@ -1230,7 +1276,7 @@ export function adjustPoints(state: BetaState, adj: Omit<Adjustment, "at">, now:
   if (!s.teams[adj.manager]) return fail("Unknown manager.");
   if (!Number.isFinite(adj.delta) || Math.abs(adj.delta) > 100) return fail("Adjust by a number between -100 and 100.");
   s.adjustments.push({ ...adj, delta: round2(adj.delta), note: adj.note.slice(0, 120), at: now });
-  log(s, "commish", `Commissioner adjusted ${adj.manager}'s Week ${adj.week} points by ${adj.delta > 0 ? "+" : ""}${round2(adj.delta)}${adj.note ? ` (${adj.note.slice(0, 120)})` : ""}.`, now);
+  log(s, "commish", `Commissioner adjusted ${adj.manager}'s ${weekName(s, adj.week)} points by ${adj.delta > 0 ? "+" : ""}${round2(adj.delta)}${adj.note ? ` (${adj.note.slice(0, 120)})` : ""}.`, now);
   return { ok: true, state: s };
 }
 
@@ -1254,13 +1300,13 @@ export function standings(state: BetaState): StandingRow[] {
   for (const t of Object.values(state.teams)) rows[t.manager] = { manager: t.manager, ...t.base, pf: 0 };
   // The Most Points prize counts every team's score from Week 1 through Week 17, byes included.
   for (const wk of Object.keys(state.scores)) {
-    if (Number(wk) > 17) continue;
+    if (Number(wk) > 17 && !state.ss) continue;
     for (const m of Object.keys(rows)) rows[m].pf = round2(rows[m].pf + (weekScore(state, Number(wk), m) ?? 0));
   }
   for (const [wk, games] of Object.entries(state.matchups)) {
     const week = Number(wk);
     // Records are the regular season's. Playoff and Toilet Bowl games are in the brackets.
-    if (week > REGULAR_SEASON_WEEKS) continue;
+    if (week > REGULAR_SEASON_WEEKS && !state.ss) continue;
     for (const [a, b] of games) {
       const sa = weekScore(state, week, a);
       const sb = weekScore(state, week, b);
@@ -1274,6 +1320,8 @@ export function standings(state: BetaState): StandingRow[] {
       }
     }
   }
+  // Second Season is won on total points; the head-to-head games are for show.
+  if (state.ss) return Object.values(rows).sort((x, y) => y.pf - x.pf || y.w - x.w);
   return Object.values(rows).sort((x, y) => y.w - x.w || x.l - y.l || y.pf - x.pf);
 }
 
@@ -1288,21 +1336,27 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
   const team = s.teams[manager];
   if (!team) return fail("Pick a manager.");
   if (!Array.isArray(entries)) return fail("That roster isn't valid.");
-  const roster: RosterEntry[] = [];
+  const rules = rulesOf(s);
+  let roster: RosterEntry[] = [];
   const counts: Record<string, number> = {};
   for (const e of entries as { player?: unknown; slot?: unknown }[]) {
     const p = e?.player;
     const slot = e?.slot;
-    if (!isPlayer(p) || typeof slot !== "string" || !ELIGIBLE[slot]) return fail("A player on that roster isn't valid.");
-    if (!ELIGIBLE[slot].includes(p.pos)) return fail(`${p.name} can't play ${slot}.`);
+    if (!isPlayer(p) || typeof slot !== "string" || !rules.eligible[slot]) return fail("A player on that roster isn't valid.");
+    if (!rules.eligible[slot].includes(p.pos)) return fail(`${p.name} can't play ${slot}.`);
     if (roster.some((r) => r.id === p.id)) return fail(`${p.name} is on there twice.`);
     const owner = ownerOf(s, p.id);
     if (owner && owner !== manager) return fail(`${p.name} is on ${owner}'s team. Take him off there first.`);
     counts[slot] = (counts[slot] ?? 0) + 1;
-    if (counts[slot] > SLOT_LIMITS[slot]) return fail(`Too many players in ${slot}.`);
+    // Second Season finds everyone a spot below.
+    if (!s.ss?.cut && counts[slot] > rules.slotLimits[slot]) return fail(`Too many players in ${slot}.`);
     roster.push({ ...asPlayer(p), slot });
   }
-  if (roster.filter((r) => r.slot !== "IR").length > ACTIVE_SIZE) return fail(`A team can have ${ACTIVE_SIZE} active players, plus one on IR.`);
+  if (s.ss?.cut) {
+    const fit = fitLineup(s, roster);
+    if (!fit) return fail("Those players don't all fit: QB (or anyone), 2 RB, 2 WR, TE and FLEX, plus up to 2 benched on a bye.");
+    roster = fit;
+  } else if (roster.filter((r) => r.slot !== "IR").length > rules.activeSize) return fail(`A team can have ${rules.activeSize} active players${s.ss ? "" : ", plus one on IR"}.`);
   const added = roster.filter((r) => !team.roster.some((x) => x.id === r.id));
   const removed = team.roster.filter((r) => !roster.some((x) => x.id === r.id));
   team.roster = roster;
@@ -1335,10 +1389,17 @@ export function undoMove(state: BetaState, at: number, text: string, now: number
     if (!team) return fail(`${x.from} isn't in the league.`);
     delete s.onWaivers[x.player.id];
     // Back to his old spot if it's open. A player whose game has started can't go back into a starting spot.
-    const open = slotCount(team, x.slot) < SLOT_LIMITS[x.slot] && !(isStarter(x) && started.has(x.player.team));
+    const open = slotCount(team, x.slot) < rulesOf(s).slotLimits[x.slot] && !(isStarter(x) && started.has(x.player.team));
     team.roster.push({ ...x.player, slot: open ? x.slot : "BN" });
   }
-  for (const m of new Set(u.players.map((x) => x.from))) if (m && activeCount(s.teams[m]) > ACTIVE_SIZE) return fail(`${m} would have more than ${ACTIVE_SIZE} active players. Open a spot first.`);
+  for (const m of new Set(u.players.map((x) => x.from))) {
+    if (!m) continue;
+    if (s.ss?.cut) {
+      const fit = fitLineup(s, s.teams[m].roster);
+      if (!fit) return fail(`${m} wouldn't have a spot for everyone. Open one first.`);
+      s.teams[m].roster = fit;
+    } else if (activeCount(s.teams[m]) > rulesOf(s).activeSize) return fail(`${m} would have more than ${rulesOf(s).activeSize} active players. Open a spot first.`);
+  }
   for (const x of u.picks) {
     s.teams[x.to].picks = s.teams[x.to].picks.filter((p) => p !== x.pick);
     s.teams[x.from].picks.push(x.pick);

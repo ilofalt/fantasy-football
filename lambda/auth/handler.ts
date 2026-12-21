@@ -12,6 +12,7 @@ import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestio
 import { betProblem, getLeague, leagueAlerts, leagueTick } from "./league";
 import { pushKey, subscribe } from "./notify";
 import { getSuperlatives, reveal, vote } from "./superlatives";
+import { getSecond, getSecondProjections, reward, secondAction, secondStore, secondTick } from "./second";
 import { getUsage, pingUsage } from "./usage";
 
 // Lambda Function URL handler (payload format v2) behind CloudFront at /api/auth/*.
@@ -100,6 +101,15 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path.startsWith("/api/beta/news/")) return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
   }
 
+  // Second Season: the beta's routes over its own league and chat. Injuries, stats and news are the beta's.
+  if (path.startsWith("/api/ss/")) {
+    const user = await currentUser(store, token);
+    if (!user) return json(401, { error: "Log in to play Second Season." });
+    if (method === "GET" && path === "/api/ss/state") return respond(await getSecond(store, user.manager));
+    if (method === "GET" && path === "/api/ss/projections") return respond(await getSecondProjections(store));
+    if (method === "GET" && path === "/api/ss/chat") return respond(await getChat(secondStore(store)));
+  }
+
   if (path.startsWith("/api/push/")) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to turn on notifications." });
@@ -157,11 +167,28 @@ export async function route(store: AuthStore, event: HttpEvent) {
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
     }
 
+    if (path.startsWith("/api/ss/")) {
+      const user = (await currentUser(store, token))!; // checked above
+      const ss = secondStore(store);
+      if (path === "/api/ss/chat") {
+        const posted = await postChat(ss, user.manager, body);
+        if (posted.status === 200) await reward(store, user.manager, "chat");
+        return respond(posted);
+      }
+      if (path === "/api/ss/chat/react") return respond(await reactChat(ss, user.manager, body.id, body.reaction));
+      if (path === "/api/ss/chat/delete") return respond(await deleteChat(ss, user.manager, body.id, user.manager === COMMISSIONER));
+      return respond(await secondAction(store, user.manager, path.slice("/api/ss/".length), body));
+    }
+
     if (path === "/api/push/subscribe") return respond(await subscribe(store, (await currentUser(store, token))!.manager, body));
 
     if (path.startsWith("/api/suggestions")) {
       const user = (await currentUser(store, token))!; // checked above
-      if (path === "/api/suggestions") return respond(await submitSuggestion(store, user.manager, body));
+      if (path === "/api/suggestions") {
+        const sent = await submitSuggestion(store, user.manager, body);
+        if (sent.status < 300) await reward(store, user.manager, "suggest");
+        return respond(sent);
+      }
       const [, , , id, action] = path.split("/");
       if (action === "delete") return respond(await deleteSuggestion(store, user.manager, id));
     }
@@ -207,7 +234,7 @@ export const handler = (event: HttpEvent | SocketEvent | TickEvent) => {
   // Each part runs even if another fails.
   if ("beta" in event) {
     const s = store;
-    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s)]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
+    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s), secondTick(s)]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
   }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
   return route(store, event as HttpEvent);
