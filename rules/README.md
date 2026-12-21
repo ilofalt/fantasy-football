@@ -27,6 +27,7 @@ changes a setting, update both files.
 
 - **Playoffs:** the top 6 make it. Seeds 1–2 get a first-round bye. Round 1 is 3 vs 6 and 4 vs 5.
 - **Toilet Bowl:** the bottom 6 play it. Round 1 is 7 vs 10 and 8 vs 9, and seeds 11–12 get a first-week bye.
+- **Placement games:** teams out of a bracket play for their final place. Week 16: 5th (playoff Round 1 losers) and 7th (Toilet Bowl Round 1 winners). Week 17: 3rd (semifinal losers) and 9th (Toilet Bowl Round 2 winners).
 - **Most Points prize:** the most total points from Week 1 through Week 17 gets their league dues back. Bye weeks count. The league's season points record is counted the same way.
 - **Kicker fix (no longer needed):** until Dec 20, 2026, Yahoo charged a missed 50+ yard field goal twice (−2 instead of −1), because "FG Missed 50+" overlapped its own 50–59 and 60+ categories, and the commissioner added +1 per miss with **Commissioner → Edit Team Points**. The commissioner fixed Yahoo's scoring settings on Dec 20, 2026, so every miss is −1 on Yahoo too. Live scoring on the site always used −1.
 

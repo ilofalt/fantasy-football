@@ -10,7 +10,7 @@ import { toiletBowlBracket } from "@/content/postseason";
 import { seedTeams } from "@/lib/playoffs/seed";
 import BracketView from "./BracketView";
 import { liveWeekOf, useLiveSnapshot } from "@/lib/live/useLiveWeek";
-import { fillBracket } from "@/lib/season/auto";
+import { fillBracket, withDecided } from "@/lib/season/auto";
 import { useLeague } from "@/lib/season/leagueStore";
 import { canOpenWeek, useBracketMatchup } from "./BracketMatchup";
 import Permalink from "./Permalink";
@@ -20,6 +20,7 @@ const RULES = [
   "Week 15: 7 plays 10 and 8 plays 9. Seeds 11 and 12 have a bye.",
   "Week 16: the two Week 15 losers play seeds 11 and 12. The 12 seed gets the higher remaining seed.",
   "Week 17: the two Week 16 losers play for the Toilet Bowl, and the loser takes it.",
+  "Teams that get out play for their final place: the Week 15 winners for 7th in Week 16, and the Week 16 winners for 9th in Week 17.",
   "To lose the Toilet Bowl, seeds 7–10 have to lose all three games. Seeds 11 and 12 only have to lose two.",
 ];
 
@@ -57,7 +58,7 @@ export default function ToiletBowl() {
               </Typography>
               <Permalink tab="toiletbowl" anchor="toilet-bowl-bracket" label="the Toilet Bowl bracket" />
             </Stack>
-            <BracketView bracket={fillBracket(toiletBowlBracket, seeded, results)} seeded={seeded} live={live} onOpen={onOpen} canOpen={(week) => canOpenWeek(week, snapshot)} label="Toilet Bowl bracket" />
+            <BracketView bracket={fillBracket(toiletBowlBracket, seeded, withDecided(results, snapshot))} seeded={seeded} live={live} onOpen={onOpen} canOpen={(week) => canOpenWeek(week, snapshot)} label="Toilet Bowl bracket" />
           </Card>
 
           <Card variant="outlined" id="rules" sx={{ p: { xs: 2.5, md: 3 } }}>

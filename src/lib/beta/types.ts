@@ -21,7 +21,8 @@ export interface RosterEntry extends BetaPlayer {
 }
 
 export type Bracket = "playoffs" | "toiletbowl";
-export type Game = [string, string, Bracket?];
+/** Two managers, the postseason bracket, and for a placement game the place the winner takes. */
+export type Game = [string, string, Bracket?, number?];
 
 export interface BetaTeam {
   manager: string;

@@ -20,6 +20,8 @@ export interface ScheduleGame {
   week: number;
   sides: [ScheduleSide, ScheduleSide];
   bracket?: Bracket;
+  /** A placement game: the place the winner takes. */
+  place?: number;
   /** Where the game lives: the beta's own games, Yahoo's (before the beta), or not set up yet. */
   source: "beta" | "yahoo" | "tbd";
 }
@@ -52,10 +54,11 @@ export function seasonSchedule(
     const beta = state.matchups[String(week)];
     const yahoo = yahooGames.filter((g) => g.year === state.season && g.week === week);
     if (beta?.length) {
-      games = beta.map(([a, b, bracket]) => ({
+      games = beta.map(([a, b, bracket, place]) => ({
         week,
         source: "beta",
         ...(bracket ? { bracket } : {}),
+        ...(place ? { place } : {}),
         sides: [
           { manager: a, label: a, score: weekScore(state, week, a) },
           { manager: b, label: b, score: weekScore(state, week, b) },
@@ -78,6 +81,7 @@ export function seasonSchedule(
       for (const key of ["playoffs", "toiletbowl"] as const) {
         const round = brackets[key].rounds.find((r) => r.week === week);
         for (const g of round?.games ?? []) games.push(placeholder(week, key, g, bySeed));
+        for (const g of brackets[key].placement ?? []) if (g.week === week) games.push({ ...placeholder(week, key, g, bySeed), place: g.place });
       }
     }
     const playing = new Set(games.flatMap((g) => g.sides.map((s) => s.manager)));

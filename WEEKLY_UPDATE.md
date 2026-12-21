@@ -25,7 +25,8 @@ than a point waits for the week's file to be marked `"final"`.
 
 After the regular season, also put the week's scores in `postseasonWeekPoints`
 (`src/content/pointsRace.ts`) and `scores` (`src/content/postseason.ts`) to use
-Yahoo's exact numbers.
+Yahoo's exact numbers. In the week's file, a placement game needs its `"place"`
+(3, 5, 7 or 9) next to its `"bracket"`.
 
 ## 1. Scores and lineups
 

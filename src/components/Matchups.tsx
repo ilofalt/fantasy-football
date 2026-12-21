@@ -27,6 +27,7 @@ import { teamImage } from "@/content/teamImages";
 import { useWeekFile } from "@/lib/live/useLiveWeek";
 import { finishWeek } from "@/lib/season/auto";
 import { useLeague } from "@/lib/season/leagueStore";
+import { placeLabel } from "@/content/postseason";
 import { applyLivePoints, liveAppliesTo } from "@/lib/live/apply";
 import { useLivePoints } from "@/lib/live/liveStore";
 import { parseHash } from "@/lib/permalink";
@@ -131,12 +132,15 @@ function MatchupCard({
   id,
   onOpen,
   toiletBowl = false,
+  place,
   me = null,
 }: {
   matchup: Matchup;
   id?: string;
   onOpen?: () => void;
   toiletBowl?: boolean;
+  /** A placement game: the place the winner takes. */
+  place?: number;
   /** The logged-in manager, so the all-time record can say "You lead". */
   me?: string | null;
 }) {
@@ -157,8 +161,9 @@ function MatchupCard({
       {/* On a phone the status and bracket move to the headings above the cards. */}
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: { xs: "none", sm: "flex" } }}>
         <Chip size="small" label={chip.label} color={chip.color} variant="outlined" />
-        {matchup.isPlayoffs && <Chip size="small" label="Playoffs" color="primary" variant="outlined" />}
-        {toiletBowl && <Chip size="small" label="Toilet Bowl" variant="outlined" />}
+        {matchup.isPlayoffs && !place && <Chip size="small" label="Playoffs" color="primary" variant="outlined" />}
+        {place && <Chip size="small" label={placeLabel(place)} variant="outlined" />}
+        {toiletBowl && !place && <Chip size="small" label="Toilet Bowl" variant="outlined" />}
         {onOpen && (
           <Typography variant="caption" color="primary" sx={{ ml: "auto", fontWeight: 600 }}>
             View lineups →
@@ -485,6 +490,7 @@ export default function Matchups({ snapshot: given }: { snapshot?: WeekMatchups 
                 const roster = useSnapshot ? snapshot.matchups[i] : null;
                 // On a phone, a small heading starts each bracket (or the week's games) in place of the card chips.
                 const groupOf = (j: number) =>
+                  (useSnapshot && snapshot.matchups[j]?.place ? placeLabel(snapshot.matchups[j].place!) : undefined) ??
                   (useSnapshot ? snapshot.matchups[j]?.bracket : undefined) ??
                   (matchups[j].isPlayoffs ? "playoffs" : "week");
                 const group = groupOf(i);
@@ -503,7 +509,7 @@ export default function Matchups({ snapshot: given }: { snapshot?: WeekMatchups 
                           mt: i > 0 ? 0.5 : 0,
                         }}
                       >
-                        {GROUP_LABEL[group]} · {STATUS_CHIP[matchup.status].label}
+                        {GROUP_LABEL[group] ?? group} · {STATUS_CHIP[matchup.status].label}
                       </Typography>
                     )}
                     <MatchupCard
@@ -511,6 +517,7 @@ export default function Matchups({ snapshot: given }: { snapshot?: WeekMatchups 
                       id={roster?.id}
                       onOpen={roster ? () => openMatchup(roster.id) : undefined}
                       toiletBowl={roster?.bracket === "toiletbowl"}
+                      place={roster?.place}
                       me={me}
                     />
                   </Fragment>

@@ -9,7 +9,8 @@ const ORDINAL: Record<string, number> = { "1st": 1, "2nd": 2, "3rd": 3, "4th": 4
 
 /** Share of the game still to play, 0 to 1: 1 before kickoff (or no game), 0 once it's over or in overtime. */
 export function gameLeft(game: LiveGame | undefined): number {
-  if (!game || game.state === "pre") return 1;
+  // Started, but ESPN has no stats for it yet: its zeros aren't real, so it isn't over either.
+  if (!game || game.state === "pre" || game.unscored) return 1;
   if (game.state === "post") return 0;
   if (game.period !== undefined && game.clock !== undefined) {
     if (game.period > 4) return 0;

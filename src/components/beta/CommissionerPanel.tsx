@@ -135,8 +135,16 @@ export default function CommissionerPanel() {
 
   if (!state) return <Start />;
 
+  // The kind of game is its bracket, or for a placement game the bracket and place ("playoffs-3").
   const setGame = (i: number, idx: 0 | 1 | 2, v: string) =>
-    setGames((g) => g.map((x, j) => (j === i ? ((idx === 2 ? [x[0], x[1], v || undefined] : idx === 0 ? [v, x[1], x[2]] : [x[0], v, x[2]]) as Game) : x)));
+    setGames((g) =>
+      g.map((x, j) => {
+        if (j !== i) return x;
+        if (idx < 2) return x.map((y, k) => (k === idx ? v : y)) as Game;
+        const [bracket, place] = v.split("-");
+        return (bracket ? (place ? [x[0], x[1], bracket, Number(place)] : [x[0], x[1], bracket]) : [x[0], x[1]]) as Game;
+      }),
+    );
 
   return (
     <Box>
@@ -209,10 +217,14 @@ export default function CommissionerPanel() {
                 ))}
               </TextField>
             ))}
-            <TextField select size="small" value={g[2] ?? ""} onChange={(e) => setGame(i, 2, e.target.value)} sx={{ width: 130 }}>
+            <TextField select size="small" value={g[3] ? `${g[2]}-${g[3]}` : (g[2] ?? "")} onChange={(e) => setGame(i, 2, e.target.value)} sx={{ width: 150 }}>
               <MenuItem value="">Regular</MenuItem>
               <MenuItem value="playoffs">Playoffs</MenuItem>
               <MenuItem value="toiletbowl">Toilet Bowl</MenuItem>
+              <MenuItem value="playoffs-3">3rd place game</MenuItem>
+              <MenuItem value="playoffs-5">5th place game</MenuItem>
+              <MenuItem value="toiletbowl-7">7th place game</MenuItem>
+              <MenuItem value="toiletbowl-9">9th place game</MenuItem>
             </TextField>
           </Stack>
         ))}

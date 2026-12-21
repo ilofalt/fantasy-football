@@ -911,6 +911,7 @@ export function seedingOf(state: BetaState): SeededTeam[] {
  * The league's postseason pairings for a week (15-17), once the rounds before it are final. Playoffs: 3v6
  * and 4v5, then the 1 seed plays the lowest remaining seed, then the championship. Toilet Bowl: 7v10 and
  * 8v9, the losers play 11 and 12, then the two losers of that round meet. A tied game goes to the higher seed.
+ * Teams out of a bracket play for their final place: 5th and 7th in Week 16, 3rd and 9th in Week 17.
  */
 export function postseasonGames(state: BetaState, week: number): Game[] | null {
   const seeded = seedingOf(state);
@@ -924,7 +925,7 @@ export function postseasonGames(state: BetaState, week: number): Game[] | null {
   if (seeded.length < 12) return null;
   // Winner and loser of each game in a finished week and bracket (a tie goes to the higher seed).
   const results = (wk: number, bracket: string) => {
-    const games = (state.matchups[String(wk)] ?? []).filter((g) => g[2] === bracket);
+    const games = (state.matchups[String(wk)] ?? []).filter((g) => g[2] === bracket && !g[3]);
     if (!games.length) return null;
     const out: { win: string; lose: string }[] = [];
     for (const [a, b] of games) {
@@ -935,6 +936,10 @@ export function postseasonGames(state: BetaState, week: number): Game[] | null {
       out.push(aWins ? { win: a, lose: b } : { win: b, lose: a });
     }
     return out;
+  };
+  const forPlace = (place: number, bracket: "playoffs" | "toiletbowl", teams: string[]): Game | null => {
+    const [a, b] = [...teams].sort((x, y) => seedOf(x) - seedOf(y));
+    return teams.length === 2 ? [a, b, bracket, place] : null;
   };
   const clean = (g: (Game | null)[]) => (g.every((x) => x) ? (g as Game[]) : null);
   if (week === 15) {
@@ -951,6 +956,8 @@ export function postseasonGames(state: BetaState, week: number): Game[] | null {
       pair(2, alive[0], "playoffs"),
       pair(12, losers[0], "toiletbowl"),
       pair(11, losers[1], "toiletbowl"),
+      forPlace(5, "playoffs", p.map((r) => r.lose)),
+      forPlace(7, "toiletbowl", t.map((r) => r.win)),
     ]);
   }
   if (week === 17) {
@@ -960,6 +967,8 @@ export function postseasonGames(state: BetaState, week: number): Game[] | null {
     const final: (Game | null)[] = [
       p.length === 2 ? [p[0].win, p[1].win, "playoffs"] : null,
       t.length === 2 ? [t[0].lose, t[1].lose, "toiletbowl"] : null,
+      forPlace(3, "playoffs", p.map((r) => r.lose)),
+      forPlace(9, "toiletbowl", t.map((r) => r.win)),
     ];
     return clean(final);
   }
@@ -1154,11 +1163,12 @@ export function setMatchups(state: BetaState, week: number, games: unknown, now:
   const clean: Game[] = [];
   const used = new Set<string>();
   for (const g of games) {
-    const [a, b, bracket] = g as Game;
+    const [a, b, bracket, place] = g as Game;
     if (!s.teams[a] || !s.teams[b] || a === b || used.has(a) || used.has(b)) return fail("Each manager can play once a week.");
     used.add(a);
     used.add(b);
-    clean.push(bracket === "playoffs" || bracket === "toiletbowl" ? [a, b, bracket] : [a, b]);
+    const post = bracket === "playoffs" || bracket === "toiletbowl";
+    clean.push(!post ? [a, b] : typeof place === "number" && [3, 5, 7, 9].includes(place) ? [a, b, bracket, place] : [a, b, bracket]);
   }
   s.matchups[String(week)] = clean;
   log(s, "commish", `Commissioner set the Week ${week} games.`, now);

@@ -8,7 +8,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import type { Theme } from "@mui/material/styles";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import WcIcon from "@mui/icons-material/Wc";
-import type { BracketGame, PostseasonBracket, Slot } from "@/content/postseason";
+import { ordinal, placeLabel, type BracketGame, type PostseasonBracket, type Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 
 /** Live points for the week being played, by manager, for games that aren't final yet. */
@@ -21,7 +21,8 @@ export type OpenGame = (week: number, a: string, b: string) => void;
 // A round that feeds a round of the same size (Round 1 into the reseeded semifinals) is joined by
 // dashed lines, since who meets whom isn't fixed until the round is over. On a phone the rounds
 // stack top to bottom instead. With `onOpen`, a game whose two teams are known is a button that opens
-// the matchup screen (only for weeks `canOpen` allows: ones with lineups to show).
+// the matchup screen (only for weeks `canOpen` allows: ones with lineups to show). Placement games sit
+// under the bracket, each in its week's column.
 
 const GAP = 32; // px between columns, where the lines run
 const LINE = "text.disabled";
@@ -134,7 +135,8 @@ function GameCard({
   title,
   seeded,
   advances,
-  final,
+  final = false,
+  place,
   live,
   week,
   byeSeed,
@@ -144,7 +146,9 @@ function GameCard({
   title: string;
   seeded: SeededTeam[];
   advances: PostseasonBracket["advances"];
-  final: boolean;
+  final?: boolean;
+  /** A placement game: the place the winner takes. */
+  place?: number;
   live?: LiveScores;
   week: number;
   byeSeed: (seed: number) => boolean;
@@ -154,6 +158,7 @@ function GameCard({
   const tagFor = (i: 0 | 1): Tag | undefined => {
     if (w === null) return undefined;
     const won = i === w;
+    if (place) return { label: `Finishes ${ordinal(won ? place : place + 1)}`, color: won ? "success.main" : "text.secondary" };
     if (advances === "winner") return won ? { label: final ? "Champion" : "Advances", color: "success.main" } : undefined;
     if (won) return { label: final ? "Survived" : "Safe", color: "success.main" };
     return { label: final ? "Lost the Toilet Bowl" : "Moves on", color: "error.main" };
@@ -200,7 +205,7 @@ function GameCard({
           </Box>
         ) : game.scores || over ? (
           <Typography component="span" color="text.secondary" sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase" }}>
-            Final
+            {game.scores ? "Final" : "Too close to call"}
           </Typography>
         ) : null}
       </Stack>
@@ -302,6 +307,21 @@ export default function BracketView({
       onOpen={openerFor(g, rounds[r].week)}
     />
   );
+  // In the order they're played.
+  const placement = [...(bracket.placement ?? [])].sort((a, b) => a.week - b.week);
+  const placementCard = (g: (typeof placement)[number]) => (
+    <GameCard
+      game={g}
+      title={placeLabel(g.place)}
+      seeded={seeded}
+      advances={bracket.advances}
+      place={g.place}
+      live={live}
+      week={g.week}
+      byeSeed={byeSeed}
+      onOpen={openerFor(g, g.week)}
+    />
+  );
   const byeList = (seeds: number[]) => (
     <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75, mt: 1 }}>
       <Typography component="span" color="text.secondary" sx={{ width: "100%", fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -346,6 +366,14 @@ export default function BracketView({
             </Typography>
             <EndBox bracket={bracket} seeded={seeded} />
           </Box>
+          {placement.map((g) => (
+            <Box key={g.place} data-testid="placement-game">
+              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
+                Week {g.week} · {placeLabel(g.place)}
+              </Typography>
+              {placementCard(g)}
+            </Box>
+          ))}
         </Stack>
       </Box>
     );
@@ -372,7 +400,7 @@ export default function BracketView({
               <Box
                 key={round.week}
                 data-testid="bracket-round"
-                sx={{ display: "grid", gridRow: "span 3", gridTemplateRows: "subgrid" }}
+                sx={{ display: "grid", gridColumn: r + 1, gridRow: "1 / span 3", gridTemplateRows: "subgrid" }}
               >
                 <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}>
                   Week {round.week} · {round.name}
@@ -432,7 +460,7 @@ export default function BracketView({
               </Box>
             );
           })}
-          <Box sx={{ display: "grid", gridRow: "span 3", gridTemplateRows: "subgrid" }}>
+          <Box sx={{ display: "grid", gridColumn: columns, gridRow: "1 / span 3", gridTemplateRows: "subgrid" }}>
             <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}>
               {bracket.advances === "winner" ? "Champion" : "Last place"}
             </Typography>
@@ -440,6 +468,21 @@ export default function BracketView({
               <EndBox bracket={bracket} seeded={seeded} />
             </Box>
           </Box>
+          {placement.length > 0 && (
+            <Typography
+              variant="overline"
+              color="text.secondary"
+              sx={{ gridColumn: "1 / -1", gridRow: 4, fontWeight: 700, lineHeight: 1.6, mt: 2, pt: 1.5, mb: 1, borderTop: 1, borderColor: "divider" }}
+            >
+              Placement games
+            </Typography>
+          )}
+          {/* Each one under the week it's played in. */}
+          {placement.map((g) => (
+            <Box key={g.place} data-testid="placement-game" sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5 }}>
+              {placementCard(g)}
+            </Box>
+          ))}
         </Box>
       </Box>
     </Box>

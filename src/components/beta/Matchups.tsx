@@ -23,16 +23,19 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
 import { history } from "@/content/history";
-import { playoffBracket, toiletBowlBracket } from "@/content/postseason";
+import ManagerAvatar from "@/components/ManagerAvatar";
+import { yahooLogos } from "@/content/teamImages";
+import { gameLabel as bracketLabel } from "@/lib/beta/brackets";
 import { liveEntryOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
-import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Bracket, type Pos, type RosterEntry } from "@/lib/beta/types";
+import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Pos, type RosterEntry } from "@/lib/beta/types";
 import type { NflGame } from "@/lib/beta/client";
 import { finalLine, liveLine, playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
 import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
+import { useBetaBrackets } from "./useBrackets";
 import { CardReactTarget, PlayerAvatar, PlayerName } from "./PlayerCard";
 import { ReactButton } from "./Chat";
 import WinBar from "@/components/WinBar";
@@ -45,7 +48,6 @@ import { aPct, needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/ne
 // any game with both lineups side by side, slot by slot, scored live during the current week.
 
 const fmt = (n: number) => n.toFixed(2);
-const BRACKET_LABEL: Record<Bracket, string> = { playoffs: "Playoffs", toiletbowl: "Toilet Bowl" };
 
 /** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
 export function gameStatus(g: NonNullable<Parameters<typeof finalLine>[0]> & { start?: string }): string {
@@ -103,7 +105,9 @@ const isOver = (a: { gamesLeft: number } | null, b: { gamesLeft: number } | null
 /** The whole season's schedule, from the beta, Yahoo's history and the brackets. */
 export function useSchedule(): ScheduleWeek[] {
   const { state } = useBeta();
-  return useMemo(() => (state ? seasonSchedule(state, history.games, { playoffs: playoffBracket, toiletbowl: toiletBowlBracket }) : []), [state]);
+  const brackets = useBetaBrackets();
+  const { playoffs, toiletbowl } = brackets ?? {};
+  return useMemo(() => (state && playoffs && toiletbowl ? seasonSchedule(state, history.games, { playoffs, toiletbowl }) : []), [state, playoffs, toiletbowl]);
 }
 
 function useRecords() {
@@ -286,7 +290,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
       <DialogTitle id="matchup-title" sx={{ pr: 6, pb: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
           <span>Week {week}</span>
-          {game?.bracket && <Chip size="small" label={BRACKET_LABEL[game.bracket]} color={game.bracket === "playoffs" ? "primary" : "default"} />}
+          {game?.bracket && <Chip size="small" label={bracketLabel(game.bracket, game.place)} color={game.bracket === "playoffs" ? "primary" : "default"} />}
           {game?.source === "yahoo" && <Chip size="small" variant="outlined" label="Played on Yahoo" />}
           {final && <Chip size="small" variant="outlined" label="Final" />}
         </Stack>
@@ -299,6 +303,13 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
         <Box sx={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 1, py: 1 }}>
           {[left, right].map((s, i) => (
             <Box key={s.manager} sx={{ textAlign: i ? "right" : "left", gridColumn: i ? 3 : 1, gridRow: 1, minWidth: 0 }}>
+              {/* The manager's picture, as on the league site's matchup page. */}
+              <ManagerAvatar
+                name={s.manager}
+                logo={yahooLogos[s.manager]}
+                size={88}
+                sx={{ width: { xs: 64, sm: 88 }, height: { xs: 64, sm: 88 }, fontSize: 32, mb: 1, ml: i ? "auto" : 0 }}
+              />
               <Typography sx={{ fontWeight: 700, fontSize: { xs: "1rem", sm: "1.15rem" } }} noWrap>
                 {s.manager}
                 {winner === s.manager ? " ✓" : ""}
@@ -579,7 +590,7 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
   const body = (
     <Box sx={{ p: 1.5 }}>
       <Stack direction="row" spacing={1} sx={{ mb: game.bracket || mine ? 1 : 0 }}>
-        {game.bracket && <Chip size="small" label={BRACKET_LABEL[game.bracket]} color={game.bracket === "playoffs" ? "primary" : "default"} />}
+        {game.bracket && <Chip size="small" label={bracketLabel(game.bracket, game.place)} color={game.bracket === "playoffs" ? "primary" : "default"} />}
         {mine && <Chip size="small" variant="outlined" label="Your game" />}
       </Stack>
       {[a, b].map((s, i) => {
@@ -587,8 +598,9 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
         const won = result && (i === 0 ? result === "W" : result === "L");
         const p = i === 0 ? pa : pb;
         return (
-          <Stack key={i} direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", py: 0.25 }}>
-            <Typography sx={{ fontWeight: s.manager ? 600 : 400, fontStyle: s.manager ? "normal" : "italic", color: s.manager ? "text.primary" : "text.secondary", minWidth: 0 }} noWrap>
+          <Stack key={i} direction="row" sx={{ alignItems: "center", py: 0.5 }}>
+            {s.manager && <ManagerAvatar name={s.manager} logo={yahooLogos[s.manager]} size={32} sx={{ mr: 1.25, flexShrink: 0 }} />}
+            <Typography sx={{ flex: 1, fontWeight: s.manager ? 600 : 400, fontStyle: s.manager ? "normal" : "italic", color: s.manager ? "text.primary" : "text.secondary", minWidth: 0 }} noWrap>
               {s.label}
               {s.manager && records[s.manager] && (
                 <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
@@ -698,7 +710,7 @@ export function BetaSchedule() {
                       {w.week}
                       {w.kind === "postseason" && (
                         <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, display: { xs: "none", sm: "inline" } }}>
-                          {game?.bracket ? BRACKET_LABEL[game.bracket] : "Postseason"}
+                          {game?.bracket ? bracketLabel(game.bracket, game.place) : "Postseason"}
                         </Typography>
                       )}
                     </TableCell>
@@ -803,7 +815,7 @@ export function MatchupStrip({ manager }: { manager: string }) {
         vs {g.sides[1].label}
       </Typography>
       {/* On a phone the bracket chip makes way for the score once games start, to stay on one line. */}
-      {g.bracket && <Chip size="small" label={BRACKET_LABEL[g.bracket]} sx={{ display: { xs: scored ? "none" : "inline-flex", sm: "inline-flex" } }} />}
+      {g.bracket && <Chip size="small" label={bracketLabel(g.bracket, g.place)} sx={{ display: { xs: scored ? "none" : "inline-flex", sm: "inline-flex" } }} />}
       {scored && (
         <Typography sx={text}>
           {mine === null ? "–" : fmt(mine)} – {theirs === null ? "–" : fmt(theirs)}

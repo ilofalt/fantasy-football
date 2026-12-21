@@ -1,6 +1,6 @@
 import type { BracketGame, PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
-import type { RosterMatchup, RosterPlayer, RosterTeam, WeekMatchups } from "@/lib/matchups/types";
+import { matchupDone, type RosterMatchup, type RosterPlayer, type RosterTeam, type WeekMatchups } from "@/lib/matchups/types";
 import type { SeasonPoints } from "@/lib/live/season";
 import { nameKey } from "@/lib/live/types";
 
@@ -78,44 +78,74 @@ export function finishWeek(week: WeekMatchups, r: WeekResult | undefined): WeekM
   };
 }
 
+/**
+ * `results` plus the games of the week being played that are already over: nobody on either team has
+ * anyone left to play. Only the brackets use these; the week's own result is still saved once it closes.
+ */
+export function withDecided(results: Results, week: WeekMatchups): Results {
+  if (results[String(week.week)] || week.status !== "live") return results;
+  const scores: Record<string, number> = {};
+  for (const m of week.matchups) if (matchupDone(m)) for (const t of m.teams) scores[t.manager] = t.points ?? 0;
+  return { ...results, [String(week.week)]: { week: week.week, scores, players: {}, official: false, corrected: false } };
+}
+
 const seedIn = (s: Slot) => ("seed" in s ? s.seed : null);
 
+/** How a game can end: one way once it's decided, two while it isn't, and none known without both teams. */
+function outcomes(g: BracketGame): { winner: number; loser: number }[] | null {
+  const [a, b] = g.slots.map(seedIn);
+  if (a === null || b === null) return null;
+  const [first, second] = [{ winner: a, loser: b }, { winner: b, loser: a }];
+  if (!g.scores) return [first, second];
+  const [x, y] = g.scores;
+  return [x !== y ? (x > y ? first : second) : a < b ? first : second];
+}
+
 /**
- * A bracket with every finished game's score filled in and the teams that moved on placed in the next
- * round: playoffs reseed (the 1 seed gets the lowest seed left), and in the Toilet Bowl the 12 seed gets
- * the higher seed left. Scores and seeds already written in postseason.ts are kept.
+ * A bracket with every finished game's score filled in and every team placed as soon as only one can land
+ * in a spot, even if other games of the round are still on: the 6 seed winning means it's the lowest seed
+ * left, whoever else wins. Scores and seeds already written in postseason.ts are kept.
  */
 export function fillBracket(bracket: PostseasonBracket, seeded: SeededTeam[], results: Results): PostseasonBracket {
-  const name = (seed: number) => seeded.find((t) => t.seed === seed)?.manager;
-  let moving: number[] | null = null;
+  const name = (seed: number | null) => seeded.find((t) => t.seed === seed)?.manager;
+  const played = new Map<number, BracketGame[]>();
+
+  const place = (s: Slot): Slot => {
+    if ("seed" in s || !s.from) return s;
+    const { week, take, of } = s.from;
+    const games = played.get(week) ?? [];
+    if (typeof of === "number") {
+      const ends = games[of] ? outcomes(games[of]) : null;
+      return ends?.length === 1 ? { seed: ends[0][take] } : s;
+    }
+    // Every way the round can still end, and who'd land here in each.
+    let ways: number[][] = [[]];
+    for (const g of games) {
+      const ends = outcomes(g);
+      if (!ends) return s;
+      ways = ways.flatMap((w) => ends.map((e) => [...w, e[take]]));
+    }
+    // The highest seed is the lowest number.
+    const lands = new Set(ways.map((w) => (of === "highest" ? Math.min(...w) : Math.max(...w))));
+    const [seed] = lands;
+    return games.length && lands.size === 1 ? { seed } : s;
+  };
+
+  const fill = <T extends BracketGame>(g: T, week: number): T => {
+    const slots = g.slots.map(place) as [Slot, Slot];
+    if (g.scores) return { ...g, slots };
+    const [x, y] = slots.map((s) => name(seedIn(s)));
+    const r = results[String(week)];
+    if (!r || !x || !y || decided(r, x, y) === null) return { ...g, slots };
+    return { ...g, slots, scores: [r.scores[x], r.scores[y]] };
+  };
+
   const rounds = bracket.rounds.map((round) => {
-    // Teams moving in from the round before, in the order this round's open spots take them.
-    const incoming = moving ? [...moving].sort((a, b) => (bracket.advances === "winner" ? b - a : a - b)) : [];
-    const placed = new Set(round.games.flatMap((g) => g.slots.map(seedIn)));
-    const waiting = incoming.filter((s) => !placed.has(s));
-    const games = round.games.map((g): BracketGame => {
-      const slots = g.slots.map((s) => {
-        if ("seed" in s) return s;
-        const next = waiting.shift();
-        return next === undefined ? s : { seed: next };
-      }) as [Slot, Slot];
-      if (g.scores) return { ...g, slots };
-      const [a, b] = slots.map(seedIn);
-      const r = results[String(round.week)];
-      const [x, y] = [a !== null ? name(a) : undefined, b !== null ? name(b) : undefined];
-      if (!r || !x || !y || decided(r, x, y) === null) return { ...g, slots };
-      return { ...g, slots, scores: [r.scores[x], r.scores[y]] };
-    });
-    const out = games.map((g): number | null => {
-      const [a, b] = g.slots.map(seedIn);
-      if (!g.scores || a === null || b === null) return null;
-      const first = g.scores[0] !== g.scores[1] ? g.scores[0] > g.scores[1] : a < b;
-      return first === (bracket.advances === "winner") ? a : b;
-    });
-    moving = out.every((s) => s !== null) ? (out as number[]) : null;
+    const games = round.games.map((g) => fill(g, round.week));
+    played.set(round.week, games);
     return { ...round, games };
   });
-  return { ...bracket, rounds };
+  return { ...bracket, rounds, ...(bracket.placement ? { placement: bracket.placement.map((g) => fill(g, g.week)) } : {}) };
 }
 
 /**
@@ -139,17 +169,18 @@ export function nextWeek(
   const matchups: RosterMatchup[] = [];
   const playing = new Set<string>();
   for (const key of ["playoffs", "toiletbowl"] as const) {
-    for (const g of brackets[key].rounds.find((r) => r.week === week)?.games ?? []) {
+    const round: (BracketGame & { place?: number })[] = brackets[key].rounds.find((r) => r.week === week)?.games ?? [];
+    for (const g of [...round, ...(brackets[key].placement ?? []).filter((p) => p.week === week)]) {
       const [a, b] = g.slots.map((s) => ("seed" in s ? seeded.find((t) => t.seed === s.seed)?.manager : undefined));
       const [x, y] = [a ? fresh(a) : null, b ? fresh(b) : null];
       // A pairing still waiting on a result: nothing to show yet.
       if (!x || !y) return null;
       playing.add(x.manager).add(y.manager);
-      matchups.push({ id: `${x.manager}-vs-${y.manager}`.toLowerCase(), bracket: key, teams: [x, y] });
+      matchups.push({ id: `${x.manager}-vs-${y.manager}`.toLowerCase(), bracket: key, ...(g.place ? { place: g.place } : {}), teams: [x, y] });
     }
   }
   if (!matchups.length) return null;
-  // Seeds 1, 2, 11 and 12 sit out Week 15. After that, a team without a game is out of its bracket.
+  // Seeds 1, 2, 11 and 12 sit out Week 15. After that, a team without a game has its final place already.
   const topSix = new Set(seeded.filter((t) => t.seed <= 6).map((t) => t.manager));
   const byes = [...teams.keys()]
     .filter((m) => !playing.has(m))

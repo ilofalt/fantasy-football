@@ -44,6 +44,8 @@ export interface RosterMatchup {
   id: string;
   /** Postseason only: the bracket this game is in. */
   bracket?: Bracket;
+  /** A placement game: the place the winner takes (3 for the 3rd place game). */
+  place?: number;
   teams: [RosterTeam, RosterTeam];
 }
 
@@ -56,7 +58,7 @@ export interface RosterBye {
   id: string;
   bracket: Bracket;
   team: RosterTeam;
-  /** Out of its bracket (or safe from it), not on a real bye: there's just no game this week. */
+  /** Already has its final place, not on a real bye: there's just no game this week. */
   idle?: true;
 }
 
