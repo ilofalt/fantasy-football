@@ -26,6 +26,7 @@ import { useBeta } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
 import { ReactButton } from "./Chat";
+import { LeagueTrades } from "./LeagueMoves";
 import { and, Gets, STATUS, when, youOr } from "./TradeSummary";
 
 // Trades between two or three teams. A trade is a set of legs (what one team sends another); a
@@ -470,10 +471,11 @@ function Replies({ t, me }: { t: BetaTrade; me: string }) {
 }
 
 export default function TradesPanel() {
-  const { me, state, commissioner, run, busy } = useBeta();
+  const { league, me, state, commissioner, run, busy } = useBeta();
   const [proposing, setProposing] = useState<ProposeInitial | boolean>(false);
   const [accepting, setAccepting] = useState<BetaTrade | null>(null);
   if (!state || !me) return null;
+  if (league) return <LeagueTrades />;
 
   // Countering opens the builder with the same trade (every team in it), for you to change and send back.
   const counter = (t: BetaTrade) =>

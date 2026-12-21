@@ -35,6 +35,8 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag } from "./PlayerNews";
 import PlayerGrid, { useStatValue, type SortDir } from "./PlayerGrid";
 import { BetaCompare, CompareBar, useCompareList } from "./BetaCompare";
+import YahooLock from "./YahooLock";
+import { LeagueWaivers } from "./LeagueMoves";
 import { DenseTable, DialogError, Empty, Note, Section } from "./ui";
 
 const fmtUntil = (ms: number, now: number) => {
@@ -155,7 +157,7 @@ function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.React
 const fits = (p: BetaPlayer, want: Pos | "ALL" | "FLEX") => want === "ALL" || (want === "FLEX" ? p.pos === "RB" || p.pos === "WR" || p.pos === "TE" : p.pos === want);
 
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
-  const { me, state, players, poolLoaded, run, busy, lockedOf } = useBeta();
+  const { league, me, state, players, poolLoaded, run, busy, lockedOf } = useBeta();
   const now = useNow();
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<Pos | "ALL" | "FLEX">("ALL");
@@ -241,6 +243,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   }, [players, state, query, pos]);
 
   if (!state || !me) return null;
+  if (league && mode === "waivers") return <LeagueWaivers me={me} state={state} />;
   const team = state.teams[me];
   // Dropped players, each with the later of his own 2 days and Wednesday night if his team has played.
   const onWire = Object.values(state.onWaivers)
@@ -297,7 +300,10 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               ["watch", `Watch list (${watch.length})`],
               ["all", "All players"],
             ] as const
-          ).map(([k, l]) => (
+          )
+            // Who's on waivers is only known on Yahoo.
+            .filter(([k]) => !league || k !== "wire")
+            .map(([k, l]) => (
             <Chip key={k} size="small" label={l} variant={show === k ? "filled" : "outlined"} color={show === k ? "primary" : "default"} onClick={() => setShow(k)} />
           ))}
         </Stack>
@@ -318,7 +324,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             const until = waiverUntil(state, p, now);
             const owner = ownerOf(state, p.id);
             if (owner) return owner === me ? "Your team" : owner;
-            return until !== null ? `Waivers · ${fmtUntil(until, now)}` : lockedOf(p) ? "Waivers" : "FA";
+            return until !== null ? `Waivers · ${fmtUntil(until, now)}` : lockedOf(p) && !league ? "Waivers" : "FA";
           }}
           actions={(p) => {
             const owner = ownerOf(state, p.id);
@@ -339,9 +345,11 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                   {watch.includes(p.id) ? <StarIcon fontSize="small" color="warning" /> : <StarBorderIcon fontSize="small" />}
                 </IconButton>
                 {!owner && (
-                  <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)} sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.7rem", md: "0.8125rem" } }}>
-                    {waiverUntil(state, p, now) !== null || lockedOf(p) ? "Claim" : "Add"}
-                  </Button>
+                  <YahooLock>
+                    <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)} sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.7rem", md: "0.8125rem" } }}>
+                      {!league && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"}
+                    </Button>
+                  </YahooLock>
                 )}
               </Stack>
             );

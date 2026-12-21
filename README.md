@@ -40,6 +40,15 @@ terraform plan
 terraform apply
 ```
 
+## The league site and the beta
+
+The league site (`/`) and the beta (`/beta.html`) are one app, [`src/components/beta/BetaApp.tsx`](src/components/beta/BetaApp.tsx), over two leagues:
+
+- **League site:** the real Yahoo league, read-only, open to everyone (My Team, Players, Waivers, Trades and the chat need a login). [`LeagueSource`](src/components/beta/LeagueSource.tsx) builds the league from the weekly files ([`src/lib/league/state.ts`](src/lib/league/state.ts)). Live points come from ESPN; Yahoo's numbers replace them in the weekly update. Anything that changes the league is wrapped in [`YahooLock`](src/components/beta/YahooLock.tsx), which greys it out and says to use Yahoo. Wrap any new one too.
+- **Beta:** its own league, with every move working (see Yahoo replacement beta).
+
+`useBeta().league` is set on the league site and null in the beta, for the few places they differ. The league chat is shared.
+
 ## League data
 
 Lineups, matchups, standings and write-ups come from Yahoo by hand each week
@@ -69,7 +78,7 @@ The old Yahoo API path (`scripts/yahoo-auth.mjs`, `lambda/scoreboard/yahoo.ts`, 
 
 ## Yahoo replacement beta
 
-The **Beta** button in the header opens `/beta.html`, a separate trial of a league platform that follows the league's own rules ([`rules/`](rules/README.md)): lineups, free agents, FAAB waivers with a rolling list, trades with commissioner review, matchups, standings and the Most Points race. It has its own data (one `BETA#STATE` item in the auth table, served by `/api/beta/*` in [`lambda/auth/beta.ts`](lambda/auth/beta.ts)) and never reads or writes Yahoo. The rest of the site is unchanged and still shows Yahoo's lineups.
+The **Beta** button in the header opens `/beta.html`, a separate trial of a league platform that follows the league's own rules ([`rules/`](rules/README.md)): lineups, free agents, FAAB waivers with a rolling list, trades with commissioner review, matchups, standings and the Most Points race. It has its own data (one `BETA#STATE` item in the auth table, served by `/api/beta/*` in [`lambda/auth/beta.ts`](lambda/auth/beta.ts)) and never reads or writes Yahoo. The league site never reads it and still shows Yahoo's lineups.
 
 - Rules live in [`src/lib/beta/engine.ts`](src/lib/beta/engine.ts); the pages are in [`src/components/beta/`](src/components/beta/).
 - `npm run beta:seed` copies rosters, records and FAAB from the site's own Week data into `public/beta/seed.json`. The commissioner presses **Start the beta** on the Commissioner tab to load it.

@@ -50,9 +50,11 @@ import SitePage from "./SitePage";
 import LeagueHub, { type HubTile } from "./LeagueHub";
 import BetaProvider, { useBeta } from "./BetaContext";
 import BetaChat from "./Chat";
+import Commissioner from "@/components/Commissioner";
 import CommissionerPanel from "./CommissionerPanel";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
-import MatchupProvider, { BetaMatchups, BetaSchedule } from "./Matchups";
+import LeagueSource from "./LeagueSource";
+import MatchupProvider, { BetaMatchups, BetaSchedule, useOpenMatchup } from "./Matchups";
 import MarketPanels from "./MarketPanels";
 import PlayerCardProvider from "./PlayerCard";
 import { BetaBrackets, BetaPower } from "./Postseason";
@@ -80,6 +82,21 @@ const TITLES = {
   league: ["League", "Everything else in the league: the clubhouse pages and the league office."],
   chat: ["League Chat", "Talk to the league. Hit React on a trade, a pickup or anyone's lineup in a matchup and it shows up here."],
 } as const;
+
+// The league site (/) is this same app showing the Yahoo league, read-only (see LeagueSource). These are the
+// pages that read differently there.
+const LEAGUE_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
+  team: ["My Team", "Your lineup with live points, or anyone else's in the league."],
+  players: ["Players", "Every NFL player's stats and projections, and whose team he's on. Adds are made on Yahoo."],
+  waivers: ["Waivers", "The season's pickups and drops, and everyone's FAAB. Claims are made on Yahoo."],
+  trades: ["Trades", "The season's trades. New ones are made on Yahoo."],
+  matchups: ["Matchups", "Each week's games, Week 1 through 17. Live points come from ESPN; Yahoo's scores are final. Open any game to see both lineups."],
+  activity: ["Activity", "The season's trades, pickups and drops on Yahoo."],
+  rules: ["League Rules", "The league's settings on Yahoo, plus the house rules."],
+  commissioner: ["Commissioner", ""],
+};
+/** Pages about you (or that change nothing without you), which ask a visitor to log in. */
+const NEEDS_LOGIN: readonly TabId[] = ["team", "players", "waivers", "trades", "chat", "commissioner"];
 
 // The league site's own pages (src/components), shown here as they are there. They read the same files
 // in src/content, so the weekly update (WEEKLY_UPDATE.md) fills in both sites at once. Each brings its
@@ -111,12 +128,20 @@ const isTab = (id: string): id is TabId => id in TITLES || id in SITE_PAGES;
 function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null {
   const { tab, anchor } = parseHash(hash);
   if (!tab) return null;
+  // The league site's old page names, for links shared before it took the beta's look (Dec 2026).
+  if (tab === "playoffs" || tab === "toiletbowl") return { tab: anchor === "points-race" || anchor === "standings" ? "standings" : "bracket", anchor: null };
   if (anchor && tab === "trades") return { tab: "tradetracker", anchor };
   if (anchor && tab === "waivers") return { tab: "waiverwire", anchor };
   // Power Rankings moved onto the Standings page.
   if (tab === "power") return { tab: "standings", anchor: "power-rankings" };
   return isTab(tab) ? { tab, anchor } : null;
 }
+
+/** "isaiah-vs-daniel" as its two names, or null. */
+const matchupOf = (anchor: string): [string, string] | null => {
+  const m = /^([a-z]+)-vs-([a-z]+)$/.exec(anchor);
+  return m && [m[1], m[2]];
+};
 
 type NavItem = { id: string; label: string; tabs: readonly TabId[] };
 
@@ -134,6 +159,8 @@ const OFFICE: readonly HubTile[] = [
   { id: "activity", label: "Activity", blurb: "Every move in the beta" },
   { id: "rules", label: "League Rules", blurb: "The league's settings" },
 ];
+const LEAGUE_OFFICE: readonly HubTile[] = OFFICE.map((t) => (t.id === "activity" ? { ...t, blurb: "Every trade and big pickup" } : t));
+const LEAGUE_COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Who uses the sites" };
 const COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Run the beta" };
 
 const sectionsFor = (commish: boolean): readonly NavItem[] => [
@@ -178,11 +205,19 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
 }
 
 function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onOpen: (id: TabId) => void }) {
-  const { state, commissioner, unreadChat } = useBeta();
+  const { state, commissioner, unreadChat, league } = useBeta();
   if (isSitePage(tab)) return <SitePage showAbout={showAbout}>{SITE_PAGES[tab][1]}</SitePage>;
-  if (tab === "commissioner") return <CommissionerPanel />;
+  if (tab === "commissioner")
+    return league ? (
+      <SitePage showAbout={showAbout}>
+        <Commissioner />
+      </SitePage>
+    ) : (
+      <CommissionerPanel />
+    );
   if (tab === "league") {
-    const office = commissioner && COMMISSIONER_TAB ? [...OFFICE, COMMISH_TILE] : OFFICE;
+    const base = league ? LEAGUE_OFFICE : OFFICE;
+    const office = commissioner && COMMISSIONER_TAB ? [...base, league ? LEAGUE_COMMISH_TILE : COMMISH_TILE] : base;
     return (
       <LeagueHub
         groups={[
@@ -228,9 +263,13 @@ function Panel({ tab, showAbout, onOpen }: { tab: TabId; showAbout: boolean; onO
 }
 
 function Body({ header }: { header?: ReactNode }) {
-  const { me, commissioner, state, loaded, error, clearError, busy, unreadChat } = useBeta();
+  const { league, me, commissioner, state, loaded, error, clearError, busy, unreadChat } = useBeta();
   const { ready, openLogin } = useAuth();
-  const [tab, setTab] = useState<TabId>("team");
+  const openMatchup = useOpenMatchup();
+  // My Team first. The league site is open to everyone, so a visitor who isn't logged in starts on Matchups.
+  const home: TabId = league && !me ? "matchups" : "team";
+  const [chosen, setTab] = useState<TabId | null>(null);
+  const tab = chosen ?? home;
   // The page last open in each section, so its button goes back there.
   const lastIn = useRef<Record<string, TabId>>({});
   const swipe = useRef<{ x: number; y: number; t: number; ignore: boolean } | null>(null);
@@ -238,6 +277,8 @@ function Body({ header }: { header?: ReactNode }) {
   const [showAbout, setShowAbout] = useState(false);
   // Item to scroll to from a "#tab/item" link; `n` bumps so the same link scrolls again.
   const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
+  // A game to open from a link (league site): two managers, in lower case.
+  const [linked, setLinked] = useState<{ names: [string, string]; n: number } | null>(null);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
   const nav = state ? sectionsFor(commissioner && COMMISSIONER_TAB) : commissioner ? [COMMISH_NAV] : [];
@@ -257,6 +298,12 @@ function Body({ header }: { header?: ReactNode }) {
       if (!found) return;
       setTab(found.tab);
       const { anchor } = found;
+      // The league site's old links to one matchup: "#matchups/isaiah-vs-daniel".
+      const game = found.tab === "matchups" && anchor ? matchupOf(anchor) : null;
+      if (game) {
+        setLinked((g) => ({ names: game, n: (g?.n ?? 0) + 1 }));
+        return;
+      }
       if (anchor) setTarget((t) => ({ anchor, n: (t?.n ?? 0) + 1 }));
     };
     sync();
@@ -268,11 +315,18 @@ function Body({ header }: { header?: ReactNode }) {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  const openedGame = useRef(0);
+  useEffect(() => {
+    if (!league || !state || !linked || openedGame.current === linked.n) return;
+    openedGame.current = linked.n;
+    const [a, b] = linked.names.map((x) => Object.keys(state.teams).find((m) => m.toLowerCase() === x));
+    if (a && b) openMatchup(state.week, a, b);
+  }, [league, state, linked, openMatchup]);
 
   useEffect(() => {
-    // Runs after the tab has rendered, so the item is there to scroll to.
+    // Runs after the tab has rendered, so the item is there to scroll to (nothing renders until the login check is done).
     if (target) document.getElementById(target.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [target, current, loaded]);
+  }, [target, current, loaded, ready]);
 
   // Keep the open page's chip in view when the strip scrolls sideways (News has five).
   useEffect(() => {
@@ -284,7 +338,7 @@ function Body({ header }: { header?: ReactNode }) {
     if (sec) lastIn.current[sec.id] = next;
     setTab(next);
     setShowAbout(false);
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next === "team" ? "" : `#${next}`}`);
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next === home ? "" : `#${next}`}`);
   }
 
   function onTouchStart(e: TouchEvent<HTMLDivElement>) {
@@ -310,13 +364,15 @@ function Body({ header }: { header?: ReactNode }) {
   }
 
   const sitePage = isSitePage(current);
-  const [title, description] = sitePage ? [SITE_PAGES[current][0], ""] : TITLES[current];
+  const [title, description] = sitePage ? [SITE_PAGES[current][0], ""] : ((league && LEAGUE_TITLES[current]) || TITLES[current]);
   // Red counts on the nav: trades waiting on your answer.
   const tradesWaiting = state && me ? state.trades.filter((t) => waitingOn(t).includes(me)).length : 0;
   // Unread chat shows on League too, unless the chat is what's open.
   const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting, chat: current === "chat" ? 0 : unreadChat };
   const badgeOf = (n: NavItem) => n.tabs.reduce((sum, id) => sum + (badges[id] ?? 0), 0);
-  const signedIn = ready && loaded && !!me;
+  // Who gets the pages: logged-in managers, and on the league site anyone.
+  const signedIn = ready && loaded && (!!me || !!league);
+  const needsLogin = !me && (!league || NEEDS_LOGIN.includes(current));
 
   /** A section's button: back to the page last open there, or to its first page if you're already in it. */
   function openSection(id: string) {
@@ -345,7 +401,7 @@ function Body({ header }: { header?: ReactNode }) {
             <Tabs
               value={section?.id ?? false}
               onChange={(_, id: string) => openSection(id)}
-              aria-label="Beta sections"
+              aria-label={league ? "League sections" : "Beta sections"}
               variant="scrollable"
               scrollButtons="auto"
               allowScrollButtonsMobile
@@ -452,19 +508,23 @@ function Body({ header }: { header?: ReactNode }) {
           {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
           <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
             {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped. */}
-            <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
-              <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
-              trades on Yahoo or on the league site&apos;s other pages.
-            </Alert>
+            {!league && (
+              <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
+                <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
+                trades on Yahoo or on the league site&apos;s other pages.
+              </Alert>
+            )}
 
             {!ready || !loaded ? (
               <LinearProgress />
-            ) : !me ? (
+            ) : needsLogin ? (
               <Stack spacing={2} sx={{ alignItems: "flex-start", py: 2 }}>
                 <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
-                  Log in to try the beta
+                  {league ? `Log in to see ${title}` : "Log in to try the beta"}
                 </Typography>
-                <Typography color="text.secondary">Use the same account as the rest of the league site.</Typography>
+                <Typography color="text.secondary">
+                  {league ? "It's for the league's managers. Everything else is open to anyone." : "Use the same account as the rest of the league site."}
+                </Typography>
                 <Button variant="contained" onClick={openLogin}>
                   Log in
                 </Button>
@@ -502,7 +562,7 @@ function Body({ header }: { header?: ReactNode }) {
                 </Stack>
                 {/* On a phone the blurb only shows when its ⓘ button is tapped (My Team has no title, so never).
                     A league site page brings its own blurb (see SitePage). */}
-                {!sitePage && (
+                {!sitePage && description && (
                   <Typography
                     color="text.secondary"
                     sx={{ mb: { xs: 1, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: showAbout && current !== "team" ? "block" : "none", sm: "block" } }}
@@ -551,7 +611,7 @@ const WIDE_TABS: TabId[] = ["team", "players", "schedule"];
 
 function Header() {
   const { user } = useAuth();
-  const { state, unreadChat } = useBeta();
+  const { state, unreadChat, league } = useBeta();
   return (
     <AppBar position="static" color="inherit" elevation={0}>
       <Container maxWidth="xl">
@@ -572,25 +632,38 @@ function Header() {
             >
               <LeagueName />
             </Typography>
-            <Tooltip
-              title="Beta test: a separate trial of a Yahoo replacement. Nothing you do here changes Yahoo or the league site's other pages."
-              enterTouchDelay={0}
-              leaveTouchDelay={5000}
-            >
-              <Chip label="Beta" size="small" color="warning" sx={{ flexShrink: 0 }} />
-            </Tooltip>
+            {!league && (
+              <Tooltip
+                title="Beta test: a separate trial of a Yahoo replacement. Nothing you do here changes Yahoo or the league site's other pages."
+                enterTouchDelay={0}
+                leaveTouchDelay={5000}
+              >
+                <Chip label="Beta" size="small" color="warning" sx={{ flexShrink: 0 }} />
+              </Tooltip>
+            )}
           </Stack>
           <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
-            <Link
-              href="/"
-              underline="hover"
-              color="text.secondary"
-              variant="body2"
-              aria-label="Back to the league site"
-              sx={{ whiteSpace: "nowrap", display: { xs: user ? "none" : "inline", sm: "inline" } }}
-            >
-              ←<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> League site</Box>
-            </Link>
+            {league ? (
+              <>
+                {/* Wide screens only: an open player card takes the room on a laptop. It's in the footer too. */}
+                <Link href="https://isaiahofalt.com" underline="hover" color="text.secondary" variant="body2" sx={{ display: { xs: "none", xl: "inline" }, "&:hover": { color: "text.primary" } }}>
+                  isaiahofalt.com
+                </Link>
+                {/* Switch to the Yahoo-replacement beta. It's for logged-in managers only, so the button is too. */}
+                {user && <BetaButton />}
+              </>
+            ) : (
+              <Link
+                href="/"
+                underline="hover"
+                color="text.secondary"
+                variant="body2"
+                aria-label="Back to the league site"
+                sx={{ whiteSpace: "nowrap", display: { xs: user ? "none" : "inline", sm: "inline" } }}
+              >
+                ←<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> League site</Box>
+              </Link>
+            )}
             {user && state && (
               <Tooltip title="League chat">
                 <IconButton
@@ -606,7 +679,7 @@ function Header() {
                 </IconButton>
               </Tooltip>
             )}
-            <AccountMenu compact links={[{ label: "← League site", href: "/" }]} />
+            <AccountMenu compact links={[league ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" } : { label: "← League site", href: "/" }]} />
             <ColorModeToggle />
           </Stack>
         </Toolbar>
@@ -615,14 +688,40 @@ function Header() {
   );
 }
 
-export default function BetaApp() {
+/** The league site's switch to the beta. */
+function BetaButton() {
   return (
-    <BetaProvider>
+    <Button
+      href="/beta.html"
+      size="small"
+      variant="outlined"
+      color="inherit"
+      aria-label="Try the Yahoo replacement beta"
+      sx={{
+        whiteSpace: "nowrap",
+        minWidth: 0,
+        // Tight on phones, where the title, greeting and buttons share one row.
+        px: { xs: 0.75, sm: 1.25 },
+        py: { xs: 0, sm: 0.25 },
+        fontSize: { xs: "0.7rem", sm: "0.8125rem" },
+        lineHeight: { xs: 1.6, sm: 1.75 },
+      }}
+    >
+      Beta
+    </Button>
+  );
+}
+
+/** The beta (/beta.html), or with `league` the league site (/): the same pages over the real Yahoo league. */
+export default function BetaApp({ league = false }: { league?: boolean }) {
+  const Source = league ? LeagueSource : BetaProvider;
+  return (
+    <Source>
       <PlayerCardProvider>
         <MatchupProvider>
           <Body header={<Header />} />
         </MatchupProvider>
       </PlayerCardProvider>
-    </BetaProvider>
+    </Source>
   );
 }

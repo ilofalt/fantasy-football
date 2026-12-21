@@ -1,8 +1,12 @@
 /** @jest-environment node */
 import { COMMISSIONER } from "../../../src/content/managers";
+import { currentMatchups } from "../../../src/content/matchups";
 import { type Bet, faabOnTheLine, opposingTeam, settledNet } from "../../../src/lib/bets/types";
 import { route } from "../handler";
 import { createMemoryStore } from "../memory";
+
+// Whether a matchup is open for bets depends on the week the site is on; these tests use a made-up one.
+jest.mock("../league", () => ({ ...jest.requireActual("../league"), betProblem: jest.fn(async () => null) }));
 
 type Store = ReturnType<typeof createMemoryStore>;
 
@@ -65,6 +69,18 @@ describe("sportsbook", () => {
     const [bet] = bets(placed);
     expect(bet).toMatchObject({ bettor: "Nicholas", pick: "Isaiah", amount: 5, status: "open", taker: null });
     expect(bets(await call(store, "GET", "/api/bets", undefined, andrew))).toHaveLength(1);
+  });
+
+  it("closes a matchup for bets once it's over, or when it isn't this week's", async () => {
+    const { betProblem } = jest.requireActual<typeof import("../league")>("../league");
+    const fetchWas = global.fetch;
+    global.fetch = jest.fn(async () => ({ ok: false, status: 404 })) as jest.Mock;
+    const store = createMemoryStore();
+    const [a, b] = currentMatchups.matchups[0].teams.map((t) => t.manager);
+    expect(await betProblem(store, matchup)).toBe("That matchup isn't open for bets.");
+    await store.putResults({ [currentMatchups.week]: { week: currentMatchups.week, scores: { [a]: 1, [b]: 2 }, players: {}, official: false, corrected: false } });
+    expect(await betProblem(store, { week: currentMatchups.week, teams: [a, b] })).toBe("That matchup is over, so it's closed for bets.");
+    global.fetch = fetchWas;
   });
 
   it("rejects bad bets", async () => {

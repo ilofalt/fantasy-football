@@ -101,9 +101,10 @@ export async function loadInjuries(): Promise<Record<string, Injury>> {
   }
 }
 
-export async function loadNews(espnId: string): Promise<{ news: NewsItem[]; unavailable: boolean }> {
+/** `open`: from the copy that needs no login, for the league site. */
+export async function loadNews(espnId: string, open = false): Promise<{ news: NewsItem[]; unavailable: boolean }> {
   try {
-    const res = await fetch(`/api/beta/news/${espnId}`, { credentials: "same-origin" });
+    const res = await fetch(open ? `/api/players/${espnId}/news` : `/api/beta/news/${espnId}`, { credentials: "same-origin" });
     if (!res.ok) return { news: [], unavailable: true };
     const data = await res.json();
     return { news: data.news ?? [], unavailable: !!data.unavailable };
@@ -158,9 +159,9 @@ export async function loadSeasonStats(): Promise<SeasonStats | null> {
   }
 }
 
-export async function loadProfile(espnId: string): Promise<Profile | null> {
+export async function loadProfile(espnId: string, open = false): Promise<Profile | null> {
   try {
-    const res = await fetch(`/api/beta/player/${espnId}`, { credentials: "same-origin" });
+    const res = await fetch(open ? `/api/players/${espnId}` : `/api/beta/player/${espnId}`, { credentials: "same-origin" });
     if (!res.ok) return null;
     const data = (await res.json()) as Profile;
     return data.unavailable ? null : data;

@@ -7,11 +7,17 @@ corrections).
 - **Week N** is the week that just finished.
 - **Week N+1** is the week coming up.
 
-**This updates both sites.** The beta (`/beta`) shows the league site's News,
-Weekly Report, Track Trades, Waiver Wire, Superlatives, SportsBook, Managers,
-Rivalries, Trading Cards, History Corner and Suggestion Box pages as they are
-(under its News and Clubhouse menus), and they read the same `src/content`
-files. Write everything once, here; there's no separate beta copy to update.
+**This updates both sites.** The league site (`/`) and the beta (`/beta.html`)
+share the News, Weekly Report, Track Trades, Waiver Wire, Superlatives,
+SportsBook, Managers, Rivalries, Trading Cards, History Corner and Suggestion Box
+pages. Write everything once, here.
+
+**This is also the sync with Yahoo.** The league site mirrors the Yahoo league.
+During games it shows ESPN's live points; after the games, the numbers entered
+here are the final ones and replace ESPN's everywhere on it. My Team, Waivers,
+Trades, Standings and Matchups there are built from these files, so a lineup, a
+FAAB balance or a trade is only as current as the last update. (The beta runs its
+own league and isn't affected.)
 
 All data comes from Yahoo (league 55635). Always use each manager's real name,
 never their Yahoo team name.

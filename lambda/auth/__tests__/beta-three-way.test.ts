@@ -70,7 +70,9 @@ describe("three-way trades", () => {
     if (rich) legs.push(leg(rich, rich === A ? C : A, { faab: 1 }));
     expect(ok(await act(A, "trade", { legs }))).toBe(true);
     const t = await openTrade();
-    for (const m of [B, C]) expect(ok(await act(m, "trade-respond", { tradeId: t.id, action: "accept" }))).toBe(true);
+    // B sends only a pick and gets a player, so B has to make room.
+    const drops = [s0.teams[B].roster.find((r) => r.slot === "BN")!.id];
+    for (const m of [B, C]) expect(ok(await act(m, "trade-respond", { tradeId: t.id, action: "accept", ...(m === B ? { drops } : {}) }))).toBe(true);
     const s = await state();
     expect(s.teams[C].picks).toContain(pick);
     expect(s.teams[B].picks).not.toContain(pick);

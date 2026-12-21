@@ -30,7 +30,7 @@ export type ChatTargetInput =
   | { kind: "trade"; id: string }
   | { kind: "move"; at: number; text: string }
   /** A player in a lineup. `name` and `slot` are only used for weeks played on Yahoo, which the server can't look up. */
-  | { kind: "lineup"; week: number; manager: string; playerId: string; name?: string; slot?: string };
+  | { kind: "lineup"; week: number; manager: string; playerId: string; name?: string; slot?: string; /** A lineup on the league site: Yahoo's, which the beta doesn't have. */ yahoo?: true };
 
 /** What a reaction is about, as it's saved on the message. `key` groups every reaction to the same thing. */
 export interface ChatTarget {
@@ -132,14 +132,15 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
     const manager = clean(t.manager, 40);
     const playerId = clean(t.playerId, 120);
     if (!Number.isInteger(week) || week < 1 || week > 30 || !state.teams[manager] || !playerId) return null;
-    const rows = week === state.week ? state.teams[manager].roster : state.boxes?.[String(week)]?.[manager];
+    const yahoo = t.yahoo === true;
+    const rows = yahoo ? undefined : week === state.week ? state.teams[manager].roster : state.boxes?.[String(week)]?.[manager];
     const found = rows?.find((r) => r.id === playerId);
     // Weeks played on Yahoo aren't in the beta's state; there the page's name and slot are used.
-    const name = found?.name ?? (week < state.week && !rows ? clean(t.name, 60) : "");
+    const name = found?.name ?? (yahoo || (week < state.week && !rows) ? clean(t.name, 60) : "");
     const slot = found?.slot ?? clean(t.slot, 8);
     if (!name || !(STARTER_SLOTS as readonly string[]).concat("BN", "IR").includes(slot)) return null;
     const when = week === state.week ? "" : ` in Week ${week}`;
-    return { kind: "lineup", key: `lineup:${week}:${manager}:${playerId}`, label: `${lineupLabel(manager, name, slot)}${when}`, week, manager };
+    return { kind: "lineup", key: `lineup:${yahoo ? "yahoo:" : ""}${week}:${manager}:${playerId}`, label: `${lineupLabel(manager, name, slot)}${when}`, week, manager };
   }
   return null;
 }

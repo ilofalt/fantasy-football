@@ -32,6 +32,8 @@ beforeEach(async () => {
     sent.push({ to, msg: JSON.parse(data) });
   });
   await act("init", { seed: seed as unknown as BetaSeed, draftYear: 2027 });
+  // The first check fills in the scores from before the beta.
+  await tick(store);
   sent = [];
 });
 afterAll(() => setSender(null));

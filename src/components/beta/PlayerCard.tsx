@@ -34,6 +34,7 @@ import { useBeta, useNow } from "./BetaContext";
 import { AddDialog } from "./MarketPanels";
 import { InjuryTag } from "./PlayerNews";
 import { ProposeDialog } from "./TradesPanel";
+import YahooLock from "./YahooLock";
 
 // Yahoo-style player window: click a player's picture and get his bio and
 // draft history, season stats, game log and news, with buttons to add him,
@@ -219,7 +220,10 @@ function useDesktop() {
 /** A side panel on desktop (the page makes room for it), a bottom sheet on a phone. */
 function CardShell({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   const desktop = useDesktop();
-  if (!desktop) {
+  const { league } = useBeta();
+  // On the league site a player tapped inside a window (a matchup) opens as a window over it, not a panel behind it.
+  const [inWindow] = useState(() => !!league && !!document.querySelector('[role="dialog"]'));
+  if (!desktop || inWindow) {
     return (
       <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
         {children}
@@ -242,7 +246,9 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
 }
 
 function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInput | null; onClose: () => void }) {
-  const { me, state, live, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, gameOf, run, busy } = useBeta();
+  const { league, me, state, live, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, gameOf, run, busy } = useBeta();
+  // The league site is open to everyone, so it reads the public copies.
+  const open = !!league;
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
@@ -258,14 +264,14 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   }, []);
   useEffect(() => {
     if (!id) return;
-    loadProfile(id).then(setProfile);
-    loadNews(id).then((r) => setNews(r.news));
-  }, [id]);
+    loadProfile(id, open).then(setProfile);
+    loadNews(id, open).then((r) => setNews(r.news));
+  }, [id, open]);
   // No ESPN id means there is nothing to load.
   const profile = id ? loadedProfile : null;
   const news = id ? loadedNews : [];
 
-  if (!state || !me) return null;
+  if (!state || (!me && !league)) return null;
   // Every time he changed hands this season, the real league first and then the beta, oldest first.
   const moves = [...yahooMoves(p.name, state.season), ...betaMoves(state.log, p.name)];
   // Where he was when the beta started, unless a move above already says how he got there. Yahoo
@@ -273,12 +279,12 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   // back as the site can see for most players.
   const startedAt = state.log.find((l) => l.text.startsWith("The beta started"))?.at ?? 0;
   const seedOwner = seed ? Object.entries(seed.teams).find(([, t]) => t.roster.some((r) => r.name === p.name))?.[0] : undefined;
-  if (seedOwner && !moves.some((m) => (!startedAt || m.at <= startedAt) && (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`))))
+  if (!league && seedOwner && !moves.some((m) => (!startedAt || m.at <= startedAt) && (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`))))
     moves.push({ at: startedAt, text: `On ${seedOwner}'s team when the beta started` });
   moves.sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
   const until = owner ? null : waiverUntil(state, p, now);
-  const onWire = until !== null || (!owner && lockedOf(p));
+  const onWire = !league && (until !== null || (!owner && lockedOf(p)));
   // A bench or IR player can be dropped even after he plays.
   const benched = owner === me && state.teams[owner!].roster.some((r) => r.id === p.id && (r.slot === "BN" || r.slot === "IR"));
   const pts = pointsOf(p);
@@ -286,7 +292,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
   // Phones: React sits in the card's top corner. Opened from a matchup it's about that lineup;
   // anywhere else, about where he is on another team's roster this week.
-  const reactTo: ChatTargetInput | null = react ?? (owner && owner !== me ? { kind: "lineup", week: state.week, manager: owner, playerId: p.id } : null);
+  const reactTo: ChatTargetInput | null = react ?? (owner && owner !== me ? { kind: "lineup", week: state.week, manager: owner, playerId: p.id, ...(league ? { yahoo: true as const, name: p.name, slot: state.teams[owner].roster.find((r) => r.id === p.id)?.slot } : {}) } : null);
 
   const status = owner
     ? owner === me
@@ -449,7 +455,8 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
         {/* The trade and add dialogs opened from here show their own. */}
         {!trading && !adding && <DialogError />}
         <Button onClick={onClose}>Close</Button>
-        {owner === me ? (
+        {owner && owner === me ? (
+          <YahooLock>
           <Button
             color="error"
             disabled={busy || (lockedOf(p) && !benched)}
@@ -459,14 +466,19 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           >
             Drop
           </Button>
+          </YahooLock>
         ) : owner ? (
-          <Button variant="contained" onClick={() => setTrading(true)}>
-            Trade for {p.name.split(" ").slice(-1)[0]}
-          </Button>
+          <YahooLock>
+            <Button variant="contained" onClick={() => setTrading(true)}>
+              Trade for {p.name.split(" ").slice(-1)[0]}
+            </Button>
+          </YahooLock>
         ) : (
-          <Button variant="contained" onClick={() => setAdding(true)}>
-            {onWire ? "Claim off waivers" : "Add player"}
-          </Button>
+          <YahooLock>
+            <Button variant="contained" onClick={() => setAdding(true)}>
+              {onWire ? "Claim off waivers" : "Add player"}
+            </Button>
+          </YahooLock>
         )}
       </DialogActions>
 

@@ -7,8 +7,24 @@ import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 import { keepLast } from "@/lib/live/keep";
+import { COMMISSIONER } from "@/content/managers";
+import type { BetaBracketData } from "./useBrackets";
+
+/** The real Yahoo league, for the league site (see LeagueSource). The beta has none and runs its own. */
+export interface LeagueData {
+  state: BetaState;
+  live: LivePoints | null;
+  /** Points so far and Yahoo's projections for everyone on a roster, by player id. */
+  points: Map<string, number>;
+  projected: Map<string, number>;
+  /** How current the lineups are, e.g. "Yahoo lineups as of Dec 20." */
+  lineups: string;
+  brackets: BetaBracketData;
+}
 
 interface BetaContextValue {
+  /** Set on the league site: these pages are showing the Yahoo league, read-only. Null in the beta. */
+  league: LeagueData | null;
   /** Logged-in manager and whether they're the commissioner. */
   me: string | null;
   commissioner: boolean;
@@ -80,10 +96,13 @@ const subscribeNow = (onChange: () => void) => {
 const readNow = () => nowSnap || (nowSnap = Date.now());
 export const useNow = () => useSyncExternalStore(subscribeNow, readNow, () => 0);
 
-export default function BetaProvider({ children }: { children: ReactNode }) {
+export default function BetaProvider({ children, league = null }: { children: ReactNode; league?: LeagueData | null }) {
   const { user, ready } = useAuth();
-  const [state, setState] = useState<BetaState | null>(null);
-  const [commissioner, setCommissioner] = useState(false);
+  const yahoo = league !== null;
+  const [betaState, setState] = useState<BetaState | null>(null);
+  const state = league ? league.state : betaState;
+  const [betaCommissioner, setCommissioner] = useState(false);
+  const commissioner = yahoo ? user?.manager === COMMISSIONER : betaCommissioner;
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Stable, so a dialog can clear old errors once when it opens (DialogError) without wiping new ones.
@@ -94,7 +113,8 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [projections, setProjections] = useState<{ week: number; players: Record<string, number> } | null>(null);
   const [espnProj, setEspnProj] = useState<Awaited<ReturnType<typeof loadEspnProjections>>>(null);
-  const [live, setLive] = useState<LivePoints | null>(null);
+  const [betaLive, setLive] = useState<LivePoints | null>(null);
+  const live = league ? league.live : betaLive;
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
   const [nfl, setNfl] = useState<Awaited<ReturnType<typeof loadNflSchedule>>>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
@@ -136,10 +156,11 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   // scores moved. The page then reloads just that piece, and only re-renders if it really differs.
   useEffect(() => {
     if (!ready || !user) return;
-    const loadLeague = () => fetchBeta().then((res) => apply(res, true));
+    // The league site has the league and its live points already (LeagueSource); only the rest is loaded here.
+    const loadLeague = () => (yahoo ? Promise.resolve() : fetchBeta().then((res) => apply(res, true)));
     const loadInj = () => loadInjuries().then((i) => Object.keys(i).length > 0 && setInjuries((old) => keepIfSame(old, i)));
     // Points never drop off: anyone ESPN skipped this minute keeps his last points (same week only).
-    const loadScores = () => loadLive().then((l) => setLive((old) => keepIfSame(old, keepLast(old, l))));
+    const loadScores = () => yahoo ? Promise.resolve() : loadLive().then((l) => setLive((old) => keepIfSame(old, keepLast(old, l))));
     const loadMessages = () =>
       loadChat().then((res) => {
         if (res.messages) setChat((old) => keepIfSame(old, res.messages));
@@ -147,7 +168,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       });
     const catchUp = () => Promise.all([loadLeague(), loadInj(), loadScores(), loadMessages()]);
 
-    fetchBeta().then((res) => apply(res));
+    if (!yahoo) fetchBeta().then((res) => apply(res));
     loadInj();
     loadScores();
     loadMessages();
@@ -218,17 +239,19 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", onVisibility);
       ws?.close();
     };
-  }, [ready, user, apply]);
+  }, [ready, user, apply, yahoo]);
 
+  // The league site is open to everyone; the beta is for logged-in managers.
+  const viewing = !!user || yahoo;
   useEffect(() => {
-    if (!user) return;
+    if (!viewing) return;
     loadPhotos().then(setPhotos);
     loadProjections().then(setProjections);
     loadPool().then((p) => {
       setPool(p);
       setPoolLoaded(true);
     });
-  }, [user]);
+  }, [viewing]);
 
   // ESPN's projections for the beta's week, loaded again when the week moves on.
   const week = state?.week;
@@ -239,12 +262,14 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
 
   // The season's NFL schedule: opponents and kickoffs.
   useEffect(() => {
-    if (!user) return;
+    if (!viewing) return;
     loadNflSchedule().then(setNfl);
-  }, [user]);
+  }, [viewing]);
 
   const run = useCallback(
     async (action: string, body: Record<string, unknown> = {}) => {
+      // Every control that changes the league is greyed out there (YahooLock); this is the backstop.
+      if (yahoo) return false;
       setBusy(true);
       setError(null);
       const res = await act(action, body);
@@ -258,7 +283,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       setCommissioner(res.view.commissioner);
       return true;
     },
-    []
+    [yahoo]
   );
 
   const postChat = useCallback(async (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => {
@@ -318,6 +343,9 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   const projOf = useCallback(
     (p: BetaPlayer): number | null => {
       if (!state) return null;
+      // On the league site, Yahoo's projection for anyone on a roster, as on Yahoo's matchup page.
+      const real = league?.projected.get(p.id);
+      if (real !== undefined) return real;
       const espn = espnProj && espnProj.week === state.week && Object.keys(espnProj.players).length > 0 ? espnProj : null;
       if (espn) {
         const espnId = espnIds.get(p.id);
@@ -328,7 +356,7 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
       if (yahoo !== undefined) return yahoo;
       return espn ? 0 : null;
     },
-    [espnProj, espnIds, projections, state]
+    [espnProj, espnIds, projections, state, league]
   );
   const photoOf = useCallback(
     (p: BetaPlayer) => {
@@ -342,13 +370,16 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
 
   const pointsOf = useCallback(
     (p: BetaPlayer): number | null => {
+      // The league site's points for a rostered player: ESPN's while games are on, then Yahoo's final ones.
+      const real = league?.points.get(p.id);
+      if (real !== undefined) return real;
       if (!live || !state || live.seasonType !== 2 || live.week !== state.week) return null;
       const game = live.games[p.team];
       if (!game || game.state === "pre") return null;
       const entry = p.pos === "DEF" ? live.defenses[p.team] : live.players[playerKey(p.name, p.team)];
       return entry?.points ?? 0;
     },
-    [live, state]
+    [live, state, league]
   );
 
   const lockedOf = useCallback(
@@ -374,11 +405,12 @@ export default function BetaProvider({ children }: { children: ReactNode }) {
   );
 
   const value: BetaContextValue = {
+    league,
     me,
     commissioner,
     // Signed out: no league to show, and nothing left to load.
-    state: user ? state : null,
-    loaded: loaded || (ready && !user),
+    state: user || yahoo ? state : null,
+    loaded: loaded || yahoo || (ready && !user),
     error,
     busy,
     clearError,

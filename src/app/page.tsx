@@ -1,12 +1,12 @@
-import Header from "@/components/Header";
-import LeagueTabs from "@/components/LeagueTabs";
+import BetaApp from "@/components/beta/BetaApp";
 import Footer from "@/components/Footer";
 
+// The league site: the beta's look and pages, showing the real Yahoo league (read-only).
 export default function Home() {
   return (
     <>
       <main>
-        <LeagueTabs header={<Header />} />
+        <BetaApp league />
       </main>
       <Footer />
     </>

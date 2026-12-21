@@ -31,6 +31,7 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, MatchupStrip } from "./Matchups";
+import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
@@ -47,11 +48,13 @@ const SECTIONS: { label: string; slots: string[] }[] = [
 ];
 
 export default function TeamPanel() {
-  const { me, state, run, busy, pointsOf, projOf, injuryOf, injuriesLoaded, lockedOf, gameOf } = useBeta();
+  const { league, me, state, run, busy, pointsOf, projOf, injuryOf, injuriesLoaded, lockedOf, gameOf } = useBeta();
   const { value: statOf } = useStatValue();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
   const mine = viewing === me;
+  // On the league site lineups are set on Yahoo: the controls show, greyed out.
+  const canEdit = mine && !league;
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
   // Desktop drag and drop: the player being dragged and the row he is over.
@@ -175,7 +178,7 @@ export default function TeamPanel() {
           : benchFirst(a) - benchFirst(b) || (projOf(b) ?? -1) - (projOf(a) ?? -1)
       );
   };
-  const canFill = mine && !state.settings.lineupsLocked && !busy;
+  const canFill = canEdit && !state.settings.lineupsLocked && !busy;
 
   // The lineup as it stands (unsaved moves included), for the problem check and the best lineup.
   const onBye = (r: RosterEntry) => gameOf(r.team) === "bye";
@@ -195,7 +198,7 @@ export default function TeamPanel() {
   const canOptimize = mine && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
 
   // A healthy player on IR blocks every add and claim until he's moved or dropped.
-  const irBlock = mine && injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status)) : null;
+  const irBlock = canEdit && injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status)) : null;
   const onIr = team.roster.find((r) => r.slot === "IR");
   const droppable = (r: RosterEntry) => !lockedOf(r) || r.slot === "BN" || r.slot === "IR";
 
@@ -224,9 +227,11 @@ export default function TeamPanel() {
         {anyPts && <Chip size={chip} color="primary" label={`Week ${state.week} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip size={chip} color="warning" label="Lineups locked" />}
         {canOptimize && problems.length === 0 && (
-          <Button size="small" startIcon={<AutoFixHighIcon />} onClick={() => setShowBest(true)} sx={{ ml: "auto !important", py: { xs: 0, md: 0.5 } }}>
-            Best lineup
-          </Button>
+          <YahooLock sx={{ ml: "auto !important" }}>
+            <Button size="small" startIcon={<AutoFixHighIcon />} onClick={() => setShowBest(true)} sx={{ ml: "auto !important", py: { xs: 0, md: 0.5 } }}>
+              Best lineup
+            </Button>
+          </YahooLock>
         )}
       </Stack>
 
@@ -272,7 +277,12 @@ export default function TeamPanel() {
 
       {!mine && (
         <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.8rem", md: "0.875rem" } }}>
-          You&apos;re looking at {viewing}&apos;s team. Only {viewing} can change it.
+          You&apos;re looking at {viewing}&apos;s team.{league ? "" : ` Only ${viewing} can change it.`}
+        </Typography>
+      )}
+      {league && (
+        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.75rem", md: "0.875rem" } }}>
+          {league.lineups} Changes are made on Yahoo.
         </Typography>
       )}
 
@@ -310,13 +320,13 @@ export default function TeamPanel() {
                   const locked = !!r && lockedOf(r);
                   const out = !!r && section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
                   const canDrop =
-                    mine && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id && !locked;
+                    canEdit && !state.settings.lineupsLocked && !!dragging && ELIGIBLE[slot].includes(dragging.pos) && dragging.id !== r?.id && !locked;
                   return (
                     <TableRow
                       key={key}
                       data-starter={section.label === "Starters" ? slot : undefined}
                       hover
-                      draggable={mine && !!r && !locked && !state.settings.lineupsLocked}
+                      draggable={canEdit && !!r && !locked && !state.settings.lineupsLocked}
                       onDragStart={(e) => {
                         if (!r) return;
                         e.dataTransfer.effectAllowed = "move";
@@ -345,7 +355,7 @@ export default function TeamPanel() {
                       }}
                       sx={{
                         opacity: dragId === r?.id ? 0.4 : 1,
-                        cursor: mine && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
+                        cursor: canEdit && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
                         bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : out ? outTint : undefined,
                         boxShadow: out ? outEdge : undefined,
                         outline: over === key ? "2px dashed" : undefined,
@@ -390,6 +400,7 @@ export default function TeamPanel() {
                           {mine && (
                             <TableCell>
                               <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                                <YahooLock>
                                 <Select
                                   size="small"
                                   value={slotOf(r)}
@@ -406,6 +417,8 @@ export default function TeamPanel() {
                                       </MenuItem>
                                     ))}
                                 </Select>
+                                </YahooLock>
+                                <YahooLock>
                                 <Button
                                   size="small"
                                   color="error"
@@ -415,6 +428,7 @@ export default function TeamPanel() {
                                 >
                                   Drop
                                 </Button>
+                                </YahooLock>
                               </Stack>
                             </TableCell>
                           )}
@@ -501,7 +515,7 @@ export default function TeamPanel() {
                 return (
                   <Stack key={r.id} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.375, px: 0.5, borderBottom: 1, borderColor: "divider", bgcolor: out ? outTint : undefined, boxShadow: out ? outEdge : undefined }}>
                     {/* On your own team the slot label is the lineup picker. */}
-                    {mine ? (
+                    {canEdit ? (
                       // Tapping the slot opens the swap sheet, Sleeper-style.
                       <Button
                         size="small"
@@ -518,6 +532,12 @@ export default function TeamPanel() {
                       >
                         {shortSlot(slotOf(r))}
                       </Button>
+                    ) : mine ? (
+                      <YahooLock plain>
+                        <Box sx={[{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r.pos, slot)] as SxProps<Theme>}>
+                          {shortSlot(slot)}
+                        </Box>
+                      </YahooLock>
                     ) : (
                       <Box sx={[{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r.pos, slot)] as SxProps<Theme>}>
                         {shortSlot(slot)}
@@ -568,7 +588,7 @@ export default function TeamPanel() {
         ))}
       </Box>
 
-      {mine && !state.settings.lineupsLocked && (
+      {canEdit && !state.settings.lineupsLocked && (
         <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
           Drag a player onto another spot, the bench or IR (only players listed as Out or on injured reserve), then save. A starter you bench leaves his spot empty. Players whose game has started are locked.
         </Typography>
@@ -581,6 +601,7 @@ export default function TeamPanel() {
       )}
       {mine && (
         <Stack direction="row" spacing={1} sx={{ display: { xs: dirty ? "flex" : "none", md: "flex" } }}>
+          <YahooLock>
           <Button
             size={chip}
             variant="contained"
@@ -589,9 +610,12 @@ export default function TeamPanel() {
           >
             Save lineup
           </Button>
-          <Button size={chip} disabled={!dirty} onClick={() => setDraft(saved)}>
-            Undo
-          </Button>
+          </YahooLock>
+          {!league && (
+            <Button size={chip} disabled={!dirty} onClick={() => setDraft(saved)}>
+              Undo
+            </Button>
+          )}
         </Stack>
       )}
 
@@ -671,9 +695,11 @@ function ProblemBar({ problems, onFix }: { problems: LineupProblem[]; onFix: () 
         </Box>{" "}
         {problems.map(problemText).join(" · ")}
       </Typography>
-      <Button size="small" variant="outlined" color="warning" startIcon={<AutoFixHighIcon />} onClick={onFix} sx={{ flexShrink: 0, py: { xs: 0, md: 0.25 } }}>
-        Fix
-      </Button>
+      <YahooLock>
+        <Button size="small" variant="outlined" color="warning" startIcon={<AutoFixHighIcon />} onClick={onFix} sx={{ flexShrink: 0, py: { xs: 0, md: 0.25 } }}>
+          Fix
+        </Button>
+      </YahooLock>
     </Stack>
   );
 }

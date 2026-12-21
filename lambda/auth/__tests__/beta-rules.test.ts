@@ -11,6 +11,7 @@
  */
 import seed from "../../../public/beta/seed.json";
 import pool from "../../../public/beta/players.json";
+import { ACTIVE_SIZE } from "../../../src/lib/beta/types";
 import type { BetaSeed, BetaState, RosterEntry } from "../../../src/lib/beta/types";
 import { betaAction } from "../beta";
 import { nameKey } from "../beta-news";
@@ -136,7 +137,7 @@ describe("rule 1: a member can never change another member's team", () => {
     const s = await state();
     const mine = s.teams[ME].roster[0];
     expect(ok(await act(ME, "drop", { playerId: mine.id }))).toBe(true);
-    const full = (await team(OTHER)).roster.length >= 15;
+    const full = (await team(OTHER)).roster.filter((r) => r.slot !== "IR").length >= ACTIVE_SIZE;
     expect(ok(await act(OTHER, "add", { player: mine, bid: 0, dropId: full ? (await team(OTHER)).roster.find((r) => r.slot === "BN")!.id : null }))).toBe(true);
     const claim = (await state()).claims.find((c) => c.manager === OTHER)!;
     expect(ok(await act(ME, "cancel-claim", { claimId: claim.id }))).toBe(false);

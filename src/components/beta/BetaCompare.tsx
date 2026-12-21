@@ -13,6 +13,7 @@ import PlayerCompare, { MAX_COMPARE, type ComparePlayer } from "@/components/Pla
 import { ownerOf, waiverUntil } from "@/lib/beta/engine";
 import type { BetaPlayer } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
+import YahooLock from "./YahooLock";
 import { useStatValue } from "./PlayerGrid";
 
 // The Players tab's comparison: tick up to three players (the arrows button on each row), then
@@ -48,7 +49,7 @@ export function CompareBar({ ids, onRemove, onOpen, onClear }: { ids: string[]; 
 }
 
 export function BetaCompare({ ids, onAdd, onRemove, onClose, onPickup }: { ids: string[]; onAdd: (id: string) => void; onRemove: (id: string) => void; onClose: () => void; onPickup: (p: BetaPlayer) => void }) {
-  const { me, state, players, photoOf, lockedOf } = useBeta();
+  const { league, me, state, players, photoOf, lockedOf } = useBeta();
   const { value } = useStatValue();
   const now = useNow();
   const [query, setQuery] = useState("");
@@ -111,9 +112,11 @@ export function BetaCompare({ ids, onAdd, onRemove, onClose, onPickup }: { ids: 
         free.length > 0 && (
           <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
             {free.map((p) => (
-              <Button key={p.id} size="small" variant="outlined" onClick={() => onPickup(p)}>
-                {state && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"} {p.name}
-              </Button>
+              <YahooLock key={p.id}>
+                <Button size="small" variant="outlined" onClick={() => onPickup(p)}>
+                  {state && !league && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"} {p.name}
+                </Button>
+              </YahooLock>
             ))}
           </Stack>
         )

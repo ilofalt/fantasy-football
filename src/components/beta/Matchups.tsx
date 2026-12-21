@@ -26,7 +26,9 @@ import { history } from "@/content/history";
 import ManagerAvatar from "@/components/ManagerAvatar";
 import { yahooLogos } from "@/content/teamImages";
 import { gameLabel as bracketLabel } from "@/lib/beta/brackets";
-import { liveEntryOf, standings, weekScore } from "@/lib/beta/engine";
+import type { PostseasonBracket, Slot } from "@/content/postseason";
+import type { SeededTeam } from "@/lib/playoffs/seed";
+import { liveEntryOf, seedingOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
 import { LAST_WEEK, STARTER_SLOTS, type BetaPlayer, type Pos, type RosterEntry } from "@/lib/beta/types";
 import type { NflGame } from "@/lib/beta/client";
@@ -104,10 +106,31 @@ const isOver = (a: { gamesLeft: number } | null, b: { gamesLeft: number } | null
 
 /** The whole season's schedule, from the beta, Yahoo's history and the brackets. */
 export function useSchedule(): ScheduleWeek[] {
-  const { state } = useBeta();
+  const { state, league } = useBeta();
+  const yahoo = league !== null;
   const brackets = useBetaBrackets();
   const { playoffs, toiletbowl } = brackets ?? {};
-  return useMemo(() => (state && playoffs && toiletbowl ? seasonSchedule(state, history.games, { playoffs, toiletbowl }) : []), [state, playoffs, toiletbowl]);
+  return useMemo(() => {
+    if (!state || !playoffs || !toiletbowl) return [];
+    const weeks = seasonSchedule(state, history.games, { playoffs, toiletbowl });
+    return yahoo ? nameGames(weeks, playoffs, toiletbowl, seedingOf(state)) : weeks;
+  }, [state, playoffs, toiletbowl, yahoo]);
+}
+
+/** Yahoo's history only says "playoff" or "consolation"; the brackets say which game each one was. */
+function nameGames(weeks: ScheduleWeek[], playoffs: PostseasonBracket, toiletbowl: PostseasonBracket, seeded: SeededTeam[]): ScheduleWeek[] {
+  const seedOf = (m: string | null) => seeded.find((t) => t.manager === m)?.seed;
+  const find = (week: number, a: number | undefined, b: number | undefined) => {
+    for (const [bracket, br] of [["playoffs", playoffs], ["toiletbowl", toiletbowl]] as const) {
+      const round: { slots: [Slot, Slot]; place?: number }[] = br.rounds.find((r) => r.week === week)?.games ?? [];
+      const hit = [...round, ...(br.placement ?? []).filter((p) => p.week === week)].find((g) => [a, b].every((s) => g.slots.some((x) => "seed" in x && x.seed === s)));
+      if (hit) return { bracket, place: hit.place };
+    }
+    return null;
+  };
+  return weeks.map((w) =>
+    w.kind === "regular" ? w : { ...w, games: w.games.map((g) => (g.source === "yahoo" ? { ...g, ...find(w.week, seedOf(g.sides[0].manager), seedOf(g.sides[1].manager)) } : g)) },
+  );
 }
 
 function useRecords() {
@@ -269,7 +292,7 @@ function useNeed(week: number, a: string, b: string) {
 // --- The matchup window -----------------------------------------------------------
 
 function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: string; onClose: () => void }) {
-  const { me } = useBeta();
+  const { me, league } = useBeta();
   const schedule = useSchedule();
   const records = useRecords();
   const projection = useTeamProjection();
@@ -291,7 +314,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
           <span>Week {week}</span>
           {game?.bracket && <Chip size="small" label={bracketLabel(game.bracket, game.place)} color={game.bracket === "playoffs" ? "primary" : "default"} />}
-          {game?.source === "yahoo" && <Chip size="small" variant="outlined" label="Played on Yahoo" />}
+          {game?.source === "yahoo" && !league && <Chip size="small" variant="outlined" label="Played on Yahoo" />}
           {final && <Chip size="small" variant="outlined" label="Final" />}
         </Stack>
         <IconButton aria-label="Close" onClick={onClose} sx={{ position: "absolute", right: 8, top: 8 }}>
@@ -442,7 +465,7 @@ function Points({ row, other, showProj, align }: { row: Row; other: Row; showPro
 }
 
 function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "right"; week: number; manager: string }) {
-  const { me } = useBeta();
+  const { me, league } = useBeta();
   if (!row.p) {
     return (
       <Typography variant="body2" color="text.disabled" sx={{ textAlign: side, fontStyle: "italic" }}>
@@ -453,7 +476,7 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
   const p = row.p;
   const meta = [`${p.pos} · ${p.team}`, row.status].filter(Boolean).join(" · ");
   // React to the other team's lineup: "Daniel laughed at Nicholas starting Justin Tucker" goes to the league chat.
-  const target = me && manager !== me ? ({ kind: "lineup", week, manager, playerId: p.id, name: p.name, slot: row.slot } as const) : null;
+  const target = me && manager !== me ? ({ kind: "lineup", week, manager, playerId: p.id, name: p.name, slot: row.slot, ...(league ? { yahoo: true as const } : {}) } as const) : null;
   return (
     // On a phone there's no room for the React button in the row: it's in the top corner of the
     // player's card instead, which opens from his name or picture here knowing this lineup.
@@ -493,7 +516,7 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
 // --- The Matchups tab: one week's games ------------------------------------------------
 
 export function BetaMatchups() {
-  const { state, me } = useBeta();
+  const { state, me, league } = useBeta();
   const schedule = useSchedule();
   const [week, setWeek] = useState(state ? Math.min(state.week, LAST_WEEK) : 1);
   const sw = schedule.find((w) => w.week === week);
@@ -549,12 +572,15 @@ export function BetaMatchups() {
       <Typography variant="body2" color="text.secondary">
         <strong>Week {week}{week === state.week ? " (this week)" : ""}.</strong> {sw.kind === "postseason" ? "Playoffs and Toilet Bowl. " : "Regular season. "}
         {sw.games[0]?.source === "yahoo"
-          ? "Played on Yahoo before the beta started."
+          ? league
+            ? "Yahoo's final scores. Tap a game to see both lineups."
+            : "Played on Yahoo before the beta started."
           : sw.games.some((g) => g.source === "tbd")
             ? "Filled in as the bracket's earlier rounds finish."
             : week === state.week
               ? "Scored live. Tap a game to see both lineups."
               : "Tap a game to see both lineups."}
+        {league && week === state.week && ` ${league.lineups}`}
       </Typography>
       {games.length === 0 && <Typography color="text.secondary">No games set up for Week {week} yet.</Typography>}
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>

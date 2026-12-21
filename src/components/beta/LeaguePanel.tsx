@@ -120,6 +120,14 @@ export function BetaStandings({ state }: { state: BetaState }) {
 }
 
 export function BetaActivity({ state }: { state: BetaState }) {
+  const { league } = useBeta();
+  if (league)
+    return (
+      <Section title="This season" meta="From Yahoo">
+        <TransactionList entries={yahooActivity(state.season)} dateOnly />
+        <Note>Every trade and the notable pickups and drops, added in the weekly update. The full list is on Yahoo.</Note>
+      </Section>
+    );
   return (
     <Stack spacing={1.5}>
       <Section title="In the beta" meta={`${state.log.length} moves`}>
@@ -164,7 +172,8 @@ export function TransactionList({ entries, dateOnly, empty = "Nothing yet.", rea
 }
 
 export function BetaRules() {
-  const items = [
+  const { league } = useBeta();
+  const beta = [
     ["Teams", "12 teams, head-to-head."],
     ["Roster", "QB, 2 RB, 2 WR, TE, W/R/T, K, DEF and 5 bench: 14 active players, plus 1 on IR. A healthy player on IR blocks adds and claims until he's moved or dropped."],
     ["Scoring", "Not PPR. 1 point per 25 passing yards, 4 for a passing TD, 1 per 10 rushing or receiving yards, 6 per TD, 0.5 per rushing or receiving first down, −2 per fumble lost. Kickers get 1 per 10 yards on made field goals and −1 for any miss. Scores use the same ESPN-based live scoring as the Matchups tab."],
@@ -173,6 +182,14 @@ export function BetaRules() {
     ["Playoffs", "Top 6 make it, Weeks 15–17. Seeds 1–2 get byes; Round 1 is 3 vs 6 and 4 vs 5. The bottom 6 play the Toilet Bowl: 7 vs 10 and 8 vs 9, with seeds 11–12 on a bye."],
     ["Prize", "Most total points from Week 1 through Week 17, byes included, gets their dues back."],
   ];
+  // Where the real league differs from the beta (rules/README.md).
+  const yahoo: Record<string, string> = {
+    Roster: "QB, 2 RB, 2 WR, TE, W/R/T, K, DEF, 5 bench and 1 IR.",
+    Scoring: `${beta.find(([k]) => k === "Scoring")![1].split(" Scores use")[0]} Live points come from ESPN's stats; Yahoo's numbers are final.`,
+    Waivers: "FAAB with a continual rolling list as the tiebreak. 2-day waiver period, and weekly waivers run from game time to Tuesday. No limit on adds. All on Yahoo.",
+    Trades: "Made on Yahoo. Draft picks can be traded. The commissioner has a 2-day window to reject a trade. The deadline was Nov 28.",
+  };
+  const items = league ? beta.map(([k, v]) => [k, yahoo[k] ?? v]) : beta;
   return (
     <Section title="League settings">
       <Box component="dl" sx={{ m: 0 }}>

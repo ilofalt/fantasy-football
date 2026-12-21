@@ -19,7 +19,7 @@ export interface BetaBracketData {
 
 /** Both brackets, with every game that's over counted, even while the rest of the week goes on. */
 export function useBetaBrackets(): BetaBracketData | null {
-  const { state } = useBeta();
+  const { state, league } = useBeta();
   const projection = useTeamProjection();
   const score = useTeamScore();
   const live: LiveScores = { week: state?.week ?? 0, teams: {} };
@@ -46,5 +46,7 @@ export function useBetaBrackets(): BetaBracketData | null {
       toiletbowl: betaBracket(toiletBowlBracket, "toiletbowl", state, seeded, over),
     };
   }, [state, doneKey]);
+  // The league site's own brackets, scored from Yahoo.
+  if (league) return league.brackets;
   return filled && { ...filled, live };
 }
