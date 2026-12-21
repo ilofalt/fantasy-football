@@ -53,7 +53,7 @@ export default function LiveGameBox({
           <Typography sx={{ fontWeight: 800, fontSize: "1.6rem", lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
             {(entry?.points ?? 0).toFixed(2)}
             <Typography component="span" color="text.secondary" sx={{ fontSize: "0.85rem", fontWeight: 400, ml: 0.75 }}>
-              pts{projected !== null && projected !== undefined ? ` · proj ${projected.toFixed(1)}` : ""}
+              pts{projected !== null && projected !== undefined ? ` · proj ${projected.toFixed(2)}` : ""}
             </Typography>
           </Typography>
           {entry?.box && (
@@ -69,7 +69,7 @@ export default function LiveGameBox({
         projected !== null &&
         projected !== undefined && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Projected {projected.toFixed(1)} pts
+            Projected {projected.toFixed(2)} pts
           </Typography>
         )
       )}

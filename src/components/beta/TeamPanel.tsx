@@ -37,7 +37,7 @@ const outTint = (t: Theme) => alpha(t.palette.error.main, t.palette.mode === "da
 const outEdge = (t: Theme) => `inset 3px 0 0 ${t.palette.error.main}`;
 const fmt = (n: number) => n.toFixed(2);
 
-const cell = (v: number | null, digits = 1) => (v === null ? "–" : v.toFixed(digits));
+const cell = (v: number | null, digits = 2) => (v === null ? "–" : v.toFixed(digits));
 const SECTIONS: { label: string; slots: string[] }[] = [
   { label: "Starters", slots: SLOT_ORDER.filter((x) => x !== "BN" && x !== "IR") },
   { label: "Bench", slots: ["BN"] },

@@ -136,7 +136,7 @@ function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.React
         </Stack>
         <Typography noWrap color="text.secondary" sx={{ fontSize: { xs: "0.7rem", sm: "0.78rem" }, lineHeight: 1.3 }}>
           {p.pos} · {p.team}
-          {proj !== null ? ` · proj ${proj.toFixed(1)}` : ""}
+          {proj !== null ? ` · proj ${proj.toFixed(2)}` : ""}
           {tag ? <> · {tag}</> : null}
         </Typography>
       </Box>

@@ -28,9 +28,9 @@ export const GROUPS: Group[] = [
     for: ALL_POS,
     pos: ["QB", "RB", "WR", "TE", "K", "DEF"],
     cols: [
-      { id: "proj", label: "Proj", title: "Projected points this week", digits: 1 },
+      { id: "proj", label: "Proj", title: "Projected points this week", digits: 2 },
       { id: "wk", label: "Wk", title: "Points so far this week", digits: 2 },
-      { id: "fpts", label: "FPTS", title: "Fantasy points this season (league scoring)", digits: 1 },
+      { id: "fpts", label: "FPTS", title: "Fantasy points this season (league scoring)", digits: 2 },
       { id: "gamesPlayed", label: "GP", title: "Games played" },
     ],
   },

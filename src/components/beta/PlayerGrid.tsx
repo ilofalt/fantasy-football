@@ -147,7 +147,7 @@ function PhoneRow({
     .filter((l) => l.parts.some((x) => (x.v ?? 0) !== 0 || x.id === sortKey));
   const key = sortKey === "name" ? "proj" : sortKey;
   const big = value(p, key);
-  const digits = key === "proj" || key === "fpts" || key === "fptsPerGame" ? 1 : key === "wk" ? 2 : 0;
+  const digits = key === "proj" || key === "fpts" || key === "fptsPerGame" || key === "wk" ? 2 : 0;
   return (
     <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}>
       <PlayerAvatar p={p} size={26} />
@@ -160,7 +160,7 @@ function PhoneRow({
         </Stack>
         <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}>
           {p.pos} · {p.team} · {status}
-          {key !== "fpts" && value(p, "fpts") !== null ? ` · ${fmt(value(p, "fpts"), 1)} FPTS` : ""}
+          {key !== "fpts" && value(p, "fpts") !== null ? ` · ${fmt(value(p, "fpts"), 2)} FPTS` : ""}
         </Typography>
         {lines.length > 0 && (
           <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>

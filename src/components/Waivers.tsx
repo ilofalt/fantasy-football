@@ -199,7 +199,7 @@ export default function Waivers() {
                       {m.manager}
                     </Box>
                     <Box component="td" sx={{ fontWeight: 600 }}>
-                      {m.points.toFixed(1)}
+                      {m.points.toFixed(2)}
                     </Box>
                     <Box component="td">{m.pickups}</Box>
                     <Box component="td">${m.faabSpent}</Box>
@@ -246,7 +246,7 @@ export default function Waivers() {
                       · {m.drops} {m.drops === 1 ? "drop" : "drops"}
                     </Typography>
                   </Typography>
-                  <Typography sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{m.pointsGivenAway.toFixed(1)}</Typography>
+                  <Typography sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{m.pointsGivenAway.toFixed(2)}</Typography>
                 </Box>
               ))}
             </Box>

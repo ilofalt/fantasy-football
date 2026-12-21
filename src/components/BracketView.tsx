@@ -116,7 +116,7 @@ function TeamRow({
           </Typography>
           {proj !== undefined && (
             <Typography component="span" color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", fontVariantNumeric: "tabular-nums" }}>
-              proj {proj.toFixed(1)}
+              proj {proj.toFixed(2)}
             </Typography>
           )}
         </Box>

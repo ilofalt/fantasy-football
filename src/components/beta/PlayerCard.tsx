@@ -316,7 +316,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
             <Chip size="small" label={status} color={owner ? "default" : "success"} variant={owner ? "outlined" : "filled"} />
             <InjuryTag p={p} />
             {pts !== null && <Chip size="small" color="primary" label={`${pts.toFixed(2)} pts this week`} />}
-            {pts === null && proj !== null && <Chip size="small" variant="outlined" label={`${proj.toFixed(1)} projected this week`} />}
+            {pts === null && proj !== null && <Chip size="small" variant="outlined" label={`${proj.toFixed(2)} projected this week`} />}
           </Stack>
         </Box>
       </Stack>

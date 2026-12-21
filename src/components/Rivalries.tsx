@@ -95,7 +95,7 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
         {wins}
       </Typography>
       <Typography variant="caption" color="text.secondary">
-        {avg(align === "left" ? "pf" : "pa").toFixed(1)} avg
+        {avg(align === "left" ? "pf" : "pa").toFixed(2)} avg
       </Typography>
     </Stack>
   );
@@ -370,8 +370,8 @@ export default function Rivalries() {
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
               <RivalryCard title="Most played" rivalry={mostPlayed} detail={`${mostPlayed.h2h.games.length} meetings`} onPick={() => pick(mostPlayed.a, mostPlayed.b)} />
               <RivalryCard title="Most one-sided" rivalry={lopsided} detail={`min. 5 games`} onPick={() => pick(lopsided.a, lopsided.b)} />
-              <RivalryCard title="Closest" rivalry={closest} detail={`${closest.avgMargin.toFixed(1)}-point average margin`} onPick={() => pick(closest.a, closest.b)} />
-              <RivalryCard title="Highest scoring" rivalry={shootout} detail={`${shootout.avgCombined.toFixed(1)} combined per game`} onPick={() => pick(shootout.a, shootout.b)} />
+              <RivalryCard title="Closest" rivalry={closest} detail={`${closest.avgMargin.toFixed(2)}-point average margin`} onPick={() => pick(closest.a, closest.b)} />
+              <RivalryCard title="Highest scoring" rivalry={shootout} detail={`${shootout.avgCombined.toFixed(2)} combined per game`} onPick={() => pick(shootout.a, shootout.b)} />
               <RivalryCard
                 title="Postseason feud"
                 rivalry={playoffFeud}

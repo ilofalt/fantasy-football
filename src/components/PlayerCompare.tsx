@@ -57,10 +57,10 @@ export function compareSections(players: ComparePlayer[], value: CompareValue): 
     return { id, label, title, cells, best };
   };
   const fantasy = [
-    row("proj", "Proj", "Projected points this week", 1),
+    row("proj", "Proj", "Projected points this week", 2),
     row("wk", "Wk pts", "Points so far this week", 2),
-    row("fpts", "FPTS", "Fantasy points this season", 1),
-    row("fptsPerGame", "FPTS/G", "Fantasy points per game", 1),
+    row("fpts", "FPTS", "Fantasy points this season", 2),
+    row("fptsPerGame", "FPTS/G", "Fantasy points per game", 2),
     row("gamesPlayed", "GP", "Games played", 0),
   ].filter((r) => r.id !== "wk" || r.cells.some((c) => c !== "–"));
   const positions = new Set(players.map((p) => p.pos));

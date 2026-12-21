@@ -43,7 +43,7 @@ export function TradeAnalyzer({
     });
   }, [state, projOf, parties, legs]);
   if (!rows || !legs.some((l) => l.players.length)) return null;
-  const sign = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
+  const sign = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(2)}`;
   const who = (m: string) => (m === me ? "you" : m);
   const sorted = [...rows].sort((a, b) => b.change - a.change);
   const spread = Math.round((sorted[0].change - sorted[sorted.length - 1].change) * 10) / 10;
@@ -51,14 +51,14 @@ export function TradeAnalyzer({
     spread < 0.5
       ? "Close to even this week."
       : rows.length === 2
-        ? `Favors ${who(sorted[0].m)} by ${spread.toFixed(1)} projected points a week.`
+        ? `Favors ${who(sorted[0].m)} by ${spread.toFixed(2)} projected points a week.`
         : `Helps ${who(sorted[0].m)} most (${sign(sorted[0].change)}) and ${who(sorted[2].m)} least (${sign(sorted[2].change)}).`;
   return (
     <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
       <Typography variant="subtitle2">Trade analyzer</Typography>
       {rows.map((r) => (
         <Typography key={r.m} variant="body2">
-          {r.m === me ? "Your" : `${r.m}'s`} best lineup: {r.before.toFixed(1)} → {r.after.toFixed(1)}{" "}
+          {r.m === me ? "Your" : `${r.m}'s`} best lineup: {r.before.toFixed(2)} → {r.after.toFixed(2)}{" "}
           <Box component="span" sx={{ fontWeight: 700, color: r.change > 0.05 ? "success.main" : r.change < -0.05 ? "error.main" : "text.secondary" }}>
             ({sign(r.change)})
           </Box>

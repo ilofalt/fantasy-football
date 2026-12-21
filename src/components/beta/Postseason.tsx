@@ -162,7 +162,7 @@ export function BetaPower({ state }: { state: BetaState }) {
               <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
               <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>{r.manager}</TableCell>
               <TableCell>{r.rec}</TableCell>
-              <TableCell align="right">{r.avg ? r.avg.toFixed(1) : "–"}</TableCell>
+              <TableCell align="right">{r.avg ? r.avg.toFixed(2) : "–"}</TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -410,10 +410,10 @@ function Points({ row, other, showProj, align }: { row: Row; other: Row; showPro
   const ahead = row.points !== null && other.points !== null && row.points > other.points && row.slot !== "BN" && row.slot !== "IR";
   return (
     <Box sx={{ textAlign: align, fontVariantNumeric: "tabular-nums" }}>
-      <Typography sx={{ fontWeight: ahead ? 800 : 500, fontSize: { xs: "0.85rem", sm: "0.95rem" } }}>{row.p ? (row.points === null ? "–" : row.points.toFixed(1)) : ""}</Typography>
+      <Typography sx={{ fontWeight: ahead ? 800 : 500, fontSize: { xs: "0.85rem", sm: "0.95rem" } }}>{row.p ? (row.points === null ? "–" : row.points.toFixed(2)) : ""}</Typography>
       {showProj && row.p && row.proj !== null && (
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.1 }}>
-          {row.proj.toFixed(1)}
+          {row.proj.toFixed(2)}
         </Typography>
       )}
     </Box>

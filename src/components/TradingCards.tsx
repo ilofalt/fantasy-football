@@ -120,7 +120,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0.5, textAlign: "center" }}>
         {[
           [String(SEASON), `${team.wins}-${team.losses}${team.ties ? `-${team.ties}` : ""}`],
-          ["PPG", games ? (team.pointsFor / games).toFixed(1) : "–"],
+          ["PPG", games ? (team.pointsFor / games).toFixed(2) : "–"],
           ["Career", recordText(career.regular)],
         ].map(([label, value]) => (
           <Box key={label} sx={{ bgcolor: "rgba(0,0,0,0.06)", borderRadius: 0.75, py: 0.4 }}>
@@ -176,7 +176,7 @@ function Back({ team }: { team: SeededTeam }) {
     ["Seasons", String(c.seasons)],
     ["Playoff trips", String(c.playoffTrips)],
     ["Titles", c.titles ? String(c.titles) : "None"],
-    ["Points per game", c.regular.games ? (c.regular.pf / c.regular.games).toFixed(1) : "–"],
+    ["Points per game", c.regular.games ? (c.regular.pf / c.regular.games).toFixed(2) : "–"],
     ["Best week", c.best ? `${c.best.pf.toFixed(2)} (${c.best.year} Wk ${c.best.week})` : "–"],
     ["Worst week", c.worst ? `${c.worst.pf.toFixed(2)} (${c.worst.year} Wk ${c.worst.week})` : "–"],
     ["Nemesis", c.nemesis ? `${c.nemesis.opponent} (${recordText(c.nemesis.record)})` : "None yet"],

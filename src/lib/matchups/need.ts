@@ -121,7 +121,7 @@ export function needText(team: string, opponent: string, need: Need, me?: string
   const one = need.players.length === 1;
   const they = !one || need.defense;
   return {
-    headline: `${who} ${need.more.toFixed(1)}${more} from ${namesText(need.players)} to pass ${them}.`,
-    detail: `${they ? "They're" : "He's"} projected for ${need.projectedMore.toFixed(1)}${more}${one ? "" : " between them"}: ${chanceText(need.chance)} chance ${they ? "they get" : "he gets"} there.`,
+    headline: `${who} ${need.more.toFixed(2)}${more} from ${namesText(need.players)} to pass ${them}.`,
+    detail: `${they ? "They're" : "He's"} projected for ${need.projectedMore.toFixed(2)}${more}${one ? "" : " between them"}: ${chanceText(need.chance)} chance ${they ? "they get" : "he gets"} there.`,
   };
 }

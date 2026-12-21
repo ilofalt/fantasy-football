@@ -29,6 +29,7 @@ import { startedTeams } from "./beta-games";
 import { broadcast, pushIfChanged } from "./beta-push";
 import { loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
+import { loadSeasonPoints } from "./beta-profile";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
 // The Yahoo-replacement beta. Its league state is one item of its own in the
@@ -68,7 +69,7 @@ function respond(manager: string, state: BetaState | null, version: number): Aut
 async function settle(store: AuthStore, now: number) {
   const stored = await store.getBeta();
   if (!stored) return null;
-  const next = advance(stored.state, now, await getLive(now), await startedTeams(stored.state.season, stored.state.week));
+  const next = advance(stored.state, now, await getLive(now), await startedTeams(stored.state.season, stored.state.week), await loadSeasonPoints());
   if (next === stored.state) return { state: next, version: stored.version };
   const saved = await store.putBeta(next, stored.version);
   if (saved) await broadcast(store, { type: "beta", version: stored.version + 1 }, now);
@@ -109,7 +110,7 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
     const live = await getLive(now);
     const started = new Set([...(await startedTeams(stored.state.season, stored.state.week)), ...startedFromLive(stored.state, live)]);
-    const result = run(advance(stored.state, now, live, started), now, started);
+    const result = run(advance(stored.state, now, live, started, await loadSeasonPoints()), now, started);
     if (!result.ok) return fail(400, result.error);
     if (await store.putBeta(result.state, stored.version)) {
       await broadcast(store, { type: "beta", version: stored.version + 1 }, now);

@@ -163,7 +163,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
 
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" } }}>
         <Stat label="Career record" value={recordText(s.regular)} sub={`${pctText(winPct(s.regular))} regular season`} />
-        <Stat label="Points per game" value={s.ppg.toFixed(1)} sub={`${s.regular.pf.toFixed(0)} total`} />
+        <Stat label="Points per game" value={s.ppg.toFixed(2)} sub={`${s.regular.pf.toFixed(0)} total`} />
         <Stat label="Playoff trips" value={`${s.playoffTrips} of ${s.finished}`} sub={s.postseason.games ? `${recordText(s.postseason)} in the playoffs` : "completed seasons"} />
         <Stat label="Titles" value={String(s.titles.length)} sub={s.titles.length ? s.titles.join(", ") : "Still chasing"} />
       </Box>

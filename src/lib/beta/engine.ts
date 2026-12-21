@@ -1,4 +1,5 @@
-import { playerKey, type LivePoints } from "../live/types";
+import { nameKey, playerKey, type LivePoints } from "../live/types";
+import { POST_GAME_MS, type SeasonPoints } from "../live/season";
 import { seedTeams, type SeededTeam } from "../playoffs/seed";
 import {
   type Adjustment,
@@ -738,9 +739,16 @@ export function processTrades(state: BetaState, now: number, started: ReadonlySe
 }
 
 /** Everything that happens on its own as time passes. */
-export const advance = (state: BetaState, now: number, live?: LivePoints | null, started: ReadonlySet<string> = NO_GAMES) => {
+export const advance = (
+  state: BetaState,
+  now: number,
+  live?: LivePoints | null,
+  started: ReadonlySet<string> = NO_GAMES,
+  season?: SeasonPoints | null,
+) => {
   const locked = union(started, startedFromLive(state, live));
-  return processTrades(processWaivers(autoScore(state, live ?? null, now), now, false, locked), now, locked);
+  const scored = applyCorrections(autoScore(state, live ?? null, now), season ?? null, now);
+  return processTrades(processWaivers(scored, now, false, locked), now, locked);
 };
 
 // --- Automatic scoring and the postseason ----------------------------------
@@ -852,7 +860,15 @@ export function postseasonGames(state: BetaState, week: number): Game[] | null {
  * advances, and the next postseason round is set up.
  */
 export function autoScore(state: BetaState, live: LivePoints | null, now: number): BetaState {
-  if (!live || live.seasonType === 1 || live.week !== state.week || live.season !== state.season) return state;
+  if (!live || live.seasonType === 1 || live.season !== state.season) return state;
+  // ESPN moved on to the next week before the beta saw this one go final (nobody had it open):
+  // close it with the points locked in so far. The re-checks fill in the rest (applyCorrections).
+  if (live.week > state.week && state.matchups[String(state.week)]?.length && !state.scores[String(state.week)]) {
+    const s = clone(state);
+    closeWeek(s, s.frozen?.[String(s.week)] ?? {}, null, now);
+    return s;
+  }
+  if (live.week !== state.week) return state;
   const s = clone(state);
   const wk = String(s.week);
   let changed = false;
@@ -865,33 +881,101 @@ export function autoScore(state: BetaState, live: LivePoints | null, now: number
     }
   }
 
+  // A starter's points lock in when his game ends, then follow ESPN's re-checks of the game (late stat
+  // changes) until the week goes final.
   const frozen = ((s.frozen ??= {})[wk] ??= {});
   for (const t of Object.values(s.teams)) {
     const mine = (frozen[t.manager] ??= {});
     for (const r of t.roster) {
-      if (r.slot === "BN" || r.slot === "IR" || mine[r.id] !== undefined) continue;
-      if (live.games[r.team]?.state === "post") {
-        mine[r.id] = round2(livePointsOf(live, r));
+      if (r.slot === "BN" || r.slot === "IR") continue;
+      if (live.games[r.team]?.state !== "post") continue;
+      const points = round2(livePointsOf(live, r));
+      if (mine[r.id] !== points) {
+        mine[r.id] = points;
         changed = true;
       }
     }
   }
 
+  // The week goes final once every game is over and past its post-game check (the live file stops
+  // re-reading a game POST_GAME_MS after kickoff). The NFL's stat corrections come after that.
   const games = Object.values(live.games);
-  const over = games.length > 0 && games.every((g) => g.state === "post");
+  const over = games.length > 0 && games.every((g) => g.state === "post" && (!g.start || now - Date.parse(g.start) >= POST_GAME_MS));
   if (over && s.matchups[wk]?.length && !s.scores[wk]) {
-    s.scores[wk] = Object.fromEntries(
-      Object.values(s.teams).map((t) => [t.manager, round2(Object.values(frozen[t.manager] ?? {}).reduce((x, y) => x + y, 0))])
-    );
-    (s.boxes ??= {})[wk] = boxScores(s, frozen, live);
-    s.week += 1;
-    log(s, "score", `Week ${wk} is final.`, now);
-    const next = postseasonGames(s, s.week);
-    if (next && !s.matchups[String(s.week)]?.length) s.matchups[String(s.week)] = next;
-    delete s.frozen![wk];
+    closeWeek(s, frozen, live, now);
     changed = true;
   }
   return changed ? s : state;
+}
+
+/** Saves the current week's scores and box scores from the locked-in points, and moves on a week. */
+function closeWeek(s: BetaState, frozen: Record<string, Record<string, number>>, live: LivePoints | null, now: number) {
+  const wk = String(s.week);
+  s.scores[wk] = Object.fromEntries(
+    Object.values(s.teams).map((t) => [t.manager, round2(Object.values(frozen[t.manager] ?? {}).reduce((x, y) => x + y, 0))])
+  );
+  (s.boxes ??= {})[wk] = boxScores(s, frozen, live);
+  s.week += 1;
+  log(s, "score", `Week ${wk} is final.`, now);
+  const next = postseasonGames(s, s.week);
+  if (next && !s.matchups[String(s.week)]?.length) s.matchups[String(s.week)] = next;
+  delete s.frozen?.[wk];
+  (s.correcting ??= {})[wk] = true;
+}
+
+/**
+ * The NFL's stat corrections for a week the beta scored itself: when ESPN's re-checked points in
+ * data/season-points.json differ from the week's box scores, the box scores and final scores follow,
+ * and the log says whose score changed. A week stops taking corrections once every one of its games
+ * has had the Tuesday check (the week is in weeksDone), or two weeks on. Weeks imported from Yahoo are never touched.
+ */
+export function applyCorrections(state: BetaState, season: SeasonPoints | null, now: number): BetaState {
+  if (!season || season.season !== state.season || !state.correcting) return state;
+  let s: BetaState | null = null;
+  const edit = () => (s ??= clone(state));
+
+  for (const wk of Object.keys(state.correcting)) {
+    const games = Object.values(season.games).filter((g) => g.week === Number(wk));
+    // Only games re-checked after the post-game window; the first scoring is no better than the beta's.
+    const gameOf = (team: string) => games.find((g) => team in g.defenses && (g.checks ?? 0) >= 1);
+    const boxes = state.boxes?.[wk];
+    const changes: string[] = [];
+    if (boxes) {
+      for (const [manager, entries] of Object.entries(boxes)) {
+        entries.forEach((e, i) => {
+          const g = gameOf(e.team);
+          // A player missing from a game he played in had no stats: 0. One whose team didn't play stays as is.
+          const v = !g ? undefined : e.pos === "DEF" ? g.defenses[e.team] : (g.players[nameKey(e.name)] ?? (e.points === null ? 0 : undefined));
+          if (v === undefined || (e.points !== null && Math.abs(v - e.points) < 0.005)) return;
+          const next = edit();
+          next.boxes![wk][manager][i] = { ...e, points: round2(v) };
+        });
+        if (!s) continue;
+        const total = round2(
+          (s as BetaState).boxes![wk][manager].filter((e) => e.slot !== "BN" && e.slot !== "IR").reduce((x, e) => x + (e.points ?? 0), 0),
+        );
+        const was = state.scores[wk]?.[manager];
+        if (was !== undefined && Math.abs(total - was) >= 0.005) {
+          (s as BetaState).scores[wk][manager] = total;
+          changes.push(`${manager} ${was.toFixed(2)} → ${total.toFixed(2)}`);
+        }
+      }
+    }
+    if (changes.length) {
+      const next = edit();
+      log(next, "score", `Week ${wk} stat corrections: ${changes.join(", ")}.`, now);
+      // A postseason round set from this week's results is set again if nobody has played in it yet.
+      const nextWeek = String(Number(wk) + 1);
+      const played = Object.values(next.frozen?.[nextWeek] ?? {}).some((m) => Object.keys(m).length > 0);
+      const pairs = postseasonGames(next, Number(nextWeek));
+      if (pairs && !played && next.matchups[nextWeek]?.length && JSON.stringify(pairs) !== JSON.stringify(next.matchups[nextWeek])) {
+        next.matchups[nextWeek] = pairs;
+        log(next, "score", `Week ${nextWeek} matchups were set again after the corrections.`, now);
+      }
+    }
+    if (season.weeksDone.includes(Number(wk)) || Number(wk) < state.week - 2) delete edit().correcting![wk];
+  }
+  return s ?? state;
 }
 
 // --- Scores and standings ---------------------------------------------------

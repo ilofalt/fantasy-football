@@ -1,7 +1,8 @@
 import type { PostseasonBracket } from "@/content/postseason";
 import type { HistoryGame } from "@/lib/history/types";
 import type { LivePoints } from "@/lib/live/types";
-import { autoScore, finalizeWeek, generateSchedule, roundRobin } from "../engine";
+import { applyCorrections, autoScore, finalizeWeek, generateSchedule, roundRobin } from "../engine";
+import type { SeasonPoints } from "@/lib/live/season";
 import { gameFor, resultOf, seasonSchedule } from "../schedule";
 import type { BetaState, RosterEntry } from "../types";
 
@@ -108,6 +109,80 @@ describe("box scores", () => {
       { ...roster[0], points: 20.5, line: "2 Pass TD" },
       { ...roster[1], points: 9, line: "90 Rush Yds" },
     ]);
+  });
+
+  const HOUR = 60 * 60 * 1000;
+  const liveAt = (qb: number, start: string) =>
+    ({
+      source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "",
+      games: { PHI: { state: "post", detail: "Final", start }, SEA: { state: "post", detail: "Final", start } },
+      players: { "qb guy|PHI": { name: "QB Guy", team: "PHI", points: qb, line: "" } },
+      defenses: {},
+    }) as LivePoints;
+
+  it("follows ESPN's re-checks after a game ends, and goes final after the post-game window", () => {
+    const s = makeState(15, ["A", "B"]);
+    s.teams.A.roster = roster;
+    s.matchups["15"] = [["A", "B"]];
+    const kickoff = Date.parse("2026-12-20T18:00:00Z");
+    const ended = autoScore(s, liveAt(20.5, "2026-12-20T18:00:00Z"), kickoff + 4 * HOUR);
+    expect(ended.frozen?.["15"]?.A["qb|PHI"]).toBe(20.5);
+    expect(ended.scores["15"]).toBeUndefined();
+    const rechecked = autoScore(ended, liveAt(21, "2026-12-20T18:00:00Z"), kickoff + 6 * HOUR);
+    expect(rechecked.frozen?.["15"]?.A["qb|PHI"]).toBe(21);
+    const final = autoScore(rechecked, liveAt(21, "2026-12-20T18:00:00Z"), kickoff + 8 * HOUR);
+    expect(final.scores["15"]).toEqual({ A: 21, B: 0 });
+    expect(final.correcting).toEqual({ "15": true });
+  });
+
+  it("takes Tuesday's stat corrections into the week's box score and final score", () => {
+    const s = makeState(16, ["A", "B"]);
+    s.matchups["15"] = [["A", "B"]];
+    s.scores["15"] = { A: 21, B: 0 };
+    s.boxes = { "15": { A: [{ ...roster[0], points: 21 }, { ...roster[1], points: 9 }], B: [] } };
+    s.correcting = { "15": true };
+    const season = (qb: number, checks: number, done: number[]): SeasonPoints => ({
+      season: 2026,
+      updatedAt: "",
+      weeksDone: done,
+      games: {
+        "1": { week: 15, checks, players: { "qb guy": qb }, defenses: { PHI: 5, DAL: 2 } },
+        "2": { week: 15, checks, players: { "rb guy": 10 }, defenses: { SEA: 1, LAR: 3 } },
+      },
+    });
+    // Scored only at the final whistle: no better than the beta's own points.
+    expect(applyCorrections(s, season(23, 0, []), 0)).toBe(s);
+    const next = applyCorrections(s, season(23, 2, [15]), 0);
+    expect(next.boxes?.["15"].A.map((e) => e.points)).toEqual([23, 10]);
+    expect(next.scores["15"]).toEqual({ A: 23, B: 0 }); // the bench doesn't count
+    expect(next.log.at(-1)?.text).toBe("Week 15 stat corrections: A 21.00 → 23.00.");
+    expect(next.correcting).toEqual({});
+  });
+
+  it("closes a week ESPN has moved past with the points locked in, for the re-checks to finish", () => {
+    const s = makeState(15, ["A", "B"]);
+    s.teams.A.roster = [{ ...roster[0] }, { ...roster[1], slot: "RB" }];
+    s.matchups["15"] = [["A", "B"]];
+    s.frozen = { "15": { A: { "qb|PHI": 20.5 } } };
+    const next = autoScore(s, { ...liveAt(0, ""), week: 16, games: {} }, 0);
+    expect(next.week).toBe(16);
+    expect(next.scores["15"]).toEqual({ A: 20.5, B: 0 });
+    expect(next.boxes?.["15"].A.map((e) => e.points)).toEqual([20.5, null]);
+    const season: SeasonPoints = {
+      season: 2026, updatedAt: "", weeksDone: [],
+      games: { "2": { week: 15, checks: 1, players: { "rb guy": 9 }, defenses: { SEA: 1, LAR: 3 } } },
+    };
+    const fixed = applyCorrections(next, season, 0);
+    expect(fixed.scores["15"]).toEqual({ A: 29.5, B: 0 });
+    expect(fixed.correcting).toEqual({ "15": true }); // not every game has had its Tuesday check
+  });
+
+  it("never corrects a week it didn't score itself", () => {
+    const s = makeState(16, ["A", "B"]);
+    s.scores["15"] = { A: 21, B: 0 };
+    s.boxes = { "15": { A: [{ ...roster[0], points: 21 }], B: [] } };
+    const season: SeasonPoints = { season: 2026, updatedAt: "", weeksDone: [15], games: { "1": { week: 15, checks: 2, players: { "qb guy": 30 }, defenses: { PHI: 0 } } } };
+    expect(applyCorrections(s, season, 0)).toBe(s);
   });
 
   it("keeps the lineup, without points, when the commissioner closes a week by hand", () => {

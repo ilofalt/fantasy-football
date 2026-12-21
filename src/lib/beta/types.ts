@@ -136,10 +136,15 @@ export interface BetaState {
   matchups: Record<string, Game[]>;
   /** Final scores for finished weeks, before commissioner adjustments. */
   scores: Record<string, Record<string, number>>;
-  /** Points locked in for the current week as each NFL game ends: week, then manager, then player id. */
   /** Players each manager has put on the trade block: manager, then player ids. */
   block?: Record<string, string[]>;
+  /**
+   * Points locked in for the current week as each NFL game ends: week, then manager, then player id.
+   * They follow ESPN's re-checks until the week goes final.
+   */
   frozen?: Record<string, Record<string, Record<string, number>>>;
+  /** Weeks the beta scored itself that still take the NFL's stat corrections (see applyCorrections). */
+  correcting?: Record<string, true>;
   /** Each team's lineup and player points for a finished week, saved when the week goes final: week, then manager. */
   boxes?: Record<string, Record<string, BoxEntry[]>>;
   adjustments: Adjustment[];

@@ -98,13 +98,19 @@ Not PPR: receptions are worth nothing. First downs are worth 0.5.
 
 Live points come from ESPN (see the README's League data section). Yahoo
 doesn't publish its exact definitions, so these were checked against Yahoo's
-own points for the Week 15 49ers–Chargers game. Every player and both
-defenses matched, apart from the kicker fix above.
+own points for every rostered player in Weeks 10–14 (720 player-weeks). Apart
+from the kicker fix above and the fumble rule below, all but five defenses
+matched; those five are off by 0.5 to 1 point (see the end of this section).
+When a play is overturned on review, the ruling after the review counts.
 
-- **First downs:** a carry or catch that gains the yards needed, or scores a TD. It still counts if the player fumbles afterward, or if a penalty is enforced after the play.
+- **First downs:** a carry or catch that gains the yards needed, or scores a TD. It still counts if the player fumbles afterward, even if the other team recovers. It doesn't count if a penalty on the same play takes it back (offensive holding behind the line to gain); with any other accepted penalty it counts only if his team's next snap is a 1st down. On a catch pitched back on laterals, the receiver gets the first down if the whole play reaches the line to gain. Yahoo doesn't count a first down on a play the player fumbles away, so those players run 0.5 higher here (Omarion Hampton in Week 15: 5.6 here, 5.1 on Yahoo).
+- **Negative yards** count: a catch for −1 yard is −0.1.
 - **2-point conversions:** the passer and the player who scores each get 2.
 - **Blocked field goals** count as a missed field goal for the kicker. Missed-kick distance is the distance ESPN gives for the attempt.
 - **Points allowed** leaves out TDs scored by the opponent's defense or special teams, such as pick-sixes, return TDs and blocked-kick returns.
 - **Three-and-outs:** an opponent drive of 3 or fewer offensive plays that ends in a punt.
 - **4th-down stops:** the opponent's failed 4th-down tries.
-- **Fumble recoveries:** the opponent's fumbles lost.
+- **Fumble recoveries:** the opponent's fumbles lost, except one that goes out of the end zone for a touchback (nobody recovered it).
+- **Defensive TDs:** interception, fumble and blocked-kick return TDs, counted player by player. A kickoff or punt return TD scores only as a return TD (8), not also as a defensive TD.
+- **Blocked extra point returned for 2:** +2 for the defense that returns it.
+- **Not yet explained:** five defenses in Weeks 12–14 differ from Yahoo by 0.5 to 1 point (Broncos in Weeks 12 and 13, Bills in Week 13, Ravens and Raiders in Week 14), probably from how tackles for loss or three-and-outs are counted.
