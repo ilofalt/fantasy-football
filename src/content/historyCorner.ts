@@ -3,10 +3,10 @@ import type { NewsArticle } from "./news";
 // The History Corner tab: league history features, rendered like news stories.
 // Career records (the all-time standings table) are computed from history.json.
 // Draft numbers come from Yahoo's draft results and each player's season total
-// (2026 is through Week 14). Pickup and trade counts come from Yahoo's
+// (2026 is through Week 14, as each draft story says). Pickup and trade counts come from Yahoo's
 // league Managers page for each season.
 //
-// Last updated: Week 14 final (Dec 15, 2026).
+// Last updated: Week 15 final (Dec 21, 2026), except the draft stories.
 
 export const historyArticles: NewsArticle[] = [
   {
@@ -39,7 +39,7 @@ export const historyArticles: NewsArticle[] = [
     category: "Feature",
     title: "The league record book",
     dek: "The highs, lows, streaks, and near-misses from every game since 2022.",
-    date: "2026-12-15",
+    date: "2026-12-21",
     paragraphs: [
       "Four seasons, four different champions: Chris (2022), Andrew (2023), Raymond (2024), and Jonathan (2025). Nobody has repeated. The Toilet Bowl has been lost by Andrew (2022), lanny (2023), and Abiy (2024 and 2025), the only manager to finish last twice. We miss him.",
       "Raymond made the playoffs in each of the first four seasons, the only manager to do it, and then missed them this year with the 3rd-best all-play record in the league. Matthew made them for the first time ever this year, and he did it as the 1 seed.",
@@ -63,7 +63,7 @@ export const historyArticles: NewsArticle[] = [
     category: "Feature",
     title: "Champions and points kings, every season",
     dek: "Who won the league, and who scored the most points through Week 17 and got his dues back.",
-    date: "2026-12-15",
+    date: "2026-12-21",
     paragraphs: [
       "The points title counts every week from Week 1 through Week 17, byes included, and pays back the winner's dues. Bye-week scores come from Yahoo's matchup pages, since they aren't games.",
       "In four seasons, the points king has won the title once: Jonathan in 2025. Isaiah has the two highest-scoring seasons in league history and zero championships. Big numbers, small trophy case, like everything else about him. Jonathan and Isaiah each have two points titles; nobody has won two championships.",
@@ -73,7 +73,7 @@ export const historyArticles: NewsArticle[] = [
       { label: "2023 · Champion: Andrew · Points: Jonathan, 1,970.61", detail: "Jonathan won the points title on the strength of his playoff bye (117.35). Varron (1,938.03) and Andrew (1,918.68) were next. Andrew won it all, and to this day nobody is sure he set a lineup." },
       { label: "2024 · Champion: Raymond · Points: Isaiah, 2,094.91", detail: "The league record. Raymond was 2nd (2,057.09) and won the title anyway. Fuck Ray." },
       { label: "2025 · Champion: Jonathan · Points: Jonathan, 2,042.47", detail: "The only double in league history: title and dues back. Noah was 2nd in points (2,018.29). PPR merchant in a non-PPR league, and he still won everything." },
-      { label: "2026 · In progress", detail: "Ethan leads the points race with 1,760.08 through Week 14. Matthew, in his first playoffs ever, is the 1 seed." },
+      { label: "2026 · In progress", detail: "Ethan leads the points race with 1,867.74 through Week 15, 90.80 ahead of Matthew. Both are in the semifinals: Matthew, the 1 seed in his first playoffs ever, plays Nicholas, and Ethan plays Zachary." },
     ],
   },
   {
@@ -202,18 +202,18 @@ export const historyArticles: NewsArticle[] = [
     category: "Feature",
     title: "Who trades the most, and who never stops picking people up",
     dek: "Every pickup and trade since 2022, from Yahoo's league records.",
-    date: "2026-12-15",
+    date: "2026-12-21",
     paragraphs: [
-      "Matthew has made the most pickups in league history, 236 in five seasons, and Isaiah has made the most trades, 12. Nicholas made 66 pickups this season, the most anyone has made in a single year, in his first season in the league. The AI does not sleep.",
-      "At the other end, Andrew has made 74 pickups in five seasons, which is fewer than Nicholas made this year, and Abiy made 23 in four. Varron, Noah, and (until this year) Andrew never made a trade at all. Andrew finally made two this season, and he's losing one of them.",
+      "Matthew has made the most pickups in league history, 238 in five seasons, and Isaiah has made the most trades, 12. Nicholas has made 70 pickups this season, the most anyone has made in a single year, in his first season in the league. The AI does not sleep.",
+      "At the other end, Andrew has made 74 pickups in five seasons, four more than Nicholas has made this year alone, and Abiy made 23 in four. Varron, Noah, and (until this year) Andrew never made a trade at all. Andrew finally made two this season, and he's losing one of them.",
     ],
     list: [
-      { label: "Most pickups: Matthew, 236", detail: "47, 45, 53, 50, and 41. The waiver wire is basically his second home." },
-      { label: "2. Isaiah, 220", detail: "Also the commissioner, so he sees the wire first. Allegedly." },
-      { label: "3. Jonathan, 203", detail: "Including 54 in 2022, the most in the league that year." },
-      { label: "4. Zachary, 195", detail: "61 in 2025 was the single-season record until Nicholas came along." },
-      { label: "5. Raymond, 190 · 6. Chris, 171 · 7. lanny, 127 · 8. Ethan, 118 (3 seasons)", detail: "Daniel has 102 in three seasons, Andrew 74, Nicholas 66 in one, Noah 54 in two, Varron 41, and Abiy 23." },
-      { label: "Most in one season: Nicholas, 66 (2026)", detail: "Zachary's 61 (2025) is 2nd. Nicholas's dropped players have scored over 2,400 points for other teams this season." },
+      { label: "Most pickups: Matthew, 238", detail: "47, 45, 53, 50, and 43. The waiver wire is basically his second home." },
+      { label: "2. Isaiah, 222", detail: "Also the commissioner, so he sees the wire first. Allegedly." },
+      { label: "3. Jonathan, 204", detail: "Including 54 in 2022, the most in the league that year." },
+      { label: "4. Zachary, 198", detail: "61 in 2025 was the single-season record until Nicholas came along." },
+      { label: "5. Raymond, 191 · 6. Chris, 173 · 7. lanny, 128 · 8. Ethan, 122 (3 seasons)", detail: "Daniel has 103 in three seasons, Andrew 74, Nicholas 70 in one, Noah 55 in two, Varron 41, and Abiy 23." },
+      { label: "Most in one season: Nicholas, 70 (2026)", detail: "Zachary's 61 (2025) is 2nd. Nicholas's dropped players have scored over 2,400 points for other teams this season." },
       { label: "Most trades: Isaiah, 12", detail: "Four in 2023 alone. He's currently winning his only trade this year." },
       { label: "2. Chris, 10 · 3. Zachary, 9 · 4. Raymond, 8 · 5. lanny, 7 · 6. Matthew, 6", detail: "Chris made four this season, the most in the league, all part of a long-term vision we're sure is coming together." },
       { label: "Fewest trades: Varron and Noah, 0", detail: "Andrew, Abiy, and Daniel have 2 each. Ethan has 3, Jonathan 4, and Nicholas 3 in his first season." },
@@ -224,11 +224,11 @@ export const historyArticles: NewsArticle[] = [
     category: "Feature",
     title: "The biggest trade fleeces in league history",
     dek: "Every accepted trade since 2022, ranked by how many more points one side got than the other. Zachary is in four of the top eight.",
-    date: "2026-12-15",
+    date: "2026-12-21",
     paragraphs: [
       "How we counted: for 2022 through 2025, each side gets the points its new players scored while on its roster, bench included, from the first week after the trade through Week 17. Vetoed trades don't count. Neither does the 2022 Isaiah–Jonathan Diontae Johnson-for-Dak Prescott deal: Diontae never showed up on Isaiah's roster, so there's nothing to score. lanny and Jonathan traded Jayden Daniels and Marvin Harrison Jr. for A.J. Brown and Khalil Shakir on Sep 15, 2024, then traded them right back the next day; only the second one stuck, so that's the one that counts.",
       "lanny's 2025 heist is the biggest fleece in league history by almost 300 points. He sent Lamar Jackson to Zachary for Drake Maye, Javonte Williams and Brock Bowers, and won it 620.89 to 149.28. Zachary is in four of the top eight, on the wrong end of three. Officer Zachary keeps getting robbed in broad daylight. Maybe file a report.",
-      "Across 24 trades from 2022 to 2025, Chris has the best net (+402.73 points, 5-1 in trades). What a generous, humble man, always willing to help a friend out of a good player. Zachary has the worst (−634.19, 3-6). Isaiah, the league's busiest trader, is −288.27 at 4-6, and lost two fleeces in the same September week of 2023. Not enough muscle to hold on to anything. No 2026 trade has cracked the list yet: Ray's 80-point win over lanny is the biggest so far, and it counts players wherever they've been rostered, through Week 14.",
+      "Across 24 trades from 2022 to 2025, Chris has the best net (+402.73 points, 5-1 in trades). What a generous, humble man, always willing to help a friend out of a good player. Zachary has the worst (−634.19, 3-6). Isaiah, the league's busiest trader, is −288.27 at 4-6, and lost two fleeces in the same September week of 2023. Not enough muscle to hold on to anything. No 2026 trade has cracked the list yet: Chris's 95-point win over Ray is the biggest so far, ahead of Ray's 88 over lanny, and those count players wherever they've been rostered, through Week 15.",
     ],
     list: [
       { label: "1. lanny over Zachary, Sep 16, 2025 · +471.61", detail: "lanny got Drake Maye (308.89), Javonte Williams (192.90) and Brock Bowers (119.10) for Lamar Jackson (149.28). 620.89 to 149.28. That's a lot of booster boxes." },

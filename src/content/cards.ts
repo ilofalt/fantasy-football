@@ -83,6 +83,6 @@ export const CARD_TEXT: Record<string, CardText> = {
     position: "Peptide Dealer",
     ability: { name: "Enhanced", text: "Credits every win to the peptides. Will sell you some at a league-member discount." },
     weakness: "Results not typical. Not approved by any agency.",
-    flavor: "Won three of his last four. Says it's BPC-157. Says a lot of things.",
+    flavor: "Lost in the Toilet Bowl by 3.80. Says the BPC-157 needs another week. Says a lot of things.",
   },
 };

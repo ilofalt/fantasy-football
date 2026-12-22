@@ -1,7 +1,11 @@
 import { history } from "./history";
 import { REMAINING_SCHEDULE } from "./schedule";
-import { standings, STANDINGS_THROUGH_WEEK } from "./standings";
+import { postseasonWeekPoints } from "./pointsRace";
+import { playoffBracket, toiletBowlBracket } from "./postseason";
+import { REGULAR_SEASON_WEEKS, standings, STANDINGS_THROUGH_WEEK } from "./standings";
 import { playoffOdds, teamModel } from "@/lib/playoffs/odds";
+import { postseasonOutlook } from "@/lib/playoffs/postseason";
+import { seedTeams } from "@/lib/playoffs/seed";
 
 const SEASON = 2026;
 
@@ -27,3 +31,11 @@ export const odds = playoffOdds({
 export const GAME_SD = teamModel(seasonScores).sd;
 
 export const oddsFor = (manager: string) => odds.find((o) => o.manager === manager) ?? null;
+
+/** Every score so far, the postseason weeks included (byes too: those lineups are scored all the same). */
+const allScores = Object.fromEntries(Object.entries(seasonScores).map(([m, xs]) => [m, [...xs, ...postseasonWeekPoints.map((w) => w.points[m]).filter((x) => x !== undefined)]]));
+export const SCORES_THROUGH_WEEK = Math.max(STANDINGS_THROUGH_WEEK, ...postseasonWeekPoints.map((w) => w.week));
+
+const outlooks = STANDINGS_THROUGH_WEEK >= REGULAR_SEASON_WEEKS ? postseasonOutlook(playoffBracket, toiletBowlBracket, seedTeams(standings), allScores) : null;
+/** What a manager plays next and his title or Toilet Bowl odds. Null until the regular season is over. */
+export const outlookFor = (manager: string) => outlooks?.[manager] ?? null;

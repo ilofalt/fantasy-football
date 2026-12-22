@@ -28,7 +28,7 @@ describe("Managers", () => {
     expect(screen.getAllByText("2024 title").length).toBeGreaterThan(0);
     expect(screen.getByRole("table", { name: "Raymond's seasons" })).toHaveTextContent("1st of 12");
     expect(screen.getByLabelText("Champion")).toBeInTheDocument();
-    expect(screen.getByText("Make playoffs")).toBeInTheDocument();
+    expect(screen.getByText("Lose the Toilet Bowl")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Isaiah/ })).toHaveAttribute("href", "#rivalries/raymond-vs-isaiah");
 
     fireEvent.click(screen.getByRole("button", { name: "All managers" }));
@@ -40,6 +40,6 @@ describe("Managers", () => {
     renderWithTheme(<Managers />);
     expect(screen.getByRole("heading", { level: 2, name: "Varron" })).toBeInTheDocument();
     expect(screen.getByText(/Former manager/)).toBeInTheDocument();
-    expect(screen.queryByText("Make playoffs")).toBeNull();
+    expect(screen.queryByText("Lose the Toilet Bowl")).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import { history } from "@/content/history";
-import { oddsFor } from "@/content/odds";
+import { oddsFor, outlookFor, SCORES_THROUGH_WEEK } from "@/content/odds";
 import { standings, STANDINGS_THROUGH_WEEK } from "@/content/standings";
 import {
   allManagers,
@@ -31,7 +31,7 @@ import {
   type ManagerGame,
 } from "@/lib/history/stats";
 import { pct } from "@/lib/playoffs/odds";
-import { seedTeams } from "@/lib/playoffs/seed";
+import { PLAYOFF_TEAMS, seedTeams } from "@/lib/playoffs/seed";
 import { parseHash, permalinkHash } from "@/lib/permalink";
 import { ordinal } from "./MatchupDetail";
 import ManagerAvatar from "./ManagerAvatar";
@@ -100,6 +100,7 @@ function ManagerCard({ name, onOpen }: { name: string; onOpen: () => void }) {
   const isCurrent = current.includes(name);
   const now = isCurrent ? s.seasons.find((x) => x.year === SEASON) : null;
   const odds = isCurrent ? oddsFor(name) : null;
+  const post = isCurrent ? outlookFor(name) : null;
   return (
     <Card variant="outlined" sx={{ height: "100%" }}>
       <CardActionArea onClick={onOpen} aria-label={`Open ${name}'s page`} sx={{ p: 2, height: "100%", display: "block" }}>
@@ -117,7 +118,7 @@ function ManagerCard({ name, onOpen }: { name: string; onOpen: () => void }) {
         {now && (
           <Typography variant="body2" sx={{ mb: 1 }}>
             {SEASON}: <strong>{recordText(now.record)}</strong>
-            {odds && <> · {pct(odds.playoffs)} playoff odds</>}
+            {post ? <> · {post.status}</> : odds && <> · {pct(odds.playoffs)} playoff odds</>}
           </Typography>
         )}
         <Trophies titles={s.titles} lastPlaces={s.lastPlaces} />
@@ -134,6 +135,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
   const { best, worst } = useMemo(() => bestAndWorstWeek(history, name), [name]);
   const isCurrent = current.includes(name);
   const odds = isCurrent ? oddsFor(name) : null;
+  const post = isCurrent ? outlookFor(name) : null;
   const seed = seeded.find((t) => t.manager === name);
   const regularGames = games.filter((g) => g.type === "regular");
 
@@ -168,7 +170,25 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
         <Stat label="Titles" value={String(s.titles.length)} sub={s.titles.length ? s.titles.join(", ") : "Still chasing"} />
       </Box>
 
-      {isCurrent && odds && seed && (
+      {post && seed && (
+        <Card variant="outlined" id={`${slug(name)}-outlook`} sx={{ p: { xs: 2, md: 3 } }}>
+          <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>
+            {SEASON} outlook
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {seed.ties ? `${seed.wins}-${seed.losses}-${seed.ties}` : `${seed.wins}-${seed.losses}`} in the regular season, the {seed.seed} seed. {post.status}
+            {post.next ? ` in Week ${post.next.week}` : ""}. Odds use every team&apos;s scoring through Week {SCORES_THROUGH_WEEK}.
+          </Typography>
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" } }}>
+            <Stat label="Seed" value={ordinal(seed.seed)} sub={seed.seed <= PLAYOFF_TEAMS ? "Playoffs" : "Toilet Bowl"} />
+            <Stat label="Next game" value={post.next ? `vs. ${post.next.opponent ?? "TBD"}` : "None"} sub={post.next ? `Week ${post.next.week}, ${post.next.name}` : post.status} />
+            <Stat label="Win the title" value={pct(post.title)} />
+            <Stat label="Lose the Toilet Bowl" value={pct(post.lastPlace)} />
+          </Box>
+        </Card>
+      )}
+
+      {!post && isCurrent && odds && seed && (
         <Card variant="outlined" id={`${slug(name)}-outlook`} sx={{ p: { xs: 2, md: 3 } }}>
           <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>
             {SEASON} outlook
@@ -237,7 +257,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
         <Stat
           label="Longest losing streak"
           value={String(longestStreak(regularGames, "L"))}
-          sub={`Current streak: ${currentStreak(regularGames) ?? "—"}`}
+          sub={`Current streak: ${currentStreak(games) ?? "—"}`}
         />
       </Box>
 

@@ -760,6 +760,7 @@ const short = (m: string) => m.slice(0, 3);
 
 export function BetaSchedule() {
   const { state, me } = useBeta();
+  const teamScore = useTeamScore();
   const schedule = useSchedule();
   const open = useOpenMatchup();
   const managers = useMemo(() => (state ? Object.keys(state.teams).sort((x, y) => (x === me ? -1 : y === me ? 1 : x.localeCompare(y))) : []), [state, me]);
@@ -806,6 +807,7 @@ export function BetaSchedule() {
               {schedule.map((w) => {
                 const { text, game } = entry(w, team);
                 const r = game && resultOf(game);
+                const started = (week: number) => !!game?.sides.some((s) => s.manager && teamScore(week, s.manager).points !== null);
                 const ready = !!game?.sides[1].manager;
                 const [mine, theirs] = game ? game.sides.map((s) => s.score) : [null, null];
                 return (
@@ -826,7 +828,7 @@ export function BetaSchedule() {
                     </TableCell>
                     <TableCell sx={{ fontWeight: 600, fontStyle: game?.sides[1].manager ? "normal" : "italic" }}>{game ? game.sides[1].label : text}</TableCell>
                     <TableCell align="center" sx={{ color: tone(game), fontWeight: 700 }}>
-                      {r ?? (w.week === state.week && game ? "Live" : "")}
+                      {r ?? (w.week === state.week && game ? (started(w.week) ? "Live" : "This week") : "")}
                     </TableCell>
                     <TableCell align="right">{mine !== null && theirs !== null ? `${fmt(mine)} – ${fmt(theirs)}` : ""}</TableCell>
                   </TableRow>

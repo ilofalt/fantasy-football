@@ -96,6 +96,20 @@ Replace last week's articles. Keep the evergreen features at the bottom.
 - **Waiver Wire** (`week-N-waiver-wire`): the best pickups and the drops that got away.
 - Update the "Last updated" comment.
 
+- **Season notes** (`season-notes`): refresh the numbers, the "N weeks in" title and the date.
+
+## 6b. The rest of the site's writing
+
+These used to be missed. Everything else on Rivalries, Managers and Trading Cards comes from the files above.
+
+| File | What to change |
+| --- | --- |
+| `src/content/historyCorner.ts` | The points race line, the season points record pace, the biggest 2026 trade margin, and the pickup counts (Moves on Yahoo's Managers page). The draft stories say which week they run through; redo them from Yahoo's player totals, all together, when there's time (the season's end at the latest). |
+| `src/content/cards.ts` | Any `flavor` line about a recent result (Daniel's is). |
+| `src/content/superlatives.ts` | Point totals in `WAIVER_FLOPS` that have moved. Keep the ids. |
+
+The Managers page works out each team's next game and its title or Toilet Bowl odds from `postseason.ts` and `postseasonWeekPoints`.
+
 ## 7. Personal recaps (`src/content/recaps.ts`)
 
 - Set `RECAP_WEEK = N`. It needs `weekly/week-N.json` from step 1.
