@@ -526,6 +526,24 @@ async function main() {
         const cards = await page.locator("section#trades article").count();
         const panels = await page.getByRole("region", { name: "If this trade never happened" }).count();
         check(cards > 0 && panels === cards, `${panels} of ${cards} trades show what would have happened without them`);
+        await page.screenshot({ path: `${OUT}/site-trade-list-${device}.png` });
+        shots.push(`${OUT}/site-trade-list-${device}.png`);
+        // A trade in the list at the top jumps down to its write-up.
+        const links = page.getByRole("list", { name: "All trades" }).getByRole("link");
+        const href = await links.nth(5).getAttribute("href");
+        await links.nth(5).click();
+        await page.waitForTimeout(1200);
+        const landed = await page.evaluate(
+          (id) => {
+            const r = document.getElementById(id)?.getBoundingClientRect();
+            return !!r && r.top >= 0 && r.top < window.innerHeight / 2;
+          },
+          decodeURIComponent(href.split("/").pop()),
+        );
+        check(
+          landed,
+          landed ? "a trade in the list jumps to its write-up" : `the list link ${href} didn't scroll to it`,
+        );
         const panel = page.getByRole("region", { name: "If this trade never happened" }).first();
         await panel.locator("summary").first().click();
         await panel.scrollIntoViewIfNeeded();

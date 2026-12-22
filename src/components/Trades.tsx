@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { trades, TRADES_UPDATED } from "@/content/trades";
@@ -10,9 +11,10 @@ import { weeklyData } from "@/content/weekly";
 import { formatPoints, formatRecord, playerTotal, recordSinceTrade, sideTotal } from "@/lib/trades/score";
 import type { Trade, TradeSide } from "@/lib/trades/types";
 import { whatIf, type WhatIfSide } from "@/lib/trades/whatIf";
+import { permalinkHash } from "@/lib/permalink";
 import { formatDate } from "./News";
 import Permalink from "./Permalink";
-import TradeWhatIf from "./TradeWhatIf";
+import TradeWhatIf, { toneColor, verdictOf } from "./TradeWhatIf";
 
 /**
  * Net points per manager across all trades: points received minus points given up. With `whatIfs`, also
@@ -47,6 +49,86 @@ export function tradeLedger(
 const whatIfs = new Map(
   trades.map((t) => [t.id, whatIf(t, trades, weeklyData, history.games, Number(t.date.slice(0, 4)))] as const),
 );
+
+/** "Nov 24" */
+const shortDate = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** A link to one trade's card further down the page. */
+const tradeHref = (t: Trade) => permalinkHash("trades", t.id);
+
+/**
+ * Every trade at the top of the page, newest first: who, when, who's ahead on points, and whether it
+ * was worth it for each side. Each one jumps to its full write-up.
+ */
+function TradeList({ list }: { list: Trade[] }) {
+  return (
+    <Card variant="outlined" id="all-trades" sx={{ p: { xs: 2.5, md: 3 } }}>
+      <Stack direction="row" sx={{ alignItems: "center", mb: 0.5 }}>
+        <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
+          All {list.length} trades this season
+        </Typography>
+        <Permalink tab="trades" anchor="all-trades" label="the list of trades" />
+      </Stack>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Newest first. &quot;Worth it&quot; is whether it won him games, from If this trade never happened. Tap one for
+        the full write-up.
+      </Typography>
+      <Box component="ol" aria-label="All trades" sx={{ listStyle: "none", p: 0, m: 0 }}>
+        {list.map((t) => {
+          const [a, b] = t.sides;
+          const [ta, tb] = [sideTotal(a), sideTotal(b)];
+          const ahead = ta === tb ? null : ta > tb ? a : b;
+          const sides = whatIfs.get(t.id);
+          return (
+            <Box
+              component="li"
+              key={t.id}
+              sx={{ borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}
+            >
+              <Link
+                href={tradeHref(t)}
+                underline="none"
+                color="inherit"
+                sx={{ display: "block", py: 1.25, "&:hover .trade-name": { textDecoration: "underline" } }}
+              >
+                <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "baseline" }}>
+                  <Typography className="trade-name" sx={{ fontWeight: 600, color: "primary.main" }}>
+                    {a.manager} ↔ {b.manager}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+                    {shortDate(t.date)}
+                  </Typography>
+                </Stack>
+                <Typography variant="body2" color="text.secondary">
+                  {ahead
+                    ? `${ahead.manager} ahead on points, ${formatPoints(Math.max(ta, tb))} to ${formatPoints(Math.min(ta, tb))}`
+                    : "Even on points"}
+                </Typography>
+                {sides && (
+                  <Typography variant="body2">
+                    {sides.map((s, i) => {
+                      const v = verdictOf(s);
+                      return (
+                        <Box component="span" key={s.manager}>
+                          {i > 0 && " · "}
+                          {s.manager}:{" "}
+                          <Box component="span" sx={{ color: toneColor[v.tone], fontWeight: 600 }}>
+                            {v.short}
+                          </Box>
+                        </Box>
+                      );
+                    })}
+                  </Typography>
+                )}
+              </Link>
+            </Box>
+          );
+        })}
+      </Box>
+    </Card>
+  );
+}
 
 function weeksLabel(weeks: number[]): string {
   return weeks.length === 1 ? `Week ${weeks[0]}` : `Weeks ${weeks[0]}–${weeks[weeks.length - 1]}`;
@@ -126,7 +208,7 @@ function TradeCard({ trade }: { trade: Trade }) {
             label={trade.verdict ? `${trade.verdict} winning` : "Too close to call"}
           />
           <Typography variant="caption" color="text.secondary">
-            {formatDate(trade.date)} · Points since trade ({weeksLabel(trade.weeksCounted)})
+            Traded {formatDate(trade.date)} · points counted {weeksLabel(trade.weeksCounted)}
           </Typography>
           <Permalink tab="trades" anchor={trade.id} label={`${a.manager} and ${b.manager} trade`} />
         </Stack>
@@ -177,6 +259,7 @@ export default function Trades() {
           <Typography color="text.secondary">No trades yet this season.</Typography>
         ) : (
           <Stack spacing={3}>
+            <TradeList list={trades} />
             <Card variant="outlined" id="trade-leaderboard" sx={{ p: { xs: 2.5, md: 3 } }}>
               <Stack direction="row" sx={{ alignItems: "center", mb: 0.5 }}>
                 <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
@@ -202,12 +285,29 @@ export default function Trades() {
                       "&:last-of-type": { borderBottom: 0 },
                     }}
                   >
-                    <Typography>
-                      {row.manager}{" "}
-                      <Typography component="span" variant="body2" color="text.secondary">
-                        · {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography>
+                        {row.manager}{" "}
+                        <Typography component="span" variant="body2" color="text.secondary">
+                          · {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                        </Typography>
                       </Typography>
-                    </Typography>
+                      <Typography variant="caption" component="p" color="text.secondary">
+                        {trades
+                          .filter((t) => t.sides.some((s) => s.manager === row.manager))
+                          .map((t, i) => {
+                            const other = t.sides.find((s) => s.manager !== row.manager)!.manager;
+                            return (
+                              <Box component="span" key={t.id}>
+                                {i > 0 && " · "}
+                                <Link href={tradeHref(t)} data-testid="ledger-trade">
+                                  with {other}, {shortDate(t.date)}
+                                </Link>
+                              </Box>
+                            );
+                          })}
+                      </Typography>
+                    </Box>
                     <Box sx={{ textAlign: "right" }}>
                       <Typography
                         sx={{

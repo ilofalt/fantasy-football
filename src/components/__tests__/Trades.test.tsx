@@ -78,9 +78,30 @@ describe("Trades", () => {
 
   it("adds each manager's games won or lost by trades to the leaderboard", () => {
     renderWithTheme(<Trades />);
-    const wins = screen.getAllByTestId("ledger-wins");
-    expect(wins).toHaveLength(screen.getAllByRole("listitem").filter((li) => li.closest("ol[aria-label]")).length);
+    const board = screen.getByRole("list", { name: "Trade leaderboard" });
+    const wins = within(board).getAllByTestId("ledger-wins");
+    expect(wins).toHaveLength(within(board).getAllByRole("listitem").length);
     for (const w of wins) expect(w.textContent).toMatch(/^(No net wins|[+−]\d+(\.5)? wins?)$/);
+  });
+
+  it("lists every trade at the top, each linking to its write-up", () => {
+    renderWithTheme(<Trades />);
+    const list = screen.getByRole("list", { name: "All trades" });
+    const links = within(list).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(trades.map((t) => `#trades/${t.id}`));
+    // Every link has a card to land on.
+    for (const t of trades) expect(document.getElementById(t.id)).not.toBeNull();
+  });
+
+  it("links each leaderboard row to that manager's trades", () => {
+    renderWithTheme(<Trades />);
+    const board = screen.getByRole("list", { name: "Trade leaderboard" });
+    for (const row of within(board).getAllByRole("listitem")) {
+      const manager = row.textContent!.split(" ")[0];
+      const mine = trades.filter((t) => t.sides.some((s) => s.manager === manager));
+      const links = within(row).getAllByTestId("ledger-trade");
+      expect(links.map((l) => l.getAttribute("href"))).toEqual(mine.map((t) => `#trades/${t.id}`));
+    }
   });
 
   it("shows every traded player", () => {

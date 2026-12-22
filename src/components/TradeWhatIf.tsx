@@ -14,16 +14,24 @@ const wins = (n: number) => {
   return `${Number.isInteger(v) ? v : v.toFixed(1)} ${v === 1 ? "win" : "wins"}`;
 };
 
-/** Worth it or not, for one side: games first, then points. */
-export function verdictOf(s: WhatIfSide): { text: string; tone: "good" | "bad" | "even" } {
-  if (s.winsGained > 0) return { text: `Worth it: ${wins(s.winsGained)} more`, tone: "good" };
-  if (s.winsGained < 0) return { text: `Not worth it: cost him ${wins(s.winsGained)}`, tone: "bad" };
-  if (s.pointsGained >= 5) return { text: "Helped, but didn't change a game", tone: "even" };
-  if (s.pointsGained <= -5) return { text: "Hurt, but didn't change a game", tone: "even" };
-  return { text: "Made no difference", tone: "even" };
+/** Worth it or not, for one side: games first, then points. `short` is for the list of trades. */
+export function verdictOf(s: WhatIfSide): { text: string; short: string; tone: "good" | "bad" | "even" } {
+  if (s.winsGained > 0)
+    return { text: `Worth it: ${wins(s.winsGained)} more`, short: `worth it, +${wins(s.winsGained)}`, tone: "good" };
+  if (s.winsGained < 0)
+    return {
+      text: `Not worth it: cost him ${wins(s.winsGained)}`,
+      short: `not worth it, −${wins(s.winsGained)}`,
+      tone: "bad",
+    };
+  if (s.pointsGained >= 5)
+    return { text: "Helped, but didn't change a game", short: "helped, no games changed", tone: "even" };
+  if (s.pointsGained <= -5)
+    return { text: "Hurt, but didn't change a game", short: "hurt, no games changed", tone: "even" };
+  return { text: "Made no difference", short: "no difference", tone: "even" };
 }
 
-const toneColor = { good: "success.main", bad: "error.main", even: "text.secondary" } as const;
+export const toneColor = { good: "success.main", bad: "error.main", even: "text.secondary" } as const;
 
 function seedText(s: WhatIfSide): string {
   if (s.seed === s.seedWithout) return `${ordinal(s.seed)} either way`;
