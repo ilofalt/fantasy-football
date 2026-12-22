@@ -16,10 +16,11 @@ import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
+import Portal from "@mui/material/Portal";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
-import ResponsiveDialog from "@/components/ResponsiveDialog";
+import ResponsiveDialog, { SideRoom } from "@/components/ResponsiveDialog";
 import { clearDay, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
 import { liveNow } from "@/lib/beta/rules";
 import LiveGameBox from "@/components/LiveGameBox";
@@ -248,16 +249,17 @@ function useDesktop() {
 /** A side panel on desktop, over the page (which stays put), and a bottom sheet on a phone. */
 function CardShell({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   const desktop = useDesktop();
-  // A player tapped inside a window (a matchup) opens as a window over it, not a panel behind it.
+  // A player tapped inside a window (a matchup) opens in the same panel, drawn over the window, which
+  // moves left to make room (SideRoom). Out of a window it sits just above the header, under any window.
   const [inWindow] = useState(() => !!document.querySelector(".MuiDialog-root"));
-  if (!desktop || inWindow) {
+  if (!desktop) {
     return (
       <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
         {children}
       </ResponsiveDialog>
     );
   }
-  return (
+  const panel = (
     <Drawer
       variant="persistent"
       anchor="right"
@@ -271,7 +273,9 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
             borderLeft: 1,
             borderColor: "divider",
             boxShadow: 8,
-            zIndex: (t) => t.zIndex.appBar + 1,
+            // Over a window it shares the window's layer and, added to the page after it, sits on top; a
+            // window opened from the panel (Add player) comes later still and sits on top of the panel.
+            zIndex: (t) => (inWindow ? t.zIndex.modal : t.zIndex.appBar + 1),
           },
         },
       }}
@@ -287,6 +291,7 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
       {children}
     </Drawer>
   );
+  return inWindow ? <Portal>{panel}</Portal> : panel;
 }
 
 function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInput | null; onClose: () => void }) {
@@ -629,12 +634,20 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 }
 
 export default function PlayerCardProvider({ children }: { children: ReactNode }) {
-  const [card, setCard] = useState<{ p: BetaPlayer; react: ChatTargetInput | null } | null>(null);
-  const open = useCallback((p: BetaPlayer, react?: ChatTargetInput | null) => setCard({ p, react: react ?? null }), []);
+  const desktop = useDesktop();
+  // n: each open is a fresh card, so one opened again from a window lands on top of it.
+  const [card, setCard] = useState<{ p: BetaPlayer; react: ChatTargetInput | null; n: number } | null>(null);
+  const open = useCallback(
+    (p: BetaPlayer, react?: ChatTargetInput | null) =>
+      setCard((c) => ({ p, react: react ?? null, n: (c?.n ?? 0) + 1 })),
+    [],
+  );
   return (
     <OpenCard.Provider value={open}>
-      {children}
-      {card && <CardDialog key={card.p.id} p={card.p} react={card.react} onClose={() => setCard(null)} />}
+      <SideRoom.Provider value={card && desktop ? PANEL_WIDTH : 0}>
+        {children}
+        {card && <CardDialog key={card.n} p={card.p} react={card.react} onClose={() => setCard(null)} />}
+      </SideRoom.Provider>
     </OpenCard.Provider>
   );
 }

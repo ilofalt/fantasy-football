@@ -1,5 +1,6 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import Box from "@mui/material/Box";
 import Dialog, { type DialogProps } from "@mui/material/Dialog";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
@@ -17,6 +18,12 @@ type Props = Pick<DialogProps, "open" | "maxWidth" | "fullWidth" | "children"> &
 const noop = () => {};
 
 /**
+ * Room a panel takes on the right of the screen (the player card on desktop), in px. A window open
+ * under it moves left to make room, and lets the panel take focus.
+ */
+export const SideRoom = createContext(0);
+
+/**
  * A popup that's a normal centered dialog on a computer and a bottom sheet on
  * a phone: it slides up from the bottom, has a grab handle, and closes with a
  * swipe down (or a tap outside), like a native iPhone sheet.
@@ -24,6 +31,7 @@ const noop = () => {};
 export default function ResponsiveDialog({ open, onClose, maxWidth, fullWidth, children, paperSx, ...rest }: Props) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down("sm"), { noSsr: true });
+  const room = useContext(SideRoom);
 
   if (!phone) {
     return (
@@ -34,6 +42,10 @@ export default function ResponsiveDialog({ open, onClose, maxWidth, fullWidth, c
         fullWidth={fullWidth}
         aria-labelledby={rest["aria-labelledby"]}
         slotProps={paperSx ? { paper: { sx: paperSx } } : undefined}
+        disableEnforceFocus={room > 0}
+        sx={{
+          "& .MuiDialog-container": { pr: `${room}px`, transition: theme.transitions.create("padding-right") },
+        }}
       >
         {children}
       </Dialog>
