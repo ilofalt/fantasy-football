@@ -53,10 +53,11 @@ const SS_BASE: Rules = {
   activeSize: SS_SPOTS,
   bench: 0,
   slotLimits: { QB: 1, RB: 2, WR: 2, TE: 1, "W/R/T": 1, K: 0, DEF: 0, BN: 0, IR: 0 },
-  slotOrder: ["QB", "RB", "WR", "TE", "W/R/T"],
-  // The QB spot takes anyone: by the later rounds there aren't enough quarterbacks left for 12 teams.
+  // The superflex takes anyone, quarterbacks included, and is the only spot a quarterback can play: by the later
+  // rounds there aren't enough of them left for 12 teams. It's saved as "QB"; slotName and slotShort name it.
+  slotOrder: ["RB", "WR", "TE", "W/R/T", "QB"],
   eligible: { QB: SKILL, RB: ["RB"], WR: ["WR"], TE: ["TE"], "W/R/T": ["RB", "WR", "TE"], K: [], DEF: [], BN: SKILL, IR: [] },
-  starterSlots: ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T"],
+  starterSlots: ["RB", "RB", "WR", "WR", "TE", "W/R/T", "QB"],
   positions: SKILL,
 };
 /** While everyone picks who to keep: the whole Yahoo roster is there, and the starting spots are the picks. */
@@ -140,6 +141,11 @@ export function overBy(state: Pick<BetaState, "ss" | "week" | "teams">, players:
   const byes = Math.min(SS_BENCH, players.filter((p) => onBye(state, p)).length);
   return Math.max(1, players.length - SS_SPOTS - byes);
 }
+
+/** A lineup slot's name: Second Season's "QB" slot is its superflex. */
+export const slotName = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) => (state?.ss && slot === "QB" ? "Superflex" : slot);
+/** The same for a narrow column. */
+export const slotShort = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) => (state?.ss && slot === "QB" ? "SFLX" : slot);
 
 // --- Weeks ---------------------------------------------------------------------
 

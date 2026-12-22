@@ -33,7 +33,7 @@ export function TradeAnalyzer({
     if (!state || parties.some((m) => !state.teams[m])) return null;
     const everyone = parties.flatMap((m) => state.teams[m].roster);
     if (!everyone.some((r) => projOf(r) !== null)) return null;
-    const best = (list: typeof everyone) => bestLineup(list.map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 })));
+    const best = (list: typeof everyone) => bestLineup(list.map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 })), !!state.ss);
     return parties.map((m) => {
       const out = legs.filter((l) => l.from === m).flatMap((l) => l.players);
       const inn = legs.filter((l) => l.to === m).flatMap((l) => l.players);

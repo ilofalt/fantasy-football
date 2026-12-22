@@ -12,7 +12,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { activeCount, ownerOf } from "@/lib/beta/engine";
-import { overBy, rulesOf } from "@/lib/beta/rules";
+import { overBy, rulesOf, slotShort } from "@/lib/beta/rules";
 import { ACTIVE_SIZE, LAST_WEEK, type BetaPlayer, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { Section, SectionBody } from "./ui";
@@ -37,7 +37,7 @@ export function RosterEditor() {
   // Second Season finds everyone a spot when it saves.
   const fits = !!state.ss?.cut;
   const crowded = fits ? [] : slotOrder.filter((s) => roster.filter((r) => r.slot === s).length > slotLimits[s]);
-  const problem = fits ? (overBy(state, roster) > 0 ? "Those players don't all fit: QB (or anyone), 2 RB, 2 WR, TE and FLEX." : null) : active > activeSize ? `${active} active players; the limit is ${activeSize}.` : crowded.length ? `Too many players in ${crowded.map(slotName).join(", ")}.` : null;
+  const problem = fits ? (overBy(state, roster) > 0 ? "Those players don't all fit: 2 RB, 2 WR, TE, FLEX and superflex." : null) : active > activeSize ? `${active} active players; the limit is ${activeSize}.` : crowded.length ? `Too many players in ${crowded.map(slotName).join(", ")}.` : null;
   const free = players.filter((p) => !roster.some((r) => r.id === p.id) && (!ownerOf(state, p.id) || ownerOf(state, p.id) === manager));
   return (
     <>
@@ -68,7 +68,7 @@ export function RosterEditor() {
                   >
                     {(slotOrder.includes(r.slot) ? slotOrder : [...slotOrder, r.slot]).filter((s) => eligible[s].includes(r.pos)).map((s) => (
                       <MenuItem key={s} value={s}>
-                        {slotName(s)}
+                        {slotName(slotShort(state, s))}
                       </MenuItem>
                     ))}
                   </TextField>

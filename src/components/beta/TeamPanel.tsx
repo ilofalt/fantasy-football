@@ -23,7 +23,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { activeCount, irProblem, isOutStatus, staysOnIr } from "@/lib/beta/engine";
-import { canBench, rulesOf, weekName } from "@/lib/beta/rules";
+import { canBench, rulesOf, slotName, slotShort, weekName } from "@/lib/beta/rules";
 import { SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { lineupProblems, optimalLineup, type LineupPlayer, type LineupProblem } from "@/lib/beta/lineup";
 import { useBeta } from "./BetaContext";
@@ -37,6 +37,13 @@ import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
+/** What to call a slot here: `short` for its badge ("FLEX", "SFLX"), `label` and `full` in a sentence. */
+function useSlotNames() {
+  const { state } = useBeta();
+  const short = (slot: string) => (slot === "W/R/T" ? "FLEX" : slotShort(state, slot));
+  const label = (slot: string) => SLOT_LABEL[slot] ?? slotName(state, slot);
+  return { short, label, full: (slot: string) => (slot === "W/R/T" ? "FLEX" : label(slot)) };
+}
 // A starter who's Out (or on IR) gets a red edge and a light red tint, so the hole in the lineup is hard to miss.
 const outTint = (t: Theme) => alpha(t.palette.error.main, t.palette.mode === "dark" ? 0.16 : 0.07);
 const outEdge = (t: Theme) => `inset 3px 0 0 ${t.palette.error.main}`;
@@ -52,6 +59,7 @@ const SECTIONS: { label: string; slots: readonly string[] }[] = [
 export default function TeamPanel() {
   const { league, me, state, run, busy, pointsOf, projOf, injuryOf, injuriesLoaded, lockedOf, gameOf } = useBeta();
   const { value: statOf } = useStatValue();
+  const names = useSlotNames();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
   const mine = viewing === me;
@@ -104,7 +112,7 @@ export default function TeamPanel() {
       return;
     }
     if (!eligible[to].includes(r.pos)) {
-      setNote(`${r.name} can't play ${SLOT_LABEL[to] ?? to}.`);
+      setNote(`${r.name} can't play ${names.label(to)}.`);
       return;
     }
     // Only players listed as Out or on injured reserve can go on IR (anyone already there can stay).
@@ -119,7 +127,7 @@ export default function TeamPanel() {
     if (inTo.length >= slotLimits[to]) {
       const other = inTo.find((x) => eligible[from].includes(x.pos) && !lockedOf(x) && (from !== "IR" || x.slot === "IR" || isOutStatus(injuryOf(x)?.status)));
       if (!other) {
-        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !eligible[from].includes(x.pos)) ? `${SLOT_LABEL[to] ?? to} is held by a player whose game has started.` : tight && to === "BN" ? "Your bench spots are taken." : parking ? "Your IR spot is taken." : `Nobody in ${SLOT_LABEL[to] ?? to} can take ${SLOT_LABEL[from] ?? from}, so ${r.name} can't swap in.`);
+        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !eligible[from].includes(x.pos)) ? `${names.label(to)} is held by a player whose game has started.` : tight && to === "BN" ? "Your bench spots are taken." : parking ? "Your IR spot is taken." : `Nobody in ${names.label(to)} can take ${names.label(from)}, so ${r.name} can't swap in.`);
         return;
       }
       next[other.id] = from;
@@ -172,7 +180,7 @@ export default function TeamPanel() {
     }
     const benchOpen = !tight || team.roster.filter((x) => slotOf(x) === "BN").length < bench;
     if (from !== "BN" && benchOpen && canBench(state, r)) out.push({ key: "bench", slot: "BN", other: null });
-    const rank = (o: SwapOption) => SLOT_ORDER.indexOf(o.slot as (typeof SLOT_ORDER)[number]);
+    const rank = (o: SwapOption) => slotOrder.indexOf(o.slot);
     return out.sort((a, b) => rank(a) - rank(b) || (b.other ? (projOf(b.other) ?? 0) : -1) - (a.other ? (projOf(a.other) ?? 0) : -1));
   };
   const swapping = swapId ? team.roster.find((x) => x.id === swapId) : undefined;
@@ -180,7 +188,7 @@ export default function TeamPanel() {
   // Everyone who can move into an empty spot: for the bench, any starter (his spot is left empty);
   // for a starting spot, anyone who can play it (bench players first); for IR, players listed as Out.
   const fillOptions = (slot: string): RosterEntry[] => {
-    const where = (x: RosterEntry) => SLOT_ORDER.indexOf(slotOf(x) as (typeof SLOT_ORDER)[number]);
+    const where = (x: RosterEntry) => slotOrder.indexOf(slotOf(x));
     const benchFirst = (x: RosterEntry) => (slotOf(x) === "BN" ? 0 : 1);
     return team.roster
       .filter((x) => slotOf(x) !== slot && !lockedOf(x) && eligible[slot].includes(x.pos) && (slot !== "BN" || canBench(state, x)) && (slot !== "IR" || outOrIr(x)))
@@ -206,7 +214,7 @@ export default function TeamPanel() {
   }));
   // An empty spot only counts while someone could still move into it.
   const problems = mine && !tight && !state.settings.lineupsLocked ? lineupProblems(lineupNow).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0) : [];
-  const best = optimalLineup(lineupNow);
+  const best = optimalLineup(lineupNow, !!state.ss);
   const canOptimize = mine && !tight && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
 
   // A healthy player on IR blocks every add and claim until he's moved or dropped.
@@ -380,7 +388,7 @@ export default function TeamPanel() {
                     >
                       <TableCell>
                         <Box sx={[{ display: "inline-block", minWidth: 44, textAlign: "center", fontWeight: 700, fontSize: "0.75rem", px: 0.75, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r?.pos, slot)] as SxProps<Theme>}>
-                          {shortSlot(slot)}
+                          {names.short(slot)}
                         </Box>
                       </TableCell>
                       {r ? (
@@ -428,7 +436,7 @@ export default function TeamPanel() {
                                     .filter((x) => eligible[x].includes(r.pos) && (x !== "BN" || r.slot === "BN" || canBench(state, r)) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
                                     .map((x) => (
                                       <MenuItem key={x} value={x}>
-                                        {SLOT_LABEL[x] ?? x}
+                                        {names.label(x)}
                                       </MenuItem>
                                     ))}
                                 </Select>
@@ -508,17 +516,17 @@ export default function TeamPanel() {
                       data-starter={section.label === "Starters" ? slot : undefined}
                       disabled={!canFill}
                       onClick={() => setFillSlot(slot)}
-                      aria-label={`Fill the empty ${SLOT_LABEL[slot] ?? slot} spot`}
+                      aria-label={`Fill the empty ${names.label(slot)} spot`}
                       sx={{ display: "flex", width: "100%", justifyContent: "flex-start", gap: 0.75, alignItems: "center", py: 0.375, px: 0.5, minHeight: 36, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary", "&:hover": { bgcolor: "action.hover" } }}
                     >
                       <Box sx={{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1, borderStyle: "dashed", borderColor: "divider" }}>
-                        {shortSlot(slot)}
+                        {names.short(slot)}
                       </Box>
                       <Box>{canFill ? "Empty · tap to fill" : "(empty)"}</Box>
                     </ButtonBase>
                   ) : (
                     <Stack key={`${slot}-m-empty-${section.label}-${i}`} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={1} sx={{ py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary" }}>
-                      <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slot}</Box>
+                      <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slotShort(state, slot)}</Box>
                       <Box>(empty)</Box>
                     </Stack>
                   );
@@ -537,7 +545,7 @@ export default function TeamPanel() {
                         variant="outlined"
                         disabled={state.settings.lineupsLocked || locked || busy}
                         onClick={() => setSwapId(r.id)}
-                        aria-label={`Move ${r.name} (now ${SLOT_LABEL[slotOf(r)] ?? slotOf(r)})`}
+                        aria-label={`Move ${r.name} (now ${names.label(slotOf(r))})`}
                         sx={[
                           { width: 52, minWidth: 0, flexShrink: 0, px: 0, py: 0.25, fontSize: "0.72rem", fontWeight: 700, lineHeight: 1.6, borderRadius: 2 },
                           posBadgeSx(r.pos, slotOf(r)),
@@ -545,17 +553,17 @@ export default function TeamPanel() {
                           { "&.Mui-disabled": { opacity: 0.55 } },
                         ] as SxProps<Theme>}
                       >
-                        {shortSlot(slotOf(r))}
+                        {names.short(slotOf(r))}
                       </Button>
                     ) : mine ? (
                       <YahooLock plain>
                         <Box sx={[{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r.pos, slot)] as SxProps<Theme>}>
-                          {shortSlot(slot)}
+                          {names.short(slot)}
                         </Box>
                       </YahooLock>
                     ) : (
                       <Box sx={[{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r.pos, slot)] as SxProps<Theme>}>
-                        {shortSlot(slot)}
+                        {names.short(slot)}
                       </Box>
                     )}
                     <PlayerAvatar p={r} size={26} />
@@ -682,17 +690,16 @@ export default function TeamPanel() {
   );
 }
 
-const shortSlot = (slot: string) => (slot === "W/R/T" ? "FLEX" : slot);
-
 /** One lineup problem in a few words: "Kelce on a bye", "Empty FLEX", "Nacua is Out". */
-function problemText(x: LineupProblem): string {
+function problemText(x: LineupProblem, names: ReturnType<typeof useSlotNames>): string {
   const last = (name?: string) => (name ?? "").split(" ").slice(1).join(" ") || name || "";
-  if (x.kind === "empty") return `Empty ${shortSlot(x.slot)}`;
+  if (x.kind === "empty") return `Empty ${names.short(x.slot)}`;
   return x.kind === "bye" ? `${last(x.name)} on a bye` : `${last(x.name)} is Out`;
 }
 
 /** The warning above your lineup: how many problems, what they are, and a button to fix them. */
 function ProblemBar({ problems, onFix }: { problems: LineupProblem[]; onFix: () => void }) {
+  const names = useSlotNames();
   const n = problems.length;
   return (
     <Stack
@@ -714,7 +721,7 @@ function ProblemBar({ problems, onFix }: { problems: LineupProblem[]; onFix: () 
         <Box component="span" sx={{ fontWeight: 700, color: "warning.main" }}>
           {n} lineup problem{n === 1 ? "" : "s"}:
         </Box>{" "}
-        {problems.map(problemText).join(" · ")}
+        {problems.map((x) => problemText(x, names)).join(" · ")}
       </Typography>
       <YahooLock>
         <Button size="small" variant="outlined" color="warning" startIcon={<AutoFixHighIcon />} onClick={onFix} sx={{ flexShrink: 0, py: { xs: 0, md: 0.25 } }}>
@@ -742,14 +749,14 @@ function BestLineupSheet({
   onClose: () => void;
   onUse: () => void;
 }) {
-  const { busy, pointsOf, projOf } = useBeta();
+  const { busy, state, pointsOf, projOf } = useBeta();
   const starting = (slot: string) => slot !== "BN" && slot !== "IR";
   const value = (r: RosterEntry) => pointsOf(r) ?? projOf(r) ?? 0;
   const slotIn = (r: RosterEntry) => best[r.id] ?? slotOf(r);
   const total = (slot: (r: RosterEntry) => string) => roster.filter((r) => starting(slot(r))).reduce((s, r) => s + value(r), 0);
   const before = total(slotOf);
   const after = total(slotIn);
-  const order = (slot: string) => SLOT_ORDER.indexOf(slot as (typeof SLOT_ORDER)[number]);
+  const order = (slot: string) => rulesOf(state).slotOrder.indexOf(slot);
   const moved = roster.filter((r) => slotIn(r) !== slotOf(r));
   // Starters who change spots (a receiver moving to the flex) count as moving in too.
   const ins = moved.filter((r) => starting(slotIn(r))).sort((a, b) => order(slotIn(a)) - order(slotIn(b)));
@@ -882,6 +889,7 @@ function SwapSheet({
 /** One row in the swap and fill sheets: the slot, the player (or the empty spot) and his points. */
 function SheetRow({ p, slot, extra, title }: { p: RosterEntry | null; slot: string; extra?: ReactNode; title?: string }) {
   const { pointsOf, projOf, gameOf, injuryOf, photoOf } = useBeta();
+  const names = useSlotNames();
   const score = (p: RosterEntry) => {
     const pts = pointsOf(p);
     return pts !== null ? { v: pts.toFixed(2), proj: false } : { v: cell(projOf(p)), proj: true };
@@ -889,7 +897,7 @@ function SheetRow({ p, slot, extra, title }: { p: RosterEntry | null; slot: stri
   return (
     <>
       <Box sx={[{ width: 48, flexShrink: 0, textAlign: "center", fontSize: "0.72rem", fontWeight: 700, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(p?.pos, slot)] as SxProps<Theme>}>
-        {shortSlot(slot)}
+        {names.short(slot)}
       </Box>
       {/* A plain picture: PlayerAvatar is a button, and the row already is one. */}
       {p ? (
@@ -902,7 +910,7 @@ function SheetRow({ p, slot, extra, title }: { p: RosterEntry | null; slot: stri
       <Box sx={{ flex: 1, minWidth: 0, textAlign: "left" }}>
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
           <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.9rem", minWidth: 0 }}>
-            {p ? p.name : title ? title : slot === "BN" ? "Move to the bench" : `Empty ${SLOT_LABEL[slot] ?? shortSlot(slot)} spot`}
+            {p ? p.name : title ? title : slot === "BN" ? "Move to the bench" : `Empty ${names.full(slot)} spot`}
           </Typography>
           {/* Plain text, not the tappable tag: the whole row is already a button. */}
           {p && injuryLabel(p, injuryOf) && (
@@ -946,7 +954,8 @@ function FillSheet({
   onPick: (p: RosterEntry) => void;
 }) {
   const { busy } = useBeta();
-  const name = SLOT_LABEL[slot] ?? shortSlot(slot);
+  const names = useSlotNames();
+  const name = names.full(slot);
   const groups = [
     { label: "Starting lineup", items: options.filter((p) => slotOf(p) !== "BN" && slotOf(p) !== "IR") },
     { label: "Bench", items: options.filter((p) => slotOf(p) === "BN") },

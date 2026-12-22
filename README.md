@@ -84,6 +84,8 @@ The **SS Beta** button opens `/ss.html`: the league's game over the real NFL pla
 
 - [`src/lib/beta/rules.ts`](src/lib/beta/rules.ts): what differs per league. Use `rulesOf(state)`, `weekName` and `liveNow` instead of the constants in `types.ts`. [`src/lib/beta/second.ts`](src/lib/beta/second.ts): the cut to 7, scoring, eliminated teams, the bye bench and FAAB bonuses.
 - Its data is `SS#STATE` and `SS#CHAT`, served by `/api/ss/*` ([`lambda/auth/second.ts`](lambda/auth/second.ts)), which runs the beta's code on a store of its own. Weeks 19-22 are the four rounds; ESPN's week 4 is the Pro Bowl.
+- The lineup is 2 RB, 2 WR, TE, FLEX and a superflex, which is saved as the `QB` slot and takes any position.
+- **It never counts in the league's history.** Its results stay in `SS#STATE`: don't add them to `src/content/history`, the records, the all-time series, trading cards or recaps.
 - The commissioner can start a practice run any time. The real game starts by itself, replacing it, on or after Jan 5, 2027, once the Week 17 file is marked `"final"`. Keep-7 picks are due Jan 6 at 11:59 PM Mountain, or the night after it starts if that's later.
 - Notifications (the start, and once a round for eliminated players) are `SS_NOTIFICATIONS` in [`src/lib/notify/config.ts`](src/lib/notify/config.ts).
 

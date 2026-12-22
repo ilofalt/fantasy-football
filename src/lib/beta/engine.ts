@@ -26,7 +26,7 @@ import {
   REGULAR_SEASON_WEEKS,
   TRADE_EXPIRY_MS,
 } from "./types";
-import { addsClosed, canBench, eliminated, fitLineup, LAST_ROUND, liveNow, overBy, rulesOf, weekName } from "./rules";
+import { addsClosed, canBench, eliminated, fitLineup, LAST_ROUND, liveNow, overBy, rulesOf, slotName, weekName } from "./rules";
 
 // The league's rules as pure functions over BetaState. The Lambda runs these
 // against the stored state; the page imports the same helpers to show who can
@@ -282,14 +282,14 @@ export function setLineup(
     if (!entry || seen.has(entry.id)) return fail("That lineup doesn't match your roster.");
     seen.add(entry.id);
     if (typeof a.slot !== "string" || !rules.eligible[a.slot]) return fail("Unknown lineup slot.");
-    if (!rules.eligible[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
+    if (!rules.eligible[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${slotName(s, a.slot)}.`);
     // Coming off IR to the bench is always allowed: neither spot scores.
     if (a.slot !== entry.slot && started.has(entry.team) && !(entry.slot === "IR" && a.slot === "BN")) return fail(lockedMsg(entry));
     if (a.slot === "BN" && entry.slot !== "BN" && !canBench(s, entry)) return fail(`Only players on a bye can be benched, and ${entry.name} isn't on one.`);
     // Moving someone onto IR needs him listed as Out or on injured reserve. Anyone already there can stay.
     if (a.slot === "IR" && entry.slot !== "IR" && isOut && !isOut(entry)) return fail(irMsg(entry));
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
-    if (counts[a.slot] > rules.slotLimits[a.slot]) return fail(`Too many players in ${a.slot === "BN" ? "the bench" : a.slot}.`);
+    if (counts[a.slot] > rules.slotLimits[a.slot]) return fail(`Too many players in ${a.slot === "BN" ? "the bench" : slotName(s, a.slot)}.`);
   }
   const active = slots.filter((a) => a.slot !== "IR").length;
   if (active > rules.activeSize && active > activeCount(team)) return fail(`That would put you at ${active} active players and the limit is ${rules.activeSize}. Drop someone first.`);
@@ -1343,18 +1343,18 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
     const p = e?.player;
     const slot = e?.slot;
     if (!isPlayer(p) || typeof slot !== "string" || !rules.eligible[slot]) return fail("A player on that roster isn't valid.");
-    if (!rules.eligible[slot].includes(p.pos)) return fail(`${p.name} can't play ${slot}.`);
+    if (!rules.eligible[slot].includes(p.pos)) return fail(`${p.name} can't play ${slotName(s, slot)}.`);
     if (roster.some((r) => r.id === p.id)) return fail(`${p.name} is on there twice.`);
     const owner = ownerOf(s, p.id);
     if (owner && owner !== manager) return fail(`${p.name} is on ${owner}'s team. Take him off there first.`);
     counts[slot] = (counts[slot] ?? 0) + 1;
     // Second Season finds everyone a spot below.
-    if (!s.ss?.cut && counts[slot] > rules.slotLimits[slot]) return fail(`Too many players in ${slot}.`);
+    if (!s.ss?.cut && counts[slot] > rules.slotLimits[slot]) return fail(`Too many players in ${slotName(s, slot)}.`);
     roster.push({ ...asPlayer(p), slot });
   }
   if (s.ss?.cut) {
     const fit = fitLineup(s, roster);
-    if (!fit) return fail("Those players don't all fit: QB (or anyone), 2 RB, 2 WR, TE and FLEX, plus up to 2 benched on a bye.");
+    if (!fit) return fail("Those players don't all fit: 2 RB, 2 WR, TE, FLEX and superflex, plus up to 2 benched on a bye.");
     roster = fit;
   } else if (roster.filter((r) => r.slot !== "IR").length > rules.activeSize) return fail(`A team can have ${rules.activeSize} active players${s.ss ? "" : ", plus one on IR"}.`);
   const added = roster.filter((r) => !team.roster.some((x) => x.id === r.id));

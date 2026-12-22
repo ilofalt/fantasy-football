@@ -30,7 +30,7 @@ import type { PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { liveEntryOf, seedingOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
-import { lastWeekOf, liveNow, rulesOf, weekName, weekShort } from "@/lib/beta/rules";
+import { lastWeekOf, liveNow, rulesOf, slotShort, weekName, weekShort } from "@/lib/beta/rules";
 import type { BetaPlayer, Pos, RosterEntry } from "@/lib/beta/types";
 import type { NflGame } from "@/lib/beta/client";
 import { finalLine, liveLine, playerKey } from "@/lib/live/types";
@@ -443,7 +443,7 @@ function Lineups({ left, right, showProj, week, managers }: { left: Row[]; right
                 <PlayerCell row={x} side="left" week={week} manager={managers[0]} />
                 <Points row={x} other={y} showProj={showProj} align="right" />
                 <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center", fontWeight: 700, fontSize: { xs: "0.65rem", sm: "0.75rem" }, whiteSpace: "nowrap" }}>
-                  {x.slot}
+                  {slotShort(state, x.slot)}
                 </Typography>
                 <Points row={y} other={x} showProj={showProj} align="left" />
                 <PlayerCell row={y} side="right" week={week} manager={managers[1]} />
