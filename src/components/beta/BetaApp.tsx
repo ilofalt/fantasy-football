@@ -27,6 +27,7 @@ import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import NewspaperIcon from "@mui/icons-material/Newspaper";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import AccountMenu from "@/components/AccountMenu";
+import NotificationPrompt from "@/components/NotificationPrompt";
 import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
@@ -616,6 +617,8 @@ function Body({ header }: { header?: ReactNode }) {
         </Box>
       </Box>
 
+      <NotificationPrompt />
+
       {signedIn && nav.length > 0 && (
         <Box sx={{ display: { xs: "block", sm: "none" } }}>
           <BottomNav
@@ -721,7 +724,7 @@ function Header() {
                 </IconButton>
               </Tooltip>
             )}
-            <AccountMenu compact notifications={!!league || second} links={[league ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" } : { label: "← League site", href: "/" }]} />
+            <AccountMenu compact notifications links={[league ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" } : { label: "← League site", href: "/" }]} />
             <ColorModeToggle />
           </Stack>
         </Toolbar>

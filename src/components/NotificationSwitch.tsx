@@ -8,6 +8,13 @@ import { NOTIFICATIONS_ON } from "@/lib/notify/config";
 
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+/** When to next ask someone to turn them on (NotificationPrompt): a time, or "never" once they've turned them off by hand. */
+export const ASK_KEY = "ff-notifications-ask";
+/** Asking could work here: this browser has them and they aren't blocked. */
+export const canAsk = () => NOTIFICATIONS_ON && supported() && Notification.permission !== "denied";
+/** Fired when they're switched, so every switch on the page agrees. */
+const CHANGED = "ff-notifications-changed";
+
 /** The server's key as the bytes every browser takes. */
 const keyBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
@@ -52,14 +59,17 @@ async function signUp(reg: ServiceWorkerRegistration): Promise<PushSubscription>
   }
 }
 
-/** Whether this browser's notifications are on, a way to switch them, and a test. */
-function useNotifications() {
-  const [on, setOn] = useState(false);
+/** Whether this browser's notifications are on (null until that's known), a way to switch them, and a test. */
+export function useNotifications() {
+  const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (!NOTIFICATIONS_ON || !supported()) return;
-    navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => setOn(!!s && Notification.permission === "granted")).catch(() => {});
+    const check = () => navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => setOn(!!s && Notification.permission === "granted")).catch(() => {});
+    check();
+    window.addEventListener(CHANGED, check);
+    return () => window.removeEventListener(CHANGED, check);
   }, []);
 
   const run = async (work: () => Promise<void>) => {
@@ -91,6 +101,7 @@ function useNotifications() {
         throw err;
       }
       setOn(true);
+      window.dispatchEvent(new Event(CHANGED));
       setNote(sent >= 200 && sent < 300 ? "Test sent" : `They're on, but the test didn't go out (${sent || "no answer"})`);
     });
 
@@ -102,6 +113,12 @@ function useNotifications() {
         await sub.unsubscribe();
       }
       setOn(false);
+      try {
+        localStorage.setItem(ASK_KEY, "never");
+      } catch {
+        // ignore
+      }
+      window.dispatchEvent(new Event(CHANGED));
     });
 
   return { on, busy, note, turnOn, turnOff };

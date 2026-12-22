@@ -89,7 +89,7 @@ export default function InstallPrompt() {
         <Box component="span" sx={{ display: "inline-flex", verticalAlign: "text-bottom", color: "primary.main" }}>
           <IosShareIcon fontSize="small" aria-label="Share" />
         </Box>{" "}
-        then <strong>Add to Home Screen</strong> to put the league on your phone like a real app.
+        then <strong>Add to Home Screen</strong> to put the league on your phone like a real app. On an iPhone, that&apos;s also how you get notifications.
       </Typography>
     </Paper>
   );
