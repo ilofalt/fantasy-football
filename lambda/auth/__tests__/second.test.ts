@@ -18,10 +18,10 @@ const mockStarted = jest.fn<Promise<Set<string>>, unknown[]>(async () => new Set
 jest.mock("../beta-games", () => ({ startedTeams: (...a: unknown[]) => mockStarted(...a) }));
 jest.mock("../beta-live", () => ({ getLive: async () => null }));
 jest.mock("../beta-profile", () => ({ ...jest.requireActual("../beta-profile"), loadSeasonPoints: async () => null }));
-const mockSent: { to: string; title: string }[] = [];
+const mockSent: { to: string; title: string; body?: string }[] = [];
 jest.mock("../notify", () => ({
   ...jest.requireActual("../notify"),
-  deliver: async (_: unknown, notes: { to: string; title: string }[]) => void mockSent.push(...notes),
+  deliver: async (_: unknown, notes: { to: string; title: string; body?: string }[]) => void mockSent.push(...notes),
 }));
 let mockSeeds: Record<string, number> | null = null;
 jest.mock("../beta-news", () => ({
@@ -133,13 +133,11 @@ describe("on its own", () => {
     await secondTick(store, OPEN);
     expect((await ssState()).ss!.practice).toBe(false);
     expect(mockSent).toHaveLength(12);
+    expect(mockSent[0].body).toMatch(/by Tuesday, Jan 12 at 11:59 PM Mountain/);
     await secondTick(store, OPEN + 60_000);
     expect(mockSent).toHaveLength(12);
 
-    await secondTick(store, Date.UTC(2027, 0, 7, 8));
-    expect(Object.values((await ssState()).teams).every((t) => t.roster.length === 7)).toBe(true);
-
-    // The field isn't used until the regular season is over, then once, in the daytime.
+    // The field is set once the NFL's regular season is over, before anyone is cut.
     mockSeeds = Object.fromEntries(["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"].map((t, i) => [t, i + 1]));
     Object.assign(
       mockSeeds,
@@ -149,11 +147,20 @@ describe("on its own", () => {
     expect((await ssState()).ss!.field!.final).toBe(false);
     await secondTick(store, Date.UTC(2027, 0, 11, 9)); // 2 AM Mountain
     expect((await ssState()).ss!.field).toMatchObject({ final: true, byes: ["BUF", "SF"] });
+    expect((await ssState()).ss!.cut).toBe(false);
+
+    // Keep-7 picks lock at 11:59 PM Mountain on Tuesday, two days after the last game.
+    await secondTick(store, Date.UTC(2027, 0, 13, 6)); // 11 PM Mountain
+    expect((await ssState()).ss!.cut).toBe(false);
+    await secondTick(store, Date.UTC(2027, 0, 13, 8));
+    expect(Object.values((await ssState()).teams).every((t) => t.roster.length === 7)).toBe(true);
+
+    // Who has players that won't score: once, in the daytime.
     expect(mockSent).toHaveLength(12);
-    await secondTick(store, Date.UTC(2027, 0, 11, 18));
+    await secondTick(store, Date.UTC(2027, 0, 13, 18));
     const nudged = mockSent.length;
     expect(nudged).toBeGreaterThan(12);
-    await secondTick(store, Date.UTC(2027, 0, 11, 19));
+    await secondTick(store, Date.UTC(2027, 0, 13, 19));
     expect(mockSent).toHaveLength(nudged);
   });
 });

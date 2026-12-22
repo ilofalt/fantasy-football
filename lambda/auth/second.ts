@@ -120,7 +120,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
         Object.keys(state.teams).map((to) => ({
           to,
           title: "Second Season is on 🏈",
-          body: "It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping, or your Week 17 starters stay.",
+          body: `It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping by ${keepBy(state)} at 11:59 PM Mountain, or your Week 17 starters stay.`,
           url: "/ss.html#team",
         })),
       );
@@ -144,6 +144,15 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   await broadcast(ss, { type: "ss", version: cur.version + 1 }, now);
   if (notes && SS_NOTIFICATIONS) await deliver(store, notes);
 }
+
+/** The keep-7 deadline's day, as "Tuesday, Jan 12" in Mountain time. */
+const keepBy = (state: BetaState) =>
+  new Date(state.ss!.keepUntil).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    timeZone: "America/Denver",
+  });
 
 /** Once a round, in the daytime: who has players that won't score again. Null when it isn't time. */
 function outNotes(state: BetaState, now: number): Note[] | null {

@@ -200,7 +200,10 @@ function seasonTotals(season: SeasonPoints | null): (p: BetaPlayer) => number {
   };
 }
 
-/** At the deadline each team keeps the players in its starting spots; empty spots are filled with its best bench players. */
+/**
+ * At the deadline each team keeps the players in its starting spots; empty spots are filled with its best
+ * bench players, ones whose NFL team made the playoffs first (the field is set by then).
+ */
 function cutTeams(state: BetaState, season: SeasonPoints | null, now: number): BetaState {
   if (!state.ss || state.ss.cut || now < state.ss.keepUntil) return state;
   const s = clone(state);
@@ -208,7 +211,9 @@ function cutTeams(state: BetaState, season: SeasonPoints | null, now: number): B
   const worth = seasonTotals(season);
   for (const team of Object.values(s.teams)) {
     let kept = team.roster.filter((r) => r.slot !== "BN");
-    const bench = team.roster.filter((r) => r.slot === "BN").sort((a, b) => worth(b) - worth(a));
+    const bench = team.roster
+      .filter((r) => r.slot === "BN")
+      .sort((a, b) => Number(eliminated(s, a)) - Number(eliminated(s, b)) || worth(b) - worth(a));
     const cut: RosterEntry[] = [];
     for (const r of bench) {
       const fit = kept.length < SS_SPOTS ? fitLineup(s, [...kept, asPlayer(r)]) : null;

@@ -20,7 +20,8 @@ import { seasonSchedule } from "../schedule";
 import type { BetaPlayer, BetaState, Pos, RosterEntry } from "../types";
 
 const START = Date.UTC(2027, 0, 5, 20);
-const CUT = nightAfter(Date.UTC(2027, 0, 6, 19), 0);
+// 11:59 PM Mountain on Tuesday, Jan 12: two days after the NFL's last regular-season game.
+const CUT = nightAfter(Date.UTC(2027, 0, 12, 19), 0);
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 
@@ -140,6 +141,21 @@ describe("the start and the cut to 7", () => {
     expect(ownerOf(s, id("Al Bench", "DEN"))).toBe("Al");
     // One of the two he benched fills the spot he left open; the other is on waivers.
     expect([id("Al Rba", "DEN"), id("Al Flex", "NE")].filter((x) => ownerOf(s, x) === "Al")).toHaveLength(1);
+  });
+
+  test("the field is set before the cut, so an open spot goes to a bench player whose team made it", () => {
+    let s = two();
+    // Al benches Rba, whose team missed the playoffs, and leaves his spot open.
+    Object.assign(
+      s.teams.Al.roster.find((r) => r.name === "Al Rba")!,
+      { team: "NYJ", slot: "BN" },
+    );
+    s = advanceSecond(s, CUT - HOUR, null, undefined, null, { field: FIELD });
+    expect(s.ss!.cut).toBe(false);
+    s = advanceSecond(s, CUT + 1);
+    expect(s.teams.Al.roster).toHaveLength(7);
+    expect(ownerOf(s, id("Al Bench", "DEN"))).toBe("Al");
+    expect(ownerOf(s, id("Al Rba", "DEN"))).toBeNull();
   });
 
   test("the league's real rosters all cut to 7", () => {

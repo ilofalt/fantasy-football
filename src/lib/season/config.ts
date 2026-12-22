@@ -13,8 +13,11 @@ export const NFL_REGULAR_SEASON_WEEKS = 18;
 export const SECOND_SEASON = {
   /** Tuesday after the league's Week 17, midnight Mountain: the real game can start from here. */
   opens: Date.UTC(2027, 0, 5, 7),
-  /** The day keep-7 picks are due. They lock at 11:59 PM Mountain that night. */
-  keepDay: Date.UTC(2027, 0, 6, 19),
+  /**
+   * The day keep-7 picks are due. They lock at 11:59 PM Mountain that night. It's two days after the NFL's
+   * last regular-season game (the Tuesday after Week 18), so everyone knows which teams made the playoffs.
+   */
+  keepDay: Date.UTC(2027, 0, 12, 19),
   /** 3 AM Eastern on the Monday after the NFL's last regular-season game: the playoff field is set. */
   fieldSet: Date.UTC(2027, 0, 11, 8),
 } as const;

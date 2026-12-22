@@ -133,13 +133,19 @@ export function SecondNotes() {
   const out = team.roster.filter((r) => eliminated(state, r));
   const byes = team.roster.filter((r) => r.slot !== "BN" && onBye(state, r));
   const leftover = team.roster.filter((r) => r.slot === "BN" && !onBye(state, r));
+  // Before the cut: starters whose NFL team missed the playoffs, once the field is set.
+  const missed = out.filter((r) => r.slot !== "BN");
   return (
     <Stack spacing={1} sx={{ "&:empty": { display: "none" } }}>
       {!ss.cut && (
-        <Alert severity="info">
+        <Alert severity={missed.length ? "warning" : "info"}>
           <strong>Pick the {SS_SPOTS} you&apos;re keeping.</strong> Whoever is in your starting spots at{" "}
           {deadline(ss.keepUntil)} stays, and your bench goes to waivers. Your superflex can hold anyone, quarterbacks
           included. Do nothing and your current starters stay.
+          {ss.field?.final
+            ? missed.length > 0 &&
+              ` ${names(missed)} ${missed.length === 1 ? "is" : "are"} on a team that missed the playoffs and won't score.`
+            : !ss.practice && " The NFL's playoff field is set before then, so you'll know who made it."}
         </Alert>
       )}
       {ss.cut && !ss.done && out.length > 0 && (
@@ -335,7 +341,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Your team",
-    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (your Week 17 starters unless you change them). Everyone else goes to waivers.",
+    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (your Week 17 starters unless you change them). Everyone else goes to waivers. The deadline is 11:59 PM Mountain two days after the NFL's last regular-season game, so you'll know which teams made the playoffs.",
   ],
   [
     "Roster",
