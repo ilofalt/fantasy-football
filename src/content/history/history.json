@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15",
+  "updated": "2026-12-21",
   "seasons": [
     {
       "year": 2022,
@@ -4012,6 +4012,42 @@
       "b": "Raymond",
       "bScore": 145.32,
       "type": "regular"
+    },
+    {
+      "year": 2026,
+      "week": 15,
+      "a": "Jonathan",
+      "aScore": 105.68,
+      "b": "Nicholas",
+      "bScore": 117.88,
+      "type": "playoff"
+    },
+    {
+      "year": 2026,
+      "week": 15,
+      "a": "Zachary",
+      "aScore": 121.98,
+      "b": "lanny",
+      "bScore": 114.7,
+      "type": "playoff"
+    },
+    {
+      "year": 2026,
+      "week": 15,
+      "a": "Isaiah",
+      "aScore": 117.54,
+      "b": "Daniel",
+      "bScore": 113.74,
+      "type": "consolation"
+    },
+    {
+      "year": 2026,
+      "week": 15,
+      "a": "Chris",
+      "aScore": 116.34,
+      "b": "Raymond",
+      "bScore": 125.94,
+      "type": "consolation"
     }
   ]
 }

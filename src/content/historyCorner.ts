@@ -55,7 +55,7 @@ export const historyArticles: NewsArticle[] = [
       { label: "Longest losing streak: 8", detail: "Matthew (Weeks 2–9, 2024) and Daniel (Week 14 of 2025 through Week 7 of 2026). Both turned it around: Matthew went 12-2 this year, and Daniel went 5-2 after his." },
       { label: "Most weekly high scores: Ethan, 10", detail: "In only three seasons. Isaiah has 9, and Raymond and Chris have 8 each." },
       { label: "Most weekly low scores: Andrew, 11", detail: "Abiy has 9 and lanny has 8. Andrew is still in the lead and doesn't know it." },
-      { label: "Most points in a season: Isaiah, 2,094.91", detail: "2024, through Week 17. Ethan needs 334.84 more over the last three weeks, about 111.6 a week, to pass it." },
+      { label: "Most points in a season: Isaiah, 2,094.91", detail: "2024, through Week 17. Ethan needs 227.17 more over the last two weeks, about 113.6 a week, to pass it." },
     ],
   },
   {

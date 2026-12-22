@@ -93,8 +93,8 @@ test("Weekly Report tab shows Sleeper-style awards", async ({ page }) => {
 });
 
 test("deep links open the right tab and scroll to the item", async ({ page }) => {
-  await page.goto("/#news/week-15-preview");
-  const story = page.locator("#week-15-preview");
+  await page.goto("/#news/week-16-preview");
+  const story = page.locator("#week-16-preview");
   await expect(story).toBeInViewport();
 
   await page.goto("/#trades/ray-lanny-oct-14");

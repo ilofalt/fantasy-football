@@ -101,6 +101,8 @@ Replace last week's articles. Keep the evergreen features at the bottom.
 - Set `RECAP_WEEK = N`. It needs `weekly/week-N.json` from step 1.
 - Rewrite every manager's `headline`, `story`, and `mistakes` (the film room). Every manager needs at least one mistake.
 - **Teams on a bye get a recap too.** Their lineups still score: put them in `weekly/week-N.json` under `teams` (all 12 teams every week) but not under `matchups`, and write their story like anyone else's.
+- **GIFs:** every manager gets a personalized one that fits his week, in `gif` (a GIPHY link, or a direct link to an image). Isaiah picks them, so ask him for the 12 links before publishing and don't carry over last week's. A manager without one just gets no GIF.
+- **Toilet Bowl punishment:** the Toilet Bowl's loser does the drunk NFL combine (drink a beer, then do the combine events). Every recap for a team still alive in the Toilet Bowl tells them to start training, and that week's Toilet Bowl losers get a toilet or combine-training GIF (toilets, running the 40, the beer).
 - Isaiah keeps the default film room title.
 - Managers who dismissed last week's recap get the new one on their next visit.
 - **Pushing a new `RECAP_WEEK` live sends everyone's result notification** (who won, by how much, and a roast), and tapping it opens the recap. It goes out once per week, so have Yahoo's final scores in first.

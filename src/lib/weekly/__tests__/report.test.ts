@@ -100,12 +100,13 @@ describe("weekly data", () => {
     }
   });
 
-  it.each(weeklyData.map((w) => [w.week, w]))("week %s has 12 teams in 6 matchups", (_n, week) => {
+  it.each(weeklyData.map((w) => [w.week, w]))("week %s has 12 teams, none of them in two games", (_n, week) => {
     expect(week.teams).toHaveLength(12);
-    expect(week.matchups).toHaveLength(6);
+    // Six games a week, except Week 15, when the top two seeds and two Toilet Bowl teams have byes.
+    expect(week.matchups).toHaveLength(week.week === 15 ? 4 : 6);
     const names = new Set(week.teams.map((t) => t.manager));
-    for (const [a, b] of week.matchups) {
-      expect(names.has(a) && names.has(b)).toBe(true);
-    }
+    const playing = week.matchups.flat();
+    expect(new Set(playing).size).toBe(playing.length);
+    for (const m of playing) expect(names.has(m)).toBe(true);
   });
 });

@@ -28,7 +28,7 @@ describe("the league site", () => {
 
   it("opens on your own matchup when you're logged in", async () => {
     open("", "Isaiah");
-    expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Daniel/.test(d.textContent ?? ""))).toBe(true);
+    expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Raymond/.test(d.textContent ?? ""))).toBe(true);
   });
 
   it("asks a visitor to log in for My Team", async () => {

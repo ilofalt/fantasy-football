@@ -68,7 +68,7 @@ export const playoffBracket: PostseasonBracket = {
     {
       week: 15,
       name: "Round 1",
-      games: [{ slots: [{ seed: 3 }, { seed: 6 }] }, { slots: [{ seed: 4 }, { seed: 5 }] }],
+      games: [{ slots: [{ seed: 3 }, { seed: 6 }], scores: [105.68, 117.88] }, { slots: [{ seed: 4 }, { seed: 5 }], scores: [121.98, 114.7] }],
       byes: [1, 2],
     },
     {
@@ -97,7 +97,7 @@ export const toiletBowlBracket: PostseasonBracket = {
     {
       week: 15,
       name: "Round 1",
-      games: [{ slots: [{ seed: 7 }, { seed: 10 }] }, { slots: [{ seed: 8 }, { seed: 9 }] }],
+      games: [{ slots: [{ seed: 7 }, { seed: 10 }], scores: [117.54, 113.74] }, { slots: [{ seed: 8 }, { seed: 9 }], scores: [116.34, 125.94] }],
       byes: [11, 12],
     },
     {

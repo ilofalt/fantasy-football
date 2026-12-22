@@ -15,7 +15,9 @@ import { STANDINGS_THROUGH_WEEK, standings } from "./standings";
 
 export const POINTS_PRIZE_LAST_WEEK = 17;
 
-export const postseasonWeekPoints: { week: number; points: Record<string, number> }[] = [];
+export const postseasonWeekPoints: { week: number; points: Record<string, number> }[] = [
+  { week: 15, points: { Matthew: 93.12, Ethan: 107.66, Jonathan: 105.68, Zachary: 121.98, lanny: 114.7, Nicholas: 117.88, Isaiah: 117.54, Chris: 116.34, Raymond: 125.94, Daniel: 113.74, Andrew: 66.4, Noah: 122.78 } },
+];
 
 export interface PointsRaceRow {
   rank: number;

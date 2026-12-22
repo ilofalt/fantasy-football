@@ -8,6 +8,7 @@ import Chip from "@mui/material/Chip";
 import ResponsiveDialog from "./ResponsiveDialog";
 import DialogContent from "@mui/material/DialogContent";
 import IconButton from "@mui/material/IconButton";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
@@ -16,6 +17,7 @@ import { standings } from "@/content/standings";
 import { currentMatchups } from "@/content/matchups";
 import { weeklyData } from "@/content/weekly";
 import { managerRecap, ordinal, type ManagerRecap } from "@/lib/weekly/recap";
+import { recapGif } from "@/lib/weekly/gif";
 import { recapPopUpEnds } from "@/lib/weekly/recapWindow";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
 import { FIRST_DOWN_YELLOW } from "@/theme";
@@ -182,6 +184,29 @@ function ScoreSide({ manager, points, winner }: { manager: string; points: numbe
   );
 }
 
+/** The manager's GIF for the week. If it's been taken down, the recap just shows without one. */
+function StoryGif({ link }: { link: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  const { src, page } = recapGif(link);
+  return (
+    <Box sx={{ textAlign: "center" }}>
+      <Box
+        component="img"
+        src={src}
+        alt="Reaction GIF"
+        onError={() => setFailed(true)}
+        sx={{ display: "block", mx: "auto", maxWidth: "100%", maxHeight: { xs: 240, sm: 300 }, borderRadius: 2 }}
+      />
+      {page && (
+        <Link href={page} target="_blank" rel="noopener noreferrer" variant="caption" color="text.secondary" underline="hover">
+          via GIPHY
+        </Link>
+      )}
+    </Box>
+  );
+}
+
 function RecapBody({
   recap,
   isMe,
@@ -253,6 +278,7 @@ function RecapBody({
               <Typography variant="h5" component="p" sx={{ fontWeight: 700, lineHeight: 1.25 }}>
                 {story.headline}
               </Typography>
+              {story.gif && <StoryGif key={story.gif} link={story.gif} />}
               <Typography sx={{ lineHeight: 1.7 }}>{story.story}</Typography>
             </>
           )}
