@@ -54,10 +54,11 @@ const SS_BASE: Rules = {
   bench: 0,
   slotLimits: { QB: 1, RB: 2, WR: 2, TE: 1, "W/R/T": 1, K: 0, DEF: 0, BN: 0, IR: 0 },
   // The superflex takes anyone, quarterbacks included, and is the only spot a quarterback can play: by the later
-  // rounds there aren't enough of them left for 12 teams. It's saved as "QB"; slotName and slotShort name it.
-  slotOrder: ["RB", "WR", "TE", "W/R/T", "QB"],
+  // rounds there aren't enough of them left for 12 teams. It sits where the QB spot does and is saved as
+  // "QB"; slotName and slotShort name it.
+  slotOrder: ["QB", "RB", "WR", "TE", "W/R/T"],
   eligible: { QB: SKILL, RB: ["RB"], WR: ["WR"], TE: ["TE"], "W/R/T": ["RB", "WR", "TE"], K: [], DEF: [], BN: SKILL, IR: [] },
-  starterSlots: ["RB", "RB", "WR", "WR", "TE", "W/R/T", "QB"],
+  starterSlots: ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T"],
   positions: SKILL,
 };
 /** While everyone picks who to keep: the whole Yahoo roster is there, and the starting spots are the picks. */

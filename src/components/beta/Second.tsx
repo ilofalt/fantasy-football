@@ -156,7 +156,7 @@ export function SecondStandings({ state }: { state: BetaState }) {
 export const SECOND_RULES: [string, string][] = [
   ["The game", "Only NFL playoff games count. The most total points from the Wild Card round through the Super Bowl wins, and nobody is eliminated. Each round also has a head-to-head matchup, just for bragging rights. None of it counts in the league's history, records or all-time series."],
   ["Your team", "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (your Week 17 starters unless you change them). Everyone else goes to waivers."],
-  ["Roster", "2 RB, 2 WR, TE, FLEX and a superflex. The superflex holds any position and is the only spot for a quarterback, so you can start one at most. No kickers, defenses or IR."],
+  ["Roster", "A superflex, 2 RB, 2 WR, TE and FLEX. The superflex holds any position and is the only spot for a quarterback, so you can start one at most. No kickers, defenses or IR."],
   ["Bench", "Only for players on a bye, up to 2, so only in the Wild Card round. After it, benched players step in for anyone who was knocked out. If you still have more than 7, drop down before the next kickoff or the app drops your lowest scorers."],
   ["Scoring", "The league's own scoring, live from ESPN. Not PPR; first downs are worth 0.5. Projections are each player's season average, since nobody projects the playoffs in our scoring."],
   ["Waivers", "Everyone starts with $100 FAAB and can earn more on My Team by using the app. Waivers settle at 11:59 PM Mountain: a dropped player gets at least 2 days, and anyone whose team has played clears Wednesday night. Claims are private until they settle."],
