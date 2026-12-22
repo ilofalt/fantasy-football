@@ -11,6 +11,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
+import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -18,6 +19,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, type SxProps, type Theme } from "@mui/material/styles";
@@ -98,40 +100,41 @@ export default function TeamPanel() {
   const dirty = team.roster.some((r) => draft[r.id] !== r.slot);
   const slotOf = (r: RosterEntry) => draft[r.id] ?? r.slot;
 
-  // Move a player to a slot. A starter can go to the bench and leave his spot empty. If the
-  // slot is full, someone in it who fits the old spot trades places with him.
-  const move = (r: RosterEntry, to: string) => {
+  /**
+   * The lineup after moving a player to a slot, or why he can't go there. A starter can go to the bench and
+   * leave his spot empty. If the slot is full, someone in it who fits the old spot trades places with him:
+   * `target`, when he was dropped on somebody.
+   */
+  const plan = (r: RosterEntry, to: string, target?: RosterEntry | null): Record<string, string> | string => {
     const from = slotOf(r);
-    if (from === to) return;
-    if (lockedOf(r)) {
-      setNote(`${r.name}'s game has started, so he's locked where he is until next week.`);
-      return;
-    }
-    if (to === "BN" && !canBench(state, r)) {
-      setNote(`Only players on a bye can be benched, and ${r.name} isn't on one.`);
-      return;
-    }
-    if (!eligible[to].includes(r.pos)) {
-      setNote(`${r.name} can't play ${names.label(to)}.`);
-      return;
-    }
+    if (lockedOf(r)) return `${r.name}'s game has started, so he's locked where he is until next week.`;
+    if (to === "BN" && !canBench(state, r)) return `Only players on a bye can be benched, and ${r.name} isn't on one.`;
+    if (!eligible[to].includes(r.pos)) return `${r.name} can't play ${names.full(to)}.`;
     // Only players listed as Out or on injured reserve can go on IR (anyone already there can stay).
-    if (to === "IR" && r.slot !== "IR" && !isOutStatus(injuryOf(r)?.status)) {
-      setNote(`Only players listed as Out or on injured reserve can go on IR, and ${r.name} isn't.`);
-      return;
-    }
+    if (to === "IR" && r.slot !== "IR" && !isOutStatus(injuryOf(r)?.status)) return `Only players listed as Out or on injured reserve can go on IR, and ${r.name} isn't.`;
     const next = { ...draft, [r.id]: to };
-    const others = team.roster.filter((x) => x.id !== r.id);
-    const inTo = others.filter((x) => next[x.id] === to);
-    const parking = to === "BN" || to === "IR";
-    if (inTo.length >= slotLimits[to]) {
-      const other = inTo.find((x) => eligible[from].includes(x.pos) && !lockedOf(x) && (from !== "IR" || x.slot === "IR" || isOutStatus(injuryOf(x)?.status)));
-      if (!other) {
-        setNote(inTo.some(lockedOf) && inTo.every((x) => lockedOf(x) || !eligible[from].includes(x.pos)) ? `${names.label(to)} is held by a player whose game has started.` : tight && to === "BN" ? "Your bench spots are taken." : parking ? "Your IR spot is taken." : `Nobody in ${names.label(to)} can take ${names.label(from)}, so ${r.name} can't swap in.`);
-        return;
-      }
-      next[other.id] = from;
-    }
+    const inTo = team.roster.filter((x) => x.id !== r.id && next[x.id] === to);
+    if (inTo.length < slotLimits[to]) return next;
+    if (to === "BN") return "Your bench spots are taken.";
+    // Who could trade places with him, and what's stopping each of them.
+    const partners = target && inTo.some((x) => x.id === target.id) ? [target] : inTo;
+    const stops = partners.map((x) => {
+      if (lockedOf(x)) return `${x.name}'s game has started`;
+      if (!eligible[from].includes(x.pos)) return `${x.name} can't play ${names.full(from)}`;
+      if (from === "BN" && !canBench(state, x)) return `${x.name} isn't on a bye, so he can't be benched`;
+      if (from === "IR" && x.slot !== "IR" && !isOutStatus(injuryOf(x)?.status)) return `${x.name} can't go on IR`;
+      return null;
+    });
+    const i = stops.indexOf(null);
+    if (i >= 0) return { ...next, [partners[i].id]: from };
+    const free = partners.find((x) => !lockedOf(x) && canBench(state, x));
+    const hint = free && from !== "BN" && slotOrder.includes("BN") ? ` Bench ${free.name} first, then move ${r.name}.` : "";
+    return `${stops.join(", and ")}, so ${partners.length > 1 ? "nobody there can swap" : "they can't swap"}.${hint}`;
+  };
+  const move = (r: RosterEntry, to: string, target?: RosterEntry | null) => {
+    if (slotOf(r) === to) return;
+    const next = plan(r, to, target);
+    if (typeof next === "string") return setNote(next);
     setNote(null);
     setDraft(next);
   };
@@ -342,8 +345,11 @@ export default function TeamPanel() {
                   const dragging = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
                   const locked = !!r && lockedOf(r);
                   const out = !!r && section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
-                  const canDrop =
-                    canEdit && !state.settings.lineupsLocked && !!dragging && eligible[slot].includes(dragging.pos) && (slot !== "BN" || canBench(state, dragging)) && dragging.id !== r?.id && !locked;
+                  // Can the player being dragged land here? If not, why not (shown while he's held over the row).
+                  const aiming = canEdit && !state.settings.lineupsLocked && !!dragging && dragging.id !== r?.id && slotOf(dragging) !== slot;
+                  const landing = aiming ? plan(dragging, slot, r) : null;
+                  const why = typeof landing === "string" ? landing : null;
+                  const canDrop = !!landing && !why;
                   return (
                     <TableRow
                       key={key}
@@ -361,7 +367,8 @@ export default function TeamPanel() {
                         setOver(null);
                       }}
                       onDragOver={(e) => {
-                        if (!canDrop) return;
+                        if (!aiming) return;
+                        // Taking the drop even when it can't work, so letting go there says why.
                         e.preventDefault();
                         e.dataTransfer.dropEffect = "move";
                         if (over !== key) setOver(key);
@@ -372,24 +379,26 @@ export default function TeamPanel() {
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
-                        if (dragging && canDrop) move(dragging, slot);
+                        if (dragging && aiming) move(dragging, slot, r);
                         setDragId(null);
                         setOver(null);
                       }}
                       sx={{
                         opacity: dragId === r?.id ? 0.4 : 1,
                         cursor: canEdit && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
-                        bgcolor: over === key ? "action.selected" : canDrop ? "action.hover" : out ? outTint : undefined,
+                        bgcolor: over === key ? (why ? outTint : "action.selected") : canDrop ? "action.hover" : out ? outTint : undefined,
                         boxShadow: out ? outEdge : undefined,
                         outline: over === key ? "2px dashed" : undefined,
-                        outlineColor: "primary.main",
+                        outlineColor: why ? "error.main" : "primary.main",
                         outlineOffset: -2,
                       }}
                     >
                       <TableCell>
+                        <Tooltip open={over === key && !!why} title={why ?? ""} placement="top-start" arrow>
                         <Box sx={[{ display: "inline-block", minWidth: 44, textAlign: "center", fontWeight: 700, fontSize: "0.75rem", px: 0.75, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r?.pos, slot)] as SxProps<Theme>}>
                           {names.short(slot)}
                         </Box>
+                        </Tooltip>
                       </TableCell>
                       {r ? (
                         <>
@@ -434,11 +443,20 @@ export default function TeamPanel() {
                                 >
                                   {slotOrder
                                     .filter((x) => eligible[x].includes(r.pos) && (x !== "BN" || r.slot === "BN" || canBench(state, r)) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
-                                    .map((x) => (
-                                      <MenuItem key={x} value={x}>
-                                        {names.label(x)}
-                                      </MenuItem>
-                                    ))}
+                                    .map((x) => {
+                                      // A move that can't work is greyed out, with the reason under it.
+                                      const to = canEdit && x !== slotOf(r) ? plan(r, x) : null;
+                                      return (
+                                        <MenuItem key={x} value={x} disabled={typeof to === "string"} sx={{ display: "block", maxWidth: 280, whiteSpace: "normal" }}>
+                                          {names.label(x)}
+                                          {typeof to === "string" && (
+                                            <Typography variant="caption" sx={{ display: "block", lineHeight: 1.3 }}>
+                                              {to}
+                                            </Typography>
+                                          )}
+                                        </MenuItem>
+                                      );
+                                    })}
                                 </Select>
                                 </YahooLock>
                                 <YahooLock>
@@ -621,10 +639,13 @@ export default function TeamPanel() {
         </Typography>
       )}
 
+      {/* Why a move didn't happen, on screen wherever the page is scrolled to. */}
       {note && (
-        <Typography variant="body2" color="error">
+      <Snackbar key={note} open autoHideDuration={7000} onClose={(_, reason) => reason !== "clickaway" && setNote(null)} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} sx={{ bottom: { xs: 88, sm: 24 } }}>
+        <Alert severity="warning" variant="filled" onClose={() => setNote(null)} sx={{ maxWidth: 480 }}>
           {note}
-        </Typography>
+        </Alert>
+      </Snackbar>
       )}
       {mine && (
         <Stack direction="row" spacing={1} sx={{ display: { xs: dirty ? "flex" : "none", md: "flex" } }}>
