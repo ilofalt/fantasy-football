@@ -55,6 +55,8 @@ The league site (`/`) and the beta (`/beta.html`) are one app, [`src/components/
 
 `useBeta().league` is set on the league site and null in the beta, for the few places they differ. The league chat is shared.
 
+- **Share links:** a copy-link button ([`Permalink`](src/components/Permalink.tsx)) copies `/s/<tab>/<item>.html`, a page built for that item ([`src/app/s`](src/app/s)). It carries the item's own title, summary and picture (`/og/<tab>/<item>.png`, drawn at build time by [`src/app/og`](src/app/og)), so a text or chat previews the story, trade or award, and it opens the league site at the item. The items are listed in [`src/lib/share/items.ts`](src/lib/share/items.ts). A new copy-link button needs an item there (a test checks the fixed ones), or `share={false}` (sports book bets, which live on the server). Share pages exist only in the built site, not under `npm run dev`.
+
 - **Second Season (SS Beta):** the same app again at `/ss.html`, over its own league and chat (see Second Season).
 
 ## League data

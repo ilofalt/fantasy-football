@@ -6,19 +6,33 @@ import Tooltip from "@mui/material/Tooltip";
 import LinkIcon from "@mui/icons-material/Link";
 import CheckIcon from "@mui/icons-material/Check";
 import { permalinkHash } from "@/lib/permalink";
+import { sharePath } from "@/lib/share/paths";
 
 /**
- * A small link button for a story, award, trade, or section. Clicking it
- * points the address bar at the item and copies the full URL to share.
+ * A small link button for a story, award, trade, or section. Clicking it points the address bar
+ * at the item and copies a link to share. The link is the item's share page (src/app/s), so a
+ * text or chat previews the item itself, then opens the site there. `share={false}` is for an
+ * item without one (a bet, which lives on the server): its link is the site's own "#tab/item".
  */
-export default function Permalink({ tab, anchor, label }: { tab: string; anchor: string; label: string }) {
+export default function Permalink({
+  tab,
+  anchor,
+  label,
+  share = true,
+}: {
+  tab: string;
+  anchor: string;
+  label: string;
+  share?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const hash = permalinkHash(tab, anchor);
 
   async function onClick(e: MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
     window.location.hash = hash.slice(1);
-    const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+    const { origin, pathname, search } = window.location;
+    const url = share ? `${origin}${sharePath(tab, anchor)}` : `${origin}${pathname}${search}${hash}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -32,7 +46,7 @@ export default function Permalink({ tab, anchor, label }: { tab: string; anchor:
     <Tooltip title={copied ? "Link copied" : "Copy link"}>
       <IconButton
         component="a"
-        href={hash}
+        href={share ? sharePath(tab, anchor) : hash}
         onClick={onClick}
         size="small"
         aria-label={`Copy link to ${label}`}

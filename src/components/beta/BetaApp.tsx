@@ -423,6 +423,7 @@ function Body({ header }: { header?: ReactNode }) {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const openedGame = useRef(0);
+  const stickyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!league || !state || !linked || openedGame.current === linked.n) return;
     openedGame.current = linked.n;
@@ -431,8 +432,23 @@ function Body({ header }: { header?: ReactNode }) {
   }, [league, state, linked, openMatchup]);
 
   useEffect(() => {
-    // Runs after the tab has rendered, so the item is there to scroll to (nothing renders until the login check is done).
-    if (target) document.getElementById(target.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Runs after the tab has rendered (nothing renders until the login check is done). A League or News
+    // page loads its code when first opened, so on a fresh link the item may not be there yet: look
+    // again every 100 ms for up to 5 seconds.
+    if (!target) return;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const go = () => {
+      const el = document.getElementById(target.anchor);
+      if (el) {
+        // Just below the sticky header, whatever its height (it grows with the strip of chips).
+        const head = stickyRef.current?.getBoundingClientRect().bottom;
+        if (head) el.style.scrollMarginTop = `${Math.round(head) + 12}px`;
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (++tries < 50) timer = setTimeout(go, 100);
+    };
+    go();
+    return () => clearTimeout(timer);
   }, [target, current, loaded, ready]);
 
   // Keep the open page's chip in view when the strip scrolls sideways (News has five).
@@ -508,6 +524,7 @@ function Body({ header }: { header?: ReactNode }) {
   return (
     <>
       <Box
+        ref={stickyRef}
         sx={{
           position: "sticky",
           top: 0,

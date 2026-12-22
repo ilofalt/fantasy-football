@@ -19,11 +19,11 @@ describe("WeeklyReport", () => {
     expect(rows).toHaveLength(12);
   });
 
-  it("gives every award a copyable link", () => {
+  it("gives every award a link to its share page", () => {
     renderWithTheme(<WeeklyReport />);
     expect(screen.getByRole("link", { name: "Copy link to Best Manager" })).toHaveAttribute(
       "href",
-      "#report/best-manager",
+      "/s/report/best-manager.html",
     );
   });
 });

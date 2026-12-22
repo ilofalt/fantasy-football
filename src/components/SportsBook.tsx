@@ -168,7 +168,7 @@ function OpenBetRow({
               {!inBet ? "Void" : countered ? "Walk away" : "Withdraw"}
             </Button>
           )}
-          <Permalink tab="sportsbook" anchor={betAnchor(bet.id)} label="this bet" />
+          <Permalink tab="sportsbook" anchor={betAnchor(bet.id)} label="this bet" share={false} />
         </Stack>
       </Stack>
       {myTurn && countering && (
@@ -469,7 +469,7 @@ export default function SportsBook() {
                         </Button>
                       </>
                     )}
-                    <Permalink tab="sportsbook" anchor={betAnchor(b.id)} label="this bet" />
+                    <Permalink tab="sportsbook" anchor={betAnchor(b.id)} label="this bet" share={false} />
                   </Stack>
                 </Stack>
               ))}
@@ -493,7 +493,7 @@ export default function SportsBook() {
                   <Typography variant="body2">
                     Week {b.week}: {betLine(b)}
                   </Typography>
-                  <Permalink tab="sportsbook" anchor={betAnchor(b.id)} label="this bet" />
+                  <Permalink tab="sportsbook" anchor={betAnchor(b.id)} label="this bet" share={false} />
                 </Stack>
               ))}
             </Stack>

@@ -532,14 +532,18 @@ async function main() {
         const links = page.getByRole("list", { name: "All trades" }).getByRole("link");
         const href = await links.nth(5).getAttribute("href");
         await links.nth(5).click();
-        await page.waitForTimeout(1200);
-        const landed = await page.evaluate(
-          (id) => {
-            const r = document.getElementById(id)?.getBoundingClientRect();
-            return !!r && r.top >= 0 && r.top < window.innerHeight / 2;
-          },
-          decodeURIComponent(href.split("/").pop()),
-        );
+        // A smooth scroll down a phone's long page takes over a second: give it up to 4.
+        const landed = await page
+          .waitForFunction(
+            (id) => {
+              const r = document.getElementById(id)?.getBoundingClientRect();
+              return !!r && r.top >= 0 && r.top < window.innerHeight / 2;
+            },
+            decodeURIComponent(href.split("/").pop()),
+            { timeout: 4000 },
+          )
+          .then(() => true)
+          .catch(() => false);
         check(
           landed,
           landed ? "a trade in the list jumps to its write-up" : `the list link ${href} didn't scroll to it`,
