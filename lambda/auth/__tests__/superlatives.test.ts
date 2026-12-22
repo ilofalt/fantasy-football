@@ -16,7 +16,11 @@ const call = (store: Store, method: string, path: string, body?: unknown, cookie
   });
 
 async function signUp(store: Store, manager: string) {
-  const res = await call(store, "POST", "/api/auth/signup", { email: `${manager}@example.com`, password: "pw12", manager });
+  const res = await call(store, "POST", "/api/auth/signup", {
+    email: `${manager}@example.com`,
+    password: "pw12",
+    manager,
+  });
   return res.cookies![0].split(";")[0];
 }
 
@@ -39,7 +43,9 @@ describe("superlatives", () => {
   it("requires login", async () => {
     const { store } = await setup();
     expect((await call(store, "GET", "/api/superlatives")).statusCode).toBe(401);
-    expect((await call(store, "POST", "/api/superlatives/vote", { award: "villain", pick: "Noah" })).statusCode).toBe(401);
+    expect((await call(store, "POST", "/api/superlatives/vote", { award: "villain", pick: "Noah" })).statusCode).toBe(
+      401,
+    );
   });
 
   it("records one changeable vote per award and keeps tallies from managers until revealed", async () => {

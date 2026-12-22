@@ -84,7 +84,8 @@ async function loadRows(): Promise<EspnRows> {
   }
   // An empty or half list isn't an answer: the last good one stands.
   const count = Object.keys(players).length;
-  if (!count || (season === most.season && count < most.count * 0.9)) throw new Error(`ESPN listed only ${count} players`);
+  if (!count || (season === most.season && count < most.count * 0.9))
+    throw new Error(`ESPN listed only ${count} players`);
   most = { season, count };
   return { season, players };
 }
@@ -98,7 +99,8 @@ export async function getSeasonStats(): Promise<AuthResult> {
     lastGood("season-stats", loadRows).catch((): EspnRows => ({ season: 0, players: {} })),
   ]);
   // Without the season's points every total would be this week's alone, so the grid says it's unavailable instead.
-  if (!sp) return { status: 200, body: { season: 0, columns: STAT_COLUMNS, players: {}, defenses: {}, unavailable: true } };
+  if (!sp)
+    return { status: 200, body: { season: 0, columns: STAT_COLUMNS, players: {}, defenses: {}, unavailable: true } };
   const totals = seasonLines(sp, live);
   const players: SeasonStats["players"] = {};
   const put = (id: string, key: string, line: StatLine) => {
@@ -108,8 +110,14 @@ export async function getSeasonStats(): Promise<AuthResult> {
   };
   for (const [id, r] of Object.entries(rows.players)) put(id, r.key, r.line);
   // Anyone ESPN's list left out still has his points and games.
-  for (const p of pool as { name: string; espn?: string }[]) if (p.espn && !players[p.espn] && totals.has(nameKey(p.name))) put(p.espn, nameKey(p.name), {});
-  const stats: SeasonStats = { season: rows.season || sp.season, columns: STAT_COLUMNS, players, defenses: defenseTotals(sp, live) };
+  for (const p of pool as { name: string; espn?: string }[])
+    if (p.espn && !players[p.espn] && totals.has(nameKey(p.name))) put(p.espn, nameKey(p.name), {});
+  const stats: SeasonStats = {
+    season: rows.season || sp.season,
+    columns: STAT_COLUMNS,
+    players,
+    defenses: defenseTotals(sp, live),
+  };
   return { status: 200, body: { ...stats } };
 }
 
@@ -118,6 +126,7 @@ let vsCache: { at: string; table: VsPositionTable } | null = null;
 export async function getVsPosition(): Promise<AuthResult> {
   const sp = await loadSeasonPoints();
   if (!sp) return { status: 200, body: { teams: {} } };
-  if (vsCache?.at !== sp.updatedAt) vsCache = { at: sp.updatedAt, table: vsPosition(sp, pool as { name: string; pos: string; team: string }[]) };
+  if (vsCache?.at !== sp.updatedAt)
+    vsCache = { at: sp.updatedAt, table: vsPosition(sp, pool as { name: string; pos: string; team: string }[]) };
   return { status: 200, body: { season: sp.season, teams: vsCache.table } };
 }

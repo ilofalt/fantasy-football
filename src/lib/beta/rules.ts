@@ -58,14 +58,35 @@ const SS_BASE: Rules = {
   // rounds there aren't enough of them left for 12 teams. It sits where the QB spot does and is saved as
   // "QB"; slotName and slotShort name it.
   slotOrder: ["QB", "RB", "WR", "TE", "W/R/T"],
-  eligible: { QB: SKILL, RB: ["RB"], WR: ["WR"], TE: ["TE"], "W/R/T": ["RB", "WR", "TE"], K: [], DEF: [], BN: SKILL, IR: [] },
+  eligible: {
+    QB: SKILL,
+    RB: ["RB"],
+    WR: ["WR"],
+    TE: ["TE"],
+    "W/R/T": ["RB", "WR", "TE"],
+    K: [],
+    DEF: [],
+    BN: SKILL,
+    IR: [],
+  },
   starterSlots: ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T"],
   positions: SKILL,
 };
 /** While everyone picks who to keep: the whole Yahoo roster is there, and the starting spots are the picks. */
-const SS_KEEP: Rules = { ...SS_BASE, activeSize: 15, bench: 5, slotLimits: { ...SS_BASE.slotLimits, BN: 15 }, slotOrder: [...SS_BASE.slotOrder, "BN"] };
+const SS_KEEP: Rules = {
+  ...SS_BASE,
+  activeSize: 15,
+  bench: 5,
+  slotLimits: { ...SS_BASE.slotLimits, BN: 15 },
+  slotOrder: [...SS_BASE.slotOrder, "BN"],
+};
 /** The Wild Card round: up to two players on a bye can sit on the bench. */
-const SS_BYES: Rules = { ...SS_KEEP, activeSize: SS_SPOTS + SS_BENCH, bench: SS_BENCH, slotLimits: { ...SS_BASE.slotLimits, BN: SS_BENCH } };
+const SS_BYES: Rules = {
+  ...SS_KEEP,
+  activeSize: SS_SPOTS + SS_BENCH,
+  bench: SS_BENCH,
+  slotLimits: { ...SS_BASE.slotLimits, BN: SS_BENCH },
+};
 /** After it, for a team still carrying someone on the bench until the next kickoff. */
 const SS_LEFTOVER: Rules = { ...SS_BYES, activeSize: SS_SPOTS };
 
@@ -95,7 +116,8 @@ export const onBye = (state: Ss, p: { team: string }) => byesOpen(state) && stat
 
 /** Second Season: his NFL team missed the playoffs or has been knocked out. False until the field is set. */
 export const eliminated = (state: Ss, p: { team: string }) =>
-  !!state.ss && ((!!state.ss.field?.final && !state.ss.field.teams.includes(p.team)) || !!state.ss.out?.includes(p.team));
+  !!state.ss &&
+  ((!!state.ss.field?.final && !state.ss.field.teams.includes(p.team)) || !!state.ss.out?.includes(p.team));
 
 /** Whether he can be moved to the bench. In Second Season only a player on a bye can. */
 export const canBench = (state: Ss, p: { team: string }) => !state.ss?.cut || onBye(state, p);
@@ -113,11 +135,16 @@ export function addsClosed(state: Ss, manager?: string | null): string | null {
  * fit. There's no bench to park anyone on, so adds, claims and trades are arranged here. Players on a bye
  * can take a bench spot.
  */
-export function fitLineup(state: Pick<BetaState, "ss" | "week" | "teams">, players: readonly (BetaPlayer & { slot?: string })[]): RosterEntry[] | null {
+export function fitLineup(
+  state: Pick<BetaState, "ss" | "week" | "teams">,
+  players: readonly (BetaPlayer & { slot?: string })[],
+): RosterEntry[] | null {
   const { eligible, slotLimits } = SS_BASE;
   const open: Record<string, number> = { ...slotLimits, BN: byesOpen(state) ? SS_BENCH : 0 };
   const choices = players.map((p) => {
-    const spots = [p.pos as string, "W/R/T", "QB"].filter((s, i, all) => all.indexOf(s) === i && eligible[s]?.includes(p.pos));
+    const spots = [p.pos as string, "W/R/T", "QB"].filter(
+      (s, i, all) => all.indexOf(s) === i && eligible[s]?.includes(p.pos),
+    );
     const all = onBye(state, p) ? ["BN", ...spots] : spots;
     return p.slot && all.includes(p.slot) ? [p.slot, ...all.filter((s) => s !== p.slot)] : all;
   });
@@ -138,7 +165,10 @@ export function fitLineup(state: Pick<BetaState, "ss" | "week" | "teams">, playe
 }
 
 /** How many players have to go before this group fits on one team (0 when it does). */
-export function overBy(state: Pick<BetaState, "ss" | "week" | "teams">, players: readonly (BetaPlayer & { slot?: string })[]): number {
+export function overBy(
+  state: Pick<BetaState, "ss" | "week" | "teams">,
+  players: readonly (BetaPlayer & { slot?: string })[],
+): number {
   if (!state.ss?.cut) return Math.max(0, players.filter((p) => p.slot !== "IR").length - rulesOf(state).activeSize);
   if (fitLineup(state, players)) return 0;
   const byes = Math.min(SS_BENCH, players.filter((p) => onBye(state, p)).length);
@@ -146,22 +176,33 @@ export function overBy(state: Pick<BetaState, "ss" | "week" | "teams">, players:
 }
 
 /** A lineup slot's name: Second Season's "QB" slot is its superflex. */
-export const slotName = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) => (state?.ss && slot === "QB" ? "Superflex" : slot);
+export const slotName = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) =>
+  state?.ss && slot === "QB" ? "Superflex" : slot;
 /** The same for a narrow column. */
-export const slotShort = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) => (state?.ss && slot === "QB" ? "SFLX" : slot);
+export const slotShort = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) =>
+  state?.ss && slot === "QB" ? "SFLX" : slot;
 
 // --- Weeks ---------------------------------------------------------------------
 
 export const roundOf = (week: number) => ROUNDS.find((r) => r.week === week);
 /** "Week 15", or in Second Season the round: "Divisional". */
-export const weekName = (state: Pick<BetaState, "ss"> | null | undefined, week: number) => (state?.ss && roundOf(week)?.name) || `Week ${week}`;
+export const weekName = (state: Pick<BetaState, "ss"> | null | undefined, week: number) =>
+  (state?.ss && roundOf(week)?.name) || `Week ${week}`;
 /** For a narrow column: "15" or "DIV". */
-export const weekShort = (state: Pick<BetaState, "ss"> | null | undefined, week: number) => (state?.ss && roundOf(week)?.short) || String(week);
+export const weekShort = (state: Pick<BetaState, "ss"> | null | undefined, week: number) =>
+  (state?.ss && roundOf(week)?.short) || String(week);
 export const lastWeekOf = (state: Pick<BetaState, "ss">) => (state.ss ? LAST_ROUND : LAST_WEEK);
 
 /** Whether the live file is on the week the league is playing. */
-export const liveNow = (state: Pick<BetaState, "ss" | "week"> | null | undefined, live: LivePoints | null | undefined): boolean =>
-  !!state && !!live && (state.ss ? live.seasonType === 3 && roundOf(state.week)?.espn === live.week : live.seasonType === 2 && live.week === state.week);
+export const liveNow = (
+  state: Pick<BetaState, "ss" | "week"> | null | undefined,
+  live: LivePoints | null | undefined,
+): boolean =>
+  !!state &&
+  !!live &&
+  (state.ss
+    ? live.seasonType === 3 && roundOf(state.week)?.espn === live.week
+    : live.seasonType === 2 && live.week === state.week);
 
 // --- The bracket ---------------------------------------------------------------
 
@@ -194,11 +235,15 @@ export function bracketPairs(state: Pick<BetaState, "ss">, week: number): [strin
 
 /** The games of a round that have both managers. */
 export const bracketGames = (state: Pick<BetaState, "ss">, week: number): [string, string][] =>
-  bracketPairs(state, week).flatMap(([a, b]) => (a.length === 1 && b.length === 1 ? [[a[0], b[0]] as [string, string]] : []));
+  bracketPairs(state, week).flatMap(([a, b]) =>
+    a.length === 1 && b.length === 1 ? [[a[0], b[0]] as [string, string]] : [],
+  );
 
 /** Managers who sit a round out and move on. */
 export const bracketByes = (state: Pick<BetaState, "ss">, week: number): string[] =>
-  bracketPairs(state, week).flatMap(([a, b]) => (a.length === 1 && !b.length ? a : b.length === 1 && !a.length ? b : []));
+  bracketPairs(state, week).flatMap(([a, b]) =>
+    a.length === 1 && !b.length ? a : b.length === 1 && !a.length ? b : [],
+  );
 
 // --- Earning FAAB --------------------------------------------------------------
 

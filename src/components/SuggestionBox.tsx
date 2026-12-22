@@ -14,7 +14,6 @@ import { deleteSuggestion, fetchSuggestions, submitSuggestion } from "@/lib/sugg
 import { MAX_SUGGESTION_LENGTH, type Suggestion } from "@/lib/suggestions/types";
 import { useAuth } from "./AuthProvider";
 
-
 const when = (ms: number) =>
   new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -135,7 +134,8 @@ export default function SuggestionBox() {
           Suggestion Box
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          Rule changes, site ideas, complaints about the commissioner. Only the commissioner reads them, signed with your name.
+          Rule changes, site ideas, complaints about the commissioner. Only the commissioner reads them, signed with
+          your name.
         </Typography>
         {body}
       </Container>

@@ -11,8 +11,17 @@ const pool = [
   { name: "Same Name", pos: "WR", team: "KC" },
   { name: "Cowboys", pos: "DEF", team: "DAL" },
 ];
-const game = (players: Record<string, number>, defenses: Record<string, number>, extra: Partial<SeasonGame> = {}): SeasonGame => ({ week: 1, players, defenses, ...extra });
-const season = (games: SeasonGame[]): SeasonPoints => ({ season: 2026, games: Object.fromEntries(games.map((g, i) => [String(i), g])), weeksDone: [], updatedAt: "" });
+const game = (
+  players: Record<string, number>,
+  defenses: Record<string, number>,
+  extra: Partial<SeasonGame> = {},
+): SeasonGame => ({ week: 1, players, defenses, ...extra });
+const season = (games: SeasonGame[]): SeasonPoints => ({
+  season: 2026,
+  games: Object.fromEntries(games.map((g, i) => [String(i), g])),
+  weeksDone: [],
+  updatedAt: "",
+});
 
 test("ranks each defense by the points a game it gives up to a position, stingiest first", () => {
   const t = vsPosition(
@@ -50,7 +59,19 @@ test("averages over games played and leaves out games ESPN is still filling in",
 });
 
 test("ordinals and how a rank reads", () => {
-  expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 31, 32].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "31st", "32nd"]);
+  expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 31, 32].map(ordinal)).toEqual([
+    "1st",
+    "2nd",
+    "3rd",
+    "4th",
+    "11th",
+    "12th",
+    "13th",
+    "21st",
+    "22nd",
+    "31st",
+    "32nd",
+  ]);
   expect(matchupTone(31)).toBe("good");
   expect(matchupTone(3)).toBe("bad");
   expect(matchupTone(16)).toBe("even");

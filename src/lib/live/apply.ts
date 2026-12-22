@@ -19,7 +19,8 @@ function livePlayer(player: RosterPlayer, live: LivePoints): RosterPlayer {
   const game = live.games[player.nflTeam];
   // Bye week or not kicked off yet: keep what the snapshot has.
   if (!game || game.state === "pre") return player;
-  const entry = player.position === "DEF" ? live.defenses[player.nflTeam] : live.players[playerKey(player.name, player.nflTeam)];
+  const entry =
+    player.position === "DEF" ? live.defenses[player.nflTeam] : live.players[playerKey(player.name, player.nflTeam)];
   // His game has started: ESPN's points if he's recorded a stat, else what we
   // had (a name ESPN spells differently keeps the last hand-entered value), else 0.
   // gameLeft lets the live projection keep counting the rest of his game.

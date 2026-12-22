@@ -48,7 +48,9 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
       <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase", letterSpacing: "0.06em" }}>
         {label}
       </Typography>
-      <Typography sx={{ fontFamily: display, fontSize: "1.9rem", fontWeight: 700, lineHeight: 1.15 }}>{value}</Typography>
+      <Typography sx={{ fontFamily: display, fontSize: "1.9rem", fontWeight: 700, lineHeight: 1.15 }}>
+        {value}
+      </Typography>
       {hint && (
         <Typography variant="caption" color="text.secondary">
           {hint}
@@ -271,7 +273,9 @@ export default function SportsBook() {
         Someone shared a bet with you. Log in to see it, and to accept it or counter.
       </Alert>
     ) : (
-      <Alert severity="info">Log in with the button at the top of the page to see your FAAB, open bets, and place your own.</Alert>
+      <Alert severity="info">
+        Log in with the button at the top of the page to see your FAAB, open bets, and place your own.
+      </Alert>
     );
   } else {
     const all = bets ?? [];
@@ -307,7 +311,9 @@ export default function SportsBook() {
         </Card>
 
         {playMoney && (
-          <Alert severity="info">You don&rsquo;t actually have any FAAB, but here&rsquo;s some cause this is just a test.</Alert>
+          <Alert severity="info">
+            You don&rsquo;t actually have any FAAB, but here&rsquo;s some cause this is just a test.
+          </Alert>
         )}
 
         {error && <Alert severity="error">{error}</Alert>}
@@ -350,7 +356,9 @@ export default function SportsBook() {
             <TextField
               select
               label={`Week ${week.week} matchup`}
-              helperText={openGames.length ? undefined : "Every matchup this week is over. Bets open again with next week's."}
+              helperText={
+                openGames.length ? undefined : "Every matchup this week is over. Bets open again with next week's."
+              }
               disabled={!openGames.length}
               value={matchupId}
               onChange={(e) => {
@@ -402,9 +410,7 @@ export default function SportsBook() {
               disabled={!canPlace}
               onClick={async () => {
                 if (!teams || !pick) return;
-                const ok = await act(() =>
-                  placeBet({ week: week.week, matchupId, teams, pick, amount: amountNumber })
-                );
+                const ok = await act(() => placeBet({ week: week.week, matchupId, teams, pick, amount: amountNumber }));
                 if (ok) {
                   setPick(null);
                   setAmount("");
@@ -416,7 +422,10 @@ export default function SportsBook() {
           </Stack>
         </Section>
 
-        <Section title="Live bets" subtitle="Matched and waiting on the result. They settle themselves after Tuesday's stat corrections; a game closer than a point waits for Yahoo's final score.">
+        <Section
+          title="Live bets"
+          subtitle="Matched and waiting on the result. They settle themselves after Tuesday's stat corrections; a game closer than a point waits for Yahoo's final score."
+        >
           {live.length === 0 ? (
             <Typography color="text.secondary">Nothing locked in yet.</Typography>
           ) : (
@@ -427,7 +436,11 @@ export default function SportsBook() {
                   id={betAnchor(b.id)}
                   direction={{ xs: "column", sm: "row" }}
                   spacing={1.5}
-                  sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", ...(b.id === linkedId ? HIGHLIGHT : {}) }}
+                  sx={{
+                    alignItems: { sm: "center" },
+                    justifyContent: "space-between",
+                    ...(b.id === linkedId ? HIGHLIGHT : {}),
+                  }}
                 >
                   <Box>
                     <Typography sx={{ fontWeight: 600 }}>

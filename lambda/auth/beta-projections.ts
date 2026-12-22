@@ -1,4 +1,10 @@
-import { ESPN_POSITIONS, ESPN_PRO_TEAMS, projectedDefensePoints, projectedPlayerPoints, type WeekProjections } from "../../src/lib/live/projections";
+import {
+  ESPN_POSITIONS,
+  ESPN_PRO_TEAMS,
+  projectedDefensePoints,
+  projectedPlayerPoints,
+  type WeekProjections,
+} from "../../src/lib/live/projections";
 import type { AuthResult, AuthStore } from "./core";
 import { cached, type Loose } from "./beta-news";
 
@@ -24,10 +30,13 @@ async function fetchPlayers(season: number, week: number): Promise<Loose[]> {
   let last: unknown;
   for (const host of HOSTS) {
     try {
-      const res = await fetch(`${host}/apis/v3/games/ffl/seasons/${season}/segments/0/leaguedefaults/1?view=kona_player_info&scoringPeriodId=${week}`, {
-        headers: { "X-Fantasy-Filter": filter, accept: "application/json" },
-        signal: AbortSignal.timeout(12_000),
-      });
+      const res = await fetch(
+        `${host}/apis/v3/games/ffl/seasons/${season}/segments/0/leaguedefaults/1?view=kona_player_info&scoringPeriodId=${week}`,
+        {
+          headers: { "X-Fantasy-Filter": filter, accept: "application/json" },
+          signal: AbortSignal.timeout(12_000),
+        },
+      );
       if (!res.ok) throw new Error(`${res.status} from ${host}`);
       const data = (await res.json()) as Loose;
       if (Array.isArray(data.players)) return data.players;
@@ -47,7 +56,11 @@ export async function loadProjections(season: number, week: number): Promise<Wee
     if (!pos) continue;
     // This week's projection (source 1), as one week (split 1).
     const proj: Loose | undefined = (p.stats ?? []).find(
-      (s: Loose) => Number(s.statSourceId) === 1 && Number(s.scoringPeriodId) === week && Number(s.seasonId) === season && Number(s.statSplitTypeId ?? 1) === 1
+      (s: Loose) =>
+        Number(s.statSourceId) === 1 &&
+        Number(s.scoringPeriodId) === week &&
+        Number(s.seasonId) === season &&
+        Number(s.statSplitTypeId ?? 1) === 1,
     );
     if (!proj?.stats) continue;
     let pts = pos === "DEF" ? projectedDefensePoints(proj.stats) : projectedPlayerPoints(proj.stats);
@@ -69,7 +82,10 @@ export async function getProjections(store: AuthStore): Promise<AuthResult> {
   if (!league) return { status: 200, body: { unavailable: true } };
   const { season, week } = league.state;
   try {
-    return { status: 200, body: { ...(await cached(`projections-${season}-${week}`, () => loadProjections(season, week), 30 * 60_000)) } };
+    return {
+      status: 200,
+      body: { ...(await cached(`projections-${season}-${week}`, () => loadProjections(season, week), 30 * 60_000)) },
+    };
   } catch {
     return { status: 200, body: { season, week, players: {}, defenses: {}, unavailable: true } };
   }

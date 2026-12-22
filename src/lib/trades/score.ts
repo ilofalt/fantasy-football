@@ -23,11 +23,16 @@ export interface RecordSinceTrade {
  * A manager's regular-season record in the weeks counted since a trade, from
  * the league's final results. Weeks with no final game yet are listed as pending.
  */
-export function recordSinceTrade(games: HistoryGame[], manager: string, year: number, weeks: number[]): RecordSinceTrade {
+export function recordSinceTrade(
+  games: HistoryGame[],
+  manager: string,
+  year: number,
+  weeks: number[],
+): RecordSinceTrade {
   const record: RecordSinceTrade = { wins: 0, losses: 0, ties: 0, pending: [] };
   for (const week of weeks) {
     const game = games.find(
-      (g) => g.year === year && g.week === week && g.type === "regular" && (g.a === manager || g.b === manager)
+      (g) => g.year === year && g.week === week && g.type === "regular" && (g.a === manager || g.b === manager),
     );
     if (!game) {
       record.pending.push(week);

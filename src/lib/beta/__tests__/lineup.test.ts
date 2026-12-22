@@ -1,7 +1,20 @@
 import { lineupProblems, optimalLineup, type LineupPlayer } from "../lineup";
 
-const p = (id: string, pos: string, slot: string, proj: number | null, extra: Partial<LineupPlayer> = {}): LineupPlayer => ({
-  id, name: id, pos, slot, proj, locked: false, unusable: false, ...extra,
+const p = (
+  id: string,
+  pos: string,
+  slot: string,
+  proj: number | null,
+  extra: Partial<LineupPlayer> = {},
+): LineupPlayer => ({
+  id,
+  name: id,
+  pos,
+  slot,
+  proj,
+  locked: false,
+  unusable: false,
+  ...extra,
 });
 
 const full = () => [
@@ -36,7 +49,15 @@ describe("optimalLineup", () => {
 
   it("doesn't shuffle starters between RB and FLEX for nothing", () => {
     // RB3 (12) is already in the flex and RB2 (9) at RB, and both belong in the lineup.
-    const roster = full().map((x) => (x.id === "rb3" ? { ...x, slot: "W/R/T" } : x.id === "wr3" ? { ...x, slot: "BN" } : x.id === "wr4" ? { ...x, proj: 5 } : x));
+    const roster = full().map((x) =>
+      x.id === "rb3"
+        ? { ...x, slot: "W/R/T" }
+        : x.id === "wr3"
+          ? { ...x, slot: "BN" }
+          : x.id === "wr4"
+            ? { ...x, proj: 5 }
+            : x,
+    );
     const out = optimalLineup(roster);
     // Picking by projection would put RB3 at RB and RB2 in the flex; both stay where they are instead.
     expect(out.rb3).toBe("W/R/T");
@@ -56,7 +77,9 @@ describe("optimalLineup", () => {
   });
 
   it("never starts a player on a bye or listed as Out, even with nobody else", () => {
-    const roster = full().map((x) => (x.id === "k1" ? { ...x, unusable: true } : x.id === "qb2" ? { ...x, unusable: true } : x));
+    const roster = full().map((x) =>
+      x.id === "k1" ? { ...x, unusable: true } : x.id === "qb2" ? { ...x, unusable: true } : x,
+    );
     const out = optimalLineup(roster);
     expect(out.qb1).toBe("QB");
     expect(out.k1).toBe("BN");

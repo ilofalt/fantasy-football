@@ -11,7 +11,8 @@ import Typography from "@mui/material/Typography";
 export default function WinBar({ a, b, chance, me }: { a: string; b: string; chance: number; me?: string | null }) {
   // Never 0% or 100% while there's something left to play (a decided game doesn't show the bar).
   const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
-  const colorOf = (m: string, other: string) => (me && m === me ? "success.main" : me && other === me ? "error.main" : null);
+  const colorOf = (m: string, other: string) =>
+    me && m === me ? "success.main" : me && other === me ? "error.main" : null;
   const left = colorOf(a, b);
   const right = colorOf(b, a);
   return (
@@ -27,7 +28,11 @@ export default function WinBar({ a, b, chance, me }: { a: string; b: string; cha
           {100 - pct}%
         </Typography>
       </Stack>
-      <Box role="img" aria-label={`${a} ${pct}% to win, ${b} ${100 - pct}%`} sx={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", bgcolor: "action.hover" }}>
+      <Box
+        role="img"
+        aria-label={`${a} ${pct}% to win, ${b} ${100 - pct}%`}
+        sx={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", bgcolor: "action.hover" }}
+      >
         <Box sx={{ width: `${pct}%`, bgcolor: left ?? "primary.main" }} />
         <Box sx={{ flex: 1, bgcolor: right ?? "secondary.main" }} />
       </Box>

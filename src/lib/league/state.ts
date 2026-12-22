@@ -17,7 +17,13 @@ export { SEASON } from "@/lib/season/config";
 import { SEASON } from "@/lib/season/config";
 
 const idOf = (p: RosterPlayer) => playerKey(p.name, p.nflTeam);
-const entryOf = (p: RosterPlayer): RosterEntry => ({ id: idOf(p), name: p.name, pos: p.position as Pos, team: p.nflTeam, slot: p.slot });
+const entryOf = (p: RosterPlayer): RosterEntry => ({
+  id: idOf(p),
+  name: p.name,
+  pos: p.position as Pos,
+  team: p.nflTeam,
+  slot: p.slot,
+});
 
 const gamesOf = (w: WeekMatchups): Game[] =>
   w.matchups.map((m): Game => {
@@ -26,7 +32,16 @@ const gamesOf = (w: WeekMatchups): Game[] =>
   });
 
 const boxesOf = (w: WeekMatchups): Record<string, BoxEntry[]> =>
-  Object.fromEntries(teamsOf(w).map((t) => [t.manager, t.players.map((p): BoxEntry => ({ ...entryOf(p), points: p.points ?? null, ...(p.statLine ? { line: p.statLine } : {}) }))]));
+  Object.fromEntries(
+    teamsOf(w).map((t) => [
+      t.manager,
+      t.players.map((p): BoxEntry => ({
+        ...entryOf(p),
+        points: p.points ?? null,
+        ...(p.statLine ? { line: p.statLine } : {}),
+      })),
+    ]),
+  );
 
 /**
  * `week` is the week the site is on as it stands (live points and final scores laid over it), and
@@ -40,7 +55,8 @@ export function leagueState(week: WeekMatchups, results: Results, history: reado
     wk[g.a] = g.aScore;
     wk[g.b] = g.bScore;
   }
-  for (const r of Object.values(results)) if (r.week <= week.week) scores[String(r.week)] = { ...r.scores, ...scores[String(r.week)] };
+  for (const r of Object.values(results))
+    if (r.week <= week.week) scores[String(r.week)] = { ...r.scores, ...scores[String(r.week)] };
   for (const w of postseasonWeekPoints) scores[String(w.week)] = { ...scores[String(w.week)], ...w.points };
 
   const matchups: BetaState["matchups"] = { [String(week.week)]: gamesOf(week) };
@@ -65,7 +81,13 @@ export function leagueState(week: WeekMatchups, results: Results, history: reado
         const r = standings.find((s) => s.manager === t.manager);
         return [
           t.manager,
-          { manager: t.manager, faab: FAAB_BALANCES[t.manager] ?? 0, roster: t.players.map(entryOf), picks: [], base: { w: r?.wins ?? 0, l: r?.losses ?? 0, t: r?.ties ?? 0 } },
+          {
+            manager: t.manager,
+            faab: FAAB_BALANCES[t.manager] ?? 0,
+            roster: t.players.map(entryOf),
+            picks: [],
+            base: { w: r?.wins ?? 0, l: r?.losses ?? 0, t: r?.ties ?? 0 },
+          },
         ];
       }),
     ),

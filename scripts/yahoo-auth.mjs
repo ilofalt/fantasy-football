@@ -70,10 +70,10 @@ for (const [name, value] of Object.entries({
       Value: value,
       Type: "SecureString",
       Overwrite: true,
-    })
+    }),
   );
 }
 
 console.log(
-  `\nStored Yahoo credentials under ${PARAM_PREFIX} in SSM. The scoreboard Lambda will pick them up on its next run.`
+  `\nStored Yahoo credentials under ${PARAM_PREFIX} in SSM. The scoreboard Lambda will pick them up on its next run.`,
 );

@@ -16,7 +16,6 @@ import { castVote, fetchSuperlatives, setRevealed, type SuperlativesResponse } f
 import type { SuperlativesState } from "@/lib/superlatives/types";
 import { useAuth } from "./AuthProvider";
 
-
 /** Vote counts for one award, most votes first. */
 function Results({ counts, candidates }: { counts: Record<string, number>; candidates: Candidate[] }) {
   const labelOf = (value: string) => candidates.find((c) => c.value === value)?.label ?? value;

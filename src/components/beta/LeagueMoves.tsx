@@ -19,7 +19,12 @@ import YahooLock from "./YahooLock";
 // The league site's Waivers and Trades pages: what happened on Yahoo, with the moves themselves greyed out
 // (they're made on Yahoo). The beta's own versions are in MarketPanels and TradesPanel.
 
-const grid = { display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" };
+const grid = {
+  display: "grid",
+  gap: 1.5,
+  gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" },
+  alignItems: "start",
+};
 
 export function LeagueWaivers({ me, state }: { me: string; state: BetaState }) {
   const teams = Object.values(state.teams).sort((a, b) => b.faab - a.faab || a.manager.localeCompare(b.manager));

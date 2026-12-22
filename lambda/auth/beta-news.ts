@@ -42,7 +42,9 @@ export async function lastGood<T>(key: string, load: () => Promise<T>, ttl = TTL
   if (hit && Date.now() - hit.at < ttl) return hit.value as T;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const tooSlow = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("Took too long")), PATIENCE_MS)));
+    const tooSlow = new Promise<never>(
+      (_, reject) => (timer = setTimeout(() => reject(new Error("Took too long")), PATIENCE_MS)),
+    );
     const value = await Promise.race([load(), tooSlow]);
     good.set(key, { at: Date.now(), value });
     if (good.size > 600) good.delete(good.keys().next().value!);
@@ -88,22 +90,26 @@ export interface Injury {
 
 /** The league-wide injury report, keyed by player name. Throws if ESPN can't be reached. */
 export function loadInjuries(): Promise<Record<string, Injury>> {
-  return cached("injuries", async () => {
-    const data = await getJson(`${SITE}/injuries`);
-    const out: Record<string, Injury> = {};
-    for (const team of data.injuries ?? []) {
-      for (const i of team.injuries ?? []) {
-        const name = i.athlete?.displayName ?? i.athlete?.fullName;
-        if (!name || !i.status) continue;
-        out[nameKey(name)] = {
-          status: String(i.status),
-          detail: String(i.details?.type ?? i.type?.description ?? i.details?.detail ?? ""),
-          comment: String(i.shortComment ?? "").slice(0, 300),
-        };
+  return cached(
+    "injuries",
+    async () => {
+      const data = await getJson(`${SITE}/injuries`);
+      const out: Record<string, Injury> = {};
+      for (const team of data.injuries ?? []) {
+        for (const i of team.injuries ?? []) {
+          const name = i.athlete?.displayName ?? i.athlete?.fullName;
+          if (!name || !i.status) continue;
+          out[nameKey(name)] = {
+            status: String(i.status),
+            detail: String(i.details?.type ?? i.type?.description ?? i.details?.detail ?? ""),
+            comment: String(i.shortComment ?? "").slice(0, 300),
+          };
+        }
       }
-    }
-    return out;
-  }, INJURY_TTL_MS);
+      return out;
+    },
+    INJURY_TTL_MS,
+  );
 }
 
 export async function getInjuries(): Promise<AuthResult> {
@@ -148,14 +154,12 @@ export async function getPlayerNews(espnId: string): Promise<AuthResult> {
       return feed
         .filter(aboutPlayer)
         .slice(0, 8)
-        .map(
-          (i): NewsItem => ({
-            headline: plain(i.headline ?? i.title).slice(0, 200),
-            body: plain(i.story ?? i.description ?? i.summary).slice(0, 1200),
-            published: String(i.published ?? i.lastModified ?? ""),
-            link: i.links?.web?.href ?? null,
-          }),
-        );
+        .map((i): NewsItem => ({
+          headline: plain(i.headline ?? i.title).slice(0, 200),
+          body: plain(i.story ?? i.description ?? i.summary).slice(0, 1200),
+          published: String(i.published ?? i.lastModified ?? ""),
+          link: i.links?.web?.href ?? null,
+        }));
     });
     return { status: 200, body: { news } };
   } catch {

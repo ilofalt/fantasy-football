@@ -103,8 +103,23 @@ export interface DefenseStats {
 }
 
 const emptyPlayer = (): PlayerStats => ({
-  passYds: 0, passTD: 0, int: 0, rushYds: 0, rushTD: 0, recYds: 0, recTD: 0, rush1D: 0, rec1D: 0,
-  retYds: 0, retTD: 0, twoPt: 0, fumLost: 0, fgYds: 0, fgMissed: [], patMade: 0, patMissed: 0,
+  passYds: 0,
+  passTD: 0,
+  int: 0,
+  rushYds: 0,
+  rushTD: 0,
+  recYds: 0,
+  recTD: 0,
+  rush1D: 0,
+  rec1D: 0,
+  retYds: 0,
+  retTD: 0,
+  twoPt: 0,
+  fumLost: 0,
+  fgYds: 0,
+  fgMissed: [],
+  patMade: 0,
+  patMissed: 0,
 });
 
 /**
@@ -112,7 +127,9 @@ const emptyPlayer = (): PlayerStats => ({
  * the yards they cost) or "18/27". Splitting on "-" used to turn negative yards into 0.
  */
 export const num = (v: string | undefined): number => {
-  const m = String(v ?? "").trim().match(/^-?\d+(\.\d+)?/);
+  const m = String(v ?? "")
+    .trim()
+    .match(/^-?\d+(\.\d+)?/);
   return m ? Number(m[0]) : 0;
 };
 
@@ -179,20 +196,43 @@ export function defensePoints(d: DefenseStats): number {
 
 function playerLine(s: PlayerStats): string {
   const parts: [number, string][] = [
-    [s.passYds, "Pass Yds"], [s.passTD, "Pass TD"], [s.int, "Int"],
-    [s.rushYds, "Rush Yds"], [s.rushTD, "Rush TD"], [s.rush1D, "Rush 1st Downs"],
-    [s.recYds, "Rec Yds"], [s.recTD, "Rec TD"], [s.rec1D, "Rec 1st Downs"],
-    [s.retYds, "Ret Yds"], [s.retTD, "Ret TD"], [s.twoPt, "2-PT"], [s.fumLost, "Fum Lost"],
-    [s.fgYds, "FG Yds"], [s.fgMissed.length, "FG Missed"], [s.patMade, "PAT Made"], [s.patMissed, "PAT Miss"],
+    [s.passYds, "Pass Yds"],
+    [s.passTD, "Pass TD"],
+    [s.int, "Int"],
+    [s.rushYds, "Rush Yds"],
+    [s.rushTD, "Rush TD"],
+    [s.rush1D, "Rush 1st Downs"],
+    [s.recYds, "Rec Yds"],
+    [s.recTD, "Rec TD"],
+    [s.rec1D, "Rec 1st Downs"],
+    [s.retYds, "Ret Yds"],
+    [s.retTD, "Ret TD"],
+    [s.twoPt, "2-PT"],
+    [s.fumLost, "Fum Lost"],
+    [s.fgYds, "FG Yds"],
+    [s.fgMissed.length, "FG Missed"],
+    [s.patMade, "PAT Made"],
+    [s.patMissed, "PAT Miss"],
   ];
-  return parts.filter(([v]) => v !== 0).map(([v, label]) => `${v} ${label}`).join(", ");
+  return parts
+    .filter(([v]) => v !== 0)
+    .map(([v, label]) => `${v} ${label}`)
+    .join(", ");
 }
 
 function defenseLine(d: DefenseStats): string {
   const parts: [number, string][] = [
-    [d.sacks, "Sack"], [d.int, "Int"], [d.fumRec, "Fum Rec"], [d.td, "TD"], [d.safeties, "Safe"],
-    [d.blocks, "Blk Kick"], [d.retTD, "Ret TD"], [d.fourthDownStops, "4 Dwn Stops"], [d.tfl, "TFL"],
-    [d.threeAndOuts, "3 and Outs"], [d.xpReturns ?? 0, "XP Ret"],
+    [d.sacks, "Sack"],
+    [d.int, "Int"],
+    [d.fumRec, "Fum Rec"],
+    [d.td, "TD"],
+    [d.safeties, "Safe"],
+    [d.blocks, "Blk Kick"],
+    [d.retTD, "Ret TD"],
+    [d.fourthDownStops, "4 Dwn Stops"],
+    [d.tfl, "TFL"],
+    [d.threeAndOuts, "3 and Outs"],
+    [d.xpReturns ?? 0, "XP Ret"],
   ];
   const counts = parts.filter(([v]) => v !== 0).map(([v, label]) => `${v} ${label}`);
   return [...counts, `${d.pointsAllowed} Pts Allow`, `${d.yardsAllowed} Yds Allow`].join(", ");
@@ -203,7 +243,10 @@ const BOX_ORDER: BoxPart[] = ["pass", "rush", "rec", "kick", "fum"];
 
 /** "4 tgt, 3 rec, 56 yds, 1 TD": leading text, then counts; `optional` ones only when not 0. */
 function joinBox(lead: string[], ...parts: [number, string, boolean?][]): string {
-  return [...lead, ...parts.filter(([n, , optional]) => !optional || n !== 0).map(([n, label]) => `${n} ${label}`)].join(", ");
+  return [
+    ...lead,
+    ...parts.filter(([n, , optional]) => !optional || n !== 0).map(([n, label]) => `${n} ${label}`),
+  ].join(", ");
 }
 
 // ---------- Reading a game ----------
@@ -247,7 +290,8 @@ const RUSH_TYPES = /^(Rush|Rushing Touchdown)$/;
 const CATCH_TYPES = /^(Pass Reception|Passing Touchdown)$/;
 const FUMBLE_TYPES = /^Fumble Recovery/;
 // Points scored by a team's defense or special teams, not its offense.
-const NON_OFFENSIVE_SCORE = /(Interception Return|Fumble Return|Blocked .*Touchdown|Kickoff Return|Punt Return|Missed Field Goal Return|Safety)/i;
+const NON_OFFENSIVE_SCORE =
+  /(Interception Return|Fumble Return|Blocked .*Touchdown|Kickoff Return|Punt Return|Missed Field Goal Return|Safety)/i;
 
 export interface GameResult {
   players: LiveEntry[];
@@ -263,16 +307,35 @@ export interface GameResult {
 const LASTING_PARTS = new Set(["passing", "rushing", "receiving", "defensive"]);
 
 function shapeOf(summary: EspnSummary, plays: CorePlay[]): GameShape {
-  const shape: GameShape = { teams: 0, plays: plays.length, drives: summary.drives?.previous?.length ?? 0, rows: 0, touches: 0, score: 0, parts: [] };
+  const shape: GameShape = {
+    teams: 0,
+    plays: plays.length,
+    drives: summary.drives?.previous?.length ?? 0,
+    rows: 0,
+    touches: 0,
+    score: 0,
+    parts: [],
+  };
   for (const t of summary.boxscore.teams ?? []) if (t.statistics.some((s) => s.name === "totalYards")) shape.teams++;
   for (const c of summary.header.competitions[0]?.competitors ?? []) shape.score += num(c.score);
   for (const t of summary.boxscore.players ?? []) {
     for (const cat of t.statistics) {
       shape.rows += cat.athletes.length;
       if (cat.athletes.length && LASTING_PARTS.has(cat.name)) shape.parts.push(`${t.team.abbreviation} ${cat.name}`);
-      for (const key of ["completions/passingAttempts", "rushingAttempts", "receptions", "fieldGoalsMade/fieldGoalAttempts"]) {
+      for (const key of [
+        "completions/passingAttempts",
+        "rushingAttempts",
+        "receptions",
+        "fieldGoalsMade/fieldGoalAttempts",
+      ]) {
         const i = cat.keys.indexOf(key);
-        if (i >= 0) for (const a of cat.athletes) shape.touches += num(String(a.stats[i] ?? "").split("/").at(-1));
+        if (i >= 0)
+          for (const a of cat.athletes)
+            shape.touches += num(
+              String(a.stats[i] ?? "")
+                .split("/")
+                .at(-1),
+            );
       }
     }
   }
@@ -316,7 +379,16 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
         info.set(id, { name: a.athlete.displayName, team: team.team.abbreviation });
         switch (cat.name) {
           case "passing": {
-            boxPart(id, "pass", joinBox([String(v["completions/passingAttempts"] ?? "0/0")], [num(v.passingYards), "yds"], [num(v.passingTouchdowns), "TD", true], [num(v.interceptions), "INT", true]));
+            boxPart(
+              id,
+              "pass",
+              joinBox(
+                [String(v["completions/passingAttempts"] ?? "0/0")],
+                [num(v.passingYards), "yds"],
+                [num(v.passingTouchdowns), "TD", true],
+                [num(v.interceptions), "INT", true],
+              ),
+            );
             const s = get(id);
             s.passYds += num(v.passingYards);
             s.passTD += num(v.passingTouchdowns);
@@ -324,14 +396,33 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
             break;
           }
           case "rushing": {
-            boxPart(id, "rush", joinBox([], [num(v.rushingAttempts), "car"], [num(v.rushingYards), "yds"], [num(v.rushingTouchdowns), "TD", true]));
+            boxPart(
+              id,
+              "rush",
+              joinBox(
+                [],
+                [num(v.rushingAttempts), "car"],
+                [num(v.rushingYards), "yds"],
+                [num(v.rushingTouchdowns), "TD", true],
+              ),
+            );
             const s = get(id);
             s.rushYds += num(v.rushingYards);
             s.rushTD += num(v.rushingTouchdowns);
             break;
           }
           case "receiving": {
-            boxPart(id, "rec", joinBox([], [num(v.receivingTargets), "tgt"], [num(v.receptions), "rec"], [num(v.receivingYards), "yds"], [num(v.receivingTouchdowns), "TD", true]));
+            boxPart(
+              id,
+              "rec",
+              joinBox(
+                [],
+                [num(v.receivingTargets), "tgt"],
+                [num(v.receptions), "rec"],
+                [num(v.receivingYards), "yds"],
+                [num(v.receivingTouchdowns), "TD", true],
+              ),
+            );
             const s = get(id);
             s.recYds += num(v.receivingYards);
             s.recTD += num(v.receivingTouchdowns);
@@ -353,9 +444,15 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
             break;
           }
           case "kicking": {
-            boxPart(id, "kick", `FG ${v["fieldGoalsMade/fieldGoalAttempts"] ?? "0/0"}, XP ${v["extraPointsMade/extraPointAttempts"] ?? "0/0"}`);
+            boxPart(
+              id,
+              "kick",
+              `FG ${v["fieldGoalsMade/fieldGoalAttempts"] ?? "0/0"}, XP ${v["extraPointsMade/extraPointAttempts"] ?? "0/0"}`,
+            );
             const s = get(id);
-            const [made, att] = String(v["extraPointsMade/extraPointAttempts"] ?? "0/0").split("/").map(Number);
+            const [made, att] = String(v["extraPointsMade/extraPointAttempts"] ?? "0/0")
+              .split("/")
+              .map(Number);
             s.patMade += made || 0;
             s.patMissed += Math.max(0, (att || 0) - (made || 0));
             break;
@@ -392,7 +489,10 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
     const type = play.type?.text ?? "";
     const text = afterReview(play.text ?? "");
     const who = (role: string) =>
-      (play.participants ?? []).filter((p) => p.type === role).map((p) => athleteId(p.athlete?.$ref)).filter((id): id is string => !!id);
+      (play.participants ?? [])
+        .filter((p) => p.type === role)
+        .map((p) => athleteId(p.athlete?.$ref))
+        .filter((id): id is string => !!id);
     const offense = teamId(play.start?.team?.$ref) ?? "";
     const defense = offense ? opponentId(offense) : "";
 
@@ -407,7 +507,10 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
       // A blocked extra point returned for 2: inside the touchdown play's text, or its own
       // "Defensive 2pt Conversion" play. The team whose score went up by exactly 2 gets it.
       if (/Defensive 2pt/i.test(type) || /DEFENSIVE TWO-POINT ATTEMPT[\s\S]*ATTEMPT SUCCEEDS/i.test(text)) {
-        for (const [team, gain] of [[home, homeGain], [away, awayGain]] as const) {
+        for (const [team, gain] of [
+          [home, homeGain],
+          [away, awayGain],
+        ] as const) {
           if (gain !== 2) continue;
           xpReturns.set(team, (xpReturns.get(team) ?? 0) + 1);
           nonOffensivePoints.set(team, (nonOffensivePoints.get(team) ?? 0) + 2);
@@ -419,7 +522,10 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
 
     if (/NULLIFIED|No Play\./i.test(text)) continue;
 
-    const lastFumble = text.split(/FUMBLES/i).slice(1).at(-1);
+    const lastFumble = text
+      .split(/FUMBLES/i)
+      .slice(1)
+      .at(-1);
     if (defense && lastFumble !== undefined && /Touchback/i.test(lastFumble) && !/RECOVERED by/i.test(lastFumble)) {
       touchbackFumbles.set(defense, (touchbackFumbles.get(defense) ?? 0) + 1);
     }
@@ -434,7 +540,8 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
       if (firstDown) {
         const rushers = who("rusher");
         const receivers = who("receiver");
-        if (RUSH_TYPES.test(type) || (FUMBLE_TYPES.test(type) && rushers.length)) rushers.forEach((id) => get(id).rush1D++);
+        if (RUSH_TYPES.test(type) || (FUMBLE_TYPES.test(type) && rushers.length))
+          rushers.forEach((id) => get(id).rush1D++);
         else receivers.forEach((id) => get(id).rec1D++);
       }
     }
@@ -462,7 +569,10 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
 
   // ----- Defenses: team stats and drives -----
   const teamStats = new Map(
-    summary.boxscore.teams.map((t) => [t.team.id, Object.fromEntries(t.statistics.map((s) => [s.name, s.displayValue]))]),
+    summary.boxscore.teams.map((t) => [
+      t.team.id,
+      Object.fromEntries(t.statistics.map((s) => [s.name, s.displayValue])),
+    ]),
   );
   // Three-and-outs: drives of 3 or fewer plays that end in a punt (what matches Yahoo).
   const threeAndOuts = new Map<string, number>(); // by offense abbreviation
@@ -479,7 +589,9 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
     const opp = opponentId(id);
     const theirs = teamStats.get(opp) ?? {};
     const oppAbbr = abbrById.get(opp) ?? "";
-    const [fourthMade, fourthAtt] = String(theirs.fourthDownEff ?? "0-0").split("-").map(Number);
+    const [fourthMade, fourthAtt] = String(theirs.fourthDownEff ?? "0-0")
+      .split("-")
+      .map(Number);
     const d: DefenseStats = {
       sacks: num(theirs.sacksYardsLost),
       int: num(theirs.interceptions),
@@ -495,7 +607,12 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
       threeAndOuts: threeAndOuts.get(oppAbbr) ?? 0,
       xpReturns: xpReturns.get(id) ?? 0,
     };
-    return { name: c.team.abbreviation, team: yahooTeam(c.team.abbreviation), points: defensePoints(d), line: defenseLine(d) };
+    return {
+      name: c.team.abbreviation,
+      team: yahooTeam(c.team.abbreviation),
+      points: defensePoints(d),
+      line: defenseLine(d),
+    };
   });
 
   const players: LiveEntry[] = [];
@@ -503,8 +620,18 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
     const who = info.get(id);
     if (!who) continue; // only in the play-by-play (e.g. a long snapper)
     const b = box.get(id);
-    const glance = b ? BOX_ORDER.map((k) => b[k]).filter(Boolean).join(" · ") : "";
-    players.push({ name: who.name, team: yahooTeam(who.team), points: playerPoints(s), line: playerLine(s), ...(glance ? { box: glance } : {}) });
+    const glance = b
+      ? BOX_ORDER.map((k) => b[k])
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+    players.push({
+      name: who.name,
+      team: yahooTeam(who.team),
+      points: playerPoints(s),
+      line: playerLine(s),
+      ...(glance ? { box: glance } : {}),
+    });
   }
 
   return { players, defenses, shape: shapeOf(summary, plays) };

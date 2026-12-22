@@ -38,16 +38,22 @@ async function json<T>(url: string, fallback: T): Promise<T> {
   }
 }
 
-export type PoolPlayer = BetaPlayer & { status?: string; /** ESPN's id for him, used to look up news. */ espn?: string };
+export type PoolPlayer = BetaPlayer & {
+  status?: string;
+  /** ESPN's id for him, used to look up news. */ espn?: string;
+};
 /** Every NFL player to pick from (public/beta/players.json, made by `npm run beta:players`). */
 export const loadPool = () => json<PoolPlayer[]>("/beta/players.json", []);
 /** Photos the main site already has for rostered players, keyed like the pool ids (public/beta/photos.json). */
 export const loadPhotos = () => json<Record<string, string>>("/beta/photos.json", {});
 /** Yahoo's projections for the players on Yahoo rosters (public/beta/projections.json), keyed like the pool ids. Only a fallback now. */
-export const loadProjections = () => json<{ week: number; players: Record<string, number> } | null>("/beta/projections.json", null);
+export const loadProjections = () =>
+  json<{ week: number; players: Record<string, number> } | null>("/beta/projections.json", null);
 
 /** This week's projection for every NFL player, from ESPN in the league's scoring: players by ESPN id, defenses by team. */
-export async function loadEspnProjections(api: Api = "beta"): Promise<{ week: number; players: Record<string, number>; defenses: Record<string, number> } | null> {
+export async function loadEspnProjections(
+  api: Api = "beta",
+): Promise<{ week: number; players: Record<string, number>; defenses: Record<string, number> } | null> {
   try {
     const res = await fetch(`/api/${api}/projections`, { credentials: "same-origin" });
     if (!res.ok) return null;
@@ -107,7 +113,9 @@ export async function loadInjuries(): Promise<Record<string, Injury>> {
 /** `open`: from the copy that needs no login, for the league site. */
 export async function loadNews(espnId: string, open = false): Promise<{ news: NewsItem[]; unavailable: boolean }> {
   try {
-    const res = await fetch(open ? `/api/players/${espnId}/news` : `/api/beta/news/${espnId}`, { credentials: "same-origin" });
+    const res = await fetch(open ? `/api/players/${espnId}/news` : `/api/beta/news/${espnId}`, {
+      credentials: "same-origin",
+    });
     if (!res.ok) return { news: [], unavailable: true };
     const data = await res.json();
     return { news: data.news ?? [], unavailable: !!data.unavailable };
@@ -164,7 +172,9 @@ export async function loadSeasonStats(): Promise<SeasonStats | null> {
 
 export async function loadProfile(espnId: string, open = false): Promise<Profile | null> {
   try {
-    const res = await fetch(open ? `/api/players/${espnId}` : `/api/beta/player/${espnId}`, { credentials: "same-origin" });
+    const res = await fetch(open ? `/api/players/${espnId}` : `/api/beta/player/${espnId}`, {
+      credentials: "same-origin",
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as Profile;
     return data.unavailable ? null : data;
@@ -174,14 +184,23 @@ export async function loadProfile(espnId: string, open = false): Promise<Profile
 }
 
 /** `archived`: how many messages each season's archive holds ({ "2026": 140 }), oldest seasons first. */
-export type ChatResponse = { messages: ChatMessage[]; archived: Record<string, number>; error?: undefined } | { messages?: undefined; archived?: undefined; error: string };
+export type ChatResponse =
+  | { messages: ChatMessage[]; archived: Record<string, number>; error?: undefined }
+  | { messages?: undefined; archived?: undefined; error: string };
 
 async function chatRequest(api: Api, path: string, init?: RequestInit): Promise<ChatResponse> {
   try {
-    const res = await fetch(`/api/${api}/${path}`, { credentials: "same-origin", ...init, headers: init?.body ? { "content-type": "application/json" } : undefined });
+    const res = await fetch(`/api/${api}/${path}`, {
+      credentials: "same-origin",
+      ...init,
+      headers: init?.body ? { "content-type": "application/json" } : undefined,
+    });
     const data = await res.json();
     if (!res.ok) return { error: typeof data?.error === "string" ? data.error : "The chat isn't available right now." };
-    return { messages: (data.messages ?? []) as ChatMessage[], archived: (data.archived ?? {}) as Record<string, number> };
+    return {
+      messages: (data.messages ?? []) as ChatMessage[],
+      archived: (data.archived ?? {}) as Record<string, number>,
+    };
   } catch {
     return { error: "The chat isn't available right now." };
   }
@@ -192,7 +211,8 @@ export const loadChat = (api: Api = "beta") => chatRequest(api, "chat");
 /** A message, or a reaction (with or without a comment) to a trade, a move or a lineup. */
 export const sendChat = (body: { text?: string; reaction?: string; target?: ChatTargetInput }, api: Api = "beta") =>
   chatRequest(api, "chat", { method: "POST", body: JSON.stringify(body) });
-export const reactToChat = (id: string, reaction: string, api: Api = "beta") => chatRequest(api, "chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
+export const reactToChat = (id: string, reaction: string, api: Api = "beta") =>
+  chatRequest(api, "chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
 /** One season's archived messages, oldest first: what moved out of the chat once it filled up. */
 export async function loadChatArchive(season: number, api: Api = "beta"): Promise<ChatMessage[] | null> {
   try {
@@ -203,4 +223,5 @@ export async function loadChatArchive(season: number, api: Api = "beta"): Promis
     return null;
   }
 }
-export const removeChat = (id: string, api: Api = "beta") => chatRequest(api, "chat/delete", { method: "POST", body: JSON.stringify({ id }) });
+export const removeChat = (id: string, api: Api = "beta") =>
+  chatRequest(api, "chat/delete", { method: "POST", body: JSON.stringify({ id }) });

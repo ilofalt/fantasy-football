@@ -11,15 +11,23 @@ import type { BetaState, Bracket, Game } from "./types";
 const slotSeed = (s: Slot) => ("seed" in s ? s.seed : Infinity);
 
 /** "Playoffs", "Toilet Bowl", or for a placement game its name, e.g. "3rd place game". */
-export const gameLabel = (bracket: Bracket, place?: number) => (place ? placeLabel(place) : bracket === "playoffs" ? "Playoffs" : "Toilet Bowl");
+export const gameLabel = (bracket: Bracket, place?: number) =>
+  place ? placeLabel(place) : bracket === "playoffs" ? "Playoffs" : "Toilet Bowl";
 
 /**
  * One bracket as the beta has it. `done` is the scores of teams whose game this week is over (nobody left
  * to play on either side), so it moves on before the week closes.
  */
-export function betaBracket(template: PostseasonBracket, key: Bracket, state: BetaState, seeded: SeededTeam[], done: Record<string, number> = {}): PostseasonBracket {
+export function betaBracket(
+  template: PostseasonBracket,
+  key: Bracket,
+  state: BetaState,
+  seeded: SeededTeam[],
+  done: Record<string, number> = {},
+): PostseasonBracket {
   const seedOf = (m: string) => seeded.find((t) => t.manager === m)?.seed;
-  const setUp = (week: number, place?: number) => (state.matchups[String(week)] ?? []).filter((g) => g[2] === key && g[3] === place);
+  const setUp = (week: number, place?: number) =>
+    (state.matchups[String(week)] ?? []).filter((g) => g[2] === key && g[3] === place);
   const toGame = ([a, b]: Game): BracketGame | null => {
     const [x, y] = [seedOf(a), seedOf(b)];
     return x && y ? { slots: [{ seed: Math.min(x, y) }, { seed: Math.max(x, y) }] } : null;
@@ -55,9 +63,21 @@ export function betaBracket(template: PostseasonBracket, key: Bracket, state: Be
 const ROUND_NAMES = ["Round 1", "Quarterfinals", "Semifinals", "Championship"];
 
 /** Second Season's bracket, seeded by the draw. `done` is as in betaBracket. */
-export function secondBracket(state: BetaState, done: Record<string, number> = {}): { bracket: PostseasonBracket; seeded: SeededTeam[] } {
+export function secondBracket(
+  state: BetaState,
+  done: Record<string, number> = {},
+): { bracket: PostseasonBracket; seeded: SeededTeam[] } {
   const seeded = standings(state)
-    .map((r) => ({ seed: drawOf(state, r.manager), manager: r.manager, wins: r.w, losses: r.l, ties: r.t, pointsFor: r.pf, pointsAgainst: 0, streak: "" }))
+    .map((r) => ({
+      seed: drawOf(state, r.manager),
+      manager: r.manager,
+      wins: r.w,
+      losses: r.l,
+      ties: r.t,
+      pointsFor: r.pf,
+      pointsAgainst: 0,
+      streak: "",
+    }))
     .filter((t) => t.seed > 0)
     .sort((a, b) => a.seed - b.seed);
   const rounds = ROUNDS.map(({ week }, i) => ({
@@ -66,10 +86,17 @@ export function secondBracket(state: BetaState, done: Record<string, number> = {
     games: bracketPairs(state, week)
       .filter(([a, b]) => a.length && b.length)
       .map((pair): BracketGame => {
-        const slot = (side: string[]): Slot => (side.length === 1 ? { seed: drawOf(state, side[0]) } : { label: openSpot(side) });
-        const score = (side: string[]) => (side.length === 1 ? (weekScore(state, week, side[0]) ?? (week === state.week ? done[side[0]] : undefined)) : undefined);
+        const slot = (side: string[]): Slot =>
+          side.length === 1 ? { seed: drawOf(state, side[0]) } : { label: openSpot(side) };
+        const score = (side: string[]) =>
+          side.length === 1
+            ? (weekScore(state, week, side[0]) ?? (week === state.week ? done[side[0]] : undefined))
+            : undefined;
         const [x, y] = pair.map(score);
-        return { slots: [slot(pair[0]), slot(pair[1])], ...(x !== undefined && y !== undefined ? { scores: [x, y] } : {}) };
+        return {
+          slots: [slot(pair[0]), slot(pair[1])],
+          ...(x !== undefined && y !== undefined ? { scores: [x, y] } : {}),
+        };
       }),
     byes: bracketByes(state, week).map((m) => drawOf(state, m)),
   }));

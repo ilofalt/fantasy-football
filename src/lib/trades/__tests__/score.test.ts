@@ -3,7 +3,13 @@ import { trades } from "@/content/trades";
 
 describe("record since trade", () => {
   const g = (week: number, a: string, aScore: number, b: string, bScore: number) => ({
-    year: 2026, week, a, aScore, b, bScore, type: "regular" as const,
+    year: 2026,
+    week,
+    a,
+    aScore,
+    b,
+    bScore,
+    type: "regular" as const,
   });
   const games = [g(5, "A", 100, "B", 90), g(6, "C", 80, "A", 95), g(7, "A", 70, "D", 110), g(6, "B", 88, "D", 88)];
 

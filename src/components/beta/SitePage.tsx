@@ -19,7 +19,8 @@ export default function SitePage({ children, showAbout }: { children: ReactNode;
         "& > section": { pb: 0 },
         "& > section > .MuiContainer-root": { px: 0, maxWidth: "none" },
         // Its heading, alone or in a row with a date or a link, gives way to the beta's title row.
-        "& > section > .MuiContainer-root > h2:first-child, & > section > .MuiContainer-root > .MuiStack-root:first-child > h2": { display: "none" },
+        "& > section > .MuiContainer-root > h2:first-child, & > section > .MuiContainer-root > .MuiStack-root:first-child > h2":
+          { display: "none" },
         "& > section > .MuiContainer-root > .MuiStack-root:first-child": { mb: 0.5 },
         "& > section > .MuiContainer-root > .MuiStack-root:first-child > *": { m: 0 },
         // Its intro reads like a beta tab's blurb.
@@ -29,7 +30,12 @@ export default function SitePage({ children, showAbout }: { children: ReactNode;
           display: { xs: showAbout ? "block" : "none", sm: "block" },
         },
         // Cards become the beta's boxes: square-ish, flat, tight padding.
-        "& .MuiCard-root": { borderRadius: 1, boxShadow: "none", p: `${pad.xs} !important`, "@media (min-width: 600px)": { p: `${pad.sm} !important` } },
+        "& .MuiCard-root": {
+          borderRadius: 1,
+          boxShadow: "none",
+          p: `${pad.xs} !important`,
+          "@media (min-width: 600px)": { p: `${pad.sm} !important` },
+        },
         // A card that is one big button pads the button instead.
         "& .MuiCard-root:has(> .MuiCardActionArea-root)": { p: "0 !important" },
         "& .MuiCard-root > .MuiCardActionArea-root": { p: pad },

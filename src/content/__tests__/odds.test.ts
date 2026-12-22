@@ -19,7 +19,7 @@ describe("league history and odds content", () => {
 
   it("schedules every manager once per remaining week", () => {
     expect(REMAINING_SCHEDULE.map((w) => w.week)).toEqual(
-      Array.from({ length: REGULAR_SEASON_WEEKS - STANDINGS_THROUGH_WEEK }, (_, i) => STANDINGS_THROUGH_WEEK + 1 + i)
+      Array.from({ length: REGULAR_SEASON_WEEKS - STANDINGS_THROUGH_WEEK }, (_, i) => STANDINGS_THROUGH_WEEK + 1 + i),
     );
     const managers = standings.map((s) => s.manager).sort();
     for (const w of REMAINING_SCHEDULE) expect(w.games.flat().sort()).toEqual(managers);

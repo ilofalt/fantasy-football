@@ -36,7 +36,9 @@ export default function LeagueSource({ children }: { children: ReactNode }) {
       live,
       points,
       projected,
-      lineups: week.carried ? `Lineups are carried over from Week ${week.week - 1} until they're updated from Yahoo.` : `Yahoo lineups as of ${dayOf(week.updated)}.`,
+      lineups: week.carried
+        ? `Lineups are carried over from Week ${week.week - 1} until they're updated from Yahoo.`
+        : `Yahoo lineups as of ${dayOf(week.updated)}.`,
       brackets: {
         seeded,
         live: liveWeekOf(week) ?? { week: week.week, teams: {} },

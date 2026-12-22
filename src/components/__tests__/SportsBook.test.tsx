@@ -43,7 +43,7 @@ const renderBook = () =>
     <AuthProvider>
       <AccountMenu />
       <SportsBook />
-    </AuthProvider>
+    </AuthProvider>,
   );
 
 // The value under a label in the manager's own FAAB card (the table below repeats these amounts).
@@ -91,14 +91,19 @@ describe("SportsBook", () => {
       expect(screen.queryByText(/You don.t actually have any FAAB/)).not.toBeInTheDocument();
     });
 
-    it.each(["Isaiah", "Nicholas", "Daniel"])("gives %s play money, with a note, since they have none", async (name) => {
-      expect(FAAB_BALANCES[name]).toBe(0);
-      mockApi(name, []);
-      renderBook();
-      expect(await stat("FAAB")).toBe(`$${PLAY_MONEY_FAAB}`);
-      expect(await stat("Available to bet")).toBe(`$${PLAY_MONEY_FAAB}`);
-      expect(screen.getByText("You don’t actually have any FAAB, but here’s some cause this is just a test.")).toBeInTheDocument();
-    });
+    it.each(["Isaiah", "Nicholas", "Daniel"])(
+      "gives %s play money, with a note, since they have none",
+      async (name) => {
+        expect(FAAB_BALANCES[name]).toBe(0);
+        mockApi(name, []);
+        renderBook();
+        expect(await stat("FAAB")).toBe(`$${PLAY_MONEY_FAAB}`);
+        expect(await stat("Available to bet")).toBe(`$${PLAY_MONEY_FAAB}`);
+        expect(
+          screen.getByText("You don’t actually have any FAAB, but here’s some cause this is just a test."),
+        ).toBeInTheDocument();
+      },
+    );
   });
 
   describe("FAAB table", () => {
@@ -262,7 +267,9 @@ describe("SportsBook", () => {
 
       fireEvent.change(amount, { target: { value: "10" } });
       fireEvent.click(screen.getByRole("button", { name: `Bet 10 FAAB on ${home}` }));
-      await waitFor(() => expect(calls.some((c) => c.startsWith("POST /api/bets {") && c.includes('"amount":10'))).toBe(true));
+      await waitFor(() =>
+        expect(calls.some((c) => c.startsWith("POST /api/bets {") && c.includes('"amount":10'))).toBe(true),
+      );
     });
 
     it("only shows settle buttons to the commissioner", async () => {

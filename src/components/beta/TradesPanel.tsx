@@ -22,7 +22,17 @@ import ScheduleIcon from "@mui/icons-material/Schedule";
 import SendIcon from "@mui/icons-material/Send";
 import ManagerAvatar from "@/components/ManagerAvatar";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { activeCount, canTalk, legsOf, MAX_TRADE_MESSAGE, overAfter, partiesOf, sentBy, threadOf, waitingOn } from "@/lib/beta/engine";
+import {
+  activeCount,
+  canTalk,
+  legsOf,
+  MAX_TRADE_MESSAGE,
+  overAfter,
+  partiesOf,
+  sentBy,
+  threadOf,
+  waitingOn,
+} from "@/lib/beta/engine";
 import { knockedOut, overBy, rulesOf } from "@/lib/beta/rules";
 import type { BetaState, BetaTeam, BetaTrade, TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
@@ -57,7 +67,10 @@ export interface ProposeInitial {
 const faabKey = (from: string, to: string) => `${from}>${to}`;
 
 /** The starting point for the builder, from a two-team shortcut or a whole trade. */
-function startFrom(me: string, initial?: ProposeInitial): { partners: string[]; items: Item[]; faab: Record<string, number> } {
+function startFrom(
+  me: string,
+  initial?: ProposeInitial,
+): { partners: string[]; items: Item[]; faab: Record<string, number> } {
   if (!initial) return { partners: [""], items: [], faab: {} };
   if (initial.legs && initial.parties) {
     const partners = initial.parties.filter((m) => m !== me);
@@ -112,7 +125,13 @@ function SendsBox({
   const three = teams.length > 2;
   type Opt = { kind: "player" | "pick"; id: string; label: string; group: string; pos?: string };
   const options: Opt[] = [
-    ...team.roster.map((r) => ({ kind: "player" as const, id: r.id, label: `${r.name} (${r.pos} · ${r.team})`, group: "Players", pos: r.pos })),
+    ...team.roster.map((r) => ({
+      kind: "player" as const,
+      id: r.id,
+      label: `${r.name} (${r.pos} · ${r.team})`,
+      group: "Players",
+      pos: r.pos,
+    })),
     ...team.picks.map((p) => ({ kind: "pick" as const, id: p, label: p, group: "Draft picks" })),
   ].filter((o) => !taken.has(o.id));
   const labelOf = (it: Item) => {
@@ -123,7 +142,10 @@ function SendsBox({
   const faabOut = others.reduce((n, o) => n + (faab[faabKey(m, o)] ?? 0), 0);
   return (
     <Box sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
-      <Stack direction="row" sx={{ px: 1.5, py: 0.75, bgcolor: "action.hover", justifyContent: "space-between", alignItems: "baseline" }}>
+      <Stack
+        direction="row"
+        sx={{ px: 1.5, py: 0.75, bgcolor: "action.hover", justifyContent: "space-between", alignItems: "baseline" }}
+      >
         <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{m === me ? "You send" : `${m} sends`}</Typography>
         <Typography color="text.secondary" sx={{ fontSize: "0.75rem" }}>
           {activeCount(team)}/{rulesOf(state).activeSize} active · ${team.faab} FAAB
@@ -135,7 +157,21 @@ function SendsBox({
           return (
             <Stack key={it.id} direction="row" spacing={1} sx={{ alignItems: "center" }}>
               <Box
-                sx={[{ width: 40, flexShrink: 0, textAlign: "center", fontSize: "0.68rem", fontWeight: 700, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(l.pos, l.pos ?? "BN")] as SxProps<Theme>}
+                sx={
+                  [
+                    {
+                      width: 40,
+                      flexShrink: 0,
+                      textAlign: "center",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      py: 0.25,
+                      borderRadius: 2,
+                      border: 1,
+                    },
+                    posBadgeSx(l.pos, l.pos ?? "BN"),
+                  ] as SxProps<Theme>
+                }
               >
                 {l.pos ?? "PICK"}
               </Box>
@@ -163,7 +199,10 @@ function SendsBox({
                   ))}
                 </TextField>
               ) : (
-                <Typography color="text.secondary" sx={{ fontSize: "0.75rem", flexShrink: 0, display: "flex", alignItems: "center", gap: 0.25 }}>
+                <Typography
+                  color="text.secondary"
+                  sx={{ fontSize: "0.75rem", flexShrink: 0, display: "flex", alignItems: "center", gap: 0.25 }}
+                >
                   <ArrowForwardIcon sx={{ fontSize: 14 }} /> {youOr(it.to, me)}
                 </Typography>
               )}
@@ -181,7 +220,20 @@ function SendsBox({
           value={null}
           blurOnSelect
           onChange={(_, o) => o && onAdd({ kind: o.kind, id: o.id, from: m })}
-          renderInput={(params) => <TextField {...params} label={state.ss ? (mine.length ? "Add another player" : "Add a player") : mine.length ? "Add another player or pick" : "Add a player or pick"} />}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={
+                state.ss
+                  ? mine.length
+                    ? "Add another player"
+                    : "Add a player"
+                  : mine.length
+                    ? "Add another player or pick"
+                    : "Add a player or pick"
+              }
+            />
+          )}
         />
         <Stack direction="row" spacing={1}>
           {others.map((o) => (
@@ -232,22 +284,33 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
       };
       if (l.players.length || l.picks.length || l.faab) legs.push(l);
     }
-  const names: Record<string, string> = Object.fromEntries(teams.flatMap((m) => state.teams[m].roster.map((r) => [r.id, r.name])));
+  const names: Record<string, string> = Object.fromEntries(
+    teams.flatMap((m) => state.teams[m].roster.map((r) => [r.id, r.name])),
+  );
   const sizeAfter = (m: string) =>
-    state.teams[m].roster.filter((r) => r.slot !== "IR" && !legs.some((l) => l.from === m && l.players.includes(r.id))).length + legs.filter((l) => l.to === m).reduce((n, l) => n + l.players.length, 0);
+    state.teams[m].roster.filter((r) => r.slot !== "IR" && !legs.some((l) => l.from === m && l.players.includes(r.id)))
+      .length + legs.filter((l) => l.to === m).reduce((n, l) => n + l.players.length, 0);
   const onIr = new Set(state.teams[me].roster.filter((r) => r.slot === "IR").map((r) => r.id));
   const { activeSize } = rulesOf(state);
   // Second Season has no bench to hold extras: what counts is whether everyone left has a spot he can play.
   const overWith = (gone: string[]) =>
     overBy(state, [
-      ...state.teams[me].roster.filter((r) => !gone.includes(r.id) && !legs.some((l) => l.from === me && l.players.includes(r.id))),
-      ...teams.flatMap((m) => state.teams[m].roster.filter((r) => legs.some((l) => l.from === m && l.to === me && l.players.includes(r.id))).map((r) => ({ id: r.id, name: r.name, pos: r.pos, team: r.team }))),
+      ...state.teams[me].roster.filter(
+        (r) => !gone.includes(r.id) && !legs.some((l) => l.from === me && l.players.includes(r.id)),
+      ),
+      ...teams.flatMap((m) =>
+        state.teams[m].roster
+          .filter((r) => legs.some((l) => l.from === m && l.to === me && l.players.includes(r.id)))
+          .map((r) => ({ id: r.id, name: r.name, pos: r.pos, team: r.team })),
+      ),
     ]);
   const over = state.ss?.cut ? overWith(drops) : sizeAfter(me) - drops.filter((d) => !onIr.has(d)).length - activeSize;
   const needDrops = state.ss?.cut ? overWith([]) : sizeAfter(me) - activeSize;
   const outgoing = new Set(legs.filter((l) => l.from === me).flatMap((l) => l.players));
   const emptyHanded = three ? teams.filter((m) => !legs.some((l) => l.to === m)) : [];
-  const brokeTeams = teams.filter((m) => legs.filter((l) => l.from === m).reduce((n, l) => n + l.faab, 0) > state.teams[m].faab);
+  const brokeTeams = teams.filter(
+    (m) => legs.filter((l) => l.from === m).reduce((n, l) => n + l.faab, 0) > state.teams[m].faab,
+  );
   const problem = !chosen.length
     ? "Pick a team to trade with."
     : !legs.length
@@ -272,8 +335,8 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
     setItems((xs) =>
       xs
         .filter((it) => it.from !== old)
-        .map((it) => (it.to === old ? { ...it, to: it.from === me ? stay.find((x) => x !== me) ?? "" : me } : it))
-        .filter((it) => it.to && it.to !== it.from)
+        .map((it) => (it.to === old ? { ...it, to: it.from === me ? (stay.find((x) => x !== me) ?? "") : me } : it))
+        .filter((it) => it.to && it.to !== it.from),
     );
     setFaab((f) => Object.fromEntries(Object.entries(f).filter(([k]) => !k.split(">").includes(old))));
   };
@@ -287,7 +350,9 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
   return (
     // Three teams side by side need the extra width.
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth={three ? "lg" : "md"}>
-      <DialogTitle sx={{ pb: 1 }}>{initial?.counterOf ? "Counter-offer" : three ? "Propose a three-way trade" : "Propose a trade"}</DialogTitle>
+      <DialogTitle sx={{ pb: 1 }}>
+        {initial?.counterOf ? "Counter-offer" : three ? "Propose a three-way trade" : "Propose a trade"}
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {/* The teams: one partner, and an optional third team. */}
@@ -325,7 +390,13 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
           </Stack>
 
           {chosen.length > 0 && (
-            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: `repeat(${teams.length}, minmax(0, 1fr))` } }}>
+            <Box
+              sx={{
+                display: "grid",
+                gap: 1.5,
+                gridTemplateColumns: { xs: "1fr", md: `repeat(${teams.length}, minmax(0, 1fr))` },
+              }}
+            >
               {teams.map((m) => (
                 <SendsBox
                   key={m}
@@ -456,7 +527,9 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
         <Button
           variant="contained"
           disabled={busy || (need > 0 && drops.length < need)}
-          onClick={async () => (await run("trade-respond", { tradeId: trade.id, action: "accept", drops })) && onClose()}
+          onClick={async () =>
+            (await run("trade-respond", { tradeId: trade.id, action: "accept", drops })) && onClose()
+          }
         >
           Accept
         </Button>
@@ -526,19 +599,34 @@ function TradeThread({ t, me }: { t: BetaTrade; me: string }) {
               value={text}
               onChange={(e) => setText(e.target.value.slice(0, MAX_TRADE_MESSAGE))}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  window.matchMedia("(pointer: fine)").matches
+                ) {
                   e.preventDefault();
                   send();
                 }
               }}
               sx={{ "& .MuiInputBase-root": { borderRadius: 3, fontSize: bodyText } }}
             />
-            <IconButton size="small" color="primary" aria-label="Send message" disabled={busy || !text.trim()} onClick={send}>
+            <IconButton
+              size="small"
+              color="primary"
+              aria-label="Send message"
+              disabled={busy || !text.trim()}
+              onClick={send}
+            >
               <SendIcon fontSize="small" />
             </IconButton>
           </Stack>
         ) : (
-          <Button size="small" onClick={() => setWriting(true)} sx={{ textTransform: "none", px: 0.5, minWidth: 0, mt: thread.length ? 0.25 : 0 }}>
+          <Button
+            size="small"
+            onClick={() => setWriting(true)}
+            sx={{ textTransform: "none", px: 0.5, minWidth: 0, mt: thread.length ? 0.25 : 0 }}
+          >
             Message {others}
           </Button>
         ))}
@@ -552,7 +640,11 @@ function RejectDialog({ trade, backOut, onClose }: { trade: BetaTrade; backOut: 
   const [reason, setReason] = useState("");
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{backOut ? "Back out of this trade?" : `Turn down ${trade.from}'s ${partiesOf(trade).length > 2 ? "three-way trade" : "offer"}?`}</DialogTitle>
+      <DialogTitle>
+        {backOut
+          ? "Back out of this trade?"
+          : `Turn down ${trade.from}'s ${partiesOf(trade).length > 2 ? "three-way trade" : "offer"}?`}
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={1.5} sx={{ pt: 1 }}>
           {backOut && (
@@ -580,7 +672,9 @@ function RejectDialog({ trade, backOut, onClose }: { trade: BetaTrade; backOut: 
           variant="contained"
           color="error"
           disabled={busy}
-          onClick={async () => (await run("trade-respond", { tradeId: trade.id, action: "reject", reason: reason.trim() })) && onClose()}
+          onClick={async () =>
+            (await run("trade-respond", { tradeId: trade.id, action: "reject", reason: reason.trim() })) && onClose()
+          }
         >
           {backOut ? "Back out" : "Turn it down"}
         </Button>
@@ -623,7 +717,13 @@ export default function TradesPanel() {
 
   // Countering opens the builder with the same trade (every team in it), for you to change and send back.
   const counter = (t: BetaTrade) =>
-    setProposing({ to: t.from, getPlayers: [], parties: [me, ...partiesOf(t).filter((m) => m !== me)], legs: legsOf(t), counterOf: t.id });
+    setProposing({
+      to: t.from,
+      getPlayers: [],
+      parties: [me, ...partiesOf(t).filter((m) => m !== me)],
+      legs: legsOf(t),
+      counterOf: t.id,
+    });
   const isOpen = (t: BetaTrade) => t.status === "proposed" || t.status === "review";
   const yours = state.trades.filter((t) => waitingOn(t).includes(me));
   const open = state.trades.filter((t) => isOpen(t) && !yours.includes(t));
@@ -641,12 +741,28 @@ export default function TradesPanel() {
     const needsMe = waitingOn(t).includes(me);
     const iAccepted = t.status === "proposed" && (t.accepted ?? []).includes(me);
     return (
-      <Box key={t.id} sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1, sm: 1.25 }, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 }, "& .MuiTypography-body2": { fontSize: bodyText } }}>
+      <Box
+        key={t.id}
+        sx={{
+          px: { xs: 1.5, sm: 2 },
+          py: { xs: 1, sm: 1.25 },
+          borderBottom: 1,
+          borderColor: "divider",
+          "&:last-of-type": { borderBottom: 0 },
+          "& .MuiTypography-body2": { fontSize: bodyText },
+        }}
+      >
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.85rem", sm: "1rem" } }}>{parties.join(" ⇄ ")}</Typography>
+          <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.85rem", sm: "1rem" } }}>
+            {parties.join(" ⇄ ")}
+          </Typography>
           {three && <Chip size="small" variant="outlined" label="3-way" />}
           {t.counterOf && <Chip size="small" variant="outlined" color="primary" label={`Counter to ${countered(t)}`} />}
-          <Chip size="small" label={STATUS[t.status]} color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"} />
+          <Chip
+            size="small"
+            label={STATUS[t.status]}
+            color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"}
+          />
           <Typography variant="body2" color="text.secondary">
             {when(t.createdAt)}
           </Typography>
@@ -668,7 +784,11 @@ export default function TradesPanel() {
           </Typography>
         )}
         <TradeThread t={t} me={me} />
-        <Stack direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5, alignItems: "center", "&:empty": { display: "none" } }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5, alignItems: "center", "&:empty": { display: "none" } }}
+        >
           {needsMe && (
             <>
               <Button size="small" variant="contained" disabled={busy} onClick={() => setAccepting(t)}>
@@ -688,16 +808,30 @@ export default function TradesPanel() {
             </Button>
           )}
           {t.status === "proposed" && t.from === me && (
-            <Button size="small" disabled={busy} onClick={() => run("trade-respond", { tradeId: t.id, action: "cancel" })}>
+            <Button
+              size="small"
+              disabled={busy}
+              onClick={() => run("trade-respond", { tradeId: t.id, action: "cancel" })}
+            >
               Withdraw
             </Button>
           )}
           {t.status === "review" && commissioner && (
             <>
-              <Button size="small" variant="contained" disabled={busy} onClick={() => run("trade-review", { tradeId: t.id, action: "approve" })}>
+              <Button
+                size="small"
+                variant="contained"
+                disabled={busy}
+                onClick={() => run("trade-review", { tradeId: t.id, action: "approve" })}
+              >
                 Approve now
               </Button>
-              <Button size="small" color="error" disabled={busy} onClick={() => run("trade-review", { tradeId: t.id, action: "veto" })}>
+              <Button
+                size="small"
+                color="error"
+                disabled={busy}
+                onClick={() => run("trade-review", { tradeId: t.id, action: "veto" })}
+              >
                 Reject
               </Button>
             </>
@@ -718,11 +852,23 @@ export default function TradesPanel() {
         <Typography variant="body2" color="text.secondary" sx={{ fontSize: bodyText }}>
           Trade with one team, or bring in a third.
         </Typography>
-        <Button size="small" variant="contained" onClick={() => setProposing(true)} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+        <Button
+          size="small"
+          variant="contained"
+          onClick={() => setProposing(true)}
+          sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
+        >
           Propose trade
         </Button>
       </Stack>
-      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gap: 1.5,
+          gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" },
+          alignItems: "start",
+        }}
+      >
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>
           {yours.length > 0 && (
             <Section title="Waiting on you" meta={`${yours.length} to answer`}>
@@ -738,8 +884,15 @@ export default function TradesPanel() {
         </Stack>
         <TradeBlock state={state} me={me} onOffer={(owner, id) => setProposing({ to: owner, getPlayers: [id] })} />
       </Box>
-      {proposing && <ProposeDialog onClose={() => setProposing(false)} initial={typeof proposing === "object" ? proposing : undefined} />}
-      {rejecting && <RejectDialog trade={rejecting.trade} backOut={rejecting.backOut} onClose={() => setRejecting(null)} />}
+      {proposing && (
+        <ProposeDialog
+          onClose={() => setProposing(false)}
+          initial={typeof proposing === "object" ? proposing : undefined}
+        />
+      )}
+      {rejecting && (
+        <RejectDialog trade={rejecting.trade} backOut={rejecting.backOut} onClose={() => setRejecting(null)} />
+      )}
       {accepting && (
         <AcceptDialog
           trade={accepting}

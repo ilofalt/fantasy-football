@@ -8,7 +8,14 @@ import { applyLivePoints } from "../../src/lib/live/apply";
 import { POST_GAME_MS } from "../../src/lib/live/season";
 import { playerKey, type LivePoints } from "../../src/lib/live/types";
 import { LEAGUE_ALERTS } from "../../src/lib/notify/config";
-import { byeAlert, gamesIn, resultAlert, touchdownAlerts, touchdownsIn, type Touchdowns } from "../../src/lib/notify/alerts";
+import {
+  byeAlert,
+  gamesIn,
+  resultAlert,
+  touchdownAlerts,
+  touchdownsIn,
+  type Touchdowns,
+} from "../../src/lib/notify/alerts";
 import { seedTeams } from "../../src/lib/playoffs/seed";
 import { decided, fillBracket, nextWeek, resultOf, type Results, type WeekResult } from "../../src/lib/season/auto";
 import { managerRecap } from "../../src/lib/weekly/recap";
@@ -34,7 +41,10 @@ function weekOver(week: number, live: LivePoints | null, now: number): boolean {
   if (!live || live.season !== SEASON || live.seasonType === 1) return false;
   if (live.week !== week) return live.week > week || live.seasonType === 3;
   const games = Object.values(live.games);
-  return games.length > 0 && games.every((g) => g.state === "post" && (!g.start || now - Date.parse(g.start) >= POST_GAME_MS));
+  return (
+    games.length > 0 &&
+    games.every((g) => g.state === "post" && (!g.start || now - Date.parse(g.start) >= POST_GAME_MS))
+  );
 }
 
 /** The current week's scores once it's over, or null. */
@@ -105,15 +115,32 @@ async function newRecap(store: AuthStore, bracket: PostseasonBracket, seen: Reco
   return week.teams.map(({ manager, points }) => {
     const r = managerRecap(week, manager);
     const url = `/?recap=${week.week}`;
-    if (!r?.opponent || r.opponentPoints === null) return { ...byeAlert(manager, points, r?.scoreRank ?? week.teams.length, week.teams.length, week.week), url };
+    if (!r?.opponent || r.opponentPoints === null)
+      return { ...byeAlert(manager, points, r?.scoreRank ?? week.teams.length, week.teams.length, week.week), url };
     const safe = week.week > REGULAR_SEASON_WEEKS && !inToiletBowl.has(manager);
-    return { ...resultAlert({ manager, points: r.points }, { manager: r.opponent, points: r.opponentPoints }, week.week, safe), url };
+    return {
+      ...resultAlert({ manager, points: r.points }, { manager: r.opponent, points: r.opponentPoints }, week.week, safe),
+      url,
+    };
   });
 }
 const RECAP_SEEN = "alert-recap";
 
-async function newTouchdowns(store: AuthStore, bracket: PostseasonBracket, results: Results, live: LivePoints | null, seen: Record<string, string>, now: number): Promise<Note[]> {
-  if (!live || live.season !== SEASON || live.seasonType !== 2 || !Object.values(live.games).some((g) => g.state !== "pre")) return [];
+async function newTouchdowns(
+  store: AuthStore,
+  bracket: PostseasonBracket,
+  results: Results,
+  live: LivePoints | null,
+  seen: Record<string, string>,
+  now: number,
+): Promise<Note[]> {
+  if (
+    !live ||
+    live.season !== SEASON ||
+    live.seasonType !== 2 ||
+    !Object.values(live.games).some((g) => g.state !== "pre")
+  )
+    return [];
   const key = `alert-td-${live.week}`;
   const before = seen[key] ? (JSON.parse(seen[key]) as Touchdowns) : null;
   const after = touchdownsIn(live, before ?? {});
@@ -129,7 +156,10 @@ async function newTouchdowns(store: AuthStore, bracket: PostseasonBracket, resul
   // Tapping one opens the league site, which opens on your own matchup.
   return applyLivePoints(week, live)
     .matchups.filter((m) => m.teams.every((t) => playing.has(t.manager)))
-    .flatMap(({ teams: [a, b] }) => [...touchdownAlerts(a, b, before, after, live, now), ...touchdownAlerts(b, a, before, after, live, now)])
+    .flatMap(({ teams: [a, b] }) => [
+      ...touchdownAlerts(a, b, before, after, live, now),
+      ...touchdownAlerts(b, a, before, after, live, now),
+    ])
     .map((n) => ({ ...n, url: "/" }));
 }
 
@@ -139,16 +169,30 @@ async function upcoming(results: Results): Promise<WeekMatchups | null> {
   if (!done || !(done.corrected || done.official)) return null;
   const week = currentMatchups.week + 1;
   const proj = await cached(`league-proj-${week}`, () => loadProjections(SEASON, week), 30 * 60_000).catch(() => null);
-  const games = (nflSchedule.weeks as Record<string, Record<string, { opp: string; home: boolean; start?: string }>>)[String(week)] ?? {};
+  const games =
+    (nflSchedule.weeks as Record<string, Record<string, { opp: string; home: boolean; start?: string }>>)[
+      String(week)
+    ] ?? {};
   return nextWeek(
     currentMatchups,
-    { playoffs: fillBracket(playoffBracket, seeded, results), toiletbowl: fillBracket(toiletBowlBracket, seeded, results) },
+    {
+      playoffs: fillBracket(playoffBracket, seeded, results),
+      toiletbowl: fillBracket(toiletBowlBracket, seeded, results),
+    },
     seeded,
     (p) => {
       const g = games[p.nflTeam];
       const espn = espnIds.get(playerKey(p.name, p.nflTeam));
-      const projected = (p.position === "DEF" ? proj?.defenses[p.nflTeam] : espn ? proj?.players[espn] : undefined) ?? 0;
-      const when = g?.start ? new Date(g.start).toLocaleString("en-US", { timeZone: "America/Denver", weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
+      const projected =
+        (p.position === "DEF" ? proj?.defenses[p.nflTeam] : espn ? proj?.players[espn] : undefined) ?? 0;
+      const when = g?.start
+        ? new Date(g.start).toLocaleString("en-US", {
+            timeZone: "America/Denver",
+            weekday: "short",
+            hour: "numeric",
+            minute: "2-digit",
+          })
+        : "";
       return { projected, game: g ? `${when} ${g.home ? "vs" : "@"} ${g.opp}`.trim() : "Bye" };
     },
   );
@@ -161,13 +205,17 @@ export async function getLeague(store: AuthStore): Promise<AuthResult> {
 }
 
 /** Why a bet on this matchup can't be placed or taken right now, or null if it can. */
-export async function betProblem(store: AuthStore, bet: { week: number; teams: readonly string[] }): Promise<string | null> {
+export async function betProblem(
+  store: AuthStore,
+  bet: { week: number; teams: readonly string[] },
+): Promise<string | null> {
   const results = await store.getResults();
   const next = await upcoming(results);
   const week = [currentMatchups, ...(next ? [next] : [])].find((w) => w.week === bet.week);
   const plays = (w: WeekMatchups) => w.matchups.find((m) => m.teams.every((t) => bet.teams.includes(t.manager)));
   if (!week || !plays(week)) return "That matchup isn't open for bets.";
   const now = plays(applyLivePoints(week, await getLive()));
-  if (results[String(bet.week)] || week.status === "final" || (now && matchupDone(now))) return "That matchup is over, so it's closed for bets.";
+  if (results[String(bet.week)] || week.status === "final" || (now && matchupDone(now)))
+    return "That matchup is over, so it's closed for bets.";
   return null;
 }

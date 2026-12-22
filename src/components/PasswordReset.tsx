@@ -77,7 +77,10 @@ export default function PasswordReset() {
           <Stack spacing={2} sx={{ pt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
             {done ? (
-              <Typography>Your password is changed and you&apos;re logged in. Anywhere else you were logged in, you&apos;ll need the new password.</Typography>
+              <Typography>
+                Your password is changed and you&apos;re logged in. Anywhere else you were logged in, you&apos;ll need
+                the new password.
+              </Typography>
             ) : (
               manager && (
                 <TextField

@@ -32,7 +32,13 @@ function ago(ms: number | null, now: number, timeZone: string) {
   return new Date(ms).toLocaleDateString([], { month: "short", day: "numeric", timeZone });
 }
 
-const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const dayLabel = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 const cell = { px: { xs: 0.75, sm: 1.5 }, py: 0.75, fontSize: { xs: "0.8rem", sm: "0.875rem" } } as const;
 
@@ -79,10 +85,20 @@ function SiteTable({ rows, now, timeZone, label }: { rows: UsageRow[]; now: numb
                 )}
               </TableCell>
               <TableCell sx={cell} align="right">
-                {r.todayVisits || r.todayMinutes ? <Two top={`${r.todayVisits} ${r.todayVisits === 1 ? "visit" : "visits"}`} bottom={duration(r.todayMinutes)} /> : "–"}
+                {r.todayVisits || r.todayMinutes ? (
+                  <Two
+                    top={`${r.todayVisits} ${r.todayVisits === 1 ? "visit" : "visits"}`}
+                    bottom={duration(r.todayMinutes)}
+                  />
+                ) : (
+                  "–"
+                )}
               </TableCell>
               <TableCell sx={cell} align="right">
-                <Two top={`${r.visits} ${r.visits === 1 ? "visit" : "visits"} · ${r.days} ${r.days === 1 ? "day" : "days"}`} bottom={duration(r.minutes)} />
+                <Two
+                  top={`${r.visits} ${r.visits === 1 ? "visit" : "visits"} · ${r.days} ${r.days === 1 ? "day" : "days"}`}
+                  bottom={duration(r.minutes)}
+                />
               </TableCell>
               <TableCell sx={cell} align="right">
                 {ago(r.lastSeen, now, timeZone)}
@@ -136,8 +152,9 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
     <Box sx={{ width: "100%" }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
         <Typography variant="body2" color="text.secondary">
-          {report.since ? `Counting since ${dayLabel(report.since)}.` : "Nothing counted yet."} Today is {dayLabel(report.today)} (Mountain time). A visit
-          is a page load; time is minutes with a page open and on screen.
+          {report.since ? `Counting since ${dayLabel(report.since)}.` : "Nothing counted yet."} Today is{" "}
+          {dayLabel(report.today)} (Mountain time). A visit is a page load; time is minutes with a page open and on
+          screen.
         </Typography>
         <Button size="small" onClick={load} sx={{ flexShrink: 0 }}>
           Refresh
@@ -146,7 +163,8 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
 
       <Heading>Accounts</Heading>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {withAccount.length} of {accounts.length} managers have an account.{noAccount.length ? ` No account: ${noAccount.join(", ")}.` : ""}
+        {withAccount.length} of {accounts.length} managers have an account.
+        {noAccount.length ? ` No account: ${noAccount.join(", ")}.` : ""}
       </Typography>
       <Box sx={{ overflowX: "auto" }}>
         <Table size="small" aria-label="Accounts">
@@ -179,14 +197,16 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
 
       <Heading>League site</Heading>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        Open to anyone with the link; an account adds the SportsBook, Suggestion Box and votes. Visits without logging in can&apos;t be told apart, so
-        they&apos;re one row.{neverMain.length ? ` Has an account but hasn't visited logged in: ${neverMain.join(", ")}.` : ""}
+        Open to anyone with the link; an account adds the SportsBook, Suggestion Box and votes. Visits without logging
+        in can&apos;t be told apart, so they&apos;re one row.
+        {neverMain.length ? ` Has an account but hasn't visited logged in: ${neverMain.join(", ")}.` : ""}
       </Typography>
       <SiteTable rows={report.main} now={now} timeZone={timeZone} label="League site usage" />
 
       <Heading>Beta</Heading>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        Any manager with an account can open it ({withAccount.length}).{neverBeta.length ? ` Hasn't opened it: ${neverBeta.join(", ")}.` : ""}
+        Any manager with an account can open it ({withAccount.length}).
+        {neverBeta.length ? ` Hasn't opened it: ${neverBeta.join(", ")}.` : ""}
       </Typography>
       <SiteTable rows={report.beta} now={now} timeZone={timeZone} label="Beta usage" />
 

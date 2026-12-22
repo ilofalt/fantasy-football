@@ -21,7 +21,13 @@ jest.mock("../beta-news", () => ({ ...jest.requireActual("../beta-news"), loadIn
 let store: AuthStore;
 let sent: string[];
 const league = async () => (await store.getBeta())!.state as BetaState;
-const messages = async () => (await getChat(store)).body.messages as { text: string; manager: string; reaction?: string; target?: { label: string; key: string } }[];
+const messages = async () =>
+  (await getChat(store)).body.messages as {
+    text: string;
+    manager: string;
+    reaction?: string;
+    target?: { label: string; key: string };
+  }[];
 
 beforeEach(async () => {
   store = createMemoryStore();
@@ -47,7 +53,14 @@ test("a reaction to someone's lineup reads like 'Daniel laughed at Nicholas star
   const r = await postChat(store, "Daniel", {
     reaction: "laugh",
     text: "lol",
-    target: { kind: "lineup", week: s.week, manager: "Nicholas", playerId: starter.id, name: "Someone Else", slot: "BN" },
+    target: {
+      kind: "lineup",
+      week: s.week,
+      manager: "Nicholas",
+      playerId: starter.id,
+      name: "Someone Else",
+      slot: "BN",
+    },
   });
   expect(r.status).toBe(200);
   const [m] = await messages();
@@ -75,14 +88,32 @@ test("a reaction to someone's weekly recap", async () => {
   expect(m.target).toMatchObject({ label: `Daniel's Week ${week} recap`, key: `recap:${week}:Daniel` });
   expect(reactionLine("Isaiah", m.reaction, m.target!.label)).toBe(`Isaiah laughed at Daniel's Week ${week} recap`);
   expect(reactionLine("Daniel", m.reaction, m.target!.label)).toBe(`Daniel laughed at their own Week ${week} recap`);
-  expect((await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "recap", week: week + 1, manager: "Daniel" } })).status).toBe(400);
-  expect((await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "recap", week, manager: "Nobody" } })).status).toBe(400);
+  expect(
+    (
+      await postChat(store, "Isaiah", {
+        reaction: "laugh",
+        target: { kind: "recap", week: week + 1, manager: "Daniel" },
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "recap", week, manager: "Nobody" } })).status,
+  ).toBe(400);
 });
 
 test("reactions need something real to point at", async () => {
   expect((await postChat(store, "Daniel", { reaction: "laugh" })).status).toBe(400);
-  expect((await postChat(store, "Daniel", { reaction: "laugh", target: { kind: "trade", id: "nope" } })).status).toBe(400);
-  expect((await postChat(store, "Daniel", { reaction: "laugh", target: { kind: "move", at: 1, text: "Daniel added Nobody (QB · NE)." } })).status).toBe(400);
+  expect((await postChat(store, "Daniel", { reaction: "laugh", target: { kind: "trade", id: "nope" } })).status).toBe(
+    400,
+  );
+  expect(
+    (
+      await postChat(store, "Daniel", {
+        reaction: "laugh",
+        target: { kind: "move", at: 1, text: "Daniel added Nobody (QB · NE)." },
+      })
+    ).status,
+  ).toBe(400);
 });
 
 test("only the sender (or the commissioner) can delete a message", async () => {
@@ -116,7 +147,12 @@ describe("quick reactions to a message", () => {
     const s = await league();
     const nickBench = s.teams.Nicholas.roster.find((r) => r.slot === "BN")!;
     const allen = s.teams.Raymond.roster.find((r) => r.name === "Josh Allen")!;
-    const res = await betaAction(store, "Nicholas", "trade", { legs: [{ from: "Nicholas", to: "Raymond", players: [nickBench.id], picks: [], faab: 0 }, { from: "Raymond", to: "Nicholas", players: [allen.id], picks: [], faab: 0 }] });
+    const res = await betaAction(store, "Nicholas", "trade", {
+      legs: [
+        { from: "Nicholas", to: "Raymond", players: [nickBench.id], picks: [], faab: 0 },
+        { from: "Raymond", to: "Nicholas", players: [allen.id], picks: [], faab: 0 },
+      ],
+    });
     expect(res.status).toBe(200);
     const trade = (await league()).trades.at(-1)!;
     expect(trade.status).toBe("proposed");
@@ -130,7 +166,12 @@ describe("quick reactions to a message", () => {
 test("once the chat is a batch over its size, the oldest messages move to their season's archive", async () => {
   // A full chat from last season, then this season's messages on top.
   const last = Date.UTC(2026, 11, 20);
-  const filler = Array.from({ length: MAX_CHAT + ARCHIVE_BATCH }, (_, i) => ({ id: `old${i}`, at: last + i, manager: "Isaiah", text: `old ${i}` }));
+  const filler = Array.from({ length: MAX_CHAT + ARCHIVE_BATCH }, (_, i) => ({
+    id: `old${i}`,
+    at: last + i,
+    manager: "Isaiah",
+    text: `old ${i}`,
+  }));
   expect(await store.putChat(filler, 0)).toBe(true);
   const r = await postChat(store, "Daniel", { text: "new season" }, Date.UTC(2027, 8, 1));
   expect(r.status).toBe(200);
@@ -140,7 +181,9 @@ test("once the chat is a batch over its size, the oldest messages move to their 
   expect(kept.at(-1)!.text).toBe("new season");
   expect(chat.body.archived).toEqual({ "2026": ARCHIVE_BATCH + 1 });
   const archive = await getChatArchive(store, "2026");
-  expect((archive.body.messages as { text: string }[]).map((m) => m.text)).toEqual(filler.slice(0, ARCHIVE_BATCH + 1).map((m) => m.text));
+  expect((archive.body.messages as { text: string }[]).map((m) => m.text)).toEqual(
+    filler.slice(0, ARCHIVE_BATCH + 1).map((m) => m.text),
+  );
   expect((await getChatArchive(store, "2027")).body.messages).toEqual([]);
   expect((await getChatArchive(store, "nope")).status).toBe(404);
 });

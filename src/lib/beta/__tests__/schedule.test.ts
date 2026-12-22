@@ -114,7 +114,11 @@ describe("box scores", () => {
   const HOUR = 60 * 60 * 1000;
   const liveAt = (qb: number, start: string) =>
     ({
-      source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "",
+      source: "ESPN",
+      season: 2026,
+      seasonType: 2,
+      week: 15,
+      updatedAt: "",
       games: { PHI: { state: "post", detail: "Final", start }, SEA: { state: "post", detail: "Final", start } },
       players: { "qb guy|PHI": { name: "QB Guy", team: "PHI", points: qb, line: "" } },
       defenses: {},
@@ -139,7 +143,15 @@ describe("box scores", () => {
     const s = makeState(16, ["A", "B"]);
     s.matchups["15"] = [["A", "B"]];
     s.scores["15"] = { A: 21, B: 0 };
-    s.boxes = { "15": { A: [{ ...roster[0], points: 21 }, { ...roster[1], points: 9 }], B: [] } };
+    s.boxes = {
+      "15": {
+        A: [
+          { ...roster[0], points: 21 },
+          { ...roster[1], points: 9 },
+        ],
+        B: [],
+      },
+    };
     s.correcting = { "15": true };
     const season = (qb: number, checks: number, done: number[]): SeasonPoints => ({
       season: 2026,
@@ -169,7 +181,9 @@ describe("box scores", () => {
     expect(next.scores["15"]).toEqual({ A: 20.5, B: 0 });
     expect(next.boxes?.["15"].A.map((e) => e.points)).toEqual([20.5, null]);
     const season: SeasonPoints = {
-      season: 2026, updatedAt: "", weeksDone: [],
+      season: 2026,
+      updatedAt: "",
+      weeksDone: [],
       games: { "2": { week: 15, checks: 1, players: { "rb guy": 9 }, defenses: { SEA: 1, LAR: 3 } } },
     };
     const fixed = applyCorrections(next, season, 0);
@@ -180,14 +194,29 @@ describe("box scores", () => {
   it("alerts every manager to what a stat correction was", () => {
     const s = makeState(16, ["A", "B"]);
     s.scores["15"] = { A: 21, B: 0 };
-    s.boxes = { "15": { A: [{ ...roster[0], points: 21, line: "210 Pass Yds, 2 Pass TD" }, { ...roster[1], points: 9 }], B: [] } };
+    s.boxes = {
+      "15": {
+        A: [
+          { ...roster[0], points: 21, line: "210 Pass Yds, 2 Pass TD" },
+          { ...roster[1], points: 9 },
+        ],
+        B: [],
+      },
+    };
     s.correcting = { "15": true };
     const season: SeasonPoints = {
-      season: 2026, updatedAt: "", weeksDone: [15],
+      season: 2026,
+      updatedAt: "",
+      weeksDone: [15],
       games: {
         "1": {
-          week: 15, checks: 2, players: { "qb guy": 21.4 }, defenses: { PHI: 5, DAL: 2 },
-          corrections: [{ key: "qb guy", name: "QB Guy", before: 21, after: 21.4, line: "220 Pass Yds, 2 Pass TD", check: 2 }],
+          week: 15,
+          checks: 2,
+          players: { "qb guy": 21.4 },
+          defenses: { PHI: 5, DAL: 2 },
+          corrections: [
+            { key: "qb guy", name: "QB Guy", before: 21, after: 21.4, line: "220 Pass Yds, 2 Pass TD", check: 2 },
+          ],
         },
         "2": { week: 15, checks: 2, players: { "rb guy": 9 }, defenses: { SEA: 1, LAR: 3 } },
       },
@@ -208,7 +237,12 @@ describe("box scores", () => {
     const s = makeState(16, ["A", "B"]);
     s.scores["15"] = { A: 21, B: 0 };
     s.boxes = { "15": { A: [{ ...roster[0], points: 21 }], B: [] } };
-    const season: SeasonPoints = { season: 2026, updatedAt: "", weeksDone: [15], games: { "1": { week: 15, checks: 2, players: { "qb guy": 30 }, defenses: { PHI: 0 } } } };
+    const season: SeasonPoints = {
+      season: 2026,
+      updatedAt: "",
+      weeksDone: [15],
+      games: { "1": { week: 15, checks: 2, players: { "qb guy": 30 }, defenses: { PHI: 0 } } },
+    };
     expect(applyCorrections(s, season, 0)).toBe(s);
   });
 
@@ -225,7 +259,11 @@ describe("seasonSchedule", () => {
   const brackets: { playoffs: PostseasonBracket; toiletbowl: PostseasonBracket } = {
     playoffs: {
       rounds: [
-        { week: 15, name: "Round 1", games: [{ slots: [{ seed: 3 }, { seed: 6 }] }, { slots: [{ seed: 4 }, { seed: 5 }] }] },
+        {
+          week: 15,
+          name: "Round 1",
+          games: [{ slots: [{ seed: 3 }, { seed: 6 }] }, { slots: [{ seed: 4 }, { seed: 5 }] }],
+        },
         { week: 16, name: "Semifinals", games: [{ slots: [{ seed: 1 }, { label: "Lowest remaining seed" }] }] },
       ],
     } as unknown as PostseasonBracket,

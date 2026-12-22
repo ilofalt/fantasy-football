@@ -62,7 +62,8 @@ function summary(name: string) {
 }
 
 const pctText = (p: number) => p.toFixed(3).replace(/^0/, "");
-const gameLine = (g: ManagerGame) => `${g.pf.toFixed(2)} vs. ${g.opponent} (${g.pa.toFixed(2)}), ${g.year} Week ${g.week}`;
+const gameLine = (g: ManagerGame) =>
+  `${g.pf.toFixed(2)} vs. ${g.opponent} (${g.pa.toFixed(2)}), ${g.year} Week ${g.week}`;
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -70,7 +71,11 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: "block" }}>
         {label}
       </Typography>
-      <Typography variant="h6" component="p" sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }}>
+      <Typography
+        variant="h6"
+        component="p"
+        sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }}
+      >
         {value}
       </Typography>
       {sub && (
@@ -103,7 +108,11 @@ function ManagerCard({ name, onOpen }: { name: string; onOpen: () => void }) {
   const post = isCurrent ? outlookFor(name) : null;
   return (
     <Card variant="outlined" sx={{ height: "100%" }}>
-      <CardActionArea onClick={onOpen} aria-label={`Open ${name}'s page`} sx={{ p: 2, height: "100%", display: "block" }}>
+      <CardActionArea
+        onClick={onOpen}
+        aria-label={`Open ${name}'s page`}
+        sx={{ p: 2, height: "100%", display: "block" }}
+      >
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5 }}>
           <ManagerAvatar name={name} size={56} />
           <Box sx={{ minWidth: 0 }}>
@@ -164,10 +173,22 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
       </Box>
 
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" } }}>
-        <Stat label="Career record" value={recordText(s.regular)} sub={`${pctText(winPct(s.regular))} regular season`} />
+        <Stat
+          label="Career record"
+          value={recordText(s.regular)}
+          sub={`${pctText(winPct(s.regular))} regular season`}
+        />
         <Stat label="Points per game" value={s.ppg.toFixed(2)} sub={`${s.regular.pf.toFixed(0)} total`} />
-        <Stat label="Playoff trips" value={`${s.playoffTrips} of ${s.finished}`} sub={s.postseason.games ? `${recordText(s.postseason)} in the playoffs` : "completed seasons"} />
-        <Stat label="Titles" value={String(s.titles.length)} sub={s.titles.length ? s.titles.join(", ") : "Still chasing"} />
+        <Stat
+          label="Playoff trips"
+          value={`${s.playoffTrips} of ${s.finished}`}
+          sub={s.postseason.games ? `${recordText(s.postseason)} in the playoffs` : "completed seasons"}
+        />
+        <Stat
+          label="Titles"
+          value={String(s.titles.length)}
+          sub={s.titles.length ? s.titles.join(", ") : "Still chasing"}
+        />
       </Box>
 
       {post && seed && (
@@ -176,12 +197,22 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
             {SEASON} outlook
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {seed.ties ? `${seed.wins}-${seed.losses}-${seed.ties}` : `${seed.wins}-${seed.losses}`} in the regular season, the {seed.seed} seed. {post.status}
-            {post.next ? ` in Week ${post.next.week}` : ""}. Odds use every team&apos;s scoring through Week {SCORES_THROUGH_WEEK}.
+            {seed.ties ? `${seed.wins}-${seed.losses}-${seed.ties}` : `${seed.wins}-${seed.losses}`} in the regular
+            season, the {seed.seed} seed. {post.status}
+            {post.next ? ` in Week ${post.next.week}` : ""}. Odds use every team&apos;s scoring through Week{" "}
+            {SCORES_THROUGH_WEEK}.
           </Typography>
           <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" } }}>
-            <Stat label="Seed" value={ordinal(seed.seed)} sub={seed.seed <= PLAYOFF_TEAMS ? "Playoffs" : "Toilet Bowl"} />
-            <Stat label="Next game" value={post.next ? `vs. ${post.next.opponent ?? "TBD"}` : "None"} sub={post.next ? `Week ${post.next.week}, ${post.next.name}` : post.status} />
+            <Stat
+              label="Seed"
+              value={ordinal(seed.seed)}
+              sub={seed.seed <= PLAYOFF_TEAMS ? "Playoffs" : "Toilet Bowl"}
+            />
+            <Stat
+              label="Next game"
+              value={post.next ? `vs. ${post.next.opponent ?? "TBD"}` : "None"}
+              sub={post.next ? `Week ${post.next.week}, ${post.next.name}` : post.status}
+            />
             <Stat label="Win the title" value={pct(post.title)} />
             <Stat label="Lose the Toilet Bowl" value={pct(post.lastPlace)} />
           </Box>
@@ -194,14 +225,19 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
             {SEASON} outlook
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {seed.ties ? `${seed.wins}-${seed.losses}-${seed.ties}` : `${seed.wins}-${seed.losses}`} through Week {STANDINGS_THROUGH_WEEK}, {ordinal(seed.seed)}{" "}
-            seed today. Odds from 10,000 simulations of the rest of the season.
+            {seed.ties ? `${seed.wins}-${seed.losses}-${seed.ties}` : `${seed.wins}-${seed.losses}`} through Week{" "}
+            {STANDINGS_THROUGH_WEEK}, {ordinal(seed.seed)} seed today. Odds from 10,000 simulations of the rest of the
+            season.
           </Typography>
           <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" } }}>
             <Stat label="Make playoffs" value={pct(odds.playoffs)} />
             <Stat label="First-round bye" value={pct(odds.bye)} />
             <Stat label="Win the title" value={pct(odds.title)} />
-            <Stat label="Projected wins" value={odds.avgWins.toFixed(1)} sub={`${pct(odds.lastPlace)} chance of last`} />
+            <Stat
+              label="Projected wins"
+              value={odds.avgWins.toFixed(1)}
+              sub={`${pct(odds.lastPlace)} chance of last`}
+            />
           </Box>
         </Card>
       )}
@@ -217,7 +253,14 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
             width: "100%",
             borderCollapse: "collapse",
             fontVariantNumeric: "tabular-nums",
-            "& th, & td": { py: 1, px: 1, borderBottom: 1, borderColor: "divider", textAlign: "right", whiteSpace: "nowrap" },
+            "& th, & td": {
+              py: 1,
+              px: 1,
+              borderBottom: 1,
+              borderColor: "divider",
+              textAlign: "right",
+              whiteSpace: "nowrap",
+            },
             "& th": { fontSize: "0.8125rem", fontWeight: 600, color: "text.secondary" },
             "& th:first-of-type, & td:first-of-type": { textAlign: "left" },
             "& th:last-of-type, & td:last-of-type": { textAlign: "left", width: "100%" },
@@ -239,8 +282,18 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
                 <td>{y.record.pf.toFixed(0)}</td>
                 <td>
                   {y.finish === null ? "In progress" : `${ordinal(y.finish)} of ${y.teams}`}
-                  {y.champion && <EmojiEventsIcon aria-label="Champion" fontSize="small" sx={{ color: "warning.main", verticalAlign: "text-bottom", ml: 0.5 }} />}
-                  {y.lastPlace && <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>last place</Typography>}
+                  {y.champion && (
+                    <EmojiEventsIcon
+                      aria-label="Champion"
+                      fontSize="small"
+                      sx={{ color: "warning.main", verticalAlign: "text-bottom", ml: 0.5 }}
+                    />
+                  )}
+                  {y.lastPlace && (
+                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+                      last place
+                    </Typography>
+                  )}
                 </td>
               </tr>
             ))}
@@ -249,8 +302,16 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
       </Card>
 
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-        <Stat label="Nemesis" value={nemesis ? nemesis.opponent : "None yet"} sub={nemesis ? `${recordText(nemesis.record)} against them` : "No losing record vs. anyone (3+ games)"} />
-        <Stat label="Favorite victim" value={victim ? victim.opponent : "None yet"} sub={victim ? `${recordText(victim.record)} against them` : "No winning record vs. anyone (3+ games)"} />
+        <Stat
+          label="Nemesis"
+          value={nemesis ? nemesis.opponent : "None yet"}
+          sub={nemesis ? `${recordText(nemesis.record)} against them` : "No losing record vs. anyone (3+ games)"}
+        />
+        <Stat
+          label="Favorite victim"
+          value={victim ? victim.opponent : "None yet"}
+          sub={victim ? `${recordText(victim.record)} against them` : "No winning record vs. anyone (3+ games)"}
+        />
         <Stat label="Best week" value={best ? best.pf.toFixed(2) : "—"} sub={best ? gameLine(best) : undefined} />
         <Stat label="Worst week" value={worst ? worst.pf.toFixed(2) : "—"} sub={worst ? gameLine(worst) : undefined} />
         <Stat label="Longest win streak" value={String(longestStreak(regularGames, "W"))} sub="regular season" />
@@ -312,11 +373,18 @@ export default function Managers() {
 
   function open(name: string | null) {
     setSelected(name);
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${permalinkHash("managers", name ? slug(name) : undefined)}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}${permalinkHash("managers", name ? slug(name) : undefined)}`,
+    );
     window.scrollTo?.({ top: 0, behavior: "smooth" });
   }
 
-  const ranked = [...current].sort((a, b) => winPct(tally(managerGames(history, b, ["regular"]))) - winPct(tally(managerGames(history, a, ["regular"]))));
+  const ranked = [...current].sort(
+    (a, b) =>
+      winPct(tally(managerGames(history, b, ["regular"]))) - winPct(tally(managerGames(history, a, ["regular"]))),
+  );
 
   return (
     <Box component="section" id="managers" sx={{ pb: { xs: 8, md: 12 } }}>
@@ -342,7 +410,9 @@ export default function Managers() {
                 <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mt: 5, mb: 2 }}>
                   Former managers
                 </Typography>
-                <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" } }}>
+                <Box
+                  sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" } }}
+                >
                   {former.map((m) => (
                     <ManagerCard key={m} name={m} onOpen={() => open(m)} />
                   ))}

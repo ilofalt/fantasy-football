@@ -38,7 +38,11 @@ function keptHere(manager: string): Prefs {
   if (Array.isArray(watch) && watch.length) out.watch = { beta: watch };
   const notices = read(`beta-notices-closed-${manager}`);
   if (Array.isArray(notices) && notices.length) out.notices = { beta: notices };
-  const chatRead = Object.fromEntries((["beta", "ss"] as const).map((api) => [api, Number(read(`ff-${api}-chat-read:${manager}`)) || 0]).filter(([, at]) => at));
+  const chatRead = Object.fromEntries(
+    (["beta", "ss"] as const)
+      .map((api) => [api, Number(read(`ff-${api}-chat-read:${manager}`)) || 0])
+      .filter(([, at]) => at),
+  );
   if (Object.keys(chatRead).length) out.chatRead = chatRead;
   const recap = read("ff:recap-dismissed");
   if (recap && typeof recap[manager] === "number") out.recapSeen = recap[manager];
@@ -57,7 +61,12 @@ function missing(server: Prefs, local: Prefs): Prefs {
 
 async function post(patch: Prefs): Promise<Prefs | null> {
   try {
-    const res = await fetch("/api/prefs", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(patch) });
+    const res = await fetch("/api/prefs", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(patch),
+    });
     return res.ok ? ((await res.json()).prefs as Prefs) : null;
   } catch {
     return null;
@@ -67,7 +76,11 @@ async function post(patch: Prefs): Promise<Prefs | null> {
 export default function PrefsProvider({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
   const manager = user?.manager ?? null;
-  const [state, setState] = useState<{ for: string | null; prefs: Prefs; loaded: boolean }>({ for: null, prefs: {}, loaded: false });
+  const [state, setState] = useState<{ for: string | null; prefs: Prefs; loaded: boolean }>({
+    for: null,
+    prefs: {},
+    loaded: false,
+  });
   const pending = useRef<Prefs>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -111,7 +124,7 @@ export default function PrefsProvider({ children }: { children: React.ReactNode 
         post(send);
       }, SAVE_AFTER_MS);
     },
-    [manager]
+    [manager],
   );
 
   // Anything still waiting goes out when the page is hidden or closed.
@@ -121,7 +134,13 @@ export default function PrefsProvider({ children }: { children: React.ReactNode 
       clearTimeout(timer.current);
       const body = JSON.stringify(pending.current);
       pending.current = {};
-      fetch("/api/prefs", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+      fetch("/api/prefs", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body,
+        keepalive: true,
+      }).catch(() => {});
     };
     document.addEventListener("visibilitychange", flush);
     return () => {
@@ -134,8 +153,12 @@ export default function PrefsProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const value = useMemo<PrefsValue>(
-    () => ({ prefs: state.for === manager ? state.prefs : {}, loaded: ready && state.loaded && state.for === manager, save }),
-    [state, manager, ready, save]
+    () => ({
+      prefs: state.for === manager ? state.prefs : {},
+      loaded: ready && state.loaded && state.for === manager,
+      save,
+    }),
+    [state, manager, ready, save],
   );
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }

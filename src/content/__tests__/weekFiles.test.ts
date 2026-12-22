@@ -17,13 +17,18 @@ import type { WeekData } from "@/lib/weekly/types";
 const MANAGERS = Object.values(MANAGERS_BY_TEAM).sort();
 const STARTER_SLOTS: Record<string, number> = { QB: 1, RB: 2, WR: 2, TE: 1, "W/R/T": 1, K: 1, DEF: 1 };
 const isStarter = (slot: string) => slot !== "BN" && slot !== "IR";
-const starterTotal = (players: { slot: string; points?: number }[]) => players.filter((p) => isStarter(p.slot)).reduce((s, p) => s + (p.points ?? 0), 0);
+const starterTotal = (players: { slot: string; points?: number }[]) =>
+  players.filter((p) => isStarter(p.slot)).reduce((s, p) => s + (p.points ?? 0), 0);
 
 function readWeeks<T>(dir: string): { file: string; n: number; data: T }[] {
   const full = path.join(process.cwd(), "src/content", dir);
   return readdirSync(full)
     .filter((f) => /^week-\d+\.json$/.test(f))
-    .map((file) => ({ file: `${dir}/${file}`, n: Number(/\d+/.exec(file)![0]), data: JSON.parse(readFileSync(path.join(full, file), "utf8")) as T }));
+    .map((file) => ({
+      file: `${dir}/${file}`,
+      n: Number(/\d+/.exec(file)![0]),
+      data: JSON.parse(readFileSync(path.join(full, file), "utf8")) as T,
+    }));
 }
 
 const matchupFiles = readWeeks<WeekMatchups>("matchups");
@@ -33,7 +38,9 @@ const weeklyFiles = readWeeks<WeekData>("weekly");
 function slotProblems(team: { manager: string; players: { slot: string }[] }): string[] {
   const counts: Record<string, number> = {};
   for (const p of team.players) counts[p.slot] = (counts[p.slot] ?? 0) + 1;
-  const bad = Object.entries(counts).filter(([slot, n]) => isStarter(slot) && !(slot in STARTER_SLOTS ? n <= STARTER_SLOTS[slot] : false));
+  const bad = Object.entries(counts).filter(
+    ([slot, n]) => isStarter(slot) && !(slot in STARTER_SLOTS ? n <= STARTER_SLOTS[slot] : false),
+  );
   return bad.map(([slot, n]) => `${team.manager} has ${n} in ${slot}`);
 }
 
@@ -54,7 +61,9 @@ describe.each(matchupFiles)("$file", ({ n, data }) => {
 
   if (data.status === "final") {
     it("has each team's score equal to its starters' points", () => {
-      const off = teams.filter((t) => Math.abs((t.points ?? 0) - starterTotal(t.players)) > 0.02).map((t) => `${t.manager}: ${t.points} vs ${starterTotal(t.players).toFixed(2)}`);
+      const off = teams
+        .filter((t) => Math.abs((t.points ?? 0) - starterTotal(t.players)) > 0.02)
+        .map((t) => `${t.manager}: ${t.points} vs ${starterTotal(t.players).toFixed(2)}`);
       expect(off).toEqual([]);
     });
   }
@@ -80,7 +89,9 @@ describe.each(weeklyFiles)("$file", ({ n, data }) => {
   });
 
   it("has each team's score equal to its starters' points", () => {
-    const off = data.teams.filter((t) => Math.abs(t.points - starterTotal(t.players)) > 0.02).map((t) => `${t.manager}: ${t.points} vs ${starterTotal(t.players).toFixed(2)}`);
+    const off = data.teams
+      .filter((t) => Math.abs(t.points - starterTotal(t.players)) > 0.02)
+      .map((t) => `${t.manager}: ${t.points} vs ${starterTotal(t.players).toFixed(2)}`);
     expect(off).toEqual([]);
   });
 });
@@ -99,20 +110,31 @@ describe("the weekly files list", () => {
 // a "Jr." Yahoo writes and ESPN doesn't, a team that changed) silently scores 0, so this catches it first.
 describe("ESPN's player list (public/beta/players.json)", () => {
   const ids = new Set((pool as { id: string }[]).map((p) => p.id));
-  const defenses = new Set((pool as { pos: string; team: string }[]).filter((p) => p.pos === "DEF").map((p) => yahooTeam(p.team)));
+  const defenses = new Set(
+    (pool as { pos: string; team: string }[]).filter((p) => p.pos === "DEF").map((p) => yahooTeam(p.team)),
+  );
   const unmatched = (players: { name: string; position: string; nflTeam: string }[]) =>
     players
-      .filter((p) => (p.position === "DEF" ? !defenses.has(yahooTeam(p.nflTeam)) : !ids.has(playerKey(p.name, p.nflTeam))))
+      .filter((p) =>
+        p.position === "DEF" ? !defenses.has(yahooTeam(p.nflTeam)) : !ids.has(playerKey(p.name, p.nflTeam)),
+      )
       .map((p) => `${p.name} (${p.position} · ${p.nflTeam})`);
-  const help = "Not in ESPN's list under this name and team. Fix the name in the week file, or run `npm run beta:players` to refresh the list.";
+  const help =
+    "Not in ESPN's list under this name and team. Fix the name in the week file, or run `npm run beta:players` to refresh the list.";
 
   it("has everyone rostered in the current week", () => {
-    const players = [...currentMatchups.matchups.flatMap((m) => m.teams), ...(currentMatchups.byes ?? []).map((b) => b.team)].flatMap((t) => t.players);
+    const players = [
+      ...currentMatchups.matchups.flatMap((m) => m.teams),
+      ...(currentMatchups.byes ?? []).map((b) => b.team),
+    ].flatMap((t) => t.players);
     expect({ help, unmatched: unmatched(players) }).toEqual({ help, unmatched: [] });
   });
 
   it("has everyone rostered in the newest weekly file", () => {
-    expect({ help, unmatched: unmatched(weeklyData[0].teams.flatMap((t) => t.players)) }).toEqual({ help, unmatched: [] });
+    expect({ help, unmatched: unmatched(weeklyData[0].teams.flatMap((t) => t.players)) }).toEqual({
+      help,
+      unmatched: [],
+    });
   });
 });
 

@@ -152,7 +152,13 @@ export default function BottomNav({
         </BottomNavigation>
       </Paper>
 
-      <ResponsiveDialog open={sheet !== null} onClose={() => setSheet(null)} fullWidth maxWidth="xs" aria-labelledby="nav-sheet-title">
+      <ResponsiveDialog
+        open={sheet !== null}
+        onClose={() => setSheet(null)}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="nav-sheet-title"
+      >
         <Typography id="nav-sheet-title" variant="subtitle1" component="h2" sx={{ fontWeight: 700, px: 2.5, pt: 1 }}>
           {sheetTitle}
         </Typography>
@@ -160,9 +166,16 @@ export default function BottomNav({
           {sheetGroups.map((g) => (
             <li key={g.id}>
               <ul style={{ padding: 0 }}>
-                {sheet === "more" && <ListSubheader sx={{ bgcolor: "transparent", lineHeight: "36px" }}>{g.label}</ListSubheader>}
+                {sheet === "more" && (
+                  <ListSubheader sx={{ bgcolor: "transparent", lineHeight: "36px" }}>{g.label}</ListSubheader>
+                )}
                 {g.tabs.map((id) => (
-                  <ListItemButton key={id} selected={id === current} onClick={() => pick(id)} sx={{ px: 2.5, minHeight: 48 }}>
+                  <ListItemButton
+                    key={id}
+                    selected={id === current}
+                    onClick={() => pick(id)}
+                    sx={{ px: 2.5, minHeight: 48 }}
+                  >
                     <ListItemText primary={labelOf(id)} />
                     {(badges?.[id] ?? 0) > 0 && <Badge badgeContent={badges![id]} color="error" sx={{ mr: 1 }} />}
                   </ListItemButton>

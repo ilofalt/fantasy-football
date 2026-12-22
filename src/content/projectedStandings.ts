@@ -14,9 +14,7 @@ function nextStreak(streak: string, result: "W" | "L" | "T"): string {
 
 export function projectedWeek(): number | null {
   const cm = currentMatchups;
-  return cm.week === STANDINGS_THROUGH_WEEK + 1 &&
-    cm.week <= REGULAR_SEASON_WEEKS &&
-    cm.status === "live"
+  return cm.week === STANDINGS_THROUGH_WEEK + 1 && cm.week <= REGULAR_SEASON_WEEKS && cm.status === "live"
     ? cm.week
     : null;
 }

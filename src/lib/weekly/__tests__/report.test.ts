@@ -14,7 +14,8 @@ const p = (name: string, position: string, slot: string, points: number): Weekly
 
 const team = (manager: string, players: WeeklyPlayer[], projected = 100): WeeklyTeam => ({
   manager,
-  points: Math.round(players.filter((x) => !["BN", "IR"].includes(x.slot)).reduce((s, x) => s + x.points, 0) * 100) / 100,
+  points:
+    Math.round(players.filter((x) => !["BN", "IR"].includes(x.slot)).reduce((s, x) => s + x.points, 0) * 100) / 100,
   projected,
   players,
 });

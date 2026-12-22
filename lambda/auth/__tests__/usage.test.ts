@@ -17,11 +17,16 @@ const call = (store: Store, method: string, path: string, body?: unknown, cookie
   });
 
 async function signUp(store: Store, manager: string) {
-  const res = await call(store, "POST", "/api/auth/signup", { email: `${manager}@example.com`, password: "pw12", manager });
+  const res = await call(store, "POST", "/api/auth/signup", {
+    email: `${manager}@example.com`,
+    password: "pw12",
+    manager,
+  });
   return res.cookies![0].split(";")[0];
 }
 
-const report = async (store: Store, cookie: string) => JSON.parse((await call(store, "GET", "/api/usage", undefined, cookie)).body) as UsageReport;
+const report = async (store: Store, cookie: string) =>
+  JSON.parse((await call(store, "GET", "/api/usage", undefined, cookie)).body) as UsageReport;
 
 describe("usage", () => {
   it("counts visits and minutes per manager and site, all time and today, for the commissioner only", async () => {
@@ -46,11 +51,21 @@ describe("usage", () => {
     const r = await report(store, isaiah);
     expect(r.today).toBe(dayOf(Date.now()));
     expect(r.since).toBe("2026-12-01");
-    expect(r.main.find((x) => x.manager === "Andrew")).toMatchObject({ visits: 4, minutes: 12, todayVisits: 1, todayMinutes: 2, days: 2 });
+    expect(r.main.find((x) => x.manager === "Andrew")).toMatchObject({
+      visits: 4,
+      minutes: 12,
+      todayVisits: 1,
+      todayMinutes: 2,
+      days: 2,
+    });
     expect(r.main.find((x) => x.manager === "")).toMatchObject({ visits: 1, todayVisits: 1 });
     expect(r.beta).toEqual([expect.objectContaining({ manager: "Andrew", visits: 1, minutes: 0 })]);
     expect(r.accounts.find((a) => a.manager === "Andrew")).toMatchObject({ hasAccount: true, loggedIn: 1 });
     expect(r.accounts.find((a) => a.manager === "Andrew")!.lastLogin).toBeGreaterThan(Date.now() - 60_000);
-    expect(r.accounts.find((a) => a.manager === "Noah")).toMatchObject({ hasAccount: false, lastLogin: null, loggedIn: 0 });
+    expect(r.accounts.find((a) => a.manager === "Noah")).toMatchObject({
+      hasAccount: false,
+      lastLogin: null,
+      loggedIn: 0,
+    });
   });
 });

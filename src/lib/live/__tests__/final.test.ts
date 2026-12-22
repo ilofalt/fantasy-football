@@ -8,9 +8,15 @@ import type { WeekMatchups } from "@/lib/matchups/types";
 
 describe("a finished game's line", () => {
   it("gives the result, score and opponent", () => {
-    expect(finalLine({ state: "post", detail: "Final", opp: "MIA", home: true, score: 28, oppScore: 7 })).toBe("Final W 28-7 vs MIA");
-    expect(finalLine({ state: "post", detail: "Final", opp: "LAC", home: false, score: 21, oppScore: 31 })).toBe("Final L 21-31 @ LAC");
-    expect(finalLine({ state: "post", detail: "Final/OT", opp: "BAL", home: false, score: 20, oppScore: 20 })).toBe("Final/OT T 20-20 @ BAL");
+    expect(finalLine({ state: "post", detail: "Final", opp: "MIA", home: true, score: 28, oppScore: 7 })).toBe(
+      "Final W 28-7 vs MIA",
+    );
+    expect(finalLine({ state: "post", detail: "Final", opp: "LAC", home: false, score: 21, oppScore: 31 })).toBe(
+      "Final L 21-31 @ LAC",
+    );
+    expect(finalLine({ state: "post", detail: "Final/OT", opp: "BAL", home: false, score: 20, oppScore: 20 })).toBe(
+      "Final/OT T 20-20 @ BAL",
+    );
   });
 
   it("is nothing until the game is over and the score is known", () => {
@@ -53,14 +59,35 @@ describe("a finished game's line", () => {
           id: "a-b",
           bracket: "playoffs",
           teams: [
-            { manager: "A", record: "", rank: 1, logoUrl: null, projected: 0, players: [{ slot: "WR", name: "Matthew Golden", position: "WR", nflTeam: "GB", projected: 12, game: "Sun 11:00 am vs Mia", imageUrl: null }] },
+            {
+              manager: "A",
+              record: "",
+              rank: 1,
+              logoUrl: null,
+              projected: 0,
+              players: [
+                {
+                  slot: "WR",
+                  name: "Matthew Golden",
+                  position: "WR",
+                  nflTeam: "GB",
+                  projected: 12,
+                  game: "Sun 11:00 am vs Mia",
+                  imageUrl: null,
+                },
+              ],
+            },
             { manager: "B", record: "", rank: 2, logoUrl: null, projected: 0, players: [] },
           ],
         },
       ],
     } as unknown as WeekMatchups;
     const live: LivePoints = {
-      source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "",
+      source: "ESPN",
+      season: 2026,
+      seasonType: 2,
+      week: 15,
+      updatedAt: "",
       games: { GB: { state: "post", detail: "Final", opp: "MIA", home: true, score: 28, oppScore: 7 } },
       players: {},
       defenses: {},
@@ -83,14 +110,35 @@ describe("a finished game's line", () => {
           id: "a-b",
           bracket: "playoffs",
           teams: [
-            { manager: "A", record: "", rank: 1, logoUrl: null, projected: 0, players: [{ slot: "K", name: "Jake Bates", position: "K", nflTeam: "DET", projected: 9, game: "Sun 11:00 am @ Mia", imageUrl: null }] },
+            {
+              manager: "A",
+              record: "",
+              rank: 1,
+              logoUrl: null,
+              projected: 0,
+              players: [
+                {
+                  slot: "K",
+                  name: "Jake Bates",
+                  position: "K",
+                  nflTeam: "DET",
+                  projected: 9,
+                  game: "Sun 11:00 am @ Mia",
+                  imageUrl: null,
+                },
+              ],
+            },
             { manager: "B", record: "", rank: 2, logoUrl: null, projected: 0, players: [] },
           ],
         },
       ],
     } as unknown as WeekMatchups;
     const live: LivePoints = {
-      source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "",
+      source: "ESPN",
+      season: 2026,
+      seasonType: 2,
+      week: 15,
+      updatedAt: "",
       games: { DET: g },
       players: {},
       defenses: {},

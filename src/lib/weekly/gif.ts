@@ -16,5 +16,7 @@ export function recapGif(link: string): RecapGif {
     /giphy\.com\/media\/(?:v1\.[^/]+\/)?([A-Za-z0-9]+)(?:[/?#]|$)/.exec(link)?.[1] ??
     /i\.giphy\.com\/([A-Za-z0-9]+)\.(?:gif|webp|mp4)/.exec(link)?.[1];
   // The WebP is the same animation in a much smaller file.
-  return id ? { src: `https://i.giphy.com/${id}.webp`, page: `https://giphy.com/gifs/${id}` } : { src: link, page: null };
+  return id
+    ? { src: `https://i.giphy.com/${id}.webp`, page: `https://giphy.com/gifs/${id}` }
+    : { src: link, page: null };
 }

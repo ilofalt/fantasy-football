@@ -29,15 +29,19 @@ export default function LiveGameBox({
   const status = final
     ? final
     : !game
-    ? opponent || "No game this week"
-    : game.state === "pre"
-      ? game.start
-        ? new Date(game.start).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })
-        : game.detail
-      : game.detail;
+      ? opponent || "No game this week"
+      : game.state === "pre"
+        ? game.start
+          ? new Date(game.start).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })
+          : game.detail
+        : game.detail;
   return (
     <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.5 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: started ? 1 : 0 }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: "center", justifyContent: "space-between", mb: started ? 1 : 0 }}
+      >
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle2">This week&apos;s game</Typography>
           <Typography variant="body2" color="text.secondary" noWrap>

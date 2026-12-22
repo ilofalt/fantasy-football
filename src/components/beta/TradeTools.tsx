@@ -33,12 +33,19 @@ export function TradeAnalyzer({
     if (!state || parties.some((m) => !state.teams[m])) return null;
     const everyone = parties.flatMap((m) => state.teams[m].roster);
     if (!everyone.some((r) => projOf(r) !== null)) return null;
-    const best = (list: typeof everyone) => bestLineup(list.map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 })), !!state.ss);
+    const best = (list: typeof everyone) =>
+      bestLineup(
+        list.map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 })),
+        !!state.ss,
+      );
     return parties.map((m) => {
       const out = legs.filter((l) => l.from === m).flatMap((l) => l.players);
       const inn = legs.filter((l) => l.to === m).flatMap((l) => l.players);
       const before = best(state.teams[m].roster);
-      const after = best([...state.teams[m].roster.filter((r) => !out.includes(r.id)), ...everyone.filter((r) => inn.includes(r.id))]);
+      const after = best([
+        ...state.teams[m].roster.filter((r) => !out.includes(r.id)),
+        ...everyone.filter((r) => inn.includes(r.id)),
+      ]);
       return { m, before, after, change: Math.round((after - before) * 10) / 10 };
     });
   }, [state, projOf, parties, legs]);
@@ -59,7 +66,13 @@ export function TradeAnalyzer({
       {rows.map((r) => (
         <Typography key={r.m} variant="body2">
           {r.m === me ? "Your" : `${r.m}'s`} best lineup: {r.before.toFixed(2)} → {r.after.toFixed(2)}{" "}
-          <Box component="span" sx={{ fontWeight: 700, color: r.change > 0.05 ? "success.main" : r.change < -0.05 ? "error.main" : "text.secondary" }}>
+          <Box
+            component="span"
+            sx={{
+              fontWeight: 700,
+              color: r.change > 0.05 ? "success.main" : r.change < -0.05 ? "error.main" : "text.secondary",
+            }}
+          >
             ({sign(r.change)})
           </Box>
         </Typography>
@@ -72,7 +85,15 @@ export function TradeAnalyzer({
 }
 
 /** Everyone's trade block, and yours to edit. Offers start a trade with the player already chosen. */
-export function TradeBlock({ state, me, onOffer }: { state: BetaState; me: string; onOffer: (owner: string, playerId: string) => void }) {
+export function TradeBlock({
+  state,
+  me,
+  onOffer,
+}: {
+  state: BetaState;
+  me: string;
+  onOffer: (owner: string, playerId: string) => void;
+}) {
   const { run, busy } = useBeta();
   const mine = state.teams[me];
   const mineIds = (state.block?.[me] ?? []).filter((id) => mine.roster.some((r) => r.id === id));
@@ -101,15 +122,27 @@ export function TradeBlock({ state, me, onOffer }: { state: BetaState; me: strin
       ) : (
         others.map(([m, ids]) => (
           <Box key={m} sx={{ borderTop: 1, borderColor: "divider" }}>
-            <Typography sx={{ px: { xs: 1.5, sm: 2 }, pt: { xs: 0.75, sm: 1 }, fontWeight: 700, fontSize: bodyText }}>{m}</Typography>
+            <Typography sx={{ px: { xs: 1.5, sm: 2 }, pt: { xs: 0.75, sm: 1 }, fontWeight: 700, fontSize: bodyText }}>
+              {m}
+            </Typography>
             {ids.map((id) => {
               const r = state.teams[m].roster.find((x) => x.id === id)!;
               return (
-                <Stack key={id} direction="row" spacing={1} sx={{ alignItems: "center", px: { xs: 1.5, sm: 2 }, py: { xs: 0.25, sm: 0.5 } }}>
+                <Stack
+                  key={id}
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: "center", px: { xs: 1.5, sm: 2 }, py: { xs: 0.25, sm: 0.5 } }}
+                >
                   <Typography sx={{ flex: 1, fontSize: bodyText }}>
                     <PlayerById id={id} name={r.name} /> ({r.pos} · {r.team})
                   </Typography>
-                  <Button size="small" variant="outlined" onClick={() => onOffer(m, id)} sx={{ py: 0, fontSize: "0.72rem" }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => onOffer(m, id)}
+                    sx={{ py: 0, fontSize: "0.72rem" }}
+                  >
                     Make an offer
                   </Button>
                 </Stack>

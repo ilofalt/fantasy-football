@@ -79,14 +79,28 @@ export function BetaBrackets({ state }: { state: BetaState }) {
     <Stack spacing={3}>
       <Box>
         <SectionTitle title="Playoffs" meta="Top 6 · Weeks 15–17" />
-        <BracketView bracket={playoffs} seeded={seeded} live={live} onOpen={openMatchup} canOpen={canOpen} label="Playoff bracket" />
+        <BracketView
+          bracket={playoffs}
+          seeded={seeded}
+          live={live}
+          onOpen={openMatchup}
+          canOpen={canOpen}
+          label="Playoff bracket"
+        />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={PLAYOFF_RULES} />
         </Box>
       </Box>
       <Box>
         <SectionTitle title="Toilet Bowl" meta="Bottom 6 · Weeks 15–17" />
-        <BracketView bracket={toiletbowl} seeded={seeded} live={live} onOpen={openMatchup} canOpen={canOpen} label="Toilet Bowl bracket" />
+        <BracketView
+          bracket={toiletbowl}
+          seeded={seeded}
+          live={live}
+          onOpen={openMatchup}
+          canOpen={canOpen}
+          label="Toilet Bowl bracket"
+        />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={TOILET_RULES} />
         </Box>
@@ -103,13 +117,24 @@ export function BetaPower({ state }: { state: BetaState }) {
   const { me } = useBeta();
   const projection = useTeamProjection();
   const rows = standings(state);
-  const weeks = Object.keys(state.scores).map(Number).sort((a, b) => a - b);
+  const weeks = Object.keys(state.scores)
+    .map(Number)
+    .sort((a, b) => a - b);
   const stats = rows.map((r) => {
     const pts = weeks.map((w) => weekScore(state, w, r.manager)).filter((x): x is number => x !== null);
-    const avg = pts.length ? pts.reduce((s, x) => s + x, 0) / pts.length : (projection(state.week, r.manager)?.total ?? 0);
+    const avg = pts.length
+      ? pts.reduce((s, x) => s + x, 0) / pts.length
+      : (projection(state.week, r.manager)?.total ?? 0);
     const last = pts.slice(-3);
     const recent = last.length ? last.reduce((s, x) => s + x, 0) / last.length : avg;
-    return { manager: r.manager, rec: `${r.w}-${r.l}${r.t ? `-${r.t}` : ""}`, win: winPct({ ...r, wins: r.w, losses: r.l, ties: r.t, pointsFor: r.pf, pointsAgainst: 0, streak: "" }), avg, recent, pts: pts.length };
+    return {
+      manager: r.manager,
+      rec: `${r.w}-${r.l}${r.t ? `-${r.t}` : ""}`,
+      win: winPct({ ...r, wins: r.w, losses: r.l, ties: r.t, pointsFor: r.pf, pointsAgainst: 0, streak: "" }),
+      avg,
+      recent,
+      pts: pts.length,
+    };
   });
   const z = (key: "win" | "avg" | "recent") => {
     const v = stats.map((s) => s[key]);
@@ -117,12 +142,17 @@ export function BetaPower({ state }: { state: BetaState }) {
     const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (v.length || 1)) || 1;
     return (x: number) => (x - mean) / sd;
   };
-  const zw = z("win"), za = z("avg"), zr = z("recent");
+  const zw = z("win"),
+    za = z("avg"),
+    zr = z("recent");
   const ranked = stats
     .map((s) => ({ ...s, power: 0.5 * zw(s.win) + 0.3 * za(s.avg) + 0.2 * zr(s.recent) }))
     .sort((a, b) => b.power - a.power);
   return (
-    <Section title="Power rankings" meta={weeks.length ? "Avg pts from finished weeks" : "Scoring uses this week's projection"}>
+    <Section
+      title="Power rankings"
+      meta={weeks.length ? "Avg pts from finished weeks" : "Scoring uses this week's projection"}
+    >
       <DenseTable>
         <TableHead>
           <TableRow>
@@ -143,7 +173,10 @@ export function BetaPower({ state }: { state: BetaState }) {
           ))}
         </TableBody>
       </DenseTable>
-      <Note>50% record, 30% scoring, 20% the last three weeks. Before any weeks are finished, scoring uses this week&apos;s projection.</Note>
+      <Note>
+        50% record, 30% scoring, 20% the last three weeks. Before any weeks are finished, scoring uses this week&apos;s
+        projection.
+      </Note>
     </Section>
   );
 }

@@ -10,8 +10,14 @@ const even = Object.fromEntries(seeded.map((t) => [t.manager, [90, 100, 110]]));
 /** The brackets with only the first `rounds` rounds played, the first slot winning each game. */
 const played = (b: PostseasonBracket, rounds: number): PostseasonBracket => ({
   ...b,
-  rounds: b.rounds.map((r, i) => ({ ...r, games: r.games.map((g) => ({ slots: g.slots, ...(i < rounds ? { scores: [100, 90] as [number, number] } : {}) })) })),
-  placement: b.placement?.map((g) => ({ ...g, scores: g.week < b.rounds[0].week + rounds ? ([100, 90] as [number, number]) : undefined })),
+  rounds: b.rounds.map((r, i) => ({
+    ...r,
+    games: r.games.map((g) => ({ slots: g.slots, ...(i < rounds ? { scores: [100, 90] as [number, number] } : {}) })),
+  })),
+  placement: b.placement?.map((g) => ({
+    ...g,
+    scores: g.week < b.rounds[0].week + rounds ? ([100, 90] as [number, number]) : undefined,
+  })),
 });
 
 describe("postseason outlook", () => {
@@ -31,8 +37,16 @@ describe("postseason outlook", () => {
     expect(mid[who(7)]).toMatchObject({ status: `Plays ${who(8)} for 7th`, lastPlace: 0 });
     expect(mid[who(12)].status).toBe(`Toilet Bowl Round 2 vs. ${who(9)}`);
     const end = postseasonOutlook(played(playoffBracket, 3), played(toiletBowlBracket, 3), seeded, even);
-    expect(Object.values(end).map((o) => o.status).sort()).toEqual(
-      ["Champion", "Lost the Toilet Bowl", ...["2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th"].map((p) => `Finished ${p}`)].sort()
+    expect(
+      Object.values(end)
+        .map((o) => o.status)
+        .sort(),
+    ).toEqual(
+      [
+        "Champion",
+        "Lost the Toilet Bowl",
+        ...["2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th"].map((p) => `Finished ${p}`),
+      ].sort(),
     );
   });
 

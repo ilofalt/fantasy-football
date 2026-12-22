@@ -11,7 +11,8 @@ const fail = (status: number, error: string): AuthResult => ({ status, body: { e
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const LEAGUES = /^[a-z]{2,12}$/;
-const ids = (v: unknown) => Array.isArray(v) && v.length <= 300 && v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 80);
+const ids = (v: unknown) =>
+  Array.isArray(v) && v.length <= 300 && v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 80);
 const time = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 /** Each setting's shape: by league, a list of ids or a time; or one time. */

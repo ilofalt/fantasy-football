@@ -4,7 +4,11 @@ const UNAVAILABLE = "The suggestion box isn't available right now.";
 
 type Result<T> = (T & { error?: undefined }) | { error: string };
 
-async function request<T>(path: string, pick: (data: Record<string, unknown>) => T, init?: RequestInit): Promise<Result<T>> {
+async function request<T>(
+  path: string,
+  pick: (data: Record<string, unknown>) => T,
+  init?: RequestInit,
+): Promise<Result<T>> {
   try {
     const res = await fetch(`/api/suggestions${path}`, {
       credentials: "same-origin",

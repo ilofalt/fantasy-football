@@ -56,59 +56,94 @@ export default function LeagueHub({
           <Typography
             component="h3"
             color="text.secondary"
-            sx={{ fontWeight: 700, fontSize: { xs: "0.72rem", sm: "0.78rem" }, textTransform: "uppercase", letterSpacing: "0.04em", mb: 1 }}
+            sx={{
+              fontWeight: 700,
+              fontSize: { xs: "0.72rem", sm: "0.78rem" },
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
+              mb: 1,
+            }}
           >
             {g.title}
           </Typography>
-          <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" } }}>
+          <Box
+            sx={{
+              display: "grid",
+              gap: 1,
+              gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
+            }}
+          >
             {g.tiles.map((t) => {
               const Icon = ICONS[t.id];
               const now = live[t.id];
               return (
-              <ButtonBase
-                key={t.id}
-                onClick={() => onOpen(t.id)}
-                sx={{
-                  display: "block",
-                  textAlign: "left",
-                  border: 1,
-                  borderColor: "divider",
-                  borderRadius: 1,
-                  bgcolor: "background.paper",
-                  px: { xs: 1.5, sm: 2 },
-                  py: { xs: 1.25, sm: 1.5 },
-                  minHeight: 60,
-                  "&:hover": { bgcolor: "action.hover" },
-                  "&.Mui-focusVisible": { outline: 2, outlineColor: "primary.main" },
-                }}
-              >
-                <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-                {Icon && <Icon sx={{ fontSize: { xs: 18, sm: 20 }, color: "secondary.main", flexShrink: 0 }} aria-hidden />}
-                <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.875rem", sm: "1rem" }, minWidth: 0 }}>
-                  {t.label}
-                  {(badges[t.id] ?? 0) > 0 && (
-                    <Box
-                      component="span"
-                      aria-label={`${badges[t.id]} new`}
-                      sx={{ ml: 0.75, px: 0.75, minWidth: 18, display: "inline-block", textAlign: "center", borderRadius: 9, bgcolor: "error.main", color: "error.contrastText", fontSize: "0.7rem", fontWeight: 700, lineHeight: "18px", verticalAlign: "middle" }}
-                    >
-                      {badges[t.id]}
-                    </Box>
-                  )}
-                </Typography>
-                </Stack>
-                <Typography
-                  color={now ? "text.primary" : "text.secondary"}
+                <ButtonBase
+                  key={t.id}
+                  onClick={() => onOpen(t.id)}
                   sx={{
-                    fontSize: { xs: "0.75rem", sm: "0.8125rem" },
-                    mt: 0.25,
-                    // A live line is someone's words: two lines at most.
-                    ...(now ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" } : {}),
+                    display: "block",
+                    textAlign: "left",
+                    border: 1,
+                    borderColor: "divider",
+                    borderRadius: 1,
+                    bgcolor: "background.paper",
+                    px: { xs: 1.5, sm: 2 },
+                    py: { xs: 1.25, sm: 1.5 },
+                    minHeight: 60,
+                    "&:hover": { bgcolor: "action.hover" },
+                    "&.Mui-focusVisible": { outline: 2, outlineColor: "primary.main" },
                   }}
                 >
-                  {now ?? t.blurb}
-                </Typography>
-              </ButtonBase>
+                  <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                    {Icon && (
+                      <Icon sx={{ fontSize: { xs: 18, sm: 20 }, color: "secondary.main", flexShrink: 0 }} aria-hidden />
+                    )}
+                    <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.875rem", sm: "1rem" }, minWidth: 0 }}>
+                      {t.label}
+                      {(badges[t.id] ?? 0) > 0 && (
+                        <Box
+                          component="span"
+                          aria-label={`${badges[t.id]} new`}
+                          sx={{
+                            ml: 0.75,
+                            px: 0.75,
+                            minWidth: 18,
+                            display: "inline-block",
+                            textAlign: "center",
+                            borderRadius: 9,
+                            bgcolor: "error.main",
+                            color: "error.contrastText",
+                            fontSize: "0.7rem",
+                            fontWeight: 700,
+                            lineHeight: "18px",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          {badges[t.id]}
+                        </Box>
+                      )}
+                    </Typography>
+                  </Stack>
+                  <Typography
+                    color={now ? "text.primary" : "text.secondary"}
+                    sx={{
+                      fontSize: { xs: "0.75rem", sm: "0.8125rem" },
+                      mt: 0.25,
+                      // A live line is someone's words: two lines at most.
+                      ...(now
+                        ? {
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                            overflowWrap: "anywhere",
+                          }
+                        : {}),
+                    }}
+                  >
+                    {now ?? t.blurb}
+                  </Typography>
+                </ButtonBase>
               );
             })}
           </Box>

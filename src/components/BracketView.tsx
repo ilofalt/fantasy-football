@@ -69,7 +69,14 @@ function TeamRow({
     <Stack
       direction="row"
       spacing={1}
-      sx={{ alignItems: "center", minHeight: 44, px: 1.25, py: 0.5, borderBottom: last ? 0 : 1, borderColor: "divider" }}
+      sx={{
+        alignItems: "center",
+        minHeight: 44,
+        px: 1.25,
+        py: 0.5,
+        borderBottom: last ? 0 : 1,
+        borderColor: "divider",
+      }}
     >
       {team ? (
         <Box
@@ -91,36 +98,81 @@ function TeamRow({
           {team.seed}
         </Box>
       ) : (
-        <Box component="span" aria-hidden sx={{ width: 22, height: 22, flexShrink: 0, borderRadius: 0.75, border: 1, borderStyle: "dashed", borderColor: LINE }} />
+        <Box
+          component="span"
+          aria-hidden
+          sx={{
+            width: 22,
+            height: 22,
+            flexShrink: 0,
+            borderRadius: 0.75,
+            border: 1,
+            borderStyle: "dashed",
+            borderColor: LINE,
+          }}
+        />
       )}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         {team ? (
-          <Typography component="span" sx={{ fontWeight: bold ? 700 : 500, fontSize: "0.9rem", display: "block", lineHeight: 1.25 }} noWrap>
+          <Typography
+            component="span"
+            sx={{ fontWeight: bold ? 700 : 500, fontSize: "0.9rem", display: "block", lineHeight: 1.25 }}
+            noWrap
+          >
             {team.manager}
           </Typography>
         ) : (
-          <Typography component="span" color="text.secondary" sx={{ fontStyle: "italic", fontSize: "0.82rem", display: "block", lineHeight: 1.25 }}>
+          <Typography
+            component="span"
+            color="text.secondary"
+            sx={{ fontStyle: "italic", fontSize: "0.82rem", display: "block", lineHeight: 1.25 }}
+          >
             {"label" in slot ? slot.label : "TBD"}
           </Typography>
         )}
         {team && (
-          <Typography component="span" color="text.secondary" sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", mr: 0.75 }}>
+          <Typography
+            component="span"
+            color="text.secondary"
+            sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", mr: 0.75 }}
+          >
             {record(team)}
           </Typography>
         )}
         {tag && (
-          <Typography component="span" sx={{ color: tag.color, fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+          <Typography
+            component="span"
+            sx={{
+              color: tag.color,
+              fontSize: "0.68rem",
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
+            }}
+          >
             {tag.label}
           </Typography>
         )}
       </Box>
       {score !== undefined && (
         <Box sx={{ textAlign: "right", lineHeight: 1.1, flexShrink: 0 }}>
-          <Typography component="span" sx={{ display: "block", fontWeight: bold ? 700 : 400, fontVariantNumeric: "tabular-nums", fontSize: "0.95rem" }}>
+          <Typography
+            component="span"
+            sx={{
+              display: "block",
+              fontWeight: bold ? 700 : 400,
+              fontVariantNumeric: "tabular-nums",
+              fontSize: "0.95rem",
+            }}
+          >
             {score.toFixed(2)}
           </Typography>
           {proj !== undefined && (
-            <Typography component="span" color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", fontVariantNumeric: "tabular-nums" }}>
+            <Typography
+              component="span"
+              color="text.secondary"
+              sx={{ display: "block", fontSize: "0.68rem", fontVariantNumeric: "tabular-nums" }}
+            >
               proj {proj.toFixed(2)}
             </Typography>
           )}
@@ -160,18 +212,22 @@ function GameCard({
   const tagFor = (i: 0 | 1): Tag | undefined => {
     if (w === null) return undefined;
     const won = i === w;
-    if (place) return { label: `Finishes ${ordinal(won ? place : place + 1)}`, color: won ? "success.main" : "text.secondary" };
-    if (advances === "winner") return won ? { label: final ? "Champion" : "Advances", color: "success.main" } : undefined;
+    if (place)
+      return { label: `Finishes ${ordinal(won ? place : place + 1)}`, color: won ? "success.main" : "text.secondary" };
+    if (advances === "winner")
+      return won ? { label: final ? "Champion" : "Advances", color: "success.main" } : undefined;
     if (won) return { label: final ? "Survived" : "Safe", color: "success.main" };
     return { label: final ? "Lost the Toilet Bowl" : "Moves on", color: "error.main" };
   };
   // Live points while the game is on: both teams known, the week being played, no final score yet.
   const managers = game.slots.map((s) => ("seed" in s ? seeded.find((t) => t.seed === s.seed)?.manager : undefined));
-  const liveRows = !game.scores && live && live.week === week ? managers.map((m) => (m ? live.teams[m] : undefined)) : undefined;
+  const liveRows =
+    !game.scores && live && live.week === week ? managers.map((m) => (m ? live.teams[m] : undefined)) : undefined;
   const isLive = !!liveRows && liveRows.every(Boolean);
   // Nobody in it has anything left to play: over, though the week isn't closed yet.
   const over = isLive && liveRows!.every((r) => r!.done);
-  const scores = game.scores ?? (isLive ? ([liveRows![0]!.points, liveRows![1]!.points] as [number, number]) : undefined);
+  const scores =
+    game.scores ?? (isLive ? ([liveRows![0]!.points, liveRows![1]!.points] as [number, number]) : undefined);
   const leader = game.scores ? w : isLive && scores && scores[0] !== scores[1] ? (scores[0] > scores[1] ? 0 : 1) : null;
 
   const [nameA, nameB] = managers;
@@ -190,23 +246,56 @@ function GameCard({
         overflow: "hidden",
         // As a button: laid out like the plain card, and it lifts on hover.
         ...(onOpen
-          ? { display: "block", textAlign: "left", font: "inherit", color: "inherit", transition: "border-color 120ms, box-shadow 120ms", "&:hover": { borderColor: "primary.main", boxShadow: 2 } }
+          ? {
+              display: "block",
+              textAlign: "left",
+              font: "inherit",
+              color: "inherit",
+              transition: "border-color 120ms, box-shadow 120ms",
+              "&:hover": { borderColor: "primary.main", boxShadow: 2 },
+            }
           : {}),
       }}
     >
       <Stack
         direction="row"
-        sx={{ justifyContent: "space-between", alignItems: "center", minHeight: 28, px: 1.25, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider" }}
+        sx={{
+          justifyContent: "space-between",
+          alignItems: "center",
+          minHeight: 28,
+          px: 1.25,
+          bgcolor: "action.hover",
+          borderBottom: 1,
+          borderColor: "divider",
+        }}
       >
-        <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+        <Typography
+          component="span"
+          sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}
+        >
           {title}
         </Typography>
         {isLive && !over ? (
-          <Box component="span" sx={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em", color: "error.contrastText", bgcolor: "error.main", borderRadius: 0.5, px: 0.75 }}>
+          <Box
+            component="span"
+            sx={{
+              fontSize: "0.62rem",
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              color: "error.contrastText",
+              bgcolor: "error.main",
+              borderRadius: 0.5,
+              px: 0.75,
+            }}
+          >
             LIVE
           </Box>
         ) : game.scores || over ? (
-          <Typography component="span" color="text.secondary" sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase" }}>
+          <Typography
+            component="span"
+            color="text.secondary"
+            sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase" }}
+          >
             {game.scores ? "Final" : "Too close to call"}
           </Typography>
         ) : null}
@@ -229,7 +318,17 @@ function GameCard({
 }
 
 /** The box at the end: who won it all (or, in the Toilet Bowl, who lost it all). */
-function EndBox({ bracket, seeded, weekLabel, championLabel }: { bracket: PostseasonBracket; seeded: SeededTeam[]; weekLabel: (week: number) => string; championLabel: string }) {
+function EndBox({
+  bracket,
+  seeded,
+  weekLabel,
+  championLabel,
+}: {
+  bracket: PostseasonBracket;
+  seeded: SeededTeam[];
+  weekLabel: (week: number) => string;
+  championLabel: string;
+}) {
   const final = bracket.rounds[bracket.rounds.length - 1]?.games[0];
   const w = final ? winnerIndex(final) : null;
   const pick = w === null ? null : bracket.advances === "winner" ? w : ((1 - w) as 0 | 1);
@@ -251,10 +350,27 @@ function EndBox({ bracket, seeded, weekLabel, championLabel }: { bracket: Postse
         bgcolor: playoffs ? "rgba(250, 204, 21, 0.12)" : "rgba(198, 40, 40, 0.06)",
       }}
     >
-      {playoffs ? <EmojiEventsIcon sx={{ color: "#b8860b", fontSize: 32 }} /> : <WcIcon sx={{ color: "error.main", fontSize: 32 }} />}
-      <Typography sx={{ fontFamily: "var(--font-display), 'Oswald', sans-serif", fontWeight: 700, fontSize: "1.15rem", lineHeight: 1.2 }}>{who ?? "TBD"}</Typography>
+      {playoffs ? (
+        <EmojiEventsIcon sx={{ color: "#b8860b", fontSize: 32 }} />
+      ) : (
+        <WcIcon sx={{ color: "error.main", fontSize: 32 }} />
+      )}
+      <Typography
+        sx={{
+          fontFamily: "var(--font-display), 'Oswald', sans-serif",
+          fontWeight: 700,
+          fontSize: "1.15rem",
+          lineHeight: 1.2,
+        }}
+      >
+        {who ?? "TBD"}
+      </Typography>
       <Typography color="text.secondary" sx={{ fontSize: "0.72rem" }}>
-        {who ? (playoffs ? championLabel : "Lost the Toilet Bowl") : `Decided ${weekLabel(bracket.rounds[bracket.rounds.length - 1]?.week)}`}
+        {who
+          ? playoffs
+            ? championLabel
+            : "Lost the Toilet Bowl"
+          : `Decided ${weekLabel(bracket.rounds[bracket.rounds.length - 1]?.week)}`}
       </Typography>
     </Stack>
   );
@@ -300,7 +416,8 @@ export default function BracketView({
   const half = `${GAP / 2}px`;
   const lineX = (dashed: boolean) => ({ borderTop: 2, borderTopStyle: dashed ? "dashed" : "solid", borderColor: LINE });
 
-  const titleOf = (r: number, i: number) => (r === last ? rounds[r].name : rounds[r].games.length > 1 ? `Game ${i + 1}` : rounds[r].name);
+  const titleOf = (r: number, i: number) =>
+    r === last ? rounds[r].name : rounds[r].games.length > 1 ? `Game ${i + 1}` : rounds[r].name;
   const cardFor = (g: BracketGame, r: number, i: number) => (
     <GameCard
       game={g}
@@ -333,14 +450,32 @@ export default function BracketView({
   );
   const byeList = (seeds: number[]) => (
     <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75, mt: 1 }}>
-      <Typography component="span" color="text.secondary" sx={{ width: "100%", fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+      <Typography
+        component="span"
+        color="text.secondary"
+        sx={{
+          width: "100%",
+          fontSize: "0.68rem",
+          fontWeight: 700,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+        }}
+      >
         Byes
       </Typography>
       {seeds.map((seed) => (
         <Box
           key={seed}
           data-testid="bye-team"
-          sx={{ border: 1, borderColor: "divider", borderRadius: 3, px: 1.25, py: 0.25, fontSize: "0.8rem", whiteSpace: "nowrap" }}
+          sx={{
+            border: 1,
+            borderColor: "divider",
+            borderRadius: 3,
+            px: 1.25,
+            py: 0.25,
+            fontSize: "0.8rem",
+            whiteSpace: "nowrap",
+          }}
         >
           <Box component="strong" sx={{ mr: 0.5 }}>
             {seed}
@@ -354,7 +489,10 @@ export default function BracketView({
   return (
     <Box component="section" aria-label={label}>
       {/* On a phone it runs to the screen's edges, so a cut-off round shows there's more to scroll to. */}
-      <Box data-testid="bracket-scroll" sx={{ overflowX: "auto", overscrollBehaviorX: "contain", pb: 1, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 } }}>
+      <Box
+        data-testid="bracket-scroll"
+        sx={{ overflowX: "auto", overscrollBehaviorX: "contain", pb: 1, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 } }}
+      >
         <Box
           sx={{
             display: "grid",
@@ -376,7 +514,11 @@ export default function BracketView({
                 data-testid="bracket-round"
                 sx={{ display: "grid", gridColumn: r + 1, gridRow: "1 / span 3", gridTemplateRows: "subgrid" }}
               >
-                <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}>
+                <Typography
+                  variant="overline"
+                  color="text.secondary"
+                  sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}
+                >
                   {weekLabel(round.week)} · {round.name}
                 </Typography>
                 <Box sx={{ display: "flex", flexDirection: "column", position: "relative" }}>
@@ -400,7 +542,16 @@ export default function BracketView({
                         },
                         // The second half of an elbow, into this game.
                         ...(fromMerge
-                          ? { "&::before": { content: '""', position: "absolute", top: "50%", left: `-${half}`, width: half, ...lineX(false) } }
+                          ? {
+                              "&::before": {
+                                content: '""',
+                                position: "absolute",
+                                top: "50%",
+                                left: `-${half}`,
+                                width: half,
+                                ...lineX(false),
+                              },
+                            }
                           : {}),
                       }}
                     >
@@ -428,14 +579,16 @@ export default function BracketView({
                       );
                     })}
                 </Box>
-                <Box>
-                  {round.byes && round.byes.length > 0 && byeList(round.byes)}
-                </Box>
+                <Box>{round.byes && round.byes.length > 0 && byeList(round.byes)}</Box>
               </Box>
             );
           })}
           <Box sx={{ display: "grid", gridColumn: columns, gridRow: "1 / span 3", gridTemplateRows: "subgrid" }}>
-            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}>
+            <Typography
+              variant="overline"
+              color="text.secondary"
+              sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}
+            >
               {bracket.advances === "winner" ? "Champion" : "Last place"}
             </Typography>
             <Box sx={{ display: "flex", alignItems: "center", py: 1 }}>
@@ -446,7 +599,17 @@ export default function BracketView({
             <Typography
               variant="overline"
               color="text.secondary"
-              sx={{ gridColumn: "1 / -1", gridRow: 4, fontWeight: 700, lineHeight: 1.6, mt: 2, pt: 1.5, mb: 1, borderTop: 1, borderColor: "divider" }}
+              sx={{
+                gridColumn: "1 / -1",
+                gridRow: 4,
+                fontWeight: 700,
+                lineHeight: 1.6,
+                mt: 2,
+                pt: 1.5,
+                mb: 1,
+                borderTop: 1,
+                borderColor: "divider",
+              }}
             >
               Placement games
             </Typography>
@@ -454,7 +617,11 @@ export default function BracketView({
           {/* Each one under the week it's played in. */}
           {!phone &&
             placement.map((g) => (
-              <Box key={g.place} data-testid="placement-game" sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5 }}>
+              <Box
+                key={g.place}
+                data-testid="placement-game"
+                sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5 }}
+              >
                 {placementCard(g)}
               </Box>
             ))}
@@ -464,7 +631,11 @@ export default function BracketView({
         <Stack spacing={2} sx={{ mt: 1 }}>
           {placement.map((g) => (
             <Box key={g.place} data-testid="placement-game">
-              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
+              <Typography
+                variant="overline"
+                color="text.secondary"
+                sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}
+              >
                 {weekLabel(g.week)} · {placeLabel(g.place)}
               </Typography>
               {placementCard(g)}

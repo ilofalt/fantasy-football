@@ -11,14 +11,21 @@ export { REGULAR_SEASON_WEEKS };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Rows from a season's regular-season games, sorted by record, then points for (Yahoo's tiebreak). */
-export function standingsFrom(games: typeof history.games, season: number): { rows: StandingRow[]; throughWeek: number } {
+export function standingsFrom(
+  games: typeof history.games,
+  season: number,
+): { rows: StandingRow[]; throughWeek: number } {
   const played = games
     .filter((g) => g.year === season && g.type === "regular" && g.week <= REGULAR_SEASON_WEEKS)
     .sort((a, b) => a.week - b.week);
   const rows = new Map<string, StandingRow & { results: ("W" | "L" | "T")[] }>();
   const row = (manager: string) => {
     let r = rows.get(manager);
-    if (!r) rows.set(manager, (r = { manager, wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0, streak: "", results: [] }));
+    if (!r)
+      rows.set(
+        manager,
+        (r = { manager, wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0, streak: "", results: [] }),
+      );
     return r;
   };
   for (const g of played) {
@@ -40,7 +47,12 @@ export function standingsFrom(games: typeof history.games, season: number): { ro
     const last = results[results.length - 1];
     let n = 0;
     for (let i = results.length - 1; i >= 0 && results[i] === last; i--) n++;
-    return { ...r, pointsFor: round2(r.pointsFor), pointsAgainst: round2(r.pointsAgainst), streak: last ? `${last}${n}` : "" };
+    return {
+      ...r,
+      pointsFor: round2(r.pointsFor),
+      pointsAgainst: round2(r.pointsAgainst),
+      streak: last ? `${last}${n}` : "",
+    };
   });
   out.sort((a, b) => winPct(b) - winPct(a) || b.pointsFor - a.pointsFor);
   return { rows: out, throughWeek: played.reduce((w, g) => Math.max(w, g.week), 0) };

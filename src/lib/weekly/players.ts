@@ -16,7 +16,12 @@ const isDefense = (pos: string) => pos === "DEF" || pos === "D/ST";
  * A player's line in one week's file, on any team (or only `manager`'s). A defense is matched by its
  * NFL team, since its name can be written more than one way.
  */
-export function findInWeek(week: WeekData | undefined, name: string, position: string, manager?: string): WeeklyPlayer | null {
+export function findInWeek(
+  week: WeekData | undefined,
+  name: string,
+  position: string,
+  manager?: string,
+): WeeklyPlayer | null {
   if (!week) return null;
   const { pos, team } = splitPosition(position);
   for (const t of week.teams) {

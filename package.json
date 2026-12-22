@@ -18,7 +18,9 @@
     "beta:nfl": "node scripts/beta-nfl-schedule.mjs",
     "beta:players": "node scripts/beta-players.mjs",
     "yahoo:auth": "node scripts/yahoo-auth.mjs",
-    "scoreboard:local": "esbuild scripts/fetch-scoreboard.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/fetch-scoreboard.mjs --log-level=warning && node node_modules/.cache/fetch-scoreboard.mjs"
+    "scoreboard:local": "esbuild scripts/fetch-scoreboard.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/fetch-scoreboard.mjs --log-level=warning && node node_modules/.cache/fetch-scoreboard.mjs",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,css,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,css,yml}\""
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -48,6 +50,7 @@
     "eslint-config-next": "^16.3.5",
     "jest": "^30.5.1",
     "jest-environment-jsdom": "^30.5.1",
+    "prettier": "3.10.3",
     "serve": "^14.2.6",
     "typescript": "^6.0.3"
   }

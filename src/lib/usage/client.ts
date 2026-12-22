@@ -1,7 +1,9 @@
 import type { Site, UsageReport } from "./types";
 
 /** The commissioner's usage report, or an error to show. */
-export async function fetchUsage(): Promise<{ report: UsageReport; error?: undefined } | { report?: undefined; error: string }> {
+export async function fetchUsage(): Promise<
+  { report: UsageReport; error?: undefined } | { report?: undefined; error: string }
+> {
   try {
     const res = await fetch("/api/usage", { credentials: "same-origin" });
     const data = await res.json();

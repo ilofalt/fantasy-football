@@ -22,7 +22,7 @@ export async function listSuggestions(store: AuthStore, manager: string): Promis
 export async function submitSuggestion(
   store: AuthStore,
   manager: string,
-  input: { text?: unknown }
+  input: { text?: unknown },
 ): Promise<AuthResult> {
   const text = typeof input.text === "string" ? input.text.trim() : "";
   if (!text) return fail(400, "Write a suggestion first.");

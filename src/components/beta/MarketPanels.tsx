@@ -63,7 +63,8 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   const closed = addsClosed(state, me);
   const blocked = closed ?? (injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status), dropId) : null);
   // A starter who has played can't be dropped. A bench or IR player can.
-  const stuck = (r: { slot: string; team: string } & BetaPlayer) => !onWaivers && lockedOf(r) && r.slot !== "BN" && r.slot !== "IR";
+  const stuck = (r: { slot: string; team: string } & BetaPlayer) =>
+    !onWaivers && lockedOf(r) && r.slot !== "BN" && r.slot !== "IR";
   const canIr = isOutStatus(injuryOf(player)?.status);
   const needDrop = full && !(toIr && canIr);
 
@@ -100,10 +101,18 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
             />
           )}
           {blocked && <Alert severity="warning">{blocked}</Alert>}
-          {!state.ss && <FormControlLabel
-            control={<Checkbox checked={toIr && canIr} disabled={!canIr} onChange={(e) => setToIr(e.target.checked)} />}
-            label={canIr ? "Put him in my IR spot" : "Put him in my IR spot (only players listed as Out or on injured reserve)"}
-          />}
+          {!state.ss && (
+            <FormControlLabel
+              control={
+                <Checkbox checked={toIr && canIr} disabled={!canIr} onChange={(e) => setToIr(e.target.checked)} />
+              }
+              label={
+                canIr
+                  ? "Put him in my IR spot"
+                  : "Put him in my IR spot (only players listed as Out or on injured reserve)"
+              }
+            />
+          )}
           <TextField
             select
             label={needDrop ? "Drop (your roster is full)" : "Drop (optional)"}
@@ -131,11 +140,33 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   );
 }
 
-function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.ReactNode; tag?: React.ReactNode; action: React.ReactNode }) {
+function PlayerRow({
+  p,
+  lead,
+  tag,
+  action,
+}: {
+  p: BetaPlayer;
+  lead?: React.ReactNode;
+  tag?: React.ReactNode;
+  action: React.ReactNode;
+}) {
   const { projOf } = useBeta();
   const proj = projOf(p);
   return (
-    <Stack component="li" direction="row" spacing={1} sx={{ alignItems: "center", px: { xs: 1.5, sm: 2 }, py: { xs: 0.75, sm: 1 }, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}>
+    <Stack
+      component="li"
+      direction="row"
+      spacing={1}
+      sx={{
+        alignItems: "center",
+        px: { xs: 1.5, sm: 2 },
+        py: { xs: 0.75, sm: 1 },
+        borderBottom: 1,
+        borderColor: "divider",
+        "&:hover": { bgcolor: "action.hover" },
+      }}
+    >
       {lead}
       <PlayerAvatar p={p} size={28} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -157,7 +188,8 @@ function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.React
 }
 
 // FLEX is the W/R/T slot: running backs, receivers and tight ends.
-const fits = (p: BetaPlayer, want: Pos | "ALL" | "FLEX") => want === "ALL" || (want === "FLEX" ? p.pos === "RB" || p.pos === "WR" || p.pos === "TE" : p.pos === want);
+const fits = (p: BetaPlayer, want: Pos | "ALL" | "FLEX") =>
+  want === "ALL" || (want === "FLEX" ? p.pos === "RB" || p.pos === "WR" || p.pos === "TE" : p.pos === want);
 
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
   const { league, second, me, state, players, poolLoaded, run, busy, lockedOf } = useBeta();
@@ -185,7 +217,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   const { prefs, save: savePrefs } = usePrefs();
   const watchIn = second ? "ss" : "beta";
   const watch = useMemo(() => prefs.watch?.[watchIn] ?? [], [prefs.watch, watchIn]);
-  const toggleWatch = (id: string) => savePrefs({ watch: { [watchIn]: watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id] } });
+  const toggleWatch = (id: string) =>
+    savePrefs({ watch: { [watchIn]: watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id] } });
 
   const available = useMemo(() => {
     if (!state) return [];
@@ -205,7 +238,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         // Players without the stat go to the bottom either way.
         const va = statOf(a, sort);
         const vb = statOf(b, sort);
-        const byFpts = (statOf(b, "fpts") ?? -Infinity) - (statOf(a, "fpts") ?? -Infinity) || a.name.localeCompare(b.name);
+        const byFpts =
+          (statOf(b, "fpts") ?? -Infinity) - (statOf(a, "fpts") ?? -Infinity) || a.name.localeCompare(b.name);
         if (va === null || vb === null) return va === vb ? byFpts : va === null ? 1 : -1;
         return (dir === "asc" ? va - vb : vb - va) || byFpts;
       });
@@ -224,7 +258,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
       return n.includes(q) ? 2 : p.team.toLowerCase() === q ? 3 : 9;
     };
     return players
-      .filter((p) => !ownerOf(state, p.id) && (fits(p, pos)) && rank(p) < 9)
+      .filter((p) => !ownerOf(state, p.id) && fits(p, pos) && rank(p) < 9)
       .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
       .slice(0, 8);
   }, [players, state, query, pos]);
@@ -273,13 +307,42 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             renderInput={(params) => <TextField {...params} label="Search players or team" />}
             sx={{ width: { xs: "100%", sm: "auto" }, minWidth: { sm: 240 } }}
           />
-          <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ alignItems: "center", ml: { xs: "0 !important", sm: 1 }, overflowX: { xs: "auto", sm: "visible" }, maxWidth: "100%", pb: { xs: 0.25, sm: 0 } }}>
-            {(["ALL", ...rulesOf(state).positions.flatMap((x) => (x === "TE" ? [x, "FLEX" as const] : [x]))] as const).map((p) => (
-              <Chip key={p} size="small" label={p === "ALL" ? "All" : p === "FLEX" ? "Flex" : p} color={pos === p ? "primary" : "default"} onClick={() => setPos(p)} sx={{ flexShrink: 0 }} />
+          <Stack
+            direction="row"
+            spacing={{ xs: 0.5, sm: 1 }}
+            sx={{
+              alignItems: "center",
+              ml: { xs: "0 !important", sm: 1 },
+              overflowX: { xs: "auto", sm: "visible" },
+              maxWidth: "100%",
+              pb: { xs: 0.25, sm: 0 },
+            }}
+          >
+            {(
+              ["ALL", ...rulesOf(state).positions.flatMap((x) => (x === "TE" ? [x, "FLEX" as const] : [x]))] as const
+            ).map((p) => (
+              <Chip
+                key={p}
+                size="small"
+                label={p === "ALL" ? "All" : p === "FLEX" ? "Flex" : p}
+                color={pos === p ? "primary" : "default"}
+                onClick={() => setPos(p)}
+                sx={{ flexShrink: 0 }}
+              />
             ))}
           </Stack>
         </Stack>
-        <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ flexWrap: { xs: "nowrap", sm: "wrap" }, overflowX: { xs: "auto", sm: "visible" }, rowGap: 1, alignItems: "center", "& .MuiChip-root": { flexShrink: 0 } }}>
+        <Stack
+          direction="row"
+          spacing={{ xs: 0.5, sm: 1 }}
+          sx={{
+            flexWrap: { xs: "nowrap", sm: "wrap" },
+            overflowX: { xs: "auto", sm: "visible" },
+            rowGap: 1,
+            alignItems: "center",
+            "& .MuiChip-root": { flexShrink: 0 },
+          }}
+        >
           {(
             [
               ["free", "Available"],
@@ -291,15 +354,27 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             // Who's on waivers is only known on Yahoo.
             .filter(([k]) => !league || k !== "wire")
             .map(([k, l]) => (
-            <Chip key={k} size="small" label={l} variant={show === k ? "filled" : "outlined"} color={show === k ? "primary" : "default"} onClick={() => setShow(k)} />
-          ))}
+              <Chip
+                key={k}
+                size="small"
+                label={l}
+                variant={show === k ? "filled" : "outlined"}
+                color={show === k ? "primary" : "default"}
+                onClick={() => setShow(k)}
+              />
+            ))}
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.72rem", sm: "0.875rem" } }}>
           {statsLoaded
             ? `${season} season stats from ESPN. FPTS uses the league's scoring. Sort by any stat.`
             : "Loading season stats…"}
         </Typography>
-        <CompareBar ids={compare.ids} onRemove={compare.remove} onClear={compare.clear} onOpen={() => setComparing(true)} />
+        <CompareBar
+          ids={compare.ids}
+          onRemove={compare.remove}
+          onClear={compare.clear}
+          onOpen={() => setComparing(true)}
+        />
         <PlayerGrid
           rows={available.slice(0, limit)}
           pos={pos}
@@ -328,12 +403,27 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                 >
                   <CompareArrowsIcon fontSize="small" />
                 </IconButton>
-                <IconButton size="small" aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"} onClick={() => toggleWatch(p.id)} sx={{ p: { xs: 0.25, md: 0.625 } }}>
-                  {watch.includes(p.id) ? <StarIcon fontSize="small" color="warning" /> : <StarBorderIcon fontSize="small" />}
+                <IconButton
+                  size="small"
+                  aria-label={watch.includes(p.id) ? "Remove from watch list" : "Add to watch list"}
+                  onClick={() => toggleWatch(p.id)}
+                  sx={{ p: { xs: 0.25, md: 0.625 } }}
+                >
+                  {watch.includes(p.id) ? (
+                    <StarIcon fontSize="small" color="warning" />
+                  ) : (
+                    <StarBorderIcon fontSize="small" />
+                  )}
                 </IconButton>
                 {!owner && (
                   <YahooLock>
-                    <Button size="small" variant="outlined" disabled={busy} onClick={() => setAdding(p)} sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.7rem", md: "0.8125rem" } }}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      disabled={busy}
+                      onClick={() => setAdding(p)}
+                      sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.7rem", md: "0.8125rem" } }}
+                    >
                       {!league && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"}
                     </Button>
                   </YahooLock>
@@ -374,7 +464,9 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
     );
   }
 
-  const mine = state.claims.filter((c) => c.manager === me).sort((a, b) => (a.priority ?? a.createdAt) - (b.priority ?? b.createdAt));
+  const mine = state.claims
+    .filter((c) => c.manager === me)
+    .sort((a, b) => (a.priority ?? a.createdAt) - (b.priority ?? b.createdAt));
   const move = (i: number, d: number) => {
     const ids = mine.map((c) => c.id);
     [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
@@ -383,20 +475,42 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   const myPriority = state.waiverPriority.indexOf(me) + 1;
   const maxFaab = Math.max(1, ...Object.values(state.teams).map((t) => t.faab));
   const bidOn = (id: string) => mine.find((c) => c.player.id === id);
-  const recent = state.log.filter((l) => (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") && !l.text.includes("failed")).slice(0, 25);
+  const recent = state.log
+    .filter(
+      (l) =>
+        (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") &&
+        !l.text.includes("failed"),
+    )
+    .slice(0, 25);
 
   return (
     <Stack spacing={1.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.75 }}>
         <Chip size="small" color="primary" label={`FAAB $${team.faab}`} />
-        {myPriority > 0 && <Chip size="small" variant="outlined" label={`Waiver priority #${myPriority} of ${state.waiverPriority.length}`} />}
+        {myPriority > 0 && (
+          <Chip
+            size="small"
+            variant="outlined"
+            label={`Waiver priority #${myPriority} of ${state.waiverPriority.length}`}
+          />
+        )}
         <Chip size="small" variant="outlined" label={`${mine.length} claim${mine.length === 1 ? "" : "s"} in`} />
         <Chip size="small" variant="outlined" label={`${onWire.length} dropped, on waivers`} />
       </Stack>
 
-      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" }, alignItems: "start" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gap: 1.5,
+          gridTemplateColumns: { xs: "1fr", md: "minmax(0, 3fr) minmax(0, 2fr)" },
+          alignItems: "start",
+        }}
+      >
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-          <Section title="Your claims" meta={mine.length > 0 ? `$${mine.reduce((s, c) => s + c.bid, 0)} bid in total` : undefined}>
+          <Section
+            title="Your claims"
+            meta={mine.length > 0 ? `$${mine.reduce((s, c) => s + c.bid, 0)} bid in total` : undefined}
+          >
             {mine.length === 0 ? (
               <Empty>No claims in. Pick someone from On waivers now, or claim from the Players tab.</Empty>
             ) : (
@@ -427,30 +541,53 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                     tag={
                       // Only when the claim drops someone or goes to IR; an empty tag would leave a stray "·".
                       (c.dropId || c.toIr) && (
-                      <>
-                        {c.dropId && (
-                          <>
-                            {"drops "}
-                            {(() => {
-                              const d = team.roster.find((r) => r.id === c.dropId);
-                              return d ? <PlayerName p={d} /> : "a player";
-                            })()}
-                          </>
-                        )}
-                        {c.toIr ? `${c.dropId ? " · " : ""}to IR` : ""}
-                      </>
+                        <>
+                          {c.dropId && (
+                            <>
+                              {"drops "}
+                              {(() => {
+                                const d = team.roster.find((r) => r.id === c.dropId);
+                                return d ? <PlayerName p={d} /> : "a player";
+                              })()}
+                            </>
+                          )}
+                          {c.toIr ? `${c.dropId ? " · " : ""}to IR` : ""}
+                        </>
                       )
                     }
                     action={
                       <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>
-                        <Chip size="small" color="success" label={`$${c.bid}`} sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", mr: 0.5 }} />
-                        <IconButton size="small" aria-label="Move claim up" disabled={busy || i === 0} onClick={() => move(i, -1)} sx={{ p: 0.25 }}>
+                        <Chip
+                          size="small"
+                          color="success"
+                          label={`$${c.bid}`}
+                          sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", mr: 0.5 }}
+                        />
+                        <IconButton
+                          size="small"
+                          aria-label="Move claim up"
+                          disabled={busy || i === 0}
+                          onClick={() => move(i, -1)}
+                          sx={{ p: 0.25 }}
+                        >
                           <KeyboardArrowUpIcon fontSize="small" />
                         </IconButton>
-                        <IconButton size="small" aria-label="Move claim down" disabled={busy || i === mine.length - 1} onClick={() => move(i, 1)} sx={{ p: 0.25 }}>
+                        <IconButton
+                          size="small"
+                          aria-label="Move claim down"
+                          disabled={busy || i === mine.length - 1}
+                          onClick={() => move(i, 1)}
+                          sx={{ p: 0.25 }}
+                        >
                           <KeyboardArrowDownIcon fontSize="small" />
                         </IconButton>
-                        <Button size="small" color="error" disabled={busy} onClick={() => run("cancel-claim", { claimId: c.id })} sx={{ minWidth: 0, px: 0.75, fontSize: "0.72rem" }}>
+                        <Button
+                          size="small"
+                          color="error"
+                          disabled={busy}
+                          onClick={() => run("cancel-claim", { claimId: c.id })}
+                          sx={{ minWidth: 0, px: 0.75, fontSize: "0.72rem" }}
+                        >
                           Cancel
                         </Button>
                       </Stack>
@@ -460,7 +597,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               </Box>
             )}
             <Note>
-              {mine.length > 1 && "Claims are settled top to bottom: if #1 wins, it’s done before #2 is looked at, so put the one you want most (and any that drop the same player) first. "}
+              {mine.length > 1 &&
+                "Claims are settled top to bottom: if #1 wins, it’s done before #2 is looked at, so put the one you want most (and any that drop the same player) first. "}
               Nobody else can see your claims until they settle.
             </Note>
           </Section>
@@ -468,12 +606,16 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           <Section title="On waivers now" meta={onWire.length > 0 ? "Soonest to clear first" : undefined}>
             {weekly && (
               <Note>
-                Everyone whose team has played in {state.ss ? `the ${weekName(state, weekly.week)} round` : `Week ${weekly.week}`} is on waivers until {clearDay(weekly.until)} (11:59 PM Mountain). Claim them from the
-                Players tab. Dropped players are listed here.
+                Everyone whose team has played in{" "}
+                {state.ss ? `the ${weekName(state, weekly.week)} round` : `Week ${weekly.week}`} is on waivers until{" "}
+                {clearDay(weekly.until)} (11:59 PM Mountain). Claim them from the Players tab. Dropped players are
+                listed here.
               </Note>
             )}
             {onWire.length === 0 ? (
-              <Empty>No dropped players right now. They sit here for at least 2 days before they become free agents.</Empty>
+              <Empty>
+                No dropped players right now. They sit here for at least 2 days before they become free agents.
+              </Empty>
             ) : (
               <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
                 {onWire.map((w) => {
@@ -492,7 +634,14 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                             label={`clears ${fmtUntil(w.until, now)}`}
                             sx={{ fontVariantNumeric: "tabular-nums" }}
                           />
-                          {claim && <Chip size="small" color="success" label={`your bid $${claim.bid}`} sx={{ display: { xs: "none", sm: "inline-flex" } }} />}
+                          {claim && (
+                            <Chip
+                              size="small"
+                              color="success"
+                              label={`your bid $${claim.bid}`}
+                              sx={{ display: { xs: "none", sm: "inline-flex" } }}
+                            />
+                          )}
                           <Button
                             size="small"
                             variant={claim ? "outlined" : "contained"}
@@ -524,7 +673,14 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                       <TableCell sx={{ width: 28, color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
                       <TableCell sx={{ fontWeight: you ? 700 : 400 }}>
                         {m}
-                        {you && <Chip size="small" label="you" color="primary" sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }} />}
+                        {you && (
+                          <Chip
+                            size="small"
+                            label="you"
+                            color="primary"
+                            sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }}
+                          />
+                        )}
                       </TableCell>
                       <TableCell sx={{ width: { xs: 110, sm: 140 } }}>
                         <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
@@ -549,10 +705,32 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
 
           <Section title="Recent transactions">
             <Box sx={{ maxHeight: 360, overflowY: "auto" }}>
-              <TransactionList entries={recent} empty={state.ss ? "Nothing yet." : "Nothing yet in the beta."} reactable />
+              <TransactionList
+                entries={recent}
+                empty={state.ss ? "Nothing yet." : "Nothing yet in the beta."}
+                reactable
+              />
             </Box>
-            <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 0.5, bgcolor: "action.hover", borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
-              <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.7rem", sm: "0.78rem" }, textTransform: "uppercase", letterSpacing: "0.04em" }}>Earlier this season (Yahoo)</Typography>
+            <Box
+              sx={{
+                px: { xs: 1.5, sm: 2 },
+                py: 0.5,
+                bgcolor: "action.hover",
+                borderTop: 1,
+                borderBottom: 1,
+                borderColor: "divider",
+              }}
+            >
+              <Typography
+                sx={{
+                  fontWeight: 700,
+                  fontSize: { xs: "0.7rem", sm: "0.78rem" },
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                }}
+              >
+                Earlier this season (Yahoo)
+              </Typography>
             </Box>
             <Box sx={{ maxHeight: 280, overflowY: "auto" }}>
               <TransactionList entries={yahooActivity().slice(0, 25)} dateOnly />

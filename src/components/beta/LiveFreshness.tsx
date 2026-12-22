@@ -29,8 +29,32 @@ export default function LiveFreshness({ sx }: { sx?: object }) {
   if (!f) return null;
   const color = f.level === "ok" ? "success.main" : "warning.main";
   return (
-    <Typography variant="caption" role="status" sx={{ display: "flex", alignItems: "center", gap: 0.75, color: f.level === "ok" ? "text.secondary" : "warning.main", fontWeight: f.level === "ok" ? 400 : 600, ...sx }}>
-      <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, flexShrink: 0, ...(f.level === "ok" ? { animation: "ffPulse 2s ease-in-out infinite", "@keyframes ffPulse": { "50%": { opacity: 0.35 } } } : {}) }} />
+    <Typography
+      variant="caption"
+      role="status"
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 0.75,
+        color: f.level === "ok" ? "text.secondary" : "warning.main",
+        fontWeight: f.level === "ok" ? 400 : 600,
+        ...sx,
+      }}
+    >
+      <Box
+        component="span"
+        aria-hidden
+        sx={{
+          width: 8,
+          height: 8,
+          borderRadius: "50%",
+          bgcolor: color,
+          flexShrink: 0,
+          ...(f.level === "ok"
+            ? { animation: "ffPulse 2s ease-in-out infinite", "@keyframes ffPulse": { "50%": { opacity: 0.35 } } }
+            : {}),
+        }}
+      />
       {f.text}
     </Typography>
   );

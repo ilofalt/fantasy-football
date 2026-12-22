@@ -1,6 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -28,7 +37,16 @@ import { useRecap } from "@/components/WeeklyRecap";
 import { legsOf, partiesOf } from "@/lib/beta/engine";
 import type { BetaTrade } from "@/lib/beta/types";
 import { seasonOf } from "@/lib/season/config";
-import { describeTarget, MAX_CHAT_TEXT, REACTIONS, reactionLine, reactionOf, type ChatMessage, type ChatTarget, type ChatTargetInput } from "@/lib/beta/chat";
+import {
+  describeTarget,
+  MAX_CHAT_TEXT,
+  REACTIONS,
+  reactionLine,
+  reactionOf,
+  type ChatMessage,
+  type ChatTarget,
+  type ChatTargetInput,
+} from "@/lib/beta/chat";
 import { useBeta } from "./BetaContext";
 import { useOpenMatchup } from "./Matchups";
 import { and, Gets, STATUS } from "./TradeSummary";
@@ -46,7 +64,12 @@ function dayLabel(t: number): string {
   yesterday.setDate(today.getDate() - 1);
   if (d.toDateString() === today.toDateString()) return "Today";
   if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) });
+  return d.toLocaleDateString([], {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}),
+  });
 }
 
 /** Everyone's reactions and comments on one thing, oldest first. */
@@ -59,7 +82,9 @@ function useReactionsTo(key: string | undefined) {
 function tally(messages: ChatMessage[]) {
   const counts = new Map<string, number>();
   for (const m of messages) if (m.reaction) counts.set(m.reaction, (counts.get(m.reaction) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ emoji: reactionOf(id)?.emoji ?? "", n }));
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, n]) => ({ emoji: reactionOf(id)?.emoji ?? "", n }));
 }
 
 /**
@@ -67,7 +92,15 @@ function tally(messages: ChatMessage[]) {
  * your own reaction and comment. `compact` is the icon-only version for tight rows (matchup lineups);
  * `outlined` stands out more, where it's on its own (the weekly recap).
  */
-export function ReactButton({ target, compact, outlined }: { target: ChatTargetInput; compact?: boolean; outlined?: boolean }) {
+export function ReactButton({
+  target,
+  compact,
+  outlined,
+}: {
+  target: ChatTargetInput;
+  compact?: boolean;
+  outlined?: boolean;
+}) {
   const { state, me } = useBeta();
   const [open, setOpen] = useState(false);
   const described = state ? describeTarget(state, target) : null;
@@ -87,7 +120,16 @@ export function ReactButton({ target, compact, outlined }: { target: ChatTargetI
               e.stopPropagation();
               setOpen(true);
             }}
-            sx={{ flexShrink: 0, borderRadius: 3, px: 0.5, py: 0.25, gap: 0.25, color: "text.secondary", fontSize: "0.75rem", "&:hover": { bgcolor: "action.hover" } }}
+            sx={{
+              flexShrink: 0,
+              borderRadius: 3,
+              px: 0.5,
+              py: 0.25,
+              gap: 0.25,
+              color: "text.secondary",
+              fontSize: "0.75rem",
+              "&:hover": { bgcolor: "action.hover" },
+            }}
           >
             {summary ? <span>{summary}</span> : <AddReactionOutlinedIcon sx={{ fontSize: 17 }} />}
           </ButtonBase>
@@ -100,7 +142,13 @@ export function ReactButton({ target, compact, outlined }: { target: ChatTargetI
           aria-label={aria}
           startIcon={summary ? undefined : <AddReactionOutlinedIcon sx={{ fontSize: 18 }} />}
           onClick={() => setOpen(true)}
-          sx={{ color: "text.secondary", minWidth: 0, px: 1, textTransform: "none", fontSize: { xs: "0.75rem", sm: "0.8125rem" } }}
+          sx={{
+            color: "text.secondary",
+            minWidth: 0,
+            px: 1,
+            textTransform: "none",
+            fontSize: { xs: "0.75rem", sm: "0.8125rem" },
+          }}
         >
           {summary ? `${summary}${comments ? ` · ${comments} 💬` : ""}` : "React"}
         </Button>
@@ -110,7 +158,17 @@ export function ReactButton({ target, compact, outlined }: { target: ChatTargetI
   );
 }
 
-function ReactDialog({ target, described, said, onClose }: { target: ChatTargetInput; described: ChatTarget; said: ChatMessage[]; onClose: () => void }) {
+function ReactDialog({
+  target,
+  described,
+  said,
+  onClose,
+}: {
+  target: ChatTargetInput;
+  described: ChatTarget;
+  said: ChatMessage[];
+  onClose: () => void;
+}) {
   const { me, postChat } = useBeta();
   const [reaction, setReaction] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -136,7 +194,11 @@ function ReactDialog({ target, described, said, onClose }: { target: ChatTargetI
         </IconButton>
       </DialogTitle>
       <DialogContent>
-        <Box role="radiogroup" aria-label="Reaction" sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.5, mb: 1.5 }}>
+        <Box
+          role="radiogroup"
+          aria-label="Reaction"
+          sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.5, mb: 1.5 }}
+        >
           {REACTIONS.map((r) => {
             const on = reaction === r.id;
             return (
@@ -178,7 +240,9 @@ function ReactDialog({ target, described, said, onClose }: { target: ChatTargetI
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1, minHeight: "1.4em", fontSize: bodyText }}>
           {preview ? (
             <>
-              Posts to the league chat{target.kind === "trade" && described.label.includes("offer") ? ", with the offer" : ""}: <strong>{preview}</strong>
+              Posts to the league chat
+              {target.kind === "trade" && described.label.includes("offer") ? ", with the offer" : ""}:{" "}
+              <strong>{preview}</strong>
             </>
           ) : (
             "Pick a reaction, write a comment, or both. It posts to the league chat."
@@ -191,7 +255,16 @@ function ReactDialog({ target, described, said, onClose }: { target: ChatTargetI
         )}
         {said.length > 0 && (
           <Box sx={{ mt: 2 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.04em", color: "text.secondary", mb: 0.5 }}>
+            <Typography
+              sx={{
+                fontWeight: 700,
+                fontSize: "0.75rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
+                color: "text.secondary",
+                mb: 0.5,
+              }}
+            >
               What the league said
             </Typography>
             <Stack spacing={0.75} sx={{ maxHeight: 220, overflowY: "auto" }}>
@@ -206,7 +279,10 @@ function ReactDialog({ target, described, said, onClose }: { target: ChatTargetI
                       </Typography>
                     </Typography>
                     {m.text && (
-                      <Typography variant="body2" sx={{ fontSize: bodyText, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      <Typography
+                        variant="body2"
+                        sx={{ fontSize: bodyText, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                      >
                         {m.text}
                       </Typography>
                     )}
@@ -236,17 +312,32 @@ function TargetLink({ target, children }: { target: ChatTarget; children: ReactN
     // Only the latest week's recaps are kept.
     if (target.week !== recapWeek || !target.manager) return <>{children}</>;
     return (
-      <Link component="button" color="inherit" underline="hover" onClick={() => openRecapOf(target.manager!)} sx={{ font: "inherit", textAlign: "left", verticalAlign: "baseline" }}>
+      <Link
+        component="button"
+        color="inherit"
+        underline="hover"
+        onClick={() => openRecapOf(target.manager!)}
+        sx={{ font: "inherit", textAlign: "left", verticalAlign: "baseline" }}
+      >
         {children}
       </Link>
     );
   }
   if (target.kind === "lineup") {
-    const game = target.week && target.manager ? state?.matchups[String(target.week)]?.find((g) => g[0] === target.manager || g[1] === target.manager) : undefined;
+    const game =
+      target.week && target.manager
+        ? state?.matchups[String(target.week)]?.find((g) => g[0] === target.manager || g[1] === target.manager)
+        : undefined;
     if (!game) return <>{children}</>;
     const [a, b] = game[0] === target.manager ? [game[1], game[0]] : [game[0], game[1]];
     return (
-      <Link component="button" color="inherit" underline="hover" onClick={() => openMatchup(target.week!, a, b)} sx={{ font: "inherit", textAlign: "left", verticalAlign: "baseline" }}>
+      <Link
+        component="button"
+        color="inherit"
+        underline="hover"
+        onClick={() => openMatchup(target.week!, a, b)}
+        sx={{ font: "inherit", textAlign: "left", verticalAlign: "baseline" }}
+      >
         {children}
       </Link>
     );
@@ -351,14 +442,29 @@ function ReactionChip({
 }
 
 /** The emoji under a message ("🔥 2 😂 1"), each tappable to add or take back yours, and the picker to add one. */
-function MessageReactions({ m, picker, onClosePicker, archived }: { m: ChatMessage; picker: HTMLElement | null; onClosePicker: () => void; archived?: boolean }) {
+function MessageReactions({
+  m,
+  picker,
+  onClosePicker,
+  archived,
+}: {
+  m: ChatMessage;
+  picker: HTMLElement | null;
+  onClosePicker: () => void;
+  archived?: boolean;
+}) {
   const { me, reactChat } = useBeta();
   const toggle = (id: string) => {
     onClosePicker();
     // An archived message keeps the reactions it had; they can't change any more.
     if (!archived) reactChat(m.id, id).then((err) => err && window.alert(err));
   };
-  const groups = REACTIONS.map((r) => ({ r, who: Object.entries(m.reactions ?? {}).filter(([, x]) => x === r.id).map(([w]) => w) })).filter((g) => g.who.length);
+  const groups = REACTIONS.map((r) => ({
+    r,
+    who: Object.entries(m.reactions ?? {})
+      .filter(([, x]) => x === r.id)
+      .map(([w]) => w),
+  })).filter((g) => g.who.length);
   // Press and hold a reaction to see who left each one; a tap still adds or takes back yours.
   const [whoAnchor, setWhoAnchor] = useState<HTMLElement | null>(null);
   return (
@@ -371,7 +477,16 @@ function MessageReactions({ m, picker, onClosePicker, archived }: { m: ChatMessa
         transformOrigin={{ vertical: "bottom", horizontal: "left" }}
         slotProps={{ paper: { sx: { borderRadius: 2, px: 1.5, py: 1, maxWidth: 280 } } }}
       >
-        <Typography sx={{ fontWeight: 700, fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.04em", color: "text.secondary", mb: 0.5 }}>
+        <Typography
+          sx={{
+            fontWeight: 700,
+            fontSize: "0.72rem",
+            textTransform: "uppercase",
+            letterSpacing: "0.04em",
+            color: "text.secondary",
+            mb: 0.5,
+          }}
+        >
           Reactions
         </Typography>
         <Stack spacing={0.5}>
@@ -381,7 +496,10 @@ function MessageReactions({ m, picker, onClosePicker, archived }: { m: ChatMessa
                 {r.emoji}
               </Box>
               <Typography variant="body2">
-                <Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+                <Box
+                  component="span"
+                  sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}
+                >
                   {r.label}:{" "}
                 </Box>
                 {and(who)}
@@ -393,7 +511,15 @@ function MessageReactions({ m, picker, onClosePicker, archived }: { m: ChatMessa
       {groups.length > 0 && (
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
           {groups.map(({ r, who }) => (
-            <ReactionChip key={r.id} emoji={r.emoji} label={r.label} who={who} mine={!!me && who.includes(me)} onTap={() => toggle(r.id)} onHold={(el) => setWhoAnchor(el)} />
+            <ReactionChip
+              key={r.id}
+              emoji={r.emoji}
+              label={r.label}
+              who={who}
+              mine={!!me && who.includes(me)}
+              onTap={() => toggle(r.id)}
+              onHold={(el) => setWhoAnchor(el)}
+            />
           ))}
         </Stack>
       )}
@@ -412,7 +538,14 @@ function MessageReactions({ m, picker, onClosePicker, archived }: { m: ChatMessa
                 aria-label={r.label}
                 aria-pressed={!!me && m.reactions?.[me] === r.id}
                 onClick={() => toggle(r.id)}
-                sx={{ fontSize: "1.4rem", width: 40, height: 40, borderRadius: "50%", bgcolor: me && m.reactions?.[me] === r.id ? "action.selected" : undefined, "&:hover": { bgcolor: "action.hover" } }}
+                sx={{
+                  fontSize: "1.4rem",
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  bgcolor: me && m.reactions?.[me] === r.id ? "action.selected" : undefined,
+                  "&:hover": { bgcolor: "action.hover" },
+                }}
               >
                 {r.emoji}
               </ButtonBase>
@@ -424,7 +557,21 @@ function MessageReactions({ m, picker, onClosePicker, archived }: { m: ChatMessa
   );
 }
 
-function Message({ m, mine, canDelete, first, offer, archived }: { m: ChatMessage; mine: boolean; canDelete: boolean; first: boolean; offer?: BetaTrade; archived?: boolean }) {
+function Message({
+  m,
+  mine,
+  canDelete,
+  first,
+  offer,
+  archived,
+}: {
+  m: ChatMessage;
+  mine: boolean;
+  canDelete: boolean;
+  first: boolean;
+  offer?: BetaTrade;
+  archived?: boolean;
+}) {
   const { me, deleteChat } = useBeta();
   const [picker, setPicker] = useState<HTMLElement | null>(null);
   const r = reactionOf(m.reaction);
@@ -432,7 +579,13 @@ function Message({ m, mine, canDelete, first, offer, archived }: { m: ChatMessag
     <Stack
       direction="row"
       spacing={1.25}
-      sx={{ alignItems: "flex-start", px: { xs: 0.5, sm: 1 }, pt: first ? 1 : 0.25, pb: 0.25, "&:hover .chat-tool": { opacity: 1 } }}
+      sx={{
+        alignItems: "flex-start",
+        px: { xs: 0.5, sm: 1 },
+        pt: first ? 1 : 0.25,
+        pb: 0.25,
+        "&:hover .chat-tool": { opacity: 1 },
+      }}
     >
       <Box sx={{ width: 34, flexShrink: 0 }}>{first && <ManagerAvatar name={m.manager} size={34} />}</Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -473,7 +626,15 @@ function Message({ m, mine, canDelete, first, offer, archived }: { m: ChatMessag
         {/* An offer isn't in the chat on its own; reacting to one posts it here, under the reaction. */}
         {offer && <TradeCard t={offer} />}
         {m.text && (
-          <Typography variant="body2" sx={{ fontSize: { xs: "0.875rem", sm: "0.9375rem" }, whiteSpace: "pre-wrap", overflowWrap: "anywhere", mt: m.target ? 0.5 : 0 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              fontSize: { xs: "0.875rem", sm: "0.9375rem" },
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              mt: m.target ? 0.5 : 0,
+            }}
+          >
             {m.text}
           </Typography>
         )}
@@ -486,7 +647,11 @@ function Message({ m, mine, canDelete, first, offer, archived }: { m: ChatMessag
             size="small"
             aria-label={`React to ${m.manager}'s message`}
             onClick={(e) => setPicker(e.currentTarget)}
-            sx={{ opacity: { xs: 0.45, sm: picker ? 1 : 0 }, transition: "opacity 120ms", "&:focus-visible": { opacity: 1 } }}
+            sx={{
+              opacity: { xs: 0.45, sm: picker ? 1 : 0 },
+              transition: "opacity 120ms",
+              "&:focus-visible": { opacity: 1 },
+            }}
           >
             <AddReactionOutlinedIcon sx={{ fontSize: 18 }} />
           </IconButton>
@@ -497,7 +662,10 @@ function Message({ m, mine, canDelete, first, offer, archived }: { m: ChatMessag
           className="chat-tool"
           size="small"
           aria-label="Delete message"
-          onClick={() => window.confirm("Delete this message for everyone?") && deleteChat(m.id).then((err) => err && window.alert(err))}
+          onClick={() =>
+            window.confirm("Delete this message for everyone?") &&
+            deleteChat(m.id).then((err) => err && window.alert(err))
+          }
           sx={{ opacity: { xs: 0.45, sm: 0 }, transition: "opacity 120ms", "&:focus-visible": { opacity: 1 } }}
         >
           <DeleteOutlineIcon sx={{ fontSize: 18 }} />
@@ -521,7 +689,19 @@ function TradeCard({ t }: { t: BetaTrade }) {
   return (
     <Box
       data-trade-card={t.id}
-      sx={{ mt: 0.5, px: 1.25, pt: 0.75, pb: 0.25, borderRadius: "10px", border: 1, borderColor: "divider", borderLeft: 3, borderLeftColor: done ? "success.main" : "primary.main", bgcolor: "background.paper", maxWidth: 520 }}
+      sx={{
+        mt: 0.5,
+        px: 1.25,
+        pt: 0.75,
+        pb: 0.25,
+        borderRadius: "10px",
+        border: 1,
+        borderColor: "divider",
+        borderLeft: 3,
+        borderLeftColor: done ? "success.main" : "primary.main",
+        bgcolor: "background.paper",
+        maxWidth: 520,
+      }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
         <Typography variant="body2" sx={{ fontSize: bodyText, fontWeight: 600 }}>
@@ -530,7 +710,14 @@ function TradeCard({ t }: { t: BetaTrade }) {
             {title}
           </Link>
         </Typography>
-        {!done && <Chip size="small" label={STATUS[t.status]} color={t.status === "review" ? "warning" : "default"} sx={{ height: 20, fontSize: "0.7rem" }} />}
+        {!done && (
+          <Chip
+            size="small"
+            label={STATUS[t.status]}
+            color={t.status === "review" ? "warning" : "default"}
+            sx={{ height: 20, fontSize: "0.7rem" }}
+          />
+        )}
       </Stack>
       <Stack spacing={0.25} sx={{ mt: 0.5 }}>
         {parties.map((m) => (
@@ -564,13 +751,16 @@ function TradeDone({ t, at }: { t: BetaTrade; at: number }) {
   );
 }
 
-type Entry = { kind: "message"; at: number; who: string; m: ChatMessage; archived?: boolean } | { kind: "trade"; at: number; who: string; t: BetaTrade };
+type Entry =
+  | { kind: "message"; at: number; who: string; m: ChatMessage; archived?: boolean }
+  | { kind: "trade"; at: number; who: string; t: BetaTrade };
 
 /** Same sender within 5 minutes reads as one block (no repeated name and avatar). */
 const GROUP_MS = 5 * 60_000;
 
 export default function BetaChat() {
-  const { me, commissioner, chat, chatLoaded, chatArchived, loadChatArchive, postChat, markChatRead, state } = useBeta();
+  const { me, commissioner, chat, chatLoaded, chatArchived, loadChatArchive, postChat, markChatRead, state } =
+    useBeta();
   // Older messages move to their season's archive once the chat fills up. "Earlier messages" loads them
   // a season at a time, newest season first, above the chat.
   const [earlier, setEarlier] = useState<{ season: number; messages: ChatMessage[] }[]>([]);
@@ -597,7 +787,9 @@ export default function BetaChat() {
     const old = earlier.flatMap((e) => e.messages);
     const anyArchived = Object.values(chatArchived).some((n) => n > 0);
     const since = old.length ? Math.min(...old.map((m) => m.at)) : anyArchived && chat.length ? chat[0].at : 0;
-    const done = (state?.trades ?? []).filter((t) => t.status === "completed" && (t.resolvedAt ?? t.createdAt) >= since);
+    const done = (state?.trades ?? []).filter(
+      (t) => t.status === "completed" && (t.resolvedAt ?? t.createdAt) >= since,
+    );
     const list: Entry[] = [
       ...old.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m, archived: true })),
       ...chat.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m })),
@@ -660,7 +852,12 @@ export default function BetaChat() {
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     // Enter sends on a keyboard; Shift+Enter is a new line. Phones use the send button.
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
+    if (
+      e.key === "Enter" &&
+      !e.shiftKey &&
+      !e.nativeEvent.isComposing &&
+      window.matchMedia("(pointer: fine)").matches
+    ) {
       e.preventDefault();
       send();
     }
@@ -674,7 +871,13 @@ export default function BetaChat() {
         <Box role="log" aria-label="League chat" aria-live="polite">
           {nextSeason !== undefined && (
             <Box sx={{ textAlign: "center", my: 1 }}>
-              <Button size="small" variant="outlined" onClick={showEarlier} disabled={loadingEarlier} sx={{ borderRadius: 4, textTransform: "none" }}>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={showEarlier}
+                disabled={loadingEarlier}
+                sx={{ borderRadius: 4, textTransform: "none" }}
+              >
                 {loadingEarlier ? "Loading…" : `Earlier messages · ${nextSeason} season (${chatArchived[nextSeason]})`}
               </Button>
             </Box>
@@ -686,12 +889,26 @@ export default function BetaChat() {
             const newSeason = prev ? seasonOf(prev.at) !== seasonOf(e.at) : earlier.length > 0;
             // A trade offer always starts its own block, and so does whatever comes after one.
             const plain = (x: Entry) => (x.kind === "message" ? (x.m.target ? "target" : "text") : "trade");
-            const first = newDay || !prev || prev.who !== e.who || e.at - prev.at > GROUP_MS || plain(prev) !== plain(e) || e.kind === "trade";
+            const first =
+              newDay ||
+              !prev ||
+              prev.who !== e.who ||
+              e.at - prev.at > GROUP_MS ||
+              plain(prev) !== plain(e) ||
+              e.kind === "trade";
             return (
               <Fragment key={e.kind === "message" ? e.m.id : `trade:${e.t.id}`}>
                 {newSeason && (
                   <Divider sx={{ my: 2, "&::before, &::after": { borderColor: "secondary.main" } }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.06em", textTransform: "uppercase", color: "secondary.main" }}>
+                    <Typography
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: "0.8rem",
+                        letterSpacing: "0.06em",
+                        textTransform: "uppercase",
+                        color: "secondary.main",
+                      }}
+                    >
                       {seasonOf(e.at)} season
                     </Typography>
                   </Divider>
@@ -700,7 +917,15 @@ export default function BetaChat() {
                   <Typography
                     variant="caption"
                     color="text.secondary"
-                    sx={{ display: "block", textAlign: "center", fontWeight: 700, my: 1.5, textTransform: "uppercase", letterSpacing: "0.04em", fontSize: "0.7rem" }}
+                    sx={{
+                      display: "block",
+                      textAlign: "center",
+                      fontWeight: 700,
+                      my: 1.5,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.04em",
+                      fontSize: "0.7rem",
+                    }}
                   >
                     {dayLabel(e.at)}
                   </Typography>
@@ -708,7 +933,14 @@ export default function BetaChat() {
                 {e.kind === "trade" ? (
                   <TradeDone t={e.t} at={e.at} />
                 ) : (
-                  <Message m={e.m} mine={e.m.manager === me} canDelete={e.m.manager === me || commissioner} first={first} offer={e.archived ? undefined : offers.get(e.m.id)} archived={e.archived} />
+                  <Message
+                    m={e.m}
+                    mine={e.m.manager === me}
+                    canDelete={e.m.manager === me || commissioner}
+                    first={first}
+                    offer={e.archived ? undefined : offers.get(e.m.id)}
+                    archived={e.archived}
+                  />
                 )}
               </Fragment>
             );
@@ -721,7 +953,9 @@ export default function BetaChat() {
         sx={{
           position: "sticky",
           bottom: { xs: "calc(60px + max(env(safe-area-inset-bottom), 10px))", sm: 0 },
-          "@media (display-mode: standalone) and (max-width: 599.95px)": { bottom: "calc(60px + max(env(safe-area-inset-bottom), 24px))" },
+          "@media (display-mode: standalone) and (max-width: 599.95px)": {
+            bottom: "calc(60px + max(env(safe-area-inset-bottom), 24px))",
+          },
           zIndex: 2,
           bgcolor: "background.default",
           pt: 1,
@@ -748,7 +982,13 @@ export default function BetaChat() {
             slotProps={{ htmlInput: { maxLength: MAX_CHAT_TEXT } }}
             sx={{ "& .MuiInputBase-root": { borderRadius: 3, bgcolor: "background.paper" } }}
           />
-          <IconButton color="primary" aria-label="Send" disabled={sending || !text.trim()} onClick={send} sx={{ mb: 0.25 }}>
+          <IconButton
+            color="primary"
+            aria-label="Send"
+            disabled={sending || !text.trim()}
+            onClick={send}
+            sx={{ mb: 0.25 }}
+          >
             <SendIcon />
           </IconButton>
         </Stack>
@@ -759,7 +999,9 @@ export default function BetaChat() {
         ref={end}
         sx={{
           height: { xs: "calc(60px + max(env(safe-area-inset-bottom), 10px))", sm: 0 },
-          "@media (display-mode: standalone) and (max-width: 599.95px)": { height: "calc(60px + max(env(safe-area-inset-bottom), 24px))" },
+          "@media (display-mode: standalone) and (max-width: 599.95px)": {
+            height: "calc(60px + max(env(safe-area-inset-bottom), 24px))",
+          },
         }}
       />
     </Box>

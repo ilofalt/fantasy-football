@@ -38,12 +38,16 @@ export interface ScheduleWeek {
 /** Second Season: a spot nobody has won yet, "Noah or Ray" while it's down to two. */
 export const openSpot = (side: readonly string[]) => (side.length === 2 ? side.join(" or ") : "To be decided");
 
-const BRACKET_OF: Record<HistoryGame["type"], Bracket | undefined> = { regular: undefined, playoff: "playoffs", consolation: "toiletbowl" };
+const BRACKET_OF: Record<HistoryGame["type"], Bracket | undefined> = {
+  regular: undefined,
+  playoff: "playoffs",
+  consolation: "toiletbowl",
+};
 
 export function seasonSchedule(
   state: BetaState,
   yahooGames: readonly HistoryGame[],
-  brackets: { playoffs: PostseasonBracket; toiletbowl: PostseasonBracket }
+  brackets: { playoffs: PostseasonBracket; toiletbowl: PostseasonBracket },
 ): ScheduleWeek[] {
   const managers = Object.keys(state.teams);
   // Second Season: its four rounds, from its bracket.
@@ -53,14 +57,20 @@ export function seasonSchedule(
         .filter(([a, b]) => a.length && b.length)
         .map((pair): ScheduleGame => {
           const known = pair.every((side) => side.length === 1);
-          const sides = pair.map((side) => (side.length === 1 ? { manager: side[0], label: side[0], score: weekScore(state, week, side[0]) } : { manager: null, label: openSpot(side), score: null }));
+          const sides = pair.map((side) =>
+            side.length === 1
+              ? { manager: side[0], label: side[0], score: weekScore(state, week, side[0]) }
+              : { manager: null, label: openSpot(side), score: null },
+          );
           return { week, source: known ? "beta" : "tbd", sides: sides as [ScheduleSide, ScheduleSide] };
         });
       return { week, kind: "regular", games, byes: bracketByes(state, week) };
     });
   const seeded = seedingOf(state);
   // Seeds only mean something once the regular season is over.
-  const seedReady = Object.values(state.teams).every((t) => t.base.w + t.base.l + t.base.t >= REGULAR_SEASON_WEEKS) || state.week > REGULAR_SEASON_WEEKS;
+  const seedReady =
+    Object.values(state.teams).every((t) => t.base.w + t.base.l + t.base.t >= REGULAR_SEASON_WEEKS) ||
+    state.week > REGULAR_SEASON_WEEKS;
   const bySeed = (seed: number) => (seedReady ? (seeded.find((t) => t.seed === seed)?.manager ?? null) : null);
   const weeks: ScheduleWeek[] = [];
 
@@ -97,7 +107,8 @@ export function seasonSchedule(
       for (const key of ["playoffs", "toiletbowl"] as const) {
         const round = brackets[key].rounds.find((r) => r.week === week);
         for (const g of round?.games ?? []) games.push(placeholder(week, key, g, bySeed));
-        for (const g of brackets[key].placement ?? []) if (g.week === week) games.push({ ...placeholder(week, key, g, bySeed), place: g.place });
+        for (const g of brackets[key].placement ?? [])
+          if (g.week === week) games.push({ ...placeholder(week, key, g, bySeed), place: g.place });
       }
     }
     const playing = new Set(games.flatMap((g) => g.sides.map((s) => s.manager)));
@@ -108,7 +119,12 @@ export function seasonSchedule(
   return weeks;
 }
 
-function placeholder(week: number, bracket: Bracket, g: BracketGame, bySeed: (seed: number) => string | null): ScheduleGame {
+function placeholder(
+  week: number,
+  bracket: Bracket,
+  g: BracketGame,
+  bySeed: (seed: number) => string | null,
+): ScheduleGame {
   const side = (slot: BracketGame["slots"][number]): ScheduleSide => {
     if ("label" in slot) return { manager: null, label: slot.label, score: null };
     const manager = bySeed(slot.seed);

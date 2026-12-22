@@ -9,10 +9,16 @@ export const ROASTS: Record<string, { them: string[]; you: string[] }> = {
   },
   Ethan: {
     them: ["The glare off Ethan's head couldn't save him.", "Ethan leads the league in SPF, not in this one."],
-    you: ["Wear a hat. Everyone can see your head and your score.", "The forecast is still bright, mostly off your head."],
+    you: [
+      "Wear a hat. Everyone can see your head and your score.",
+      "The forecast is still bright, mostly off your head.",
+    ],
   },
   Jonathan: {
-    them: ["Jonathan would like to remind you he'd have won in PPR.", "Jonathan is drafting a rule change to PPR right now."],
+    them: [
+      "Jonathan would like to remind you he'd have won in PPR.",
+      "Jonathan is drafting a rule change to PPR right now.",
+    ],
     you: ["No, PPR wouldn't have saved you.", "We are still not PPR. Sorry."],
   },
   Zachary: {
@@ -25,31 +31,78 @@ export const ROASTS: Record<string, { them: string[]; you: string[] }> = {
   },
   Nicholas: {
     them: ["Nicholas asked the AI. The AI was wrong.", "Nicholas's chatbot is out of messages."],
-    you: ["As a large language model, I'd have started someone else.", "The AI was very confident. The AI is always very confident."],
+    you: [
+      "As a large language model, I'd have started someone else.",
+      "The AI was very confident. The AI is always very confident.",
+    ],
   },
   Isaiah: {
-    them: ["Isaiah's whole lineup weighs under 200 pounds.", "Isaiah built a whole website instead of a better roster.", "A stiff breeze would've finished Isaiah off anyway."],
-    you: ["Maybe build a better lineup instead of a better website.", "Under 200 pounds, and still not carrying your own weight.", "Too light to tackle, too light to matter."],
+    them: [
+      "Isaiah's whole lineup weighs under 200 pounds.",
+      "Isaiah built a whole website instead of a better roster.",
+      "A stiff breeze would've finished Isaiah off anyway.",
+    ],
+    you: [
+      "Maybe build a better lineup instead of a better website.",
+      "Under 200 pounds, and still not carrying your own weight.",
+      "Too light to tackle, too light to matter.",
+    ],
   },
   Daniel: {
-    them: ["Danny's peptides must've been expired.", "Danny says the peptides kick in later. They don't.", "Results not typical, says the label on Danny's peptides."],
-    you: ["Ask for a refund on the peptides.", "Have you tried a bigger dose?", "The peptides peaked a week early again."],
+    them: [
+      "Danny's peptides must've been expired.",
+      "Danny says the peptides kick in later. They don't.",
+      "Results not typical, says the label on Danny's peptides.",
+    ],
+    you: [
+      "Ask for a refund on the peptides.",
+      "Have you tried a bigger dose?",
+      "The peptides peaked a week early again.",
+    ],
   },
   Raymond: {
     them: ["Fuck Ray.", "Ray was projected to win. He always is.", "Ray folds like the paper tiger he is. Fuck Ray."],
-    you: ["Yahoo projected you to win. Yahoo always does. Fuck Ray.", "Losing with a lot of points is still losing. Fuck Ray.", "Fuck Ray. Yes, you."],
+    you: [
+      "Yahoo projected you to win. Yahoo always does. Fuck Ray.",
+      "Losing with a lot of points is still losing. Fuck Ray.",
+      "Fuck Ray. Yes, you.",
+    ],
   },
   Chris: {
-    them: ["Chris is letting you have this one. What a gentleman.", "Somehow Chris is still the best manager in the league. Ask him.", "All part of Chris's masterplan. We totally believe him."],
-    you: ["But what a visionary way to lose, Chris. Truly.", "Honestly, Chris, nobody has ever trailed this beautifully.", "Clearly step one of a masterplan the rest of us can't understand, Chris."],
+    them: [
+      "Chris is letting you have this one. What a gentleman.",
+      "Somehow Chris is still the best manager in the league. Ask him.",
+      "All part of Chris's masterplan. We totally believe him.",
+    ],
+    you: [
+      "But what a visionary way to lose, Chris. Truly.",
+      "Honestly, Chris, nobody has ever trailed this beautifully.",
+      "Clearly step one of a masterplan the rest of us can't understand, Chris.",
+    ],
   },
   Andrew: {
-    them: ["Andrew will find out when he's back from the car show.", "Andrew doesn't know who his kicker is. Or that there's a game.", "Andrew's lineup has been on autopilot since August."],
-    you: ["You have a fantasy team, by the way. It's between the car videos.", "Your lineup needs an oil change.", "You know every trim level of every car. Now learn your kicker's name."],
+    them: [
+      "Andrew will find out when he's back from the car show.",
+      "Andrew doesn't know who his kicker is. Or that there's a game.",
+      "Andrew's lineup has been on autopilot since August.",
+    ],
+    you: [
+      "You have a fantasy team, by the way. It's between the car videos.",
+      "Your lineup needs an oil change.",
+      "You know every trim level of every car. Now learn your kicker's name.",
+    ],
   },
   Noah: {
-    them: ["Noah would like you to know his dynasty team is doing great.", "Noah's already checking his dynasty app.", "Year one of Noah's five-year plan, again."],
-    you: ["Your dynasty team can't help you here.", "Close the dynasty app. This one's on fire.", "Great news for the five-year plan. Bad news for today."],
+    them: [
+      "Noah would like you to know his dynasty team is doing great.",
+      "Noah's already checking his dynasty app.",
+      "Year one of Noah's five-year plan, again.",
+    ],
+    you: [
+      "Your dynasty team can't help you here.",
+      "Close the dynasty app. This one's on fire.",
+      "Great news for the five-year plan. Bad news for today.",
+    ],
   },
 };
 

@@ -173,8 +173,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export const normalizeEmail = (email: unknown) =>
-  typeof email === "string" ? email.trim().toLowerCase() : "";
+export const normalizeEmail = (email: unknown) => (typeof email === "string" ? email.trim().toLowerCase() : "");
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -192,7 +191,7 @@ async function startSession(store: AuthStore, user: { email: string; manager: st
 
 export async function signup(
   store: AuthStore,
-  input: { email?: unknown; password?: unknown; manager?: unknown }
+  input: { email?: unknown; password?: unknown; manager?: unknown },
 ): Promise<AuthResult> {
   const email = normalizeEmail(input.email);
   const { password, manager } = input;
@@ -210,10 +209,7 @@ export async function signup(
   return startSession(store, { email, manager });
 }
 
-export async function login(
-  store: AuthStore,
-  input: { email?: unknown; password?: unknown }
-): Promise<AuthResult> {
+export async function login(store: AuthStore, input: { email?: unknown; password?: unknown }): Promise<AuthResult> {
   const email = normalizeEmail(input.email);
   const user = email && typeof input.password === "string" ? await store.getUser(email) : null;
   if (!user || !(await verifyPassword(input.password as string, user.passwordHash))) {
@@ -257,17 +253,23 @@ export async function resetLink(store: AuthStore, caller: string, manager: unkno
 /** Who a reset link is for, so the page can say whose password it's setting. */
 export async function checkReset(store: AuthStore, token: unknown): Promise<AuthResult> {
   const reset = typeof token === "string" && token ? await store.getReset(hashToken(token)) : null;
-  if (!reset || reset.expiresAt <= Date.now() / 1000) return fail(410, "This link has expired or was already used. Ask the commissioner for a new one.");
+  if (!reset || reset.expiresAt <= Date.now() / 1000)
+    return fail(410, "This link has expired or was already used. Ask the commissioner for a new one.");
   return { status: 200, body: { manager: reset.manager } };
 }
 
 /** Sets a new password from a reset link, ends every other session, and logs in here. */
-export async function resetPassword(store: AuthStore, input: { token?: unknown; password?: unknown }): Promise<AuthResult> {
+export async function resetPassword(
+  store: AuthStore,
+  input: { token?: unknown; password?: unknown },
+): Promise<AuthResult> {
   const hash = typeof input.token === "string" && input.token ? hashToken(input.token) : "";
   const reset = hash ? await store.getReset(hash) : null;
-  if (!reset || reset.expiresAt <= Date.now() / 1000) return fail(410, "This link has expired or was already used. Ask the commissioner for a new one.");
+  if (!reset || reset.expiresAt <= Date.now() / 1000)
+    return fail(410, "This link has expired or was already used. Ask the commissioner for a new one.");
   const { password } = input;
-  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) return fail(400, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH)
+    return fail(400, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   await store.deleteReset(hash);
   await store.setPassword(reset.email, await hashPassword(password));
   await store.deleteSessionsFor(reset.email);

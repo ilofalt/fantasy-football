@@ -2,7 +2,15 @@ import type { WeekData } from "@/lib/weekly/types";
 import { stintPoints } from "@/lib/waivers/points";
 import { missingWeeks, withPoints, type TradeSource } from "../points";
 
-const player = (name: string, nflTeam: string, points: number, position = "WR") => ({ name, position, nflTeam, slot: "WR", points, projected: 0, statLine: "" });
+const player = (name: string, nflTeam: string, points: number, position = "WR") => ({
+  name,
+  position,
+  nflTeam,
+  slot: "WR",
+  points,
+  projected: 0,
+  statLine: "",
+});
 const week = (n: number, teams: Record<string, ReturnType<typeof player>[]>): WeekData => ({
   week: n,
   updated: "",
@@ -56,7 +64,10 @@ describe("stintPoints", () => {
   });
 
   it("stops at his last week and adds the weeks before the files", () => {
-    expect(stintPoints({ ...stint, toWeek: 7, earlier: { points: 3.5, weeks: 2 } }, weeks)).toEqual({ points: 11.5, weeksOnRoster: 3 });
+    expect(stintPoints({ ...stint, toWeek: 7, earlier: { points: 3.5, weeks: 2 } }, weeks)).toEqual({
+      points: 11.5,
+      weeksOnRoster: 3,
+    });
   });
 
   it("only counts his own team", () => {

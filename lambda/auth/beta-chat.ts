@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { ARCHIVE_BATCH, describeTarget, MAX_CHAT, MAX_CHAT_TEXT, reactionOf, type ChatMessage } from "../../src/lib/beta/chat";
+import {
+  ARCHIVE_BATCH,
+  describeTarget,
+  MAX_CHAT,
+  MAX_CHAT_TEXT,
+  reactionOf,
+  type ChatMessage,
+} from "../../src/lib/beta/chat";
 import { seasonOf } from "../../src/lib/season/config";
 import { broadcast } from "./beta-push";
 import type { AuthResult, AuthStore } from "./core";
@@ -25,7 +32,11 @@ export async function getChatArchive(store: AuthStore, season: string): Promise<
 }
 
 /** Saves one change to the chat, retrying if someone else posted at the same moment, and tells open pages. */
-async function save(store: AuthStore, change: (messages: ChatMessage[]) => ChatMessage[] | string, now: number): Promise<AuthResult> {
+async function save(
+  store: AuthStore,
+  change: (messages: ChatMessage[]) => ChatMessage[] | string,
+  now: number,
+): Promise<AuthResult> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const { messages, version, archived } = await store.getChat();
     const next = change(messages);
@@ -43,7 +54,12 @@ async function save(store: AuthStore, change: (messages: ChatMessage[]) => ChatM
   return fail(409, "Lots of messages at once. Try again.");
 }
 
-export async function postChat(store: AuthStore, manager: string, body: Record<string, unknown>, now = Date.now()): Promise<AuthResult> {
+export async function postChat(
+  store: AuthStore,
+  manager: string,
+  body: Record<string, unknown>,
+  now = Date.now(),
+): Promise<AuthResult> {
   const text = typeof body.text === "string" ? body.text.trim().slice(0, MAX_CHAT_TEXT) : "";
   const reaction = reactionOf(typeof body.reaction === "string" ? body.reaction : undefined)?.id;
   let target: ChatMessage["target"];
@@ -67,7 +83,13 @@ export async function postChat(store: AuthStore, manager: string, body: Record<s
 }
 
 /** A quick reaction to a message (the emoji under it). The same one again takes it back; another swaps it. */
-export async function reactChat(store: AuthStore, manager: string, id: unknown, reaction: unknown, now = Date.now()): Promise<AuthResult> {
+export async function reactChat(
+  store: AuthStore,
+  manager: string,
+  id: unknown,
+  reaction: unknown,
+  now = Date.now(),
+): Promise<AuthResult> {
   const r = reactionOf(typeof reaction === "string" ? reaction : undefined)?.id;
   if (!r) return fail(400, "Pick a reaction.");
   return save(
@@ -82,12 +104,18 @@ export async function reactChat(store: AuthStore, manager: string, id: unknown, 
       if (!Object.keys(reactions).length) delete next.reactions;
       return messages.map((x) => (x === m ? next : x));
     },
-    now
+    now,
   );
 }
 
 /** Managers can take back their own messages (the commissioner can remove anyone's). */
-export async function deleteChat(store: AuthStore, manager: string, id: unknown, commissioner: boolean, now = Date.now()): Promise<AuthResult> {
+export async function deleteChat(
+  store: AuthStore,
+  manager: string,
+  id: unknown,
+  commissioner: boolean,
+  now = Date.now(),
+): Promise<AuthResult> {
   return save(
     store,
     (messages) => {
@@ -96,6 +124,6 @@ export async function deleteChat(store: AuthStore, manager: string, id: unknown,
       if (m.manager !== manager && !commissioner) return "You can only delete your own messages.";
       return messages.filter((x) => x !== m);
     },
-    now
+    now,
   );
 }

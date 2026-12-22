@@ -6,7 +6,10 @@ describe("Permalink", () => {
 
   it("points at the tab and item", () => {
     renderWithTheme(<Permalink tab="news" anchor="week-7-preview" label="Week 7 preview" />);
-    expect(screen.getByRole("link", { name: "Copy link to Week 7 preview" })).toHaveAttribute("href", "#news/week-7-preview");
+    expect(screen.getByRole("link", { name: "Copy link to Week 7 preview" })).toHaveAttribute(
+      "href",
+      "#news/week-7-preview",
+    );
   });
 
   it("updates the address bar and copies the full URL", async () => {

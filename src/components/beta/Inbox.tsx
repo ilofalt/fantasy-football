@@ -48,7 +48,10 @@ export function useInbox() {
   const seenAt = prefs.inboxSeen?.[site] ?? 0;
   // A minute is close enough for "the last two weeks"; it only moves when something else re-renders.
   const [now, setNow] = useState(() => Date.now());
-  const items = useMemo(() => (me ? inboxFor(me, { state: league ? null : state, bets, now }) : []), [me, state, league, bets, now]);
+  const items = useMemo(
+    () => (me ? inboxFor(me, { state: league ? null : state, bets, now }) : []),
+    [me, state, league, bets, now],
+  );
   const markSeen = useCallback(() => {
     const t = Date.now();
     setNow(t);
@@ -88,7 +91,13 @@ export default function Inbox() {
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { role: "dialog", "aria-label": "Inbox", sx: { width: { xs: "calc(100vw - 24px)", sm: 380 }, maxHeight: "70vh", borderRadius: 2 } } }}
+        slotProps={{
+          paper: {
+            role: "dialog",
+            "aria-label": "Inbox",
+            sx: { width: { xs: "calc(100vw - 24px)", sm: 380 }, maxHeight: "70vh", borderRadius: 2 },
+          },
+        }}
       >
         <Typography sx={{ px: 2, pt: 1.5, pb: 1, fontWeight: 700 }}>Inbox</Typography>
         {items.length === 0 ? (
@@ -126,7 +135,11 @@ export default function Inbox() {
                       <Typography variant="body2" sx={{ fontWeight: fresh ? 600 : 400, overflowWrap: "anywhere" }}>
                         {i.text}
                       </Typography>
-                      <Typography variant="caption" color={i.action ? "error.main" : "text.secondary"} sx={{ fontWeight: i.action ? 700 : 400 }}>
+                      <Typography
+                        variant="caption"
+                        color={i.action ? "error.main" : "text.secondary"}
+                        sx={{ fontWeight: i.action ? 700 : 400 }}
+                      >
                         {i.action ? "Waiting on you · " : ""}
                         {when(i.at)}
                       </Typography>

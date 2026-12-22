@@ -11,7 +11,11 @@ export const LEAGUE_TZ = "America/Denver";
 export const dayOf = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: LEAGUE_TZ }).format(ms);
 
 /** Records a ping. Not logged in still counts on the league site (as ""); the beta needs a login. */
-export async function pingUsage(store: AuthStore, manager: string | null, body: Record<string, unknown>): Promise<AuthResult> {
+export async function pingUsage(
+  store: AuthStore,
+  manager: string | null,
+  body: Record<string, unknown>,
+): Promise<AuthResult> {
   const site = body.site;
   if (site !== "main" && site !== "beta" && site !== "ss") return { status: 400, body: { error: "Unknown site." } };
   const visits = body.visit === true ? 1 : 0;
@@ -56,7 +60,15 @@ function rows(days: Awaited<ReturnType<AuthStore["listUsage"]>>, site: Site, tod
   const by = new Map<string, UsageRow>();
   for (const d of days) {
     if (d.site !== site) continue;
-    const r = by.get(d.manager) ?? { manager: d.manager, visits: 0, minutes: 0, todayVisits: 0, todayMinutes: 0, days: 0, lastSeen: 0 };
+    const r = by.get(d.manager) ?? {
+      manager: d.manager,
+      visits: 0,
+      minutes: 0,
+      todayVisits: 0,
+      todayMinutes: 0,
+      days: 0,
+      lastSeen: 0,
+    };
     r.visits += d.visits;
     r.minutes += d.minutes;
     if (d.day === today) {

@@ -12,14 +12,18 @@ describe("BracketView results", () => {
   ];
 
   it("in the Toilet Bowl, marks the loser as moving on", () => {
-    renderWithTheme(<BracketView label="tb" seeded={seeded} bracket={{ advances: "loser", rounds: game([100, 90]) }} />);
+    renderWithTheme(
+      <BracketView label="tb" seeded={seeded} bracket={{ advances: "loser", rounds: game([100, 90]) }} />,
+    );
     const [g] = screen.getAllByTestId("bracket-game");
     expect(g).toHaveTextContent("Safe");
     expect(g).toHaveTextContent("Moves on");
   });
 
   it("in the playoffs, a tie goes to the higher seed", () => {
-    renderWithTheme(<BracketView label="po" seeded={seeded} bracket={{ advances: "winner", rounds: game([95, 95]) }} />);
+    renderWithTheme(
+      <BracketView label="po" seeded={seeded} bracket={{ advances: "winner", rounds: game([95, 95]) }} />,
+    );
     const lines = screen.getAllByTestId("bracket-game")[0].textContent!;
     expect(lines.indexOf("Advances")).toBeLessThan(lines.indexOf(seeded[9].manager));
   });

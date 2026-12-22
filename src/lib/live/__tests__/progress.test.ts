@@ -25,9 +25,22 @@ describe("gameLeft", () => {
 });
 
 const player = (name: string, team: string, projected: number): RosterPlayer => ({
-  slot: "RB", name, position: "RB", nflTeam: team, projected, game: "", imageUrl: null,
+  slot: "RB",
+  name,
+  position: "RB",
+  nflTeam: team,
+  projected,
+  game: "",
+  imageUrl: null,
 });
-const team = (manager: string, players: RosterPlayer[]): RosterTeam => ({ manager, record: "", rank: 1, logoUrl: null, projected: 0, players });
+const team = (manager: string, players: RosterPlayer[]): RosterTeam => ({
+  manager,
+  record: "",
+  rank: 1,
+  logoUrl: null,
+  projected: 0,
+  players,
+});
 
 describe("live projection", () => {
   const week: WeekMatchups = {
@@ -38,13 +51,24 @@ describe("live projection", () => {
       {
         id: "a-b",
         bracket: "playoffs",
-        teams: [team("A", [player("Early Starter", "GB", 15), player("Done Guy", "MIA", 10)]), team("B", [player("Night Guy", "KC", 25)])],
+        teams: [
+          team("A", [player("Early Starter", "GB", 15), player("Done Guy", "MIA", 10)]),
+          team("B", [player("Night Guy", "KC", 25)]),
+        ],
       } as WeekMatchups["matchups"][number],
     ],
   };
   const live: LivePoints = {
-    source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "",
-    games: { GB: { state: "in", detail: "14:00 - 1st", period: 1, clock: 840 }, MIA: { state: "post", detail: "Final" }, KC: { state: "pre", detail: "" } },
+    source: "ESPN",
+    season: 2026,
+    seasonType: 2,
+    week: 15,
+    updatedAt: "",
+    games: {
+      GB: { state: "in", detail: "14:00 - 1st", period: 1, clock: 840 },
+      MIA: { state: "post", detail: "Final" },
+      KC: { state: "pre", detail: "" },
+    },
     players: { "done guy|MIA": { name: "Done Guy", team: "MIA", points: 12, line: "" } },
     defenses: {},
   };

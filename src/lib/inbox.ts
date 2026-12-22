@@ -40,24 +40,39 @@ function tradeItems(state: BetaState, me: string): InboxItem[] {
         kind: "trade",
         action: true,
         tab: "trades",
-        text: t.counterOf ? `${t.from} countered with a new offer.` : `${t.from} sent you ${three ? "a three-way trade" : "a trade offer"}.`,
+        text: t.counterOf
+          ? `${t.from} countered with a new offer.`
+          : `${t.from} sent you ${three ? "a three-way trade" : "a trade offer"}.`,
       });
     }
     const end = t.resolvedAt ?? 0;
     const proposer = t.from === me;
-    const item = (key: string, at: number, text: string) => out.push({ key: `trade:${t.id}:${key}`, at, kind: "trade", tab: "trades", text });
+    const item = (key: string, at: number, text: string) =>
+      out.push({ key: `trade:${t.id}:${key}`, at, kind: "trade", tab: "trades", text });
     if (t.status === "completed") item("done", end, `Your trade with ${others(t, me)} went through.`);
     else if (t.status === "vetoed") item("veto", end, `The commissioner vetoed your trade with ${others(t, me)}.`);
-    else if (t.status === "failed") item("failed", end, `Your trade with ${others(t, me)} fell through${t.reason ? `: ${t.reason}` : "."}`);
+    else if (t.status === "failed")
+      item("failed", end, `Your trade with ${others(t, me)} fell through${t.reason ? `: ${t.reason}` : "."}`);
     else if (t.status === "review" && proposer)
-      item("review", t.reviewUntil ? t.reviewUntil - state.settings.tradeReviewHours * 3_600_000 : t.createdAt, `${others(t, me)} accepted your trade. It's in the commissioner's review.`);
-    else if (t.status === "cancelled" && !proposer) item("withdrawn", end, t.reason ? `${t.from}'s offer expired.` : `${t.from} withdrew their offer.`);
+      item(
+        "review",
+        t.reviewUntil ? t.reviewUntil - state.settings.tradeReviewHours * 3_600_000 : t.createdAt,
+        `${others(t, me)} accepted your trade. It's in the commissioner's review.`,
+      );
+    else if (t.status === "cancelled" && !proposer)
+      item("withdrawn", end, t.reason ? `${t.from}'s offer expired.` : `${t.from} withdrew their offer.`);
     // A "no" (with its reason, if there was one), and anything else someone else said in the thread.
     for (const m of threadOf(t)) {
       if (m.manager === me || m.kind === "counter") continue; // a counter shows as the offer above
-      if (m.kind === "reject") item(String(m.at), m.at, `${m.manager} turned down your ${three ? "three-way trade" : "offer"}${m.text ? `: ${quote(m.text)}` : "."}`);
+      if (m.kind === "reject")
+        item(
+          String(m.at),
+          m.at,
+          `${m.manager} turned down your ${three ? "three-way trade" : "offer"}${m.text ? `: ${quote(m.text)}` : "."}`,
+        );
       // The note that came with an offer waiting on you is part of that offer.
-      else if (!(waiting && m.at === t.createdAt)) item(String(m.at), m.at, `${m.manager} on your trade: ${quote(m.text)}`);
+      else if (!(waiting && m.at === t.createdAt))
+        item(String(m.at), m.at, `${m.manager} on your trade: ${quote(m.text)}`);
     }
   }
   return out;
@@ -69,9 +84,18 @@ function waiverItems(state: BetaState, me: string): InboxItem[] {
     if (l.kind !== "waiver" || l.undone) continue;
     const key = `waiver:${l.at}:${l.text}`;
     const won = /^(.+?) won (.+?) for \$(\d+)/.exec(l.text);
-    if (l.text.startsWith(`${me} won `)) out.push({ key, at: l.at, kind: "waiver", tab: "activity", text: l.text.replace(`${me} won`, "You won") });
-    else if (l.text.startsWith(`${me}'s claim for `)) out.push({ key, at: l.at, kind: "waiver", tab: "waivers", text: l.text.replace(`${me}'s claim`, "Your claim") });
-    else if (won && l.losers?.includes(me)) out.push({ key, at: l.at, kind: "waiver", tab: "waivers", text: `${won[1]} outbid you for ${won[2]}: $${won[3]}.` });
+    if (l.text.startsWith(`${me} won `))
+      out.push({ key, at: l.at, kind: "waiver", tab: "activity", text: l.text.replace(`${me} won`, "You won") });
+    else if (l.text.startsWith(`${me}'s claim for `))
+      out.push({ key, at: l.at, kind: "waiver", tab: "waivers", text: l.text.replace(`${me}'s claim`, "Your claim") });
+    else if (won && l.losers?.includes(me))
+      out.push({
+        key,
+        at: l.at,
+        kind: "waiver",
+        tab: "waivers",
+        text: `${won[1]} outbid you for ${won[2]}: $${won[3]}.`,
+      });
   }
   return out;
 }
@@ -81,20 +105,40 @@ function betItems(bets: Bet[], me: string): InboxItem[] {
   for (const b of bets) {
     const at = b.changedAt ?? b.createdAt;
     const other = b.bettor === me ? b.taker : b.bettor;
-    const item = (key: string, text: string, action?: boolean) => out.push({ key: `bet:${b.id}:${key}`, at, kind: "bet", tab: "sportsbook", text, ...(action ? { action } : {}) });
-    if (b.status === "countered" && responderOf(b) === me) item(`counter-${b.amount}`, `${b.offeredBy} countered your Week ${b.week} bet: $${b.amount}.`, true);
-    else if (b.status === "open" && b.bettor !== me && b.teams.includes(me)) item("open", `${b.bettor} bet $${b.amount} on ${b.pick === me ? "you" : b.pick} in your Week ${b.week} game. Take it?`);
-    else if (b.status === "matched" && b.bettor === me && b.changedAt) item("matched", `${b.taker} took your $${b.amount} bet on ${b.pick}.`);
+    const item = (key: string, text: string, action?: boolean) =>
+      out.push({ key: `bet:${b.id}:${key}`, at, kind: "bet", tab: "sportsbook", text, ...(action ? { action } : {}) });
+    if (b.status === "countered" && responderOf(b) === me)
+      item(`counter-${b.amount}`, `${b.offeredBy} countered your Week ${b.week} bet: $${b.amount}.`, true);
+    else if (b.status === "open" && b.bettor !== me && b.teams.includes(me))
+      item(
+        "open",
+        `${b.bettor} bet $${b.amount} on ${b.pick === me ? "you" : b.pick} in your Week ${b.week} game. Take it?`,
+      );
+    else if (b.status === "matched" && b.bettor === me && b.changedAt)
+      item("matched", `${b.taker} took your $${b.amount} bet on ${b.pick}.`);
     else if (b.status === "settled" && (b.bettor === me || b.taker === me) && other)
-      item("settled", b.winner === me ? `You won $${b.amount} from ${other} (Week ${b.week}).` : `You lost $${b.amount} to ${other} (Week ${b.week}, ${b.bettor === me ? b.pick : opposingTeam(b)} lost).`);
+      item(
+        "settled",
+        b.winner === me
+          ? `You won $${b.amount} from ${other} (Week ${b.week}).`
+          : `You lost $${b.amount} to ${other} (Week ${b.week}, ${b.bettor === me ? b.pick : opposingTeam(b)} lost).`,
+      );
   }
   return out;
 }
 
 /** Your inbox, newest first: the last INBOX_DAYS days, with anything still waiting on you on top. */
-export function inboxFor(me: string, { state, bets, now }: { state?: BetaState | null; bets?: Bet[] | null; now: number }): InboxItem[] {
-  const items = [...(state ? [...tradeItems(state, me), ...waiverItems(state, me)] : []), ...(bets ? betItems(bets, me) : [])];
-  return items.filter((i) => i.action || now - i.at < INBOX_DAYS * DAY).sort((a, b) => Number(!!b.action) - Number(!!a.action) || b.at - a.at);
+export function inboxFor(
+  me: string,
+  { state, bets, now }: { state?: BetaState | null; bets?: Bet[] | null; now: number },
+): InboxItem[] {
+  const items = [
+    ...(state ? [...tradeItems(state, me), ...waiverItems(state, me)] : []),
+    ...(bets ? betItems(bets, me) : []),
+  ];
+  return items
+    .filter((i) => i.action || now - i.at < INBOX_DAYS * DAY)
+    .sort((a, b) => Number(!!b.action) - Number(!!a.action) || b.at - a.at);
 }
 
 /** The bell's count: everything waiting on you, and anything new since the inbox was last opened. */

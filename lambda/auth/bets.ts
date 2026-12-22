@@ -25,7 +25,7 @@ export async function placeBet(
   store: AuthStore,
   manager: string,
   input: { week?: unknown; matchupId?: unknown; teams?: unknown; pick?: unknown; amount?: unknown },
-  closed: ClosedCheck = alwaysOpen
+  closed: ClosedCheck = alwaysOpen,
 ): Promise<AuthResult> {
   const { week, matchupId, teams, pick, amount } = input;
   if (!Number.isInteger(week) || (week as number) < 1 || (week as number) > 30) return fail(400, "Pick a matchup.");
@@ -86,7 +86,13 @@ function canAnswer(bet: Bet, manager: string): AuthResult | null {
 }
 
 /** Accept the offer on the table. `seen` is the amount the manager was looking at. */
-export async function acceptBet(store: AuthStore, manager: string, id: string, seen: unknown, closed: ClosedCheck = alwaysOpen): Promise<AuthResult> {
+export async function acceptBet(
+  store: AuthStore,
+  manager: string,
+  id: string,
+  seen: unknown,
+  closed: ClosedCheck = alwaysOpen,
+): Promise<AuthResult> {
   const bet = await store.getBet(id);
   if (!bet) return noSuchBet();
   const denied = canAnswer(bet, manager);
@@ -94,7 +100,10 @@ export async function acceptBet(store: AuthStore, manager: string, id: string, s
   if (seen !== bet.amount) return fail(409, CHANGED);
   const over = await closed(bet);
   if (over) return fail(400, over);
-  const patch = bet.status === "open" ? { status: "matched" as const, taker: manager, changedAt: Date.now() } : { status: "matched" as const, changedAt: Date.now() };
+  const patch =
+    bet.status === "open"
+      ? { status: "matched" as const, taker: manager, changedAt: Date.now() }
+      : { status: "matched" as const, changedAt: Date.now() };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
   return ok(store);
 }
@@ -108,7 +117,7 @@ export async function counterBet(
   manager: string,
   id: string,
   input: { amount?: unknown; seen?: unknown },
-  closed: ClosedCheck = alwaysOpen
+  closed: ClosedCheck = alwaysOpen,
 ): Promise<AuthResult> {
   const bet = await store.getBet(id);
   if (!bet) return noSuchBet();
@@ -118,11 +127,18 @@ export async function counterBet(
   if (!Number.isInteger(amount) || (amount as number) < 1 || (amount as number) > MAX_BET) {
     return fail(400, `Counter with a whole number of FAAB, 1 to ${MAX_BET}.`);
   }
-  if (amount === bet.amount) return fail(400, "That's the same amount. Accept the bet, or counter with a different number.");
+  if (amount === bet.amount)
+    return fail(400, "That's the same amount. Accept the bet, or counter with a different number.");
   if (seen !== bet.amount) return fail(409, CHANGED);
   const over = await closed(bet);
   if (over) return fail(400, over);
-  const patch = { status: "countered" as const, amount: amount as number, offeredBy: manager, taker: bet.taker ?? manager, changedAt: Date.now() };
+  const patch = {
+    status: "countered" as const,
+    amount: amount as number,
+    offeredBy: manager,
+    taker: bet.taker ?? manager,
+    changedAt: Date.now(),
+  };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
   return ok(store);
 }
@@ -141,11 +157,17 @@ export async function cancelBet(store: AuthStore, manager: string, id: string): 
   if ((bet.status === "open" || bet.status === "countered") && !inBet && !isCommissioner) {
     return fail(403, "That isn't your bet.");
   }
-  if (!(await store.updateBet(id, bet.status, { status: "cancelled", changedAt: Date.now() }))) return fail(409, CHANGED);
+  if (!(await store.updateBet(id, bet.status, { status: "cancelled", changedAt: Date.now() })))
+    return fail(409, CHANGED);
   return ok(store);
 }
 
-export async function settleBet(store: AuthStore, manager: string, id: string, winnerTeam: unknown): Promise<AuthResult> {
+export async function settleBet(
+  store: AuthStore,
+  manager: string,
+  id: string,
+  winnerTeam: unknown,
+): Promise<AuthResult> {
   if (manager !== COMMISSIONER) return fail(403, "Only the commissioner settles bets.");
   const bet = await store.getBet(id);
   if (!bet) return noSuchBet();

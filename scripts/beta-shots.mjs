@@ -89,13 +89,24 @@ async function api(cookie, path, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
-  return { ok: res.ok, json, cookie: res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") };
+  return {
+    ok: res.ok,
+    json,
+    cookie: res.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; "),
+  };
 }
 
 const cookies = {};
 async function signup(manager) {
   if (cookies[manager]) return cookies[manager];
-  const r = await api(null, "auth/signup", { email: `${manager.toLowerCase()}@beta-shots.test`, password: "beta-shots-password", manager });
+  const r = await api(null, "auth/signup", {
+    email: `${manager.toLowerCase()}@beta-shots.test`,
+    password: "beta-shots-password",
+    manager,
+  });
   if (!r.ok) throw new Error(`Sign-up for ${manager} failed: ${JSON.stringify(r.json)}`);
   cookies[manager] = r.cookie;
   return r.cookie;
@@ -163,13 +174,22 @@ async function seed() {
   const allen = latest.teams.Raymond.roster.find((x) => x.name === "Josh Allen");
   if (nickBn && allen) {
     const leg = (from, to, players) => ({ from, to, players, picks: [], faab: 0 });
-    const offer = await api(nick, "beta/trade", { legs: [leg("Nicholas", "Raymond", [nickBn.id]), leg("Raymond", "Nicholas", [allen.id])], note: "Trust me, it's a steal." });
+    const offer = await api(nick, "beta/trade", {
+      legs: [leg("Nicholas", "Raymond", [nickBn.id]), leg("Raymond", "Nicholas", [allen.id])],
+      note: "Trust me, it's a steal.",
+    });
     if (offer.ok) {
       const t = offer.json.state.trades.find((x) => x.from === "Nicholas" && x.status === "proposed");
       await api(ray, "beta/chat", { reaction: "trash", target: { kind: "trade", id: t.id }, text: "Not even close." });
       const said = await api(nick, "beta/chat", { text: "Worth a shot." });
       const id = said.json.messages?.at(-1)?.id;
-      if (id) for (const [who, r] of [[ray, "laugh"], [isaiah, "laugh"], [otherCookie, "skull"]]) await api(who, "beta/chat/react", { id, reaction: r });
+      if (id)
+        for (const [who, r] of [
+          [ray, "laugh"],
+          [isaiah, "laugh"],
+          [otherCookie, "skull"],
+        ])
+          await api(who, "beta/chat/react", { id, reaction: r });
     } else console.log(`Couldn't send Nicholas's offer: ${offer.json.error}`);
   }
   // --problem: bench a starter whose game hasn't started (his spot left empty) for My Team's lineup problem bar.
@@ -177,15 +197,21 @@ async function seed() {
     const team = (await api(me, "beta/state")).json.state.teams[AS];
     let benched = null;
     for (const s of team.roster.filter((x) => x.slot !== "BN" && x.slot !== "IR")) {
-      const res = await api(me, "beta/lineup", { slots: team.roster.map((x) => ({ id: x.id, slot: x === s ? "BN" : x.slot })) });
+      const res = await api(me, "beta/lineup", {
+        slots: team.roster.map((x) => ({ id: x.id, slot: x === s ? "BN" : x.slot })),
+      });
       if (res.ok) {
         benched = s;
         break;
       }
     }
-    console.log(benched ? `Benched ${benched.name} (${benched.slot}).` : "Couldn't bench any starter: every game has started.");
+    console.log(
+      benched ? `Benched ${benched.name} (${benched.slot}).` : "Couldn't bench any starter: every game has started.",
+    );
   }
-  console.log(`League ready as ${AS}: ${theirs.length + 1} players on waivers, ${claims} claims in${traded ? ", a three-way trade waiting on you" : ""}.`);
+  console.log(
+    `League ready as ${AS}: ${theirs.length + 1} players on waivers, ${claims} claims in${traded ? ", a three-way trade waiting on you" : ""}.`,
+  );
   return me;
 }
 
@@ -211,14 +237,14 @@ async function main() {
       cookie.split("; ").map((c) => {
         const [name, ...rest] = c.split("=");
         return { name, value: rest.join("="), domain: "localhost", path: "/" };
-      })
+      }),
     );
     await context.addInitScript(
       ([manager, week]) => {
         localStorage.setItem("ff-install-dismissed", "1");
         localStorage.setItem("ff:recap-dismissed", JSON.stringify({ [manager]: week }));
       },
-      [AS, RECAP_WEEK]
+      [AS, RECAP_WEEK],
     );
     const page = await context.newPage();
     // --notice: the browser's copy of the league gets a sample stat-correction alert (the server's doesn't change).
@@ -244,7 +270,10 @@ async function main() {
     // Console errors (React warnings and the like) are listed after the checks, without failing them.
     page.on("console", (m) => m.type() === "error" && consoleErrors.add(`${device}: ${m.text().slice(0, 300)}`));
     // A failed request's console error doesn't say which URL; list those too.
-    page.on("response", (r) => r.status() >= 400 && consoleErrors.add(`${device}: ${r.status()} ${r.url().slice(0, 200)}`));
+    page.on(
+      "response",
+      (r) => r.status() >= 400 && consoleErrors.add(`${device}: ${r.status()} ${r.url().slice(0, 200)}`),
+    );
     for (const tab of tabs) {
       // The first visit compiles the page, which can take a while.
       // "home" is the main league site's front page, for checking its header; the rest are beta tabs.
@@ -277,7 +306,10 @@ async function main() {
       check(sideways <= 1, sideways <= 1 ? "no sideways scrolling" : `page is ${sideways}px wider than the screen`);
       // The header (title, Beta tag, account button) stays on one line.
       const header = await page.evaluate(() => document.querySelector("header")?.getBoundingClientRect().height ?? 0);
-      check(header > 0 && header <= 64, `header is ${Math.round(header)}px tall${header > 64 ? " (wrapped onto a second line)" : ""}`);
+      check(
+        header > 0 && header <= 64,
+        `header is ${Math.round(header)}px tall${header > 64 ? " (wrapped onto a second line)" : ""}`,
+      );
       if (tab === "team" && device === "phone") {
         // On a phone every starter has to be on the first screen, not cut off or under the bottom bar.
         // (Desktop keeps its roomier rows; a short scroll there is fine.)
@@ -288,11 +320,19 @@ async function main() {
               const r = el.getBoundingClientRect();
               const y = r.bottom - 3;
               const top = document.elementFromPoint(r.left + r.width / 2, y);
-              return { slot: el.getAttribute("data-starter"), shown: y < window.innerHeight && !!top && el.contains(top) };
-            })
+              return {
+                slot: el.getAttribute("data-starter"),
+                shown: y < window.innerHeight && !!top && el.contains(top),
+              };
+            }),
         );
         const hidden = rows.filter((r) => !r.shown).map((r) => r.slot);
-        check(rows.length >= 9 && hidden.length === 0, hidden.length ? `starters off the first screen: ${hidden.join(", ")}` : `all ${rows.length} starters on the first screen`);
+        check(
+          rows.length >= 9 && hidden.length === 0,
+          hidden.length
+            ? `starters off the first screen: ${hidden.join(", ")}`
+            : `all ${rows.length} starters on the first screen`,
+        );
       }
       const base = `${OUT}/${tab.replace(":", "-")}-${device}`;
       await page.screenshot({ path: `${base}.png` });
@@ -311,11 +351,17 @@ async function main() {
       if (tab === "trades") {
         const badge = await page.locator('[aria-label*="waiting on you"]').locator("visible=true").count();
         check(badge > 0, badge ? "the nav shows a trade waiting on you" : "no trade badge in the nav");
-        for (const [button, name] of [["Accept", "accept"], ["Counter", "counter"]]) {
+        for (const [button, name] of [
+          ["Accept", "accept"],
+          ["Counter", "counter"],
+        ]) {
           const b = page.getByRole("button", { name: button, exact: true }).first();
           if (!(await b.count())) continue;
           await b.click();
-          await page.getByRole("dialog").waitFor({ timeout: 5000 }).catch(() => {});
+          await page
+            .getByRole("dialog")
+            .waitFor({ timeout: 5000 })
+            .catch(() => {});
           await page.waitForTimeout(800);
           await page.screenshot({ path: `${OUT}/${name}-${device}.png` });
           shots.push(`${OUT}/${name}-${device}.png`);
@@ -329,8 +375,18 @@ async function main() {
           const items = document.querySelectorAll('[role="log"] > *');
           const last = items[items.length - 1];
           const r = last?.getBoundingClientRect();
-          const scrollers = [...document.querySelectorAll("*")].filter((el) => el.scrollHeight > el.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)).map((el) => `${el.tagName}.${[...el.classList].slice(0, 2).join(".")}`);
-          return { bottom: r ? Math.round(r.bottom) : -1, height: window.innerHeight, scrollY: Math.round(window.scrollY), docH: document.documentElement.scrollHeight, scrollers };
+          const scrollers = [...document.querySelectorAll("*")]
+            .filter(
+              (el) => el.scrollHeight > el.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowY),
+            )
+            .map((el) => `${el.tagName}.${[...el.classList].slice(0, 2).join(".")}`);
+          return {
+            bottom: r ? Math.round(r.bottom) : -1,
+            height: window.innerHeight,
+            scrollY: Math.round(window.scrollY),
+            docH: document.documentElement.scrollHeight,
+            scrollers,
+          };
         });
         console.log(`chat ${device}:`, JSON.stringify(info));
         const chips = await page.locator('[role="log"] button[aria-pressed]').count();
@@ -357,7 +413,15 @@ async function main() {
             const x = box.left + box.width / 2;
             const fire = (type, y) => {
               const t = new Touch({ identifier: 1, target: paper, clientX: x, clientY: y, pageX: x, pageY: y });
-              paper.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], targetTouches: type === "touchend" ? [] : [t], changedTouches: [t] }));
+              paper.dispatchEvent(
+                new TouchEvent(type, {
+                  bubbles: true,
+                  cancelable: true,
+                  touches: type === "touchend" ? [] : [t],
+                  targetTouches: type === "touchend" ? [] : [t],
+                  changedTouches: [t],
+                }),
+              );
             };
             const top = box.top + 12;
             fire("touchstart", top);
@@ -368,8 +432,14 @@ async function main() {
             fire("touchend", top + 400);
           });
           await page.waitForTimeout(900);
-          const stillOpen = await page.getByRole("dialog").isVisible().catch(() => false);
-          check(!stillOpen, stillOpen ? "the matchup sheet didn't close on a swipe down" : "the matchup sheet closes on a swipe down");
+          const stillOpen = await page
+            .getByRole("dialog")
+            .isVisible()
+            .catch(() => false);
+          check(
+            !stillOpen,
+            stillOpen ? "the matchup sheet didn't close on a swipe down" : "the matchup sheet closes on a swipe down",
+          );
         }
         await page.keyboard.press("Escape");
         await page.waitForTimeout(300);
@@ -377,11 +447,20 @@ async function main() {
       // My Team: the best projected lineup's preview, from "Best lineup" (or "Fix" when there are lineup problems).
       if (tab === "team") {
         const problems = await page.locator('[data-testid="lineup-problems"]').locator("visible=true").count();
-        const open = page.getByRole("button", { name: problems ? "Fix" : "Best lineup" }).locator("visible=true").first();
-        check((await open.count()) > 0, problems ? "the lineup problem bar shows, with Fix" : "the Best lineup button shows");
+        const open = page
+          .getByRole("button", { name: problems ? "Fix" : "Best lineup" })
+          .locator("visible=true")
+          .first();
+        check(
+          (await open.count()) > 0,
+          problems ? "the lineup problem bar shows, with Fix" : "the Best lineup button shows",
+        );
         if (await open.count()) {
           await open.click();
-          await page.getByRole("dialog").waitFor({ timeout: 5000 }).catch(() => {});
+          await page
+            .getByRole("dialog")
+            .waitFor({ timeout: 5000 })
+            .catch(() => {});
           await page.waitForTimeout(600);
           await page.screenshot({ path: `${OUT}/best-${device}.png` });
           shots.push(`${OUT}/best-${device}.png`);
@@ -413,7 +492,10 @@ async function main() {
         await dialog.waitFor({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(800);
         const series = await dialog.locator('[data-testid="series"]').count();
-        check(series > 0, series ? "the matchup window shows the all-time record" : "no all-time record in the matchup window");
+        check(
+          series > 0,
+          series ? "the matchup window shows the all-time record" : "no all-time record in the matchup window",
+        );
         await page.screenshot({ path: `${OUT}/site-matchup-${device}.png` });
         shots.push(`${OUT}/site-matchup-${device}.png`);
         await dialog.locator('button[aria-label^="Open "]').first().click();
@@ -421,7 +503,11 @@ async function main() {
         await page.waitForTimeout(500);
         const box = page.getByLabel("Add a player to compare");
         await box.fill("Kelce");
-        await page.getByRole("option").first().click().catch(() => {});
+        await page
+          .getByRole("option")
+          .first()
+          .click()
+          .catch(() => {});
         await page.waitForTimeout(1500);
         await page.screenshot({ path: `${OUT}/site-compare-${device}.png` });
         shots.push(`${OUT}/site-compare-${device}.png`);
@@ -436,14 +522,23 @@ async function main() {
         const sheet = page.getByRole("dialog");
         await sheet.waitFor({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(600);
-        const options = await sheet.locator(".MuiButtonBase-root:not([aria-label])").count().catch(() => 0);
-        check(options > 0, options ? `swap sheet opens with ${options} choices` : "swap sheet didn't open or lists nobody");
+        const options = await sheet
+          .locator(".MuiButtonBase-root:not([aria-label])")
+          .count()
+          .catch(() => 0);
+        check(
+          options > 0,
+          options ? `swap sheet opens with ${options} choices` : "swap sheet didn't open or lists nobody",
+        );
         await page.screenshot({ path: `${OUT}/swap-${device}.png` });
         shots.push(`${OUT}/swap-${device}.png`);
         await page.keyboard.press("Escape");
       }
     }
-    results.push({ ok: errors.length === 0, what: `${device}: ${errors.length ? `page errors: ${errors.join(" | ")}` : "no page errors"}` });
+    results.push({
+      ok: errors.length === 0,
+      what: `${device}: ${errors.length ? `page errors: ${errors.join(" | ")}` : "no page errors"}`,
+    });
     await context.close();
   }
   await browser.close();

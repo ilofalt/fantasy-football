@@ -21,7 +21,10 @@ export interface VsPosition {
 /** By defense (team abbreviation), then position. */
 export type VsPositionTable = Record<string, Partial<Record<RankPos, VsPosition>>>;
 
-export function vsPosition(sp: SeasonPoints, pool: readonly { name: string; pos: string; team: string }[]): VsPositionTable {
+export function vsPosition(
+  sp: SeasonPoints,
+  pool: readonly { name: string; pos: string; team: string }[],
+): VsPositionTable {
   // Players by name; a name two players share is left out rather than guessed.
   const who = new Map<string, { pos: RankPos; team: string } | null>();
   for (const p of pool) {

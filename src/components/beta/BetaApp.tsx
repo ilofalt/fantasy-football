@@ -82,16 +82,31 @@ const TITLES = {
     "Waivers",
     "The highest FAAB bid wins, with a rolling priority list for ties. Players whose teams have played clear Wednesday night; a dropped player always gets at least 2 days.",
   ],
-  trades: ["Trades", "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window."],
-  matchups: ["Matchups", "Each week's games, Week 1 through 17, scored live with the league's own scoring. Open any game to see both lineups."],
+  trades: [
+    "Trades",
+    "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window.",
+  ],
+  matchups: [
+    "Matchups",
+    "Each week's games, Week 1 through 17, scored live with the league's own scoring. Open any game to see both lineups.",
+  ],
   schedule: ["Schedule", "The whole season for every team: who they play each week and how it went."],
-  standings: ["Standings", "Records, the Most Points race, and the power rankings: every team ranked by record and how it is scoring."],
+  standings: [
+    "Standings",
+    "Records, the Most Points race, and the power rankings: every team ranked by record and how it is scoring.",
+  ],
   bracket: ["Playoffs & Toilet Bowl", "The postseason brackets, filled in as the games are played."],
-  activity: ["Activity", "Every add, drop, settled waiver, trade and lineup change in the beta. Claims stay private until they settle."],
+  activity: [
+    "Activity",
+    "Every add, drop, settled waiver, trade and lineup change in the beta. Claims stay private until they settle.",
+  ],
   rules: ["League Rules", "The beta follows the league's own settings."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
   league: ["League", "Everything else in the league: the clubhouse pages and the league office."],
-  chat: ["League Chat", "Talk to the league. Hit React on a trade, a pickup or anyone's lineup in a matchup and it shows up here."],
+  chat: [
+    "League Chat",
+    "Talk to the league. Hit React on a trade, a pickup or anyone's lineup in a matchup and it shows up here.",
+  ],
 } as const;
 
 // The league site (/) is this same app showing the Yahoo league, read-only (see LeagueSource). These are the
@@ -101,7 +116,10 @@ const LEAGUE_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
   players: ["Players", "Every NFL player's stats and projections, and whose team he's on. Adds are made on Yahoo."],
   waivers: ["Waivers", "The season's pickups and drops, and everyone's FAAB. Claims are made on Yahoo."],
   trades: ["Trades", "The season's trades. New ones are made on Yahoo."],
-  matchups: ["Matchups", "Each week's games, Week 1 through 17. Live points come from ESPN; Yahoo's scores are final. Open any game to see both lineups."],
+  matchups: [
+    "Matchups",
+    "Each week's games, Week 1 through 17. Live points come from ESPN; Yahoo's scores are final. Open any game to see both lineups.",
+  ],
   activity: ["Activity", "The season's trades, pickups and drops on Yahoo."],
   rules: ["League Rules", "The league's settings on Yahoo, plus the house rules."],
   commissioner: ["Commissioner", ""],
@@ -109,13 +127,22 @@ const LEAGUE_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
 // Second Season (/ss.html) is this same app too, over its own league. These read differently there.
 const SECOND_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
   team: ["My Team", "Your 7 players for the NFL playoffs, or look at any team in the league."],
-  waivers: ["Waivers", "The highest FAAB bid wins, with a rolling priority list for ties. A dropped player gets at least 2 days; players whose teams have played clear Wednesday night."],
+  waivers: [
+    "Waivers",
+    "The highest FAAB bid wins, with a rolling priority list for ties. A dropped player gets at least 2 days; players whose teams have played clear Wednesday night.",
+  ],
   trades: ["Trades", "Players and FAAB can be traded. A trade goes through as soon as it's accepted."],
-  matchups: ["Matchups", "Each round's games, Wild Card through the Super Bowl, scored live. Win or your team goes to waivers."],
+  matchups: [
+    "Matchups",
+    "Each round's games, Wild Card through the Super Bowl, scored live. Win or your team goes to waivers.",
+  ],
   schedule: ["Schedule", "All four rounds for every team."],
   standings: ["Standings", "Who's still in, and how far everyone else got."],
   bracket: ["Bracket", "All 12 managers, drawn at random. Lose and your whole team goes to waivers."],
-  activity: ["Activity", "Every add, drop, settled waiver and trade in Second Season. Claims stay private until they settle."],
+  activity: [
+    "Activity",
+    "Every add, drop, settled waiver and trade in Second Season. Claims stay private until they settle.",
+  ],
   rules: ["Rules", "How Second Season works."],
   commissioner: ["Commissioner", "Run Second Season: rosters, waivers, points and settings."],
 };
@@ -153,7 +180,8 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
   const { tab, anchor } = parseHash(hash);
   if (!tab) return null;
   // The league site's old page names, for links shared before it took the beta's look (Dec 2026).
-  if (tab === "playoffs" || tab === "toiletbowl") return { tab: anchor === "points-race" || anchor === "standings" ? "standings" : "bracket", anchor: null };
+  if (tab === "playoffs" || tab === "toiletbowl")
+    return { tab: anchor === "points-race" || anchor === "standings" ? "standings" : "bracket", anchor: null };
   if (anchor && tab === "trades") return { tab: "tradetracker", anchor };
   if (anchor && tab === "waivers") return { tab: "waiverwire", anchor };
   // Power Rankings moved onto the Standings page.
@@ -183,7 +211,9 @@ const OFFICE: readonly HubTile[] = [
   { id: "activity", label: "Activity", blurb: "Every move in the beta" },
   { id: "rules", label: "League Rules", blurb: "The league's settings" },
 ];
-const LEAGUE_OFFICE: readonly HubTile[] = OFFICE.map((t) => (t.id === "activity" ? { ...t, blurb: "Every trade and big pickup" } : t));
+const LEAGUE_OFFICE: readonly HubTile[] = OFFICE.map((t) =>
+  t.id === "activity" ? { ...t, blurb: "Every trade and big pickup" } : t,
+);
 const SECOND_OFFICE: readonly HubTile[] = [
   { id: "activity", label: "Activity", blurb: "Every move in Second Season" },
   { id: "rules", label: "Rules", blurb: "How it works" },
@@ -195,7 +225,11 @@ const sectionsFor = (commish: boolean, second: boolean): readonly NavItem[] => [
   { id: "team", label: "My Team", tabs: ["team"] },
   // Every move you can make: adds, waiver claims and trades.
   { id: "players", label: "Players", tabs: ["players", "waivers", "trades"] },
-  { id: "matchups", label: "Matchups", tabs: second ? ["matchups", "bracket", "schedule", "standings"] : ["matchups", "schedule", "standings", "bracket"] },
+  {
+    id: "matchups",
+    label: "Matchups",
+    tabs: second ? ["matchups", "bracket", "schedule", "standings"] : ["matchups", "schedule", "standings", "bracket"],
+  },
   // The league site's writing: the stories, the weekly report, and the write-ups on Yahoo's trades and pickups.
   { id: "news", label: "News", tabs: ["news", "report", "tradetracker", "waiverwire", "superlatives"] },
   {
@@ -239,13 +273,25 @@ function useHubLive(): Partial<Record<string, string>> {
   const move = league ? undefined : state?.log.find((l) => !l.undone && l.kind !== "lineup" && l.kind !== "score");
   const inReview = commissioner && !league ? (state?.trades.filter((t) => t.status === "review").length ?? 0) : 0;
   return {
-    chat: last ? `${last.manager}: ${last.text || (last.target ? reactionLine(last.manager, last.reaction, last.target.label).replace(`${last.manager} `, "") : "")}` : undefined,
+    chat: last
+      ? `${last.manager}: ${last.text || (last.target ? reactionLine(last.manager, last.reaction, last.target.label).replace(`${last.manager} `, "") : "")}`
+      : undefined,
     activity: move?.text,
     commissioner: inReview ? `${inReview} trade${inReview === 1 ? "" : "s"} in review` : undefined,
   };
 }
 
-function Panel({ tab, landing, showAbout, onOpen }: { tab: TabId; landing: boolean; showAbout: boolean; onOpen: (id: TabId) => void }) {
+function Panel({
+  tab,
+  landing,
+  showAbout,
+  onOpen,
+}: {
+  tab: TabId;
+  landing: boolean;
+  showAbout: boolean;
+  onOpen: (id: TabId) => void;
+}) {
   const { state, commissioner, unreadChat, league, second } = useBeta();
   const hubLive = useHubLive();
   if (isSitePage(tab)) return <SitePage showAbout={showAbout}>{SITE_PAGES[tab][1]}</SitePage>;
@@ -259,7 +305,13 @@ function Panel({ tab, landing, showAbout, onOpen }: { tab: TabId; landing: boole
     );
   if (tab === "league") {
     const base = league ? LEAGUE_OFFICE : second ? SECOND_OFFICE : OFFICE;
-    const office = commissioner && COMMISSIONER_TAB ? [...base, league ? LEAGUE_COMMISH_TILE : second ? { ...COMMISH_TILE, blurb: "Run Second Season" } : COMMISH_TILE] : base;
+    const office =
+      commissioner && COMMISSIONER_TAB
+        ? [
+            ...base,
+            league ? LEAGUE_COMMISH_TILE : second ? { ...COMMISH_TILE, blurb: "Run Second Season" } : COMMISH_TILE,
+          ]
+        : base;
     return (
       <LeagueHub
         groups={[
@@ -334,7 +386,14 @@ function Body({ header }: { header?: ReactNode }) {
   const navOf = (id: TabId) => nav.find((n) => n.tabs.includes(id));
   const section = navOf(current);
   // The strip of chips: a section's pages, or on a League page the way back to the tiles.
-  const chips: readonly TabId[] = !section || section.tabs.length < 2 ? [] : section.id === "league" ? (current === "league" ? [] : ["league", current]) : section.tabs;
+  const chips: readonly TabId[] =
+    !section || section.tabs.length < 2
+      ? []
+      : section.id === "league"
+        ? current === "league"
+          ? []
+          : ["league", current]
+        : section.tabs;
   // Phones swipe through every page in bar order, section to section. League's pages are separate
   // things, so League counts as its tiles page only, and a page opened from it swipes back to the tiles.
   const order: readonly TabId[] = nav.flatMap((n) => (n.id === "league" ? ["league" as TabId] : n.tabs));
@@ -378,7 +437,9 @@ function Body({ header }: { header?: ReactNode }) {
 
   // Keep the open page's chip in view when the strip scrolls sideways (News has five).
   useEffect(() => {
-    document.querySelector('[role="tablist"] [aria-selected="true"].MuiChip-root')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    document
+      .querySelector('[role="tablist"] [aria-selected="true"].MuiChip-root')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [current]);
 
   function select(next: TabId) {
@@ -387,13 +448,22 @@ function Body({ header }: { header?: ReactNode }) {
     setTab(next);
     setLanding(false);
     setShowAbout(false);
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next === home ? "" : `#${next}`}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}${next === home ? "" : `#${next}`}`,
+    );
   }
 
   function onTouchStart(e: TouchEvent<HTMLDivElement>) {
     const t = e.touches[0];
     const phone = window.matchMedia("(max-width: 599.95px)").matches;
-    swipe.current = { x: t.clientX, y: t.clientY, t: e.timeStamp, ignore: !phone || e.touches.length > 1 || inHorizontalScroller(e.target, e.currentTarget) };
+    swipe.current = {
+      x: t.clientX,
+      y: t.clientY,
+      t: e.timeStamp,
+      ignore: !phone || e.touches.length > 1 || inHorizontalScroller(e.target, e.currentTarget),
+    };
   }
 
   function onTouchEnd(e: TouchEvent<HTMLDivElement>) {
@@ -413,7 +483,9 @@ function Body({ header }: { header?: ReactNode }) {
   }
 
   const sitePage = isSitePage(current);
-  const [title, description] = sitePage ? [SITE_PAGES[current][0], ""] : ((league && LEAGUE_TITLES[current]) || (second && SECOND_TITLES[current]) || TITLES[current]);
+  const [title, description] = sitePage
+    ? [SITE_PAGES[current][0], ""]
+    : (league && LEAGUE_TITLES[current]) || (second && SECOND_TITLES[current]) || TITLES[current];
   // Red counts: trades waiting on your answer on the Trades page's button. They add up in the header's
   // inbox, not on the Players section. Unread chat shows on League too, unless the chat is what's open.
   const tradesWaiting = state && me ? state.trades.filter((t) => waitingOn(t).includes(me)).length : 0;
@@ -448,7 +520,10 @@ function Body({ header }: { header?: ReactNode }) {
       >
         {header}
         {signedIn && nav.length > 0 && (
-          <Container maxWidth={false} sx={{ display: { xs: "none", sm: "block" }, borderTop: 1, borderColor: "divider" }}>
+          <Container
+            maxWidth={false}
+            sx={{ display: { xs: "none", sm: "block" }, borderTop: 1, borderColor: "divider" }}
+          >
             <Tabs
               value={section?.id ?? false}
               onChange={(_, id: string) => openSection(id)}
@@ -470,7 +545,11 @@ function Body({ header }: { header?: ReactNode }) {
                   onClick={() => section?.id === n.id && openSection(n.id)}
                   label={
                     badgeOf(n) ? (
-                      <Badge badgeContent={badgeOf(n)} color="error" sx={{ "& .MuiBadge-badge": { right: -10, top: 2 } }}>
+                      <Badge
+                        badgeContent={badgeOf(n)}
+                        color="error"
+                        sx={{ "& .MuiBadge-badge": { right: -10, top: 2 } }}
+                      >
                         {n.label}
                       </Badge>
                     ) : (
@@ -516,7 +595,19 @@ function Body({ header }: { header?: ReactNode }) {
                       {(badges[id] ?? 0) > 0 && (
                         <Box
                           component="span"
-                          sx={{ ml: 0.75, px: 0.75, minWidth: 18, display: "inline-block", textAlign: "center", borderRadius: 9, bgcolor: "error.main", color: "error.contrastText", fontSize: "0.7rem", fontWeight: 700, lineHeight: "18px" }}
+                          sx={{
+                            ml: 0.75,
+                            px: 0.75,
+                            minWidth: 18,
+                            display: "inline-block",
+                            textAlign: "center",
+                            borderRadius: 9,
+                            bgcolor: "error.main",
+                            color: "error.contrastText",
+                            fontSize: "0.7rem",
+                            fontWeight: 700,
+                            lineHeight: "18px",
+                          }}
                         >
                           {badges[id]}
                         </Box>
@@ -540,7 +631,11 @@ function Body({ header }: { header?: ReactNode }) {
       </Box>
       <Box sx={{ height: { xs: 8, md: 16 } }} />
 
-      <Box onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} sx={{ overflowX: "clip", pb: { xs: 8, md: 12 }, minHeight: "60vh" }}>
+      <Box
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        sx={{ overflowX: "clip", pb: { xs: 8, md: 12 }, minHeight: "60vh" }}
+      >
         <Box
           component="section"
           id={sitePage ? undefined : current}
@@ -548,8 +643,14 @@ function Body({ header }: { header?: ReactNode }) {
           sx={
             slide?.tab === current
               ? {
-                  "@keyframes ff-slide-next": { from: { transform: "translateX(32px)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } },
-                  "@keyframes ff-slide-prev": { from: { transform: "translateX(-32px)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } },
+                  "@keyframes ff-slide-next": {
+                    from: { transform: "translateX(32px)", opacity: 0.4 },
+                    to: { transform: "none", opacity: 1 },
+                  },
+                  "@keyframes ff-slide-prev": {
+                    from: { transform: "translateX(-32px)", opacity: 0.4 },
+                    to: { transform: "none", opacity: 1 },
+                  },
                   animation: `${slide.dir === 1 ? "ff-slide-next" : "ff-slide-prev"} 220ms ease-out`,
                   "@media (prefers-reduced-motion: reduce)": { animation: "none" },
                 }
@@ -563,13 +664,15 @@ function Body({ header }: { header?: ReactNode }) {
               <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
                 {second ? (
                   <>
-                    <strong>Second Season{state?.ss?.practice ? " (practice run)" : ""}.</strong> A 12-man guillotine bracket over the NFL playoffs.{" "}
-                    {state?.ss?.practice ? "Try anything: the real one replaces this after Week 17. " : ""}Nothing you do here changes Yahoo, the league site or the beta.
+                    <strong>Second Season{state?.ss?.practice ? " (practice run)" : ""}.</strong> A 12-man guillotine
+                    bracket over the NFL playoffs.{" "}
+                    {state?.ss?.practice ? "Try anything: the real one replaces this after Week 17. " : ""}Nothing you
+                    do here changes Yahoo, the league site or the beta.
                   </>
                 ) : (
                   <>
-                    <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes the lineups, waivers or
-                    trades on Yahoo or on the league site&apos;s other pages.
+                    <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here
+                    changes the lineups, waivers or trades on Yahoo or on the league site&apos;s other pages.
                   </>
                 )}
               </Alert>
@@ -580,27 +683,46 @@ function Body({ header }: { header?: ReactNode }) {
             ) : needsLogin ? (
               <Stack spacing={2} sx={{ alignItems: "flex-start", py: 2 }}>
                 <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
-                  {league ? `Log in to see ${title}` : second ? "Log in to play Second Season" : "Log in to try the beta"}
+                  {league
+                    ? `Log in to see ${title}`
+                    : second
+                      ? "Log in to play Second Season"
+                      : "Log in to try the beta"}
                 </Typography>
                 <Typography color="text.secondary">
-                  {league ? "It's for the league's managers. Everything else is open to anyone." : "Use the same account as the rest of the league site."}
+                  {league
+                    ? "It's for the league's managers. Everything else is open to anyone."
+                    : "Use the same account as the rest of the league site."}
                 </Typography>
                 <Button variant="contained" onClick={openLogin}>
                   Log in
                 </Button>
               </Stack>
             ) : !state && !commissioner ? (
-              <Alert severity="warning">{second ? "Second Season hasn't started yet. It opens after Week 17." : "The beta hasn't been started yet. The commissioner has to start it first."}</Alert>
+              <Alert severity="warning">
+                {second
+                  ? "Second Season hasn't started yet. It opens after Week 17."
+                  : "The beta hasn't been started yet. The commissioner has to start it first."}
+              </Alert>
             ) : (
               <>
                 {/* On a phone, My Team and Matchups drop the title (the bars name the tab and the week) to fit the lineup and every game. */}
                 <Stack
                   direction="row"
                   spacing={1}
-                  sx={{ justifyContent: "space-between", alignItems: "baseline", mb: { xs: 0.5, sm: 1 }, display: { xs: current === "team" || current === "matchups" ? "none" : "flex", sm: "flex" } }}
+                  sx={{
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                    mb: { xs: 0.5, sm: 1 },
+                    display: { xs: current === "team" || current === "matchups" ? "none" : "flex", sm: "flex" },
+                  }}
                 >
                   <Stack direction="row" sx={{ alignItems: "center", minWidth: 0 }}>
-                    <Typography variant="h5" component="h2" sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}>
+                    <Typography
+                      variant="h5"
+                      component="h2"
+                      sx={{ fontWeight: 700, fontSize: { xs: "1.15rem", sm: "1.5rem" } }}
+                    >
                       {title}
                     </Typography>
                     {/* On a phone the tab's description waits behind this button, so the content starts higher. */}
@@ -609,7 +731,11 @@ function Body({ header }: { header?: ReactNode }) {
                       aria-label={showAbout ? "Hide what this tab is" : "What is this tab?"}
                       aria-expanded={showAbout}
                       onClick={() => setShowAbout((v) => !v)}
-                      sx={{ display: { xs: current === "news" ? "none" : "inline-flex", sm: "none" }, ml: 0.25, color: showAbout ? "primary.main" : "text.secondary" }}
+                      sx={{
+                        display: { xs: current === "news" ? "none" : "inline-flex", sm: "none" },
+                        ml: 0.25,
+                        color: showAbout ? "primary.main" : "text.secondary",
+                      }}
                     >
                       <InfoOutlinedIcon sx={{ fontSize: 18 }} />
                     </IconButton>
@@ -625,7 +751,11 @@ function Body({ header }: { header?: ReactNode }) {
                 {!sitePage && description && (
                   <Typography
                     color="text.secondary"
-                    sx={{ mb: { xs: 1, sm: 3 }, fontSize: { xs: "0.8rem", sm: "1rem" }, display: { xs: showAbout && current !== "team" ? "block" : "none", sm: "block" } }}
+                    sx={{
+                      mb: { xs: 1, sm: 3 },
+                      fontSize: { xs: "0.8rem", sm: "1rem" },
+                      display: { xs: showAbout && current !== "team" ? "block" : "none", sm: "block" },
+                    }}
                   >
                     {description}
                   </Typography>
@@ -686,7 +816,16 @@ function Header() {
     <AppBar position="static" color="inherit" elevation={0}>
       <Container maxWidth="xl">
         {/* One line on phones too: once you're logged in, the account links fold into one menu button. */}
-        <Toolbar disableGutters sx={{ justifyContent: "space-between", gap: { xs: 1, sm: 1.5 }, flexWrap: user ? "nowrap" : "wrap", rowGap: 0, py: { xs: 0.5, sm: 0 } }}>
+        <Toolbar
+          disableGutters
+          sx={{
+            justifyContent: "space-between",
+            gap: { xs: 1, sm: 1.5 },
+            flexWrap: user ? "nowrap" : "wrap",
+            rowGap: 0,
+            py: { xs: 0.5, sm: 0 },
+          }}
+        >
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0, flex: "1 1 11rem" }}>
             <FootballIcon size={26} sx={{ flexShrink: 0 }} />
             <Typography
@@ -720,7 +859,13 @@ function Header() {
             {league ? (
               <>
                 {/* Wide screens only: an open player card takes the room on a laptop. It's in the footer too. */}
-                <Link href="https://isaiahofalt.com" underline="hover" color="text.secondary" variant="body2" sx={{ display: { xs: "none", xl: "inline" }, "&:hover": { color: "text.primary" } }}>
+                <Link
+                  href="https://isaiahofalt.com"
+                  underline="hover"
+                  color="text.secondary"
+                  variant="body2"
+                  sx={{ display: { xs: "none", xl: "inline" }, "&:hover": { color: "text.primary" } }}
+                >
                   isaiahofalt.com
                 </Link>
                 {/* Switch to the Yahoo-replacement beta. It's for logged-in managers only, so the button is too. */}
@@ -728,7 +873,11 @@ function Header() {
                   // Stacked on phones, where the league name already takes two lines and needs the width.
                   <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: { xs: 0.375, sm: 1 } }}>
                     <SiteButton href="/beta.html" label="Beta" about="Try the Yahoo replacement beta" />
-                    <SiteButton href="/ss.html" label="SS Beta" about="Second Season beta: the league's game over the NFL playoffs" />
+                    <SiteButton
+                      href="/ss.html"
+                      label="SS Beta"
+                      about="Second Season beta: the league's game over the NFL playoffs"
+                    />
                   </Stack>
                 )}
               </>
@@ -741,7 +890,11 @@ function Header() {
                 aria-label="Back to the league site"
                 sx={{ whiteSpace: "nowrap", display: { xs: user ? "none" : "inline", sm: "inline" } }}
               >
-                ←<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> League site</Box>
+                ←
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                  {" "}
+                  League site
+                </Box>
               </Link>
             )}
             {user && (state || league) && <Inbox />}
@@ -760,7 +913,15 @@ function Header() {
                 </IconButton>
               </Tooltip>
             )}
-            <AccountMenu compact notifications links={[league ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" } : { label: "← League site", href: "/" }]} />
+            <AccountMenu
+              compact
+              notifications
+              links={[
+                league
+                  ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" }
+                  : { label: "← League site", href: "/" },
+              ]}
+            />
             <ColorModeToggle />
           </Stack>
         </Toolbar>
@@ -799,11 +960,11 @@ function SiteButton({ href, label, about }: { href: string; label: string; about
  */
 export default function BetaApp({ league = false, second = false }: { league?: boolean; second?: boolean }) {
   const pages = (
-      <PlayerCardProvider>
-        <MatchupProvider>
-          <Body header={<Header />} />
-        </MatchupProvider>
-      </PlayerCardProvider>
+    <PlayerCardProvider>
+      <MatchupProvider>
+        <Body header={<Header />} />
+      </MatchupProvider>
+    </PlayerCardProvider>
   );
   return league ? <LeagueSource>{pages}</LeagueSource> : <BetaProvider second={second}>{pages}</BetaProvider>;
 }

@@ -51,17 +51,33 @@ describe("benching on a full roster", () => {
   // 9 starters, 5 on the bench and 1 on IR: 15 players, every spot full.
   const slotsFull = ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T", "K", "DEF", "BN", "BN", "BN", "BN", "BN", "IR"];
   const pos = ["QB", "RB", "RB", "WR", "WR", "TE", "WR", "K", "DEF", "RB", "WR", "QB", "TE", "RB", "WR"];
-  const full: RosterEntry[] = slotsFull.map((slot, i) => ({ id: `p${i}|T${i}`, name: `Player ${i}`, pos: pos[i] as RosterEntry["pos"], team: `T${i}`, slot }));
+  const full: RosterEntry[] = slotsFull.map((slot, i) => ({
+    id: `p${i}|T${i}`,
+    name: `Player ${i}`,
+    pos: pos[i] as RosterEntry["pos"],
+    team: `T${i}`,
+    slot,
+  }));
   const fullState = { ...state, teams: { Isaiah: { roster: full, faab: 0 } } } as unknown as BetaState;
 
   it("a starter can always go to the bench, leaving his spot empty", () => {
-    const r = setLineup(fullState, "Isaiah", full.map((p) => ({ id: p.id, slot: p.id === "p1|T1" ? "BN" : p.slot })), 0);
+    const r = setLineup(
+      fullState,
+      "Isaiah",
+      full.map((p) => ({ id: p.id, slot: p.id === "p1|T1" ? "BN" : p.slot })),
+      0,
+    );
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.state.teams.Isaiah.roster.filter((p) => p.slot === "BN")).toHaveLength(6);
   });
 
   it("IR still holds only one player", () => {
-    const r = setLineup(fullState, "Isaiah", full.map((p) => ({ id: p.id, slot: p.id === "p9|T9" ? "IR" : p.slot })), 0);
+    const r = setLineup(
+      fullState,
+      "Isaiah",
+      full.map((p) => ({ id: p.id, slot: p.id === "p9|T9" ? "IR" : p.slot })),
+      0,
+    );
     expect(r.ok).toBe(false);
   });
 });
@@ -74,7 +90,18 @@ describe("IR is only for players listed as Out or on injured reserve", () => {
     expect(isOutStatus(" out ")).toBe(true);
     expect(isOutStatus("Injured Reserve")).toBe(true);
     expect(isOutStatus("injured reserve")).toBe(true);
-    for (const s of ["Questionable", "Doubtful", "Suspension", "Day-To-Day", "Out For Season?", "Active", "", null, undefined]) expect(isOutStatus(s)).toBe(false);
+    for (const s of [
+      "Questionable",
+      "Doubtful",
+      "Suspension",
+      "Day-To-Day",
+      "Out For Season?",
+      "Active",
+      "",
+      null,
+      undefined,
+    ])
+      expect(isOutStatus(s)).toBe(false);
   });
 
   it("won't move a player who isn't Out onto IR", () => {
@@ -88,7 +115,12 @@ describe("IR is only for players listed as Out or on injured reserve", () => {
   });
 
   it("leaves a player already on IR alone", () => {
-    const onIr = { ...state, teams: { Isaiah: { ...state.teams.Isaiah, roster: roster.map((r) => (r.id === "rb3|ATL" ? { ...r, slot: "IR" } : r)) } } } as unknown as BetaState;
+    const onIr = {
+      ...state,
+      teams: {
+        Isaiah: { ...state.teams.Isaiah, roster: roster.map((r) => (r.id === "rb3|ATL" ? { ...r, slot: "IR" } : r)) },
+      },
+    } as unknown as BetaState;
     const keep = onIr.teams.Isaiah.roster.map((r) => ({ id: r.id, slot: r.id === "rb2|BUF" ? "BN" : r.slot }));
     expect(setLineup(onIr, "Isaiah", keep, 0, undefined, out([])).ok).toBe(true);
   });

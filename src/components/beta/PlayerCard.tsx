@@ -90,7 +90,16 @@ export function PlayerName({ p, label }: { p: BetaPlayer; label?: string }) {
       underline="hover"
       color="inherit"
       onClick={() => open(p, react)}
-      sx={{ font: "inherit", fontWeight: "inherit", textAlign: "left", verticalAlign: "baseline", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "inherit" }}
+      sx={{
+        font: "inherit",
+        fontWeight: "inherit",
+        textAlign: "left",
+        verticalAlign: "baseline",
+        maxWidth: "100%",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "inherit",
+      }}
     >
       {label ?? p.name}
     </Link>
@@ -102,13 +111,19 @@ export function PlayerById({ id, name }: { id: string; name?: string }) {
   const { players } = useBeta();
   const found = players.find((x) => x.id === id);
   const [base, team = ""] = id.split("|");
-  return <PlayerName p={found ?? { id, name: name ?? base, pos: "" as Pos, team }} label={name ?? found?.name ?? base} />;
+  return (
+    <PlayerName p={found ?? { id, name: name ?? base, pos: "" as Pos, team }} label={name ?? found?.name ?? base} />
+  );
 }
 
 /** Text (like a transaction line) with every player name in it made clickable. */
 export function LinkedText({ text }: { text: string }) {
   const { players } = useBeta();
-  const hits = useMemo(() => players.filter((p) => p.name.length > 3 && text.includes(p.name)).sort((a, b) => b.name.length - a.name.length), [players, text]);
+  const hits = useMemo(
+    () =>
+      players.filter((p) => p.name.length > 3 && text.includes(p.name)).sort((a, b) => b.name.length - a.name.length),
+    [players, text],
+  );
   const parts: ReactNode[] = [];
   let rest = text;
   let k = 0;
@@ -128,7 +143,6 @@ export function LinkedText({ text }: { text: string }) {
   }
   return <>{parts.map((x, i) => (typeof x === "string" ? <Fragment key={`t${i}`}>{x}</Fragment> : x))}</>;
 }
-
 
 /** His moves in the real (Yahoo) league this season, from the site's trade and waiver trackers. */
 // The starting rosters, fetched once for every player window.
@@ -152,16 +166,25 @@ function yahooMoves(name: string, season: number): Move[] {
   const out: Move[] = [];
   for (const t of trades) {
     const [a, b] = t.sides;
-    for (const [side, other] of [[a, b], [b, a]] as const)
+    for (const [side, other] of [
+      [a, b],
+      [b, a],
+    ] as const)
       if (side.received.some((x) => x.name === name))
-        out.push({ at: new Date(`${t.date}T12:00:00`).getTime(), text: `Traded from ${other.manager} to ${side.manager}` });
+        out.push({
+          at: new Date(`${t.date}T12:00:00`).getTime(),
+          text: `Traded from ${other.manager} to ${side.manager}`,
+        });
   }
   const seen = new Set<string>();
   for (const p of [...weekPickups, ...seasonPickups]) {
     const k = `add|${p.manager}|${p.added}`;
     if (p.player !== name || seen.has(k)) continue;
     seen.add(k);
-    out.push({ at: trackerDate(p.added, season), text: `${p.manager} picked him up${p.method === "Waiver" ? " off waivers" : ""}` });
+    out.push({
+      at: trackerDate(p.added, season),
+      text: `${p.manager} picked him up${p.method === "Waiver" ? " off waivers" : ""}`,
+    });
   }
   for (const d of [...weekDrops, ...seasonDrops]) {
     const k = `drop|${d.manager}|${d.dropped}`;
@@ -182,12 +205,15 @@ function betaMoves(log: LogEntry[], name: string): Move[] {
     let m: RegExpMatchArray | null;
     if (l.kind === "add") {
       if ((m = t.match(new RegExp(`^(.+?) added ${esc} \\(`)))) out.push({ at: l.at, text: `${m[1]} picked him up` });
-      else if ((m = t.match(new RegExp(`^(.+?) added .* and dropped ${esc}\\.$`)))) out.push({ at: l.at, text: `${m[1]} dropped him` });
+      else if ((m = t.match(new RegExp(`^(.+?) added .* and dropped ${esc}\\.$`))))
+        out.push({ at: l.at, text: `${m[1]} dropped him` });
     } else if (l.kind === "drop") {
       if ((m = t.match(/^(.+?) dropped /))) out.push({ at: l.at, text: `${m[1]} dropped him` });
     } else if (l.kind === "waiver") {
-      if ((m = t.match(new RegExp(`^(.+?) won ${esc} \\(`)))) out.push({ at: l.at, text: `${m[1]} picked him up off waivers` });
-      else if ((m = t.match(new RegExp(`^(.+?) won .*, dropping ${esc}\\.`)))) out.push({ at: l.at, text: `${m[1]} dropped him` });
+      if ((m = t.match(new RegExp(`^(.+?) won ${esc} \\(`))))
+        out.push({ at: l.at, text: `${m[1]} picked him up off waivers` });
+      else if ((m = t.match(new RegExp(`^(.+?) won .*, dropping ${esc}\\.`))))
+        out.push({ at: l.at, text: `${m[1]} dropped him` });
       else if (t.startsWith(`${name} cleared waivers`)) out.push({ at: l.at, text: "Cleared waivers, free agent" });
     } else if (l.kind === "trade") {
       if ((m = t.match(/^Trade done: (.+?) sent (.*) to (.+?) for (.*)\.$/))) {
@@ -197,7 +223,8 @@ function betaMoves(log: LogEntry[], name: string): Move[] {
         // A three-way trade: "A sent X to B; B sent Y to C; C sent Z to A."
         for (const part of m[1].split("; ")) {
           const leg = part.match(/^(.+?) sent (.*) to (.+)$/);
-          if (leg && leg[2].split(", ").includes(name)) out.push({ at: l.at, text: `Traded from ${leg[1]} to ${leg[3]} (three-way trade)` });
+          if (leg && leg[2].split(", ").includes(name))
+            out.push({ at: l.at, text: `Traded from ${leg[1]} to ${leg[3]} (three-way trade)` });
         }
       }
     }
@@ -235,9 +262,26 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
       variant="persistent"
       anchor="right"
       open
-      slotProps={{ paper: { sx: { width: PANEL_WIDTH, maxWidth: "100vw", backgroundImage: "none", borderLeft: 1, borderColor: "divider", boxShadow: 8, zIndex: (t) => t.zIndex.appBar + 1 } } }}
+      slotProps={{
+        paper: {
+          sx: {
+            width: PANEL_WIDTH,
+            maxWidth: "100vw",
+            backgroundImage: "none",
+            borderLeft: 1,
+            borderColor: "divider",
+            boxShadow: 8,
+            zIndex: (t) => t.zIndex.appBar + 1,
+          },
+        },
+      }}
     >
-      <IconButton aria-label="Close player" onClick={onClose} size="small" sx={{ position: "absolute", top: 8, right: 8, zIndex: 1 }}>
+      <IconButton
+        aria-label="Close player"
+        onClick={onClose}
+        size="small"
+        sx={{ position: "absolute", top: 8, right: 8, zIndex: 1 }}
+      >
         <CloseIcon fontSize="small" />
       </IconButton>
       {children}
@@ -246,7 +290,8 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
 }
 
 function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInput | null; onClose: () => void }) {
-  const { league, me, state, live, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, gameOf, run, busy } = useBeta();
+  const { league, me, state, live, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, gameOf, run, busy } =
+    useBeta();
   // The league site is open to everyone, so it reads the public copies.
   const open = !!league;
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
@@ -280,21 +325,45 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   // can't be asked for the draft, and the trackers only list notable pickups, so this is as far
   // back as the site can see for most players.
   const startedAt = state.log.find((l) => l.text.startsWith("The beta started"))?.at ?? 0;
-  const seedOwner = seed ? Object.entries(seed.teams).find(([, t]) => t.roster.some((r) => r.name === p.name))?.[0] : undefined;
-  if (!league && !state.ss && seedOwner && !moves.some((m) => (!startedAt || m.at <= startedAt) && (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`))))
+  const seedOwner = seed
+    ? Object.entries(seed.teams).find(([, t]) => t.roster.some((r) => r.name === p.name))?.[0]
+    : undefined;
+  if (
+    !league &&
+    !state.ss &&
+    seedOwner &&
+    !moves.some(
+      (m) =>
+        (!startedAt || m.at <= startedAt) &&
+        (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`)),
+    )
+  )
     moves.push({ at: startedAt, text: `On ${seedOwner}'s team when the beta started` });
   moves.sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
   const until = owner ? null : waiverUntil(state, p, now);
   const onWire = !league && (until !== null || (!owner && lockedOf(p)));
   // A bench or IR player can be dropped even after he plays.
-  const benched = owner === me && state.teams[owner!].roster.some((r) => r.id === p.id && (r.slot === "BN" || r.slot === "IR"));
+  const benched =
+    owner === me && state.teams[owner!].roster.some((r) => r.id === p.id && (r.slot === "BN" || r.slot === "IR"));
   const pts = pointsOf(p);
   const proj = projOf(p);
 
   // Phones: React sits in the card's top corner. Opened from a matchup it's about that lineup;
   // anywhere else, about where he is on another team's roster this week.
-  const reactTo: ChatTargetInput | null = react ?? (owner && owner !== me ? { kind: "lineup", week: state.week, manager: owner, playerId: p.id, ...(league ? { yahoo: true as const, name: p.name, slot: state.teams[owner].roster.find((r) => r.id === p.id)?.slot } : {}) } : null);
+  const reactTo: ChatTargetInput | null =
+    react ??
+    (owner && owner !== me
+      ? {
+          kind: "lineup",
+          week: state.week,
+          manager: owner,
+          playerId: p.id,
+          ...(league
+            ? { yahoo: true as const, name: p.name, slot: state.teams[owner].roster.find((r) => r.id === p.id)?.slot }
+            : {}),
+        }
+      : null);
 
   const status = owner
     ? owner === me
@@ -312,7 +381,18 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
         </Box>
       )}
       <Stack direction="row" spacing={2} sx={{ px: 3, pt: 2.5, pr: 6, alignItems: "center" }}>
-        <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 72, height: 72, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
+        <Avatar
+          variant="rounded"
+          src={photoOf(p)}
+          alt=""
+          sx={{
+            width: 72,
+            height: 72,
+            bgcolor: "action.hover",
+            color: "text.secondary",
+            "& img": { objectFit: "cover" },
+          }}
+        >
           {p.pos}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
@@ -323,15 +403,27 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
             {p.pos} · {p.team}
           </Typography>
           <Stack direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: "wrap", rowGap: 0.5 }}>
-            <Chip size="small" label={status} color={owner ? "default" : "success"} variant={owner ? "outlined" : "filled"} />
+            <Chip
+              size="small"
+              label={status}
+              color={owner ? "default" : "success"}
+              variant={owner ? "outlined" : "filled"}
+            />
             <InjuryTag p={p} />
             {pts !== null && <Chip size="small" color="primary" label={`${pts.toFixed(2)} pts this week`} />}
-            {pts === null && proj !== null && <Chip size="small" variant="outlined" label={`${proj.toFixed(2)} projected this week`} />}
+            {pts === null && proj !== null && (
+              <Chip size="small" variant="outlined" label={`${proj.toFixed(2)} projected this week`} />
+            )}
           </Stack>
         </Box>
       </Stack>
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth" sx={{ mt: 1.5, borderBottom: 1, borderColor: "divider" }}>
+      <Tabs
+        value={tab}
+        onChange={(_, v) => setTab(v)}
+        variant="fullWidth"
+        sx={{ mt: 1.5, borderBottom: 1, borderColor: "divider" }}
+      >
         <Tab value="overview" label="Overview" />
         <Tab value="log" label="Game log" />
         <Tab value="stats" label="Stats" />
@@ -351,9 +443,20 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                   <Box
                     component="li"
                     key={`${mv.at}-${i}`}
-                    sx={{ display: "flex", gap: 1.5, alignItems: "baseline", py: 0.75, borderBottom: i < moves.length - 1 ? 1 : 0, borderColor: "divider" }}
+                    sx={{
+                      display: "flex",
+                      gap: 1.5,
+                      alignItems: "baseline",
+                      py: 0.75,
+                      borderBottom: i < moves.length - 1 ? 1 : 0,
+                      borderColor: "divider",
+                    }}
                   >
-                    <Typography variant="body2" color="text.secondary" sx={{ width: 52, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ width: 52, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}
+                    >
                       {mv.at ? new Date(mv.at).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}
                     </Typography>
                     <Typography variant="body2">{mv.text}</Typography>
@@ -374,7 +477,15 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                 <LiveGameBox
                   game={thisWeek?.games[p.team] ?? null}
                   entry={thisWeek ? liveEntryOf(thisWeek, p) : null}
-                  opponent={g === "bye" ? "Bye week" : g === "out" ? "Eliminated" : g ? `${g.home ? "vs" : "@"} ${g.opp}` : undefined}
+                  opponent={
+                    g === "bye"
+                      ? "Bye week"
+                      : g === "out"
+                        ? "Eliminated"
+                        : g
+                          ? `${g.home ? "vs" : "@"} ${g.opp}`
+                          : undefined
+                  }
                   projected={proj}
                 />
               );
@@ -389,7 +500,10 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
             {profile === undefined ? (
               <CircularProgress size={24} />
             ) : profile && profile.bio.length > 0 ? (
-              <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2, rowGap: 0.5 }}>
+              <Box
+                component="dl"
+                sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2, rowGap: 0.5 }}
+              >
                 {profile.bio.map(([k, v]) => (
                   <Box key={k} sx={{ display: "contents" }}>
                     <Typography component="dt" variant="body2" color="text.secondary">
@@ -403,7 +517,11 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
               </Box>
             ) : (
               <Typography variant="body2" color="text.secondary">
-                {p.pos === "DEF" ? "Team defenses don't have a bio." : id ? "His bio isn't available right now." : "His bio needs the player list rebuilt (npm run beta:players)."}
+                {p.pos === "DEF"
+                  ? "Team defenses don't have a bio."
+                  : id
+                    ? "His bio isn't available right now."
+                    : "His bio needs the player list rebuilt (npm run beta:players)."}
               </Typography>
             )}
             <Box>
@@ -446,11 +564,25 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
         {tab === "log" &&
           profile !== undefined &&
-          (profile?.gamelog ? <PlayerStatTable t={profile.gamelog} /> : <Typography color="text.secondary">No games this season, or ESPN isn&apos;t answering right now.</Typography>)}
+          (profile?.gamelog ? (
+            <PlayerStatTable t={profile.gamelog} />
+          ) : (
+            <Typography color="text.secondary">
+              No games this season, or ESPN isn&apos;t answering right now.
+            </Typography>
+          ))}
 
         {tab === "stats" &&
           profile !== undefined &&
-          (profile && profile.stats.length > 0 ? profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />) : <Typography color="text.secondary">{p.pos === "DEF" ? "Team defenses don't have season stats here. Their points are on the Game log tab." : "No season stats available right now."}</Typography>)}
+          (profile && profile.stats.length > 0 ? (
+            profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />)
+          ) : (
+            <Typography color="text.secondary">
+              {p.pos === "DEF"
+                ? "Team defenses don't have season stats here. Their points are on the Game log tab."
+                : "No season stats available right now."}
+            </Typography>
+          ))}
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2, flexWrap: "wrap", rowGap: 1 }}>
@@ -459,15 +591,19 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
         <Button onClick={onClose}>Close</Button>
         {owner && owner === me ? (
           <YahooLock>
-          <Button
-            color="error"
-            disabled={busy || (lockedOf(p) && !benched)}
-            onClick={async () => {
-              if (window.confirm(`Drop ${p.name}? He goes on waivers for at least 2 days.`) && (await run("drop", { playerId: p.id }))) onClose();
-            }}
-          >
-            Drop
-          </Button>
+            <Button
+              color="error"
+              disabled={busy || (lockedOf(p) && !benched)}
+              onClick={async () => {
+                if (
+                  window.confirm(`Drop ${p.name}? He goes on waivers for at least 2 days.`) &&
+                  (await run("drop", { playerId: p.id }))
+                )
+                  onClose();
+              }}
+            >
+              Drop
+            </Button>
           </YahooLock>
         ) : owner ? (
           <YahooLock>
@@ -485,7 +621,9 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
       </DialogActions>
 
       {adding && <AddDialog player={p} onClose={() => setAdding(false)} />}
-      {trading && owner && <ProposeDialog initial={{ to: owner, getPlayers: [p.id] }} onClose={() => setTrading(false)} />}
+      {trading && owner && (
+        <ProposeDialog initial={{ to: owner, getPlayers: [p.id] }} onClose={() => setTrading(false)} />
+      )}
     </CardShell>
   );
 }

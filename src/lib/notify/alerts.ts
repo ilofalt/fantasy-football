@@ -20,7 +20,12 @@ const CLOSE = 10;
 const BLOWOUT = 20;
 
 /** `safe`: a playoff or placement game, so losing it doesn't lead to the Toilet Bowl. */
-export function resultAlert(me: { manager: string; points: number }, them: { manager: string; points: number }, week: number, safe = false): Alert {
+export function resultAlert(
+  me: { manager: string; points: number },
+  them: { manager: string; points: number },
+  week: number,
+  safe = false,
+): Alert {
   const margin = Math.round(Math.abs(me.points - them.points) * 100) / 100;
   const by = margin.toFixed(2);
   const score = `${me.points.toFixed(2)} to ${them.points.toFixed(2)}`;
@@ -41,13 +46,21 @@ export function resultAlert(me: { manager: string; points: number }, them: { man
             ? `You pulled an Abiy! Get training for the combine! You lost to ${name} by ${by}`
             : `You lost to ${name} by ${by}`;
   const line = margin === 0 ? "" : roast(won ? name : me.manager, won ? "them" : "you", `${week}|final|${score}`);
-  return { to: me.manager, title: `Week ${week} final: ${score}`, body: line ? `${body.replace(/\.$/, "")}. ${line}` : body };
+  return {
+    to: me.manager,
+    title: `Week ${week} final: ${score}`,
+    body: line ? `${body.replace(/\.$/, "")}. ${line}` : body,
+  };
 }
 
 /** The same for a team on a bye: no result, but its lineup still scored. */
 export function byeAlert(manager: string, points: number, rank: number, teams: number, week: number): Alert {
   const line = rank <= 3 ? " And nobody to beat with it." : rank > teams - 3 ? " Good week to have off." : "";
-  return { to: manager, title: `Week ${week}: you scored ${points.toFixed(2)}`, body: `You had a bye, and that was the ${rank === 1 ? "best" : `${ordinal(rank)}-best`} score of the week.${line} Your recap is up.` };
+  return {
+    to: manager,
+    title: `Week ${week}: you scored ${points.toFixed(2)}`,
+    body: `You had a bye, and that was the ${rank === 1 ? "best" : `${ordinal(rank)}-best`} score of the week.${line} Your recap is up.`,
+  };
 }
 
 /** The Toilet Bowl's games in a week, by manager. A game still waiting on an earlier result isn't listed. */
@@ -89,17 +102,39 @@ export function touchdownsIn(live: LivePoints, before: Touchdowns = {}): Touchdo
 }
 
 const listOf = (counts: number[]) =>
-  counts.flatMap((n, i) => (n > 0 ? [n === 1 ? WORDS[i] : `${n} ${WORDS[i].replace(/touchdown( pass| catch)?$/, (_, x) => (x ? `touchdown${x}es` : "touchdowns"))}`] : [])).join(" and ");
+  counts
+    .flatMap((n, i) =>
+      n > 0
+        ? [
+            n === 1
+              ? WORDS[i]
+              : `${n} ${WORDS[i].replace(/touchdown( pass| catch)?$/, (_, x) => (x ? `touchdown${x}es` : "touchdowns"))}`,
+          ]
+        : [],
+    )
+    .join(" and ");
 
 /**
  * One alert for each of a team's players who has scored since the last look, with the score of the matchup
  * and a roast of whoever's behind. Bench players count too. Both teams carry their live points.
  */
-export function touchdownAlerts(team: RosterTeam, opponent: RosterTeam, before: Touchdowns, after: Touchdowns, live: LivePoints, now: number): Alert[] {
+export function touchdownAlerts(
+  team: RosterTeam,
+  opponent: RosterTeam,
+  before: Touchdowns,
+  after: Touchdowns,
+  live: LivePoints,
+  now: number,
+): Alert[] {
   return team.players.flatMap((p) => {
     const game = live.games[p.nflTeam];
     // Only while his game is on or just over: a scoring change days later isn't news.
-    if (!game || game.state === "pre" || (game.state === "post" && (!game.start || now - Date.parse(game.start) >= POST_GAME_MS))) return [];
+    if (
+      !game ||
+      game.state === "pre" ||
+      (game.state === "post" && (!game.start || now - Date.parse(game.start) >= POST_GAME_MS))
+    )
+      return [];
     const def = p.position === "DEF";
     const key = def ? `DEF|${p.nflTeam}` : playerKey(p.name, p.nflTeam);
     const fresh = (after[key] ?? []).map((n, i) => n - (before[key]?.[i] ?? 0));
@@ -108,8 +143,20 @@ export function touchdownAlerts(team: RosterTeam, opponent: RosterTeam, before: 
     const what = `${listOf(fresh)}${p.slot === "BN" || p.slot === "IR" ? " (on your bench)" : ""}${entry ? `, ${entry.points.toFixed(2)} points` : ""}`;
     const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
     const [won, name] = [mine > theirs, opponent.manager];
-    const score = mine === theirs ? `You and ${name} are tied at ${mine.toFixed(2)}.` : `You're ${won ? "beating" : "losing to"} ${name} ${mine.toFixed(2)} to ${theirs.toFixed(2)}.`;
-    const line = mine === theirs ? "" : roast(won ? name : team.manager, won ? "them" : "you", `${live.week}|${key}|${after[key]}`);
-    return [{ to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim() }];
+    const score =
+      mine === theirs
+        ? `You and ${name} are tied at ${mine.toFixed(2)}.`
+        : `You're ${won ? "beating" : "losing to"} ${name} ${mine.toFixed(2)} to ${theirs.toFixed(2)}.`;
+    const line =
+      mine === theirs
+        ? ""
+        : roast(won ? name : team.manager, won ? "them" : "you", `${live.week}|${key}|${after[key]}`);
+    return [
+      {
+        to: team.manager,
+        title: `Touchdown! ${p.name}`,
+        body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim(),
+      },
+    ];
   });
 }

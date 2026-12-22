@@ -2,12 +2,23 @@ import type { LivePoints } from "../../../src/lib/live/types";
 import { staleness } from "../watch";
 
 const KICKOFF = Date.parse("2026-12-20T18:00:00Z");
-const schedule = { season: 2026, weeks: { "16": { DAL: { start: "2026-12-20T18:00Z" }, NYG: { start: "2026-12-20T18:00Z" } } } };
+const schedule = {
+  season: 2026,
+  weeks: { "16": { DAL: { start: "2026-12-20T18:00Z" }, NYG: { start: "2026-12-20T18:00Z" } } },
+};
 const noSchedule = { season: 2026, weeks: {} };
 const min = 60_000;
 
 const live = (updatedAt: number, games: LivePoints["games"] = {}): LivePoints =>
-  ({ season: 2026, seasonType: 2, week: 16, updatedAt: new Date(updatedAt).toISOString(), games, players: {}, defenses: {} }) as LivePoints;
+  ({
+    season: 2026,
+    seasonType: 2,
+    week: 16,
+    updatedAt: new Date(updatedAt).toISOString(),
+    games,
+    players: {},
+    defenses: {},
+  }) as LivePoints;
 
 describe("staleness", () => {
   it("is fine while the file keeps updating during a game", () => {
@@ -38,7 +49,9 @@ describe("staleness", () => {
     const on = live(now - 20 * min, { KC: { state: "in", detail: "Q2 3:00" } });
     expect(staleness(on, now, noSchedule)).toMatch(/20 minutes old/);
     // The scoreboard stopped before kickoff: the game still reads "pre" long after it started.
-    const stuck = live(KICKOFF - 30 * min, { KC: { state: "pre", detail: "Sun 11:00 AM", start: "2026-12-20T18:00Z" } });
+    const stuck = live(KICKOFF - 30 * min, {
+      KC: { state: "pre", detail: "Sun 11:00 AM", start: "2026-12-20T18:00Z" },
+    });
     expect(staleness(stuck, now, noSchedule)).toMatch(/90 minutes old/);
   });
 });

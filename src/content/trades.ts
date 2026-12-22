@@ -69,7 +69,14 @@ export const tradeSources: TradeSource[] = [
     sides: [
       {
         manager: "Nicholas",
-        received: [{ name: "DeMario Douglas", position: "WR · NE", points: { 8: 15.1, 13: 9.6, 14: 6.6, 15: 3.5 }, note: "Since dropped" }],
+        received: [
+          {
+            name: "DeMario Douglas",
+            position: "WR · NE",
+            points: { 8: 15.1, 13: 9.6, 14: 6.6, 15: 3.5 },
+            note: "Since dropped",
+          },
+        ],
       },
       {
         manager: "Chris",
@@ -125,9 +132,7 @@ export const tradeSources: TradeSource[] = [
       },
       {
         manager: "Daniel",
-        received: [
-          { name: "George Pickens", position: "WR · DAL", note: "Out in Week 9, 36 in Week 10" },
-        ],
+        received: [{ name: "George Pickens", position: "WR · DAL", note: "Out in Week 9, 36 in Week 10" }],
       },
     ],
     verdict: "Isaiah",
@@ -175,7 +180,12 @@ export const tradeSources: TradeSource[] = [
         manager: "Andrew",
         received: [
           { name: "Denzel Boston", position: "WR · CLE", points: { 5: 12.12 } },
-          { name: "Adonai Mitchell", position: "WR · NYJ", points: { 5: 0, 6: 0, 7: 0, 8: 23.2 }, note: "Now on Isaiah's roster" },
+          {
+            name: "Adonai Mitchell",
+            position: "WR · NYJ",
+            points: { 5: 0, 6: 0, 7: 0, 8: 23.2 },
+            note: "Now on Isaiah's roster",
+          },
         ],
       },
       {
@@ -201,15 +211,30 @@ export const tradeSources: TradeSource[] = [
       {
         manager: "Raymond",
         received: [
-          { name: "Ollie Gordon II", position: "RB · MIA", points: { 4: 17.5, 5: 17.8 }, note: "Traded to Chris on Nov 24" },
-          { name: "Kenyon Sadiq", position: "TE · NYJ", points: { 4: 0, 5: 0, 6: 1.7, 7: 0.6, 8: 2.7, 9: 5.9, 10: 0.3, 11: 4, 12: 0.9, 14: 2.4, 15: 12.3 }, note: "Since dropped" },
+          {
+            name: "Ollie Gordon II",
+            position: "RB · MIA",
+            points: { 4: 17.5, 5: 17.8 },
+            note: "Traded to Chris on Nov 24",
+          },
+          {
+            name: "Kenyon Sadiq",
+            position: "TE · NYJ",
+            points: { 4: 0, 5: 0, 6: 1.7, 7: 0.6, 8: 2.7, 9: 5.9, 10: 0.3, 11: 4, 12: 0.9, 14: 2.4, 15: 12.3 },
+            note: "Since dropped",
+          },
         ],
       },
       {
         manager: "Nicholas",
         received: [
           { name: "Stefon Diggs", position: "WR · WAS", points: { 4: 4, 5: 0 }, note: "Bye in Week 7" },
-          { name: "Noah Fant", position: "TE · NO", points: { 4: 0, 5: 0.7, 6: 0, 7: 1.1, 9: 1.7, 10: 0, 11: 2.4, 12: 0.9, 13: 9, 14: 0, 15: 0.7 }, note: "Since dropped" },
+          {
+            name: "Noah Fant",
+            position: "TE · NO",
+            points: { 4: 0, 5: 0.7, 6: 0, 7: 1.1, 9: 1.7, 10: 0, 11: 2.4, 12: 0.9, 13: 9, 14: 0, 15: 0.7 },
+            note: "Since dropped",
+          },
         ],
       },
     ],

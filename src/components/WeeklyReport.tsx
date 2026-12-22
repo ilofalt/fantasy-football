@@ -64,7 +64,9 @@ function ManagerRow({
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
       <TeamLogo manager={manager} logoUrl={logoUrl} />
-      <Typography sx={{ flex: 1, fontWeight: 600, color: muted ? "text.secondary" : "text.primary" }}>{manager}</Typography>
+      <Typography sx={{ flex: 1, fontWeight: 600, color: muted ? "text.secondary" : "text.primary" }}>
+        {manager}
+      </Typography>
       <Typography
         variant="h6"
         component="p"
@@ -78,7 +80,12 @@ function ManagerRow({
 
 function AwardCard({ card }: { card: ReportCard }) {
   return (
-    <Card variant="outlined" component="article" id={card.id} sx={{ p: 2.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
+    <Card
+      variant="outlined"
+      component="article"
+      id={card.id}
+      sx={{ p: 2.5, display: "flex", flexDirection: "column", gap: 1.5 }}
+    >
       <Stack direction="row" sx={{ alignItems: "center" }}>
         <Typography
           variant="overline"

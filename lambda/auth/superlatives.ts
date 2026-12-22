@@ -14,7 +14,10 @@ export async function getSuperlatives(store: AuthStore, manager: string): Promis
   const [ballots, revealed] = await Promise.all([store.listBallots(), store.getSuperlativesRevealed()]);
   const state: SuperlativesState = {
     myPicks: ballots.find((b) => b.manager === manager)?.picks ?? {},
-    voted: ballots.filter((b) => Object.keys(b.picks).length > 0).map((b) => b.manager).sort(),
+    voted: ballots
+      .filter((b) => Object.keys(b.picks).length > 0)
+      .map((b) => b.manager)
+      .sort(),
     revealed,
   };
   if (revealed || manager === COMMISSIONER) {
@@ -33,7 +36,7 @@ export async function getSuperlatives(store: AuthStore, manager: string): Promis
 export async function vote(
   store: AuthStore,
   manager: string,
-  input: { award?: unknown; pick?: unknown }
+  input: { award?: unknown; pick?: unknown },
 ): Promise<AuthResult> {
   const { award, pick } = input;
   const superlative = SUPERLATIVES.find((s) => s.id === award);
@@ -43,7 +46,11 @@ export async function vote(
     const candidate = candidatesFor(superlative).find((c) => c.value === pick);
     if (!candidate) return fail(400, "Pick one of the options.");
     if (candidate.involves.includes(manager)) {
-      const own = { manager: "You can't vote for yourself.", trade: "You can't vote for your own trade.", pickup: "You can't vote for your own pickup." };
+      const own = {
+        manager: "You can't vote for yourself.",
+        trade: "You can't vote for your own trade.",
+        pickup: "You can't vote for your own pickup.",
+      };
       return fail(400, own[superlative.kind]);
     }
   }

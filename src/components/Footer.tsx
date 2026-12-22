@@ -32,8 +32,7 @@ export default function Footer() {
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <FootballIcon size={18} />
           <Typography variant="body2" color="text.secondary">
-            © {new Date().getFullYear()} Isaiah Ofalt. Built with Next.js and
-            React.{" "}
+            © {new Date().getFullYear()} Isaiah Ofalt. Built with Next.js and React.{" "}
             <Link href="https://isaiahofalt.com" color="inherit">
               isaiahofalt.com
             </Link>

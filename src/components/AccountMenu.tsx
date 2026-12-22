@@ -31,7 +31,15 @@ type Mode = "login" | "signup";
  * stays one tidy line on every screen. `links` are extra pages listed in that menu (e.g. back to the
  * league site). `notifications` shows the switch for them.
  */
-export default function AccountMenu({ compact = false, notifications = false, links = [] }: { compact?: boolean; notifications?: boolean; links?: { label: string; href: string }[] }) {
+export default function AccountMenu({
+  compact = false,
+  notifications = false,
+  links = [],
+}: {
+  compact?: boolean;
+  notifications?: boolean;
+  links?: { label: string; href: string }[];
+}) {
   const { user, ready, login, signup, logout, loginOpen: open, openLogin, closeLogin } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -67,11 +75,26 @@ export default function AccountMenu({ compact = false, notifications = false, li
       <>
         <Box>
           <Tooltip title={`Signed in as ${user.manager}`}>
-            <IconButton size="small" aria-label={`Account menu for ${user.manager}`} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
-              <ManagerAvatar name={user.manager} size={32} sx={{ width: { xs: 30, sm: 32 }, height: { xs: 30, sm: 32 } }} />
+            <IconButton
+              size="small"
+              aria-label={`Account menu for ${user.manager}`}
+              aria-haspopup="menu"
+              onClick={(e) => setAnchor(e.currentTarget)}
+            >
+              <ManagerAvatar
+                name={user.manager}
+                size={32}
+                sx={{ width: { xs: 30, sm: 32 }, height: { xs: 30, sm: 32 } }}
+              />
             </IconButton>
           </Tooltip>
-          <Menu anchorEl={anchor} open={!!anchor} onClose={close} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+          <Menu
+            anchorEl={anchor}
+            open={!!anchor}
+            onClose={close}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+          >
             <MenuItem disabled sx={{ "&.Mui-disabled": { opacity: 1 }, gap: 1.25 }}>
               <ManagerAvatar name={user.manager} size={28} />
               <ListItemText primary={`Hi, ${user.manager}`} slotProps={{ primary: { sx: { fontWeight: 700 } } }} />

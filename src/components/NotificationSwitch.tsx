@@ -16,7 +16,8 @@ export const canAsk = () => NOTIFICATIONS_ON && supported() && Notification.perm
 const CHANGED = "ff-notifications-changed";
 
 /** The server's key as the bytes every browser takes. */
-const keyBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const keyBytes = (key: string) =>
+  Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
 /** A problem worth showing as it is. */
 class Problem extends Error {}
@@ -36,7 +37,9 @@ async function save(s: PushSubscription, off: boolean): Promise<number> {
 
 /** The page's service worker, which shows the notifications. */
 async function worker(): Promise<ServiceWorkerRegistration> {
-  const waited = new Promise<never>((_, no) => setTimeout(() => no(new Problem("The app isn't ready yet. Close it, open it again and retry.")), 10_000));
+  const waited = new Promise<never>((_, no) =>
+    setTimeout(() => no(new Problem("The app isn't ready yet. Close it, open it again and retry.")), 10_000),
+  );
   return Promise.race([navigator.serviceWorker.ready, waited]);
 }
 
@@ -66,7 +69,11 @@ export function useNotifications() {
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (!NOTIFICATIONS_ON || !supported()) return;
-    const check = () => navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => setOn(!!s && Notification.permission === "granted")).catch(() => {});
+    const check = () =>
+      navigator.serviceWorker.ready
+        .then((r) => r.pushManager.getSubscription())
+        .then((s) => setOn(!!s && Notification.permission === "granted"))
+        .catch(() => {});
     check();
     window.addEventListener(CHANGED, check);
     return () => window.removeEventListener(CHANGED, check);
@@ -75,12 +82,21 @@ export function useNotifications() {
   const run = async (work: () => Promise<void>) => {
     setNote(null);
     // iPhones only offer notifications to a site that's been added to the Home Screen.
-    if (!supported()) return setNote(/iPad|iPhone|iPod/.test(navigator.userAgent) ? "Add the site to your Home Screen and turn them on there" : "This browser can't show notifications");
+    if (!supported())
+      return setNote(
+        /iPad|iPhone|iPod/.test(navigator.userAgent)
+          ? "Add the site to your Home Screen and turn them on there"
+          : "This browser can't show notifications",
+      );
     setBusy(true);
     try {
       await work();
     } catch (err) {
-      setNote(err instanceof Problem ? err.message : `Couldn't change notifications: ${(err as Error).message || "no answer"}`);
+      setNote(
+        err instanceof Problem
+          ? err.message
+          : `Couldn't change notifications: ${(err as Error).message || "no answer"}`,
+      );
     } finally {
       setBusy(false);
     }
@@ -89,7 +105,8 @@ export function useNotifications() {
   const turnOn = () =>
     run(async () => {
       // Asked first: phones only allow it straight after a tap.
-      if ((await Notification.requestPermission()) !== "granted") throw new Problem("Notifications are blocked in your settings");
+      if ((await Notification.requestPermission()) !== "granted")
+        throw new Problem("Notifications are blocked in your settings");
       const sub = await signUp(await worker());
       let sent: number;
       try {
@@ -102,7 +119,9 @@ export function useNotifications() {
       }
       setOn(true);
       window.dispatchEvent(new Event(CHANGED));
-      setNote(sent >= 200 && sent < 300 ? "Test sent" : `They're on, but the test didn't go out (${sent || "no answer"})`);
+      setNote(
+        sent >= 200 && sent < 300 ? "Test sent" : `They're on, but the test didn't go out (${sent || "no answer"})`,
+      );
     });
 
   const turnOff = () =>
@@ -143,7 +162,10 @@ export function NotificationMenuItem() {
   // A list, not a fragment: the menu moves the focus between its items.
   return [
     <MenuItem key="switch" onClick={on ? turnOff : turnOn} disabled={busy} sx={sx}>
-      <ListItemText primary={on ? "Turn off notifications" : "Turn on notifications"} secondary={on ? undefined : note} />
+      <ListItemText
+        primary={on ? "Turn off notifications" : "Turn on notifications"}
+        secondary={on ? undefined : note}
+      />
     </MenuItem>,
     on && (
       <MenuItem key="test" onClick={turnOn} disabled={busy} sx={sx}>

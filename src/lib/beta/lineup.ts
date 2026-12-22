@@ -10,13 +10,25 @@ const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
 
 /** `superflex`: Second Season's lineup, where the quarterback's spot takes anyone. */
 export function bestLineup(players: Projected[], superflex = false): number {
-  const by = (pos: string) => players.filter((p) => p.pos === pos).map((p) => p.proj).sort((a, b) => b - a);
-  const qb = by("QB"), rb = by("RB"), wr = by("WR"), te = by("TE"), k = by("K"), def = by("DEF");
+  const by = (pos: string) =>
+    players
+      .filter((p) => p.pos === pos)
+      .map((p) => p.proj)
+      .sort((a, b) => b - a);
+  const qb = by("QB"),
+    rb = by("RB"),
+    wr = by("WR"),
+    te = by("TE"),
+    k = by("K"),
+    def = by("DEF");
   if (superflex) {
     // Position spots first, then the best player left at FLEX, then the best of everyone still left.
     const rest = [...rb.slice(2), ...wr.slice(2), ...te.slice(1)].sort((a, b) => b - a);
     const last = Math.max(0, qb[0] ?? 0, rest[1] ?? 0);
-    return Math.round((sum(rb.slice(0, 2)) + sum(wr.slice(0, 2)) + (te[0] ?? 0) + Math.max(0, rest[0] ?? 0) + last) * 100) / 100;
+    return (
+      Math.round((sum(rb.slice(0, 2)) + sum(wr.slice(0, 2)) + (te[0] ?? 0) + Math.max(0, rest[0] ?? 0) + last) * 100) /
+      100
+    );
   }
   const core = (qb[0] ?? 0) + sum(rb.slice(0, 2)) + sum(wr.slice(0, 2)) + (te[0] ?? 0) + (k[0] ?? 0) + (def[0] ?? 0);
   const flex = Math.max(0, ...rb.slice(2), ...wr.slice(2), ...te.slice(1));
@@ -42,7 +54,13 @@ export interface LineupPlayer {
 
 const STARTING = ["QB", "RB", "RB", "WR", "WR", "TE", "K", "DEF", "W/R/T"] as const;
 const FITS: Record<string, readonly string[]> = {
-  QB: ["QB"], RB: ["RB"], WR: ["WR"], TE: ["TE"], K: ["K"], DEF: ["DEF"], "W/R/T": ["RB", "WR", "TE"],
+  QB: ["QB"],
+  RB: ["RB"],
+  WR: ["WR"],
+  TE: ["TE"],
+  K: ["K"],
+  DEF: ["DEF"],
+  "W/R/T": ["RB", "WR", "TE"],
 };
 /** Second Season: no kicker or defense, and the "QB" spot is a superflex, filled last from everyone left. */
 const SF_STARTING = ["RB", "RB", "WR", "WR", "TE", "W/R/T", "QB"] as const;
@@ -70,7 +88,12 @@ export function optimalLineup(players: LineupPlayer[], superflex = false): Recor
   }
   // Highest projection first; on a tie, whoever is starting now keeps the spot.
   const value = (p: LineupPlayer) => p.proj ?? 0;
-  free.sort((a, b) => value(b) - value(a) || Number(isStarterSlot(b.slot)) - Number(isStarterSlot(a.slot)) || a.name.localeCompare(b.name));
+  free.sort(
+    (a, b) =>
+      value(b) - value(a) ||
+      Number(isStarterSlot(b.slot)) - Number(isStarterSlot(a.slot)) ||
+      a.name.localeCompare(b.name),
+  );
   const taken = new Set<string>();
   for (const slot of starting) {
     if (open[slot] <= 0) continue;
@@ -91,7 +114,13 @@ export function optimalLineup(players: LineupPlayer[], superflex = false): Recor
  * shuffle two starters between RB and FLEX for nothing; this undoes that. Null if it can't place
  * everyone (then the first arrangement stands).
  */
-function keepSpots(free: LineupPlayer[], picked: Record<string, string>, leftOpen: Record<string, number>, starting: readonly string[], fits: Record<string, readonly string[]>): Record<string, string> | null {
+function keepSpots(
+  free: LineupPlayer[],
+  picked: Record<string, string>,
+  leftOpen: Record<string, number>,
+  starting: readonly string[],
+  fits: Record<string, readonly string[]>,
+): Record<string, string> | null {
   const starters = free.filter((p) => isStarterSlot(picked[p.id]));
   // Spots open to the free players: what the locked players didn't take, before any were filled.
   const open: Record<string, number> = { ...leftOpen };
@@ -134,7 +163,8 @@ export function lineupProblems(players: (LineupPlayer & { bye: boolean })[]): Li
   const counts: Record<string, number> = {};
   for (const p of players) if (isStarterSlot(p.slot)) counts[p.slot] = (counts[p.slot] ?? 0) + 1;
   const need: Record<string, number> = { QB: 1, RB: 2, WR: 2, TE: 1, "W/R/T": 1, K: 1, DEF: 1 };
-  for (const [slot, n] of Object.entries(need)) for (let i = counts[slot] ?? 0; i < n; i++) out.push({ kind: "empty", slot });
+  for (const [slot, n] of Object.entries(need))
+    for (let i = counts[slot] ?? 0; i < n; i++) out.push({ kind: "empty", slot });
   for (const p of players) {
     if (!isStarterSlot(p.slot) || p.locked) continue;
     if (p.bye) out.push({ kind: "bye", slot: p.slot, name: p.name });

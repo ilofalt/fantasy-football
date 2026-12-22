@@ -50,7 +50,8 @@ export interface PlacementGame extends BracketGame {
   place: number;
 }
 
-export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
+export const ordinal = (n: number) =>
+  `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 export const placeLabel = (place: number) => `${ordinal(place)} place game`;
 
 export interface PostseasonBracket {
@@ -60,7 +61,10 @@ export interface PostseasonBracket {
   placement?: PlacementGame[];
 }
 
-const from = (label: string, week: number, take: SlotSource["take"], of: SlotSource["of"]): Slot => ({ label, from: { week, take, of } });
+const from = (label: string, week: number, take: SlotSource["take"], of: SlotSource["of"]): Slot => ({
+  label,
+  from: { week, take, of },
+});
 
 export const playoffBracket: PostseasonBracket = {
   advances: "winner",
@@ -68,7 +72,10 @@ export const playoffBracket: PostseasonBracket = {
     {
       week: 15,
       name: "Round 1",
-      games: [{ slots: [{ seed: 3 }, { seed: 6 }], scores: [105.68, 117.88] }, { slots: [{ seed: 4 }, { seed: 5 }], scores: [121.98, 114.7] }],
+      games: [
+        { slots: [{ seed: 3 }, { seed: 6 }], scores: [105.68, 117.88] },
+        { slots: [{ seed: 4 }, { seed: 5 }], scores: [121.98, 114.7] },
+      ],
       byes: [1, 2],
     },
     {
@@ -97,7 +104,10 @@ export const toiletBowlBracket: PostseasonBracket = {
     {
       week: 15,
       name: "Round 1",
-      games: [{ slots: [{ seed: 7 }, { seed: 10 }], scores: [117.54, 113.74] }, { slots: [{ seed: 8 }, { seed: 9 }], scores: [116.34, 125.94] }],
+      games: [
+        { slots: [{ seed: 7 }, { seed: 10 }], scores: [117.54, 113.74] },
+        { slots: [{ seed: 8 }, { seed: 9 }], scores: [116.34, 125.94] },
+      ],
       byes: [11, 12],
     },
     {

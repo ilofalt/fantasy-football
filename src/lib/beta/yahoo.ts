@@ -33,7 +33,11 @@ export function yahooActivity(year = SEASON): LogEntry[] {
     const key = `${d.manager}|${d.player}|${d.dropped}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ at: parseDay(d.dropped, year), kind: "drop", text: `${d.manager} dropped ${d.player} (${d.position}).` });
+    out.push({
+      at: parseDay(d.dropped, year),
+      kind: "drop",
+      text: `${d.manager} dropped ${d.player} (${d.position}).`,
+    });
   }
   for (const t of trades) {
     const [a, b] = t.sides;

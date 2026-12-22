@@ -8,9 +8,20 @@ export function mergePrefs(saved: Prefs, patch: Prefs): Prefs {
   const out: Prefs = {};
   if (patch.watch) out.watch = { ...saved.watch, ...patch.watch };
   if (patch.notices) out.notices = { ...saved.notices, ...patch.notices };
-  if (patch.chatRead) out.chatRead = Object.fromEntries([...new Set([...Object.keys(saved.chatRead ?? {}), ...Object.keys(patch.chatRead)])].map((k) => [k, later(saved.chatRead?.[k], patch.chatRead?.[k])]));
-  if (patch.inboxSeen) out.inboxSeen = Object.fromEntries([...new Set([...Object.keys(saved.inboxSeen ?? {}), ...Object.keys(patch.inboxSeen)])].map((k) => [k, later(saved.inboxSeen?.[k], patch.inboxSeen?.[k])]));
+  if (patch.chatRead)
+    out.chatRead = Object.fromEntries(
+      [...new Set([...Object.keys(saved.chatRead ?? {}), ...Object.keys(patch.chatRead)])].map((k) => [
+        k,
+        later(saved.chatRead?.[k], patch.chatRead?.[k]),
+      ]),
+    );
+  if (patch.inboxSeen)
+    out.inboxSeen = Object.fromEntries(
+      [...new Set([...Object.keys(saved.inboxSeen ?? {}), ...Object.keys(patch.inboxSeen)])].map((k) => [
+        k,
+        later(saved.inboxSeen?.[k], patch.inboxSeen?.[k]),
+      ]),
+    );
   if (patch.recapSeen !== undefined) out.recapSeen = later(saved.recapSeen, patch.recapSeen);
   return out;
 }
-

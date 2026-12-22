@@ -14,7 +14,13 @@ export interface Prefs {
   inboxSeen?: Record<string, number>;
 }
 
-export const PREF_KEYS = ["watch", "chatRead", "notices", "recapSeen", "inboxSeen"] as const satisfies readonly (keyof Prefs)[];
+export const PREF_KEYS = [
+  "watch",
+  "chatRead",
+  "notices",
+  "recapSeen",
+  "inboxSeen",
+] as const satisfies readonly (keyof Prefs)[];
 
 /** The most a manager's settings can take, so nobody fills the table. */
 export const MAX_PREFS_BYTES = 40_000;

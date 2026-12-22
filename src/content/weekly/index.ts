@@ -12,4 +12,15 @@ import week6 from "./week-6.json";
 
 // One file per week of lineups, newest first. To publish a new weekly report,
 // add week-N.json (same shape as week-14.json) and put it at the top of this list.
-export const weeklyData: WeekData[] = [week15 as WeekData, week14 as WeekData, week13 as WeekData, week12 as WeekData, week11 as WeekData, week10 as WeekData, week9 as WeekData, week8 as WeekData, week7 as WeekData, week6 as WeekData];
+export const weeklyData: WeekData[] = [
+  week15 as WeekData,
+  week14 as WeekData,
+  week13 as WeekData,
+  week12 as WeekData,
+  week11 as WeekData,
+  week10 as WeekData,
+  week9 as WeekData,
+  week8 as WeekData,
+  week7 as WeekData,
+  week6 as WeekData,
+];

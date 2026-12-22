@@ -203,8 +203,26 @@ export function buildReport(week: WeekData): ReportCard[] {
   const byPoints = [...lines].sort((a, b) => b.points - a.points);
   const high = byPoints[0];
   const low = byPoints[byPoints.length - 1];
-  cards.push({ kind: "manager", id: "highest-scorer", title: "Highest Scorer", emoji: "😎", text: `${high.manager} put up the top score of the week.`, manager: high.manager, points: high.points, logoUrl: logo(high.manager) });
-  cards.push({ kind: "manager", id: "lowest-scorer", title: "Lowest Scorer", emoji: "💩", text: `${low.manager} put up the lowest score of the week.`, manager: low.manager, points: low.points, logoUrl: logo(low.manager) });
+  cards.push({
+    kind: "manager",
+    id: "highest-scorer",
+    title: "Highest Scorer",
+    emoji: "😎",
+    text: `${high.manager} put up the top score of the week.`,
+    manager: high.manager,
+    points: high.points,
+    logoUrl: logo(high.manager),
+  });
+  cards.push({
+    kind: "manager",
+    id: "lowest-scorer",
+    title: "Lowest Scorer",
+    emoji: "💩",
+    text: `${low.manager} put up the lowest score of the week.`,
+    manager: low.manager,
+    points: low.points,
+    logoUrl: logo(low.manager),
+  });
 
   const vsProj = (l: ManagerLine) => (l.projected > 0 ? (l.points - l.projected) / l.projected : 0);
   const byProj = [...lines].sort((a, b) => vsProj(b) - vsProj(a));

@@ -19,7 +19,10 @@ jest.mock("../beta-games", () => ({ startedTeams: (...a: unknown[]) => mockStart
 jest.mock("../beta-live", () => ({ getLive: async () => null }));
 jest.mock("../beta-profile", () => ({ ...jest.requireActual("../beta-profile"), loadSeasonPoints: async () => null }));
 const mockSent: { to: string; title: string }[] = [];
-jest.mock("../notify", () => ({ ...jest.requireActual("../notify"), deliver: async (_: unknown, notes: { to: string; title: string }[]) => void mockSent.push(...notes) }));
+jest.mock("../notify", () => ({
+  ...jest.requireActual("../notify"),
+  deliver: async (_: unknown, notes: { to: string; title: string }[]) => void mockSent.push(...notes),
+}));
 let mockSeeds: Record<string, number> | null = null;
 jest.mock("../beta-news", () => ({
   ...jest.requireActual("../beta-news"),
@@ -27,7 +30,10 @@ jest.mock("../beta-news", () => ({
   loadInjuries: async () => ({}),
   getJson: async () => {
     if (!mockSeeds) throw new Error("ESPN is down");
-    const entries = Object.entries(mockSeeds).map(([abbreviation, value]) => ({ team: { abbreviation }, stats: [{ name: "playoffSeed", value }] }));
+    const entries = Object.entries(mockSeeds).map(([abbreviation, value]) => ({
+      team: { abbreviation },
+      stats: [{ name: "playoffSeed", value }],
+    }));
     return { children: [{ standings: { entries } }] };
   },
 }));
@@ -55,7 +61,11 @@ beforeEach(async () => {
   mockStarted.mockClear();
   await store.putBeta(newState(seed as unknown as BetaSeed, MANAGER_NAMES, 2027, Date.now()) as BetaState, 0);
   for (const manager of ["Isaiah", "Chris"]) {
-    const r = await call(null, "POST", "/api/auth/signup", { email: `${manager.toLowerCase()}@example.com`, password: "a-long-test-pass", manager });
+    const r = await call(null, "POST", "/api/auth/signup", {
+      email: `${manager.toLowerCase()}@example.com`,
+      password: "a-long-test-pass",
+      manager,
+    });
     cookies[manager] = r.cookies![0].split(";")[0];
   }
 });
@@ -131,7 +141,10 @@ describe("on its own", () => {
 
     // The field isn't used until the regular season is over, then once, in the daytime.
     mockSeeds = Object.fromEntries(["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"].map((t, i) => [t, i + 1]));
-    Object.assign(mockSeeds, Object.fromEntries(["SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"].map((t, i) => [t, i + 1])));
+    Object.assign(
+      mockSeeds,
+      Object.fromEntries(["SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"].map((t, i) => [t, i + 1])),
+    );
     await secondTick(store, Date.UTC(2027, 0, 10, 20));
     expect((await ssState()).ss!.field!.final).toBe(false);
     await secondTick(store, Date.UTC(2027, 0, 11, 9)); // 2 AM Mountain

@@ -16,7 +16,11 @@ const call = (store: Store, method: string, path: string, body?: unknown, cookie
   });
 
 async function signUp(store: Store, manager: string) {
-  const res = await call(store, "POST", "/api/auth/signup", { email: `${manager}@example.com`, password: "pw12", manager });
+  const res = await call(store, "POST", "/api/auth/signup", {
+    email: `${manager}@example.com`,
+    password: "pw12",
+    manager,
+  });
   return res.cookies![0].split(";")[0];
 }
 

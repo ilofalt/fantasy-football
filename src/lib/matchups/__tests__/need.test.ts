@@ -11,7 +11,7 @@ describe("pointsNeeded", () => {
           { name: "Kelce", points: 0, projected: 10, left: 1 },
         ],
       },
-      108.4
+      108.4,
     )!;
     expect(need.players).toEqual(["Kelce"]);
     expect(need.more).toBeCloseTo(18.4);
@@ -32,7 +32,7 @@ describe("pointsNeeded", () => {
           { name: "Out", points: 0, projected: 0, left: 1 },
         ],
       },
-      108.6
+      108.6,
     )!;
     expect(need.players).toEqual(["Hockenson", "Kicker"]);
     // Both projections count: 100 - 17 already banked, so 25.6 needed from the two.
@@ -50,21 +50,40 @@ describe("pointsNeeded", () => {
   });
 
   it("is null when the team isn't behind or has nobody left", () => {
-    expect(pointsNeeded({ projection: 110, players: [{ name: "A", points: 0, projected: 10, left: 1 }] }, 100)).toBeNull();
-    expect(pointsNeeded({ projection: 90, players: [{ name: "A", points: 12, projected: 10, left: 0 }] }, 100)).toBeNull();
+    expect(
+      pointsNeeded({ projection: 110, players: [{ name: "A", points: 0, projected: 10, left: 1 }] }, 100),
+    ).toBeNull();
+    expect(
+      pointsNeeded({ projection: 90, players: [{ name: "A", points: 12, projected: 10, left: 0 }] }, 100),
+    ).toBeNull();
   });
 
   it("shrinks the spread as his game runs out", () => {
-    const at = (left: number) => pointsNeeded({ projection: 95, players: [{ name: "A", points: 5, projected: 10, left }] }, 100)!.chance;
+    const at = (left: number) =>
+      pointsNeeded({ projection: 95, players: [{ name: "A", points: 5, projected: 10, left }] }, 100)!.chance;
     expect(at(0.25)).toBeLessThan(at(1));
   });
 });
 
 describe("rosterNeed", () => {
   const p = (slot: string, name: string, projected: number, extra: Partial<RosterPlayer> = {}): RosterPlayer => ({
-    slot, name, position: "WR", nflTeam: "KC", projected, game: "Sun", imageUrl: null, ...extra,
+    slot,
+    name,
+    position: "WR",
+    nflTeam: "KC",
+    projected,
+    game: "Sun",
+    imageUrl: null,
+    ...extra,
   });
-  const team = (manager: string, players: RosterPlayer[]): RosterTeam => ({ manager, record: "0-0", rank: 1, logoUrl: null, projected: 0, players });
+  const team = (manager: string, players: RosterPlayer[]): RosterTeam => ({
+    manager,
+    record: "0-0",
+    rank: 1,
+    logoUrl: null,
+    projected: 0,
+    players,
+  });
 
   it("finds the side that's behind and ignores the bench", () => {
     const a = team("Isaiah", [p("WR", "Done", 10, { points: 30 }), p("TE", "Kelce", 10), p("BN", "Bench", 50)]);
@@ -78,15 +97,37 @@ describe("rosterNeed", () => {
 });
 
 describe("needText", () => {
-  const need = { players: ["Travis Kelce"], more: 18.4, projectedMore: 9.1, started: true, chance: 0.14, defense: false };
+  const need = {
+    players: ["Travis Kelce"],
+    more: 18.4,
+    projectedMore: 9.1,
+    started: true,
+    chance: 0.14,
+    defense: false,
+  };
   it("speaks to the viewer", () => {
-    expect(needText("Isaiah", "Daniel", need, "Isaiah").headline).toBe("You need 18.40 more from Travis Kelce to pass Daniel.");
-    expect(needText("Daniel", "Isaiah", need, "Isaiah").headline).toBe("Daniel needs 18.40 more from Travis Kelce to pass you.");
-    expect(needText("Daniel", "Isaiah", need).headline).toBe("Daniel needs 18.40 more from Travis Kelce to pass Isaiah.");
-    expect(needText("Daniel", "Isaiah", need).detail).toBe("He's projected for 9.10 more: about a 14% chance he gets there.");
+    expect(needText("Isaiah", "Daniel", need, "Isaiah").headline).toBe(
+      "You need 18.40 more from Travis Kelce to pass Daniel.",
+    );
+    expect(needText("Daniel", "Isaiah", need, "Isaiah").headline).toBe(
+      "Daniel needs 18.40 more from Travis Kelce to pass you.",
+    );
+    expect(needText("Daniel", "Isaiah", need).headline).toBe(
+      "Daniel needs 18.40 more from Travis Kelce to pass Isaiah.",
+    );
+    expect(needText("Daniel", "Isaiah", need).detail).toBe(
+      "He's projected for 9.10 more: about a 14% chance he gets there.",
+    );
   });
   it("names everyone still to play", () => {
-    const two = { ...need, players: ["T.J. Hockenson", "Jake Moody"], more: 25.6, projectedMore: 17, started: false, chance: 0.17 };
+    const two = {
+      ...need,
+      players: ["T.J. Hockenson", "Jake Moody"],
+      more: 25.6,
+      projectedMore: 17,
+      started: false,
+      chance: 0.17,
+    };
     expect(needText("Daniel", "Isaiah", two, "Isaiah")).toEqual({
       headline: "Daniel needs 25.60 from T.J. Hockenson and Jake Moody to pass you.",
       detail: "They're projected for 17.00 between them: about a 17% chance they get there.",

@@ -22,17 +22,48 @@ import { useStatValue } from "./PlayerGrid";
 /** The players picked to compare, by id, and the ways to change the list. */
 export function useCompareList() {
   const [ids, setIds] = useState<string[]>([]);
-  const toggle = (id: string) => setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length >= MAX_COMPARE ? x : [...x, id]));
-  return { ids, toggle, add: (id: string) => setIds((x) => (x.includes(id) || x.length >= MAX_COMPARE ? x : [...x, id])), remove: (id: string) => setIds((x) => x.filter((y) => y !== id)), clear: () => setIds([]) };
+  const toggle = (id: string) =>
+    setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length >= MAX_COMPARE ? x : [...x, id]));
+  return {
+    ids,
+    toggle,
+    add: (id: string) => setIds((x) => (x.includes(id) || x.length >= MAX_COMPARE ? x : [...x, id])),
+    remove: (id: string) => setIds((x) => x.filter((y) => y !== id)),
+    clear: () => setIds([]),
+  };
 }
 
 /** The bar above the grid once anyone's picked: who's in, Compare, and Clear. */
-export function CompareBar({ ids, onRemove, onOpen, onClear }: { ids: string[]; onRemove: (id: string) => void; onOpen: () => void; onClear: () => void }) {
+export function CompareBar({
+  ids,
+  onRemove,
+  onOpen,
+  onClear,
+}: {
+  ids: string[];
+  onRemove: (id: string) => void;
+  onOpen: () => void;
+  onClear: () => void;
+}) {
   const { players } = useBeta();
   if (ids.length === 0) return null;
   const byId = new Map(players.map((p) => [p.id, p]));
   return (
-    <Stack direction="row" spacing={1} data-testid="compare-bar" sx={{ alignItems: "center", px: 1, py: 0.5, border: 1, borderColor: "primary.main", borderRadius: 1, flexWrap: "wrap", rowGap: 0.5 }}>
+    <Stack
+      direction="row"
+      spacing={1}
+      data-testid="compare-bar"
+      sx={{
+        alignItems: "center",
+        px: 1,
+        py: 0.5,
+        border: 1,
+        borderColor: "primary.main",
+        borderRadius: 1,
+        flexWrap: "wrap",
+        rowGap: 0.5,
+      }}
+    >
       <CompareArrowsIcon fontSize="small" color="primary" />
       {ids.map((id) => (
         <Chip key={id} size="small" label={byId.get(id)?.name ?? id} onDelete={() => onRemove(id)} />
@@ -48,7 +79,19 @@ export function CompareBar({ ids, onRemove, onOpen, onClear }: { ids: string[]; 
   );
 }
 
-export function BetaCompare({ ids, onAdd, onRemove, onClose, onPickup }: { ids: string[]; onAdd: (id: string) => void; onRemove: (id: string) => void; onClose: () => void; onPickup: (p: BetaPlayer) => void }) {
+export function BetaCompare({
+  ids,
+  onAdd,
+  onRemove,
+  onClose,
+  onPickup,
+}: {
+  ids: string[];
+  onAdd: (id: string) => void;
+  onRemove: (id: string) => void;
+  onClose: () => void;
+  onPickup: (p: BetaPlayer) => void;
+}) {
   const { league, me, state, players, photoOf, lockedOf } = useBeta();
   const { value } = useStatValue();
   const now = useNow();
@@ -58,7 +101,14 @@ export function BetaCompare({ ids, onAdd, onRemove, onClose, onPickup }: { ids: 
   const owner = (p: BetaPlayer) => (state ? ownerOf(state, p.id) : null);
   const shown: ComparePlayer[] = chosen.map((p) => {
     const o = owner(p);
-    return { id: p.id, name: p.name, pos: p.pos, team: p.team, photo: photoOf(p), note: o ? (o === me ? "Your team" : o) : "FA" };
+    return {
+      id: p.id,
+      name: p.name,
+      pos: p.pos,
+      team: p.team,
+      photo: photoOf(p),
+      note: o ? (o === me ? "Your team" : o) : "FA",
+    };
   });
   // Search the whole player list, names starting with what you typed first.
   const options = useMemo(() => {
@@ -68,7 +118,10 @@ export function BetaCompare({ ids, onAdd, onRemove, onClose, onPickup }: { ids: 
       const n = p.name.toLowerCase();
       return n.startsWith(q) ? 0 : n.split(" ").some((w) => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : 9;
     };
-    return players.filter((p) => !ids.includes(p.id) && rank(p) < 9).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, 8);
+    return players
+      .filter((p) => !ids.includes(p.id) && rank(p) < 9)
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+      .slice(0, 8);
   }, [players, ids, query]);
   const free = chosen.filter((p) => !owner(p));
   return (

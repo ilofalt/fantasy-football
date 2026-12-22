@@ -26,7 +26,11 @@ export function freshness(live: LivePoints | null | undefined, now: number): Fre
   const on = Object.values(live.games).filter((g) => g.state === "in");
   if (!on.length) return null;
   const updated = time(live.updatedAt);
-  if (now - updated > BEHIND_MS) return { level: "behind", text: `Live points haven't updated since ${ago(now - updated)}. They'll catch up when ESPN answers.` };
+  if (now - updated > BEHIND_MS)
+    return {
+      level: "behind",
+      text: `Live points haven't updated since ${ago(now - updated)}. They'll catch up when ESPN answers.`,
+    };
   // Each held game once (both teams carry the mark), oldest points first.
   const held = new Map<string, number>();
   for (const [team, g] of Object.entries(live.games)) {

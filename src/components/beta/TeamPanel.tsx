@@ -112,7 +112,8 @@ export default function TeamPanel() {
     if (to === "BN" && !canBench(state, r)) return `Only players on a bye can be benched, and ${r.name} isn't on one.`;
     if (!eligible[to].includes(r.pos)) return `${r.name} can't play ${names.full(to)}.`;
     // Only players listed as Out or on injured reserve can go on IR (anyone already there can stay).
-    if (to === "IR" && r.slot !== "IR" && !isOutStatus(injuryOf(r)?.status)) return `Only players listed as Out or on injured reserve can go on IR, and ${r.name} isn't.`;
+    if (to === "IR" && r.slot !== "IR" && !isOutStatus(injuryOf(r)?.status))
+      return `Only players listed as Out or on injured reserve can go on IR, and ${r.name} isn't.`;
     const next = { ...draft, [r.id]: to };
     const inTo = team.roster.filter((x) => x.id !== r.id && next[x.id] === to);
     if (inTo.length < slotLimits[to]) return next;
@@ -129,7 +130,8 @@ export default function TeamPanel() {
     const i = stops.indexOf(null);
     if (i >= 0) return { ...next, [partners[i].id]: from };
     const free = partners.find((x) => !lockedOf(x) && canBench(state, x));
-    const hint = free && from !== "BN" && slotOrder.includes("BN") ? ` Bench ${free.name} first, then move ${r.name}.` : "";
+    const hint =
+      free && from !== "BN" && slotOrder.includes("BN") ? ` Bench ${free.name} first, then move ${r.name}.` : "";
     return `${stops.join(", and ")}, so ${partners.length > 1 ? "nobody there can swap" : "they can't swap"}.${hint}`;
   };
   const move = (r: RosterEntry, to: string, target?: RosterEntry | null) => {
@@ -146,7 +148,12 @@ export default function TeamPanel() {
     const i = injuryOf(r);
     // Once his game has started there's nothing left to decide. On your own team, starters who are Out
     // are in the problem bar instead.
-    return i && !lockedOf(r) && /out|injured reserve|doubtful|questionable|suspend/i.test(i.status) && !(mine && isOutStatus(i.status));
+    return (
+      i &&
+      !lockedOf(r) &&
+      /out|injured reserve|doubtful|questionable|suspend/i.test(i.status) &&
+      !(mine && isOutStatus(i.status))
+    );
   });
   const anyPts = team.roster.some((r) => pointsOf(r) !== null);
   // Projected total: points already scored plus projections for players who haven't played.
@@ -158,7 +165,8 @@ export default function TeamPanel() {
     const have = team.roster.filter((r) => slotOf(r) === slot);
     // Show the bench's 5 spots and the IR spot even when open, so there's somewhere to drop a player.
     // While a starter (or IR player) is being dragged, the bench always shows one more open spot.
-    const benchRoom = draggingIn && slotOf(draggingIn) !== "BN" && !tight ? Math.max(1, bench - have.length) : bench - have.length;
+    const benchRoom =
+      draggingIn && slotOf(draggingIn) !== "BN" && !tight ? Math.max(1, bench - have.length) : bench - have.length;
     const empties = Math.max(0, slot === "BN" ? benchRoom : slotLimits[slot] - have.length);
     return [...have.map((r) => ({ slot, r })), ...Array.from({ length: empties }, () => ({ slot, r: null }))];
   });
@@ -185,7 +193,9 @@ export default function TeamPanel() {
     const benchOpen = !tight || team.roster.filter((x) => slotOf(x) === "BN").length < bench;
     if (from !== "BN" && benchOpen && canBench(state, r)) out.push({ key: "bench", slot: "BN", other: null });
     const rank = (o: SwapOption) => slotOrder.indexOf(o.slot);
-    return out.sort((a, b) => rank(a) - rank(b) || (b.other ? (projOf(b.other) ?? 0) : -1) - (a.other ? (projOf(a.other) ?? 0) : -1));
+    return out.sort(
+      (a, b) => rank(a) - rank(b) || (b.other ? (projOf(b.other) ?? 0) : -1) - (a.other ? (projOf(a.other) ?? 0) : -1),
+    );
   };
   const swapping = swapId ? team.roster.find((x) => x.id === swapId) : undefined;
 
@@ -195,11 +205,16 @@ export default function TeamPanel() {
     const where = (x: RosterEntry) => slotOrder.indexOf(slotOf(x));
     const benchFirst = (x: RosterEntry) => (slotOf(x) === "BN" ? 0 : 1);
     return team.roster
-      .filter((x) => slotOf(x) !== slot && !lockedOf(x) && eligible[slot].includes(x.pos) && (slot !== "BN" || canBench(state, x)) && (slot !== "IR" || outOrIr(x)))
+      .filter(
+        (x) =>
+          slotOf(x) !== slot &&
+          !lockedOf(x) &&
+          eligible[slot].includes(x.pos) &&
+          (slot !== "BN" || canBench(state, x)) &&
+          (slot !== "IR" || outOrIr(x)),
+      )
       .sort((a, b) =>
-        slot === "BN"
-          ? where(a) - where(b)
-          : benchFirst(a) - benchFirst(b) || (projOf(b) ?? -1) - (projOf(a) ?? -1)
+        slot === "BN" ? where(a) - where(b) : benchFirst(a) - benchFirst(b) || (projOf(b) ?? -1) - (projOf(a) ?? -1),
       );
   };
   const canFill = canEdit && !state.settings.lineupsLocked && !busy;
@@ -217,9 +232,13 @@ export default function TeamPanel() {
     bye: onBye(r),
   }));
   // An empty spot only counts while someone could still move into it.
-  const problems = mine && !tight && !state.settings.lineupsLocked ? lineupProblems(lineupNow).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0) : [];
+  const problems =
+    mine && !tight && !state.settings.lineupsLocked
+      ? lineupProblems(lineupNow).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0)
+      : [];
   const best = optimalLineup(lineupNow, !!state.ss);
-  const canOptimize = mine && !tight && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
+  const canOptimize =
+    mine && !tight && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
 
   // A healthy player on IR blocks every add and claim until he's moved or dropped.
   const irBlock = canEdit && injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status)) : null;
@@ -230,14 +249,21 @@ export default function TeamPanel() {
   const chip = wide ? "medium" : "small";
   return (
     <Stack spacing={{ xs: 1, md: 2 }}>
-      <Stack direction="row" spacing={{ xs: 1, md: 2 }} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: { xs: 0.75, md: 1 } }}>
+      <Stack
+        direction="row"
+        spacing={{ xs: 1, md: 2 }}
+        sx={{ alignItems: "center", flexWrap: "wrap", rowGap: { xs: 0.75, md: 1 } }}
+      >
         <TextField
           select
           size="small"
           label="Team"
           value={viewing}
           onChange={(e) => setViewing(e.target.value)}
-          sx={{ minWidth: { xs: 140, md: 150 }, "& .MuiSelect-select": { py: { xs: 0.5, md: "8.5px" }, fontSize: { xs: "0.85rem", md: "1rem" } } }}
+          sx={{
+            minWidth: { xs: 140, md: 150 },
+            "& .MuiSelect-select": { py: { xs: 0.5, md: "8.5px" }, fontSize: { xs: "0.85rem", md: "1rem" } },
+          }}
         >
           {Object.keys(state.teams).map((m) => (
             <MenuItem key={m} value={m}>
@@ -247,12 +273,21 @@ export default function TeamPanel() {
           ))}
         </TextField>
         <Chip size={chip} label={`FAAB $${team.faab}`} variant="outlined" />
-        <Chip size={chip} label={`${activeCount(team)}/${activeSize} active${onIr ? " + IR" : ""}`} variant="outlined" />
+        <Chip
+          size={chip}
+          label={`${activeCount(team)}/${activeSize} active${onIr ? " + IR" : ""}`}
+          variant="outlined"
+        />
         {anyPts && <Chip size={chip} color="primary" label={`${weekName(state, state.week)} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip size={chip} color="warning" label="Lineups locked" />}
         {canOptimize && problems.length === 0 && (
           <YahooLock sx={{ ml: "auto !important" }}>
-            <Button size="small" startIcon={<AutoFixHighIcon />} onClick={() => setShowBest(true)} sx={{ ml: "auto !important", py: { xs: 0, md: 0.5 } }}>
+            <Button
+              size="small"
+              startIcon={<AutoFixHighIcon />}
+              onClick={() => setShowBest(true)}
+              sx={{ ml: "auto !important", py: { xs: 0, md: 0.5 } }}
+            >
               Best lineup
             </Button>
           </YahooLock>
@@ -270,11 +305,28 @@ export default function TeamPanel() {
           sx={{ py: { xs: 0, md: 0.5 } }}
           action={
             activeCount(team) < activeSize ? (
-              <Button color="inherit" size="small" disabled={busy} onClick={() => run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: r.id === onIr.id ? "BN" : r.slot })) })}>
+              <Button
+                color="inherit"
+                size="small"
+                disabled={busy}
+                onClick={() =>
+                  run("lineup", {
+                    slots: team.roster.map((r) => ({ id: r.id, slot: r.id === onIr.id ? "BN" : r.slot })),
+                  })
+                }
+              >
                 Move to bench
               </Button>
             ) : (
-              <Button color="inherit" size="small" disabled={busy} onClick={() => window.confirm(`Drop ${onIr.name}? He goes on waivers for at least 2 days.`) && run("drop", { playerId: onIr.id })}>
+              <Button
+                color="inherit"
+                size="small"
+                disabled={busy}
+                onClick={() =>
+                  window.confirm(`Drop ${onIr.name}? He goes on waivers for at least 2 days.`) &&
+                  run("drop", { playerId: onIr.id })
+                }
+              >
                 Drop him
               </Button>
             )
@@ -298,7 +350,14 @@ export default function TeamPanel() {
           action={
             mine && canOptimize ? (
               <YahooLock>
-                <Button color="warning" size="small" variant="contained" disableElevation startIcon={<AutoFixHighIcon />} onClick={() => setShowBest(true)}>
+                <Button
+                  color="warning"
+                  size="small"
+                  variant="contained"
+                  disableElevation
+                  startIcon={<AutoFixHighIcon />}
+                  onClick={() => setShowBest(true)}
+                >
                   Fix my lineup
                 </Button>
               </YahooLock>
@@ -315,7 +374,7 @@ export default function TeamPanel() {
               <PlayerName p={r} /> ({injuryLabel(r, injuryOf)})
             </span>
           ))}
-.
+          .
         </Alert>
       )}
 
@@ -330,13 +389,26 @@ export default function TeamPanel() {
         </Typography>
       )}
 
-      <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
+      <Box
+        sx={{
+          display: { xs: "none", md: "block" },
+          overflowX: "auto",
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 1,
+        }}
+      >
         <Table size="small" sx={{ "& td, & th": { whiteSpace: "nowrap", px: 1, fontVariantNumeric: "tabular-nums" } }}>
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, width: 56 }}>Slot</TableCell>
               <TableCell sx={{ fontWeight: 700, minWidth: 200 }}>Player</TableCell>
-              <TableCell sx={{ fontWeight: 700 }} title="The opponent. The number after it is how that defense ranks against the position this season: 32nd gives up the most (a good matchup), 1st the fewest.">Game</TableCell>
+              <TableCell
+                sx={{ fontWeight: 700 }}
+                title="The opponent. The number after it is how that defense ranks against the position this season: 32nd gives up the most (a good matchup), 1st the fewest."
+              >
+                Game
+              </TableCell>
               <TableCell align="right" sx={{ fontWeight: 700 }} title="Projected points this week">
                 Proj
               </TableCell>
@@ -364,7 +436,12 @@ export default function TeamPanel() {
                   const locked = !!r && lockedOf(r);
                   const out = !!r && section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
                   // Can the player being dragged land here? If not, why not (shown while he's held over the row).
-                  const aiming = canEdit && !state.settings.lineupsLocked && !!dragging && dragging.id !== r?.id && slotOf(dragging) !== slot;
+                  const aiming =
+                    canEdit &&
+                    !state.settings.lineupsLocked &&
+                    !!dragging &&
+                    dragging.id !== r?.id &&
+                    slotOf(dragging) !== slot;
                   const landing = aiming ? plan(dragging, slot, r) : null;
                   const why = typeof landing === "string" ? landing : null;
                   const canDrop = !!landing && !why;
@@ -404,7 +481,16 @@ export default function TeamPanel() {
                       sx={{
                         opacity: dragId === r?.id ? 0.4 : 1,
                         cursor: canEdit && r && !locked && !state.settings.lineupsLocked ? "grab" : undefined,
-                        bgcolor: over === key ? (why ? outTint : "action.selected") : canDrop ? "action.hover" : out ? outTint : undefined,
+                        bgcolor:
+                          over === key
+                            ? why
+                              ? outTint
+                              : "action.selected"
+                            : canDrop
+                              ? "action.hover"
+                              : out
+                                ? outTint
+                                : undefined,
                         boxShadow: out ? outEdge : undefined,
                         outline: over === key ? "2px dashed" : undefined,
                         outlineColor: why ? "error.main" : "primary.main",
@@ -413,9 +499,26 @@ export default function TeamPanel() {
                     >
                       <TableCell>
                         <Tooltip open={over === key && !!why} title={why ?? ""} placement="top-start" arrow>
-                        <Box sx={[{ display: "inline-block", minWidth: 44, textAlign: "center", fontWeight: 700, fontSize: "0.75rem", px: 0.75, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r?.pos, slot)] as SxProps<Theme>}>
-                          {names.short(slot)}
-                        </Box>
+                          <Box
+                            sx={
+                              [
+                                {
+                                  display: "inline-block",
+                                  minWidth: 44,
+                                  textAlign: "center",
+                                  fontWeight: 700,
+                                  fontSize: "0.75rem",
+                                  px: 0.75,
+                                  py: 0.25,
+                                  borderRadius: 2,
+                                  border: 1,
+                                },
+                                posBadgeSx(r?.pos, slot),
+                              ] as SxProps<Theme>
+                            }
+                          >
+                            {names.short(slot)}
+                          </Box>
                         </Tooltip>
                       </TableCell>
                       {r ? (
@@ -425,11 +528,25 @@ export default function TeamPanel() {
                               <PlayerAvatar p={r} size={32} />
                               <Box sx={{ minWidth: 0 }}>
                                 <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                                  <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis" }}>
+                                  <Typography
+                                    variant="body2"
+                                    sx={{
+                                      fontWeight: 600,
+                                      maxWidth: 170,
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis",
+                                    }}
+                                  >
                                     <PlayerName p={r} />
                                   </Typography>
                                   <InjuryTag p={r} />
-                                  {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 15, color: "text.secondary" }} />}
+                                  {locked && (
+                                    <LockIcon
+                                      aria-label="Game started: locked"
+                                      titleAccess="Game started: locked"
+                                      sx={{ fontSize: 15, color: "text.secondary" }}
+                                    />
+                                  )}
                                 </Stack>
                                 <Typography variant="caption" color="text.secondary">
                                   {r.pos} · {r.team}
@@ -452,42 +569,55 @@ export default function TeamPanel() {
                             <TableCell>
                               <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
                                 <YahooLock>
-                                <Select
-                                  size="small"
-                                  value={slotOf(r)}
-                                  onChange={(e) => move(r, e.target.value)}
-                                  disabled={state.settings.lineupsLocked || locked}
-                                  inputProps={{ "aria-label": `Slot for ${r.name}` }}
-                                  sx={{ minWidth: 92, "& .MuiSelect-select": { py: 0.5 } }}
-                                >
-                                  {slotOrder
-                                    .filter((x) => eligible[x].includes(r.pos) && (x !== "BN" || r.slot === "BN" || canBench(state, r)) && (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)))
-                                    .map((x) => {
-                                      // A move that can't work is greyed out, with the reason under it.
-                                      const to = canEdit && x !== slotOf(r) ? plan(r, x) : null;
-                                      return (
-                                        <MenuItem key={x} value={x} disabled={typeof to === "string"} sx={{ display: "block", maxWidth: 280, whiteSpace: "normal" }}>
-                                          {names.label(x)}
-                                          {typeof to === "string" && (
-                                            <Typography variant="caption" sx={{ display: "block", lineHeight: 1.3 }}>
-                                              {to}
-                                            </Typography>
-                                          )}
-                                        </MenuItem>
-                                      );
-                                    })}
-                                </Select>
+                                  <Select
+                                    size="small"
+                                    value={slotOf(r)}
+                                    onChange={(e) => move(r, e.target.value)}
+                                    disabled={state.settings.lineupsLocked || locked}
+                                    inputProps={{ "aria-label": `Slot for ${r.name}` }}
+                                    sx={{ minWidth: 92, "& .MuiSelect-select": { py: 0.5 } }}
+                                  >
+                                    {slotOrder
+                                      .filter(
+                                        (x) =>
+                                          eligible[x].includes(r.pos) &&
+                                          (x !== "BN" || r.slot === "BN" || canBench(state, r)) &&
+                                          (x !== "IR" || r.slot === "IR" || isOutStatus(injuryOf(r)?.status)),
+                                      )
+                                      .map((x) => {
+                                        // A move that can't work is greyed out, with the reason under it.
+                                        const to = canEdit && x !== slotOf(r) ? plan(r, x) : null;
+                                        return (
+                                          <MenuItem
+                                            key={x}
+                                            value={x}
+                                            disabled={typeof to === "string"}
+                                            sx={{ display: "block", maxWidth: 280, whiteSpace: "normal" }}
+                                          >
+                                            {names.label(x)}
+                                            {typeof to === "string" && (
+                                              <Typography variant="caption" sx={{ display: "block", lineHeight: 1.3 }}>
+                                                {to}
+                                              </Typography>
+                                            )}
+                                          </MenuItem>
+                                        );
+                                      })}
+                                  </Select>
                                 </YahooLock>
                                 <YahooLock>
-                                <Button
-                                  size="small"
-                                  color="error"
-                                  disabled={busy || !droppable(r)}
-                                  onClick={() => window.confirm(`Drop ${r.name}? He goes on waivers for at least 2 days.`) && run("drop", { playerId: r.id })}
-                                  sx={{ minWidth: 0 }}
-                                >
-                                  Drop
-                                </Button>
+                                  <Button
+                                    size="small"
+                                    color="error"
+                                    disabled={busy || !droppable(r)}
+                                    onClick={() =>
+                                      window.confirm(`Drop ${r.name}? He goes on waivers for at least 2 days.`) &&
+                                      run("drop", { playerId: r.id })
+                                    }
+                                    sx={{ minWidth: 0 }}
+                                  >
+                                    Drop
+                                  </Button>
                                 </YahooLock>
                               </Stack>
                             </TableCell>
@@ -532,8 +662,22 @@ export default function TeamPanel() {
       <Box sx={{ display: { xs: "block", md: "none" } }}>
         {sections.map((section) => (
           <Box key={section.label} sx={{ mb: 1 }}>
-            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", bgcolor: "action.hover", px: 1, py: 0.25, borderRadius: 1 }}>
-              <Typography sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>{section.label}</Typography>
+            <Stack
+              direction="row"
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                bgcolor: "action.hover",
+                px: 1,
+                py: 0.25,
+                borderRadius: 1,
+              }}
+            >
+              <Typography
+                sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}
+              >
+                {section.label}
+              </Typography>
               {section.label === "Starters" && (
                 <Typography sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums" }}>
                   {anyPts ? `${fmt(pts)} pts` : ""}
@@ -554,15 +698,55 @@ export default function TeamPanel() {
                       disabled={!canFill}
                       onClick={() => setFillSlot(slot)}
                       aria-label={`Fill the empty ${names.label(slot)} spot`}
-                      sx={{ display: "flex", width: "100%", justifyContent: "flex-start", gap: 0.75, alignItems: "center", py: 0.375, px: 0.5, minHeight: 36, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary", "&:hover": { bgcolor: "action.hover" } }}
+                      sx={{
+                        display: "flex",
+                        width: "100%",
+                        justifyContent: "flex-start",
+                        gap: 0.75,
+                        alignItems: "center",
+                        py: 0.375,
+                        px: 0.5,
+                        minHeight: 36,
+                        borderBottom: 1,
+                        borderColor: "divider",
+                        fontSize: "0.75rem",
+                        color: "text.secondary",
+                        "&:hover": { bgcolor: "action.hover" },
+                      }}
                     >
-                      <Box sx={{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1, borderStyle: "dashed", borderColor: "divider" }}>
+                      <Box
+                        sx={{
+                          width: 52,
+                          flexShrink: 0,
+                          textAlign: "center",
+                          fontWeight: 700,
+                          fontSize: "0.72rem",
+                          py: 0.25,
+                          borderRadius: 2,
+                          border: 1,
+                          borderStyle: "dashed",
+                          borderColor: "divider",
+                        }}
+                      >
                         {names.short(slot)}
                       </Box>
                       <Box>{canFill ? "Empty · tap to fill" : "(empty)"}</Box>
                     </ButtonBase>
                   ) : (
-                    <Stack key={`${slot}-m-empty-${section.label}-${i}`} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={1} sx={{ py: 0.5, px: 0.5, borderBottom: 1, borderColor: "divider", fontSize: "0.75rem", color: "text.secondary" }}>
+                    <Stack
+                      key={`${slot}-m-empty-${section.label}-${i}`}
+                      data-starter={section.label === "Starters" ? slot : undefined}
+                      direction="row"
+                      spacing={1}
+                      sx={{
+                        py: 0.5,
+                        px: 0.5,
+                        borderBottom: 1,
+                        borderColor: "divider",
+                        fontSize: "0.75rem",
+                        color: "text.secondary",
+                      }}
+                    >
                       <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slotShort(state, slot)}</Box>
                       <Box>(empty)</Box>
                     </Stack>
@@ -573,7 +757,21 @@ export default function TeamPanel() {
                 const status = gameLabel(gameOf(r.team), true);
                 const p = pointsOf(r);
                 return (
-                  <Stack key={r.id} data-starter={section.label === "Starters" ? slot : undefined} direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.375, px: 0.5, borderBottom: 1, borderColor: "divider", bgcolor: out ? outTint : undefined, boxShadow: out ? outEdge : undefined }}>
+                  <Stack
+                    key={r.id}
+                    data-starter={section.label === "Starters" ? slot : undefined}
+                    direction="row"
+                    spacing={0.75}
+                    sx={{
+                      alignItems: "center",
+                      py: 0.375,
+                      px: 0.5,
+                      borderBottom: 1,
+                      borderColor: "divider",
+                      bgcolor: out ? outTint : undefined,
+                      boxShadow: out ? outEdge : undefined,
+                    }}
+                  >
                     {/* On your own team the slot label is the lineup picker. */}
                     {canEdit ? (
                       // Tapping the slot opens the swap sheet, Sleeper-style.
@@ -583,23 +781,67 @@ export default function TeamPanel() {
                         disabled={state.settings.lineupsLocked || locked || busy}
                         onClick={() => setSwapId(r.id)}
                         aria-label={`Move ${r.name} (now ${names.label(slotOf(r))})`}
-                        sx={[
-                          { width: 52, minWidth: 0, flexShrink: 0, px: 0, py: 0.25, fontSize: "0.72rem", fontWeight: 700, lineHeight: 1.6, borderRadius: 2 },
-                          posBadgeSx(r.pos, slotOf(r)),
-                          // Locked players keep their color, faded, so the lineup still reads by position.
-                          { "&.Mui-disabled": { opacity: 0.55 } },
-                        ] as SxProps<Theme>}
+                        sx={
+                          [
+                            {
+                              width: 52,
+                              minWidth: 0,
+                              flexShrink: 0,
+                              px: 0,
+                              py: 0.25,
+                              fontSize: "0.72rem",
+                              fontWeight: 700,
+                              lineHeight: 1.6,
+                              borderRadius: 2,
+                            },
+                            posBadgeSx(r.pos, slotOf(r)),
+                            // Locked players keep their color, faded, so the lineup still reads by position.
+                            { "&.Mui-disabled": { opacity: 0.55 } },
+                          ] as SxProps<Theme>
+                        }
                       >
                         {names.short(slotOf(r))}
                       </Button>
                     ) : mine ? (
                       <YahooLock plain>
-                        <Box sx={[{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r.pos, slot)] as SxProps<Theme>}>
+                        <Box
+                          sx={
+                            [
+                              {
+                                width: 52,
+                                flexShrink: 0,
+                                textAlign: "center",
+                                fontWeight: 700,
+                                fontSize: "0.72rem",
+                                py: 0.25,
+                                borderRadius: 2,
+                                border: 1,
+                              },
+                              posBadgeSx(r.pos, slot),
+                            ] as SxProps<Theme>
+                          }
+                        >
                           {names.short(slot)}
                         </Box>
                       </YahooLock>
                     ) : (
-                      <Box sx={[{ width: 52, flexShrink: 0, textAlign: "center", fontWeight: 700, fontSize: "0.72rem", py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(r.pos, slot)] as SxProps<Theme>}>
+                      <Box
+                        sx={
+                          [
+                            {
+                              width: 52,
+                              flexShrink: 0,
+                              textAlign: "center",
+                              fontWeight: 700,
+                              fontSize: "0.72rem",
+                              py: 0.25,
+                              borderRadius: 2,
+                              border: 1,
+                            },
+                            posBadgeSx(r.pos, slot),
+                          ] as SxProps<Theme>
+                        }
+                      >
                         {names.short(slot)}
                       </Box>
                     )}
@@ -610,9 +852,19 @@ export default function TeamPanel() {
                           <PlayerName p={r} />
                         </Typography>
                         <InjuryTag p={r} />
-                        {locked && <LockIcon aria-label="Game started: locked" titleAccess="Game started: locked" sx={{ fontSize: 13, color: "text.secondary", flexShrink: 0 }} />}
+                        {locked && (
+                          <LockIcon
+                            aria-label="Game started: locked"
+                            titleAccess="Game started: locked"
+                            sx={{ fontSize: 13, color: "text.secondary", flexShrink: 0 }}
+                          />
+                        )}
                       </Stack>
-                      <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}>
+                      <Typography
+                        noWrap
+                        color="text.secondary"
+                        sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}
+                      >
                         {r.pos} · {r.team}
                         {status ? ` · ${status}` : ""}
                         <VsRank team={r.team} pos={r.pos} />
@@ -620,7 +872,10 @@ export default function TeamPanel() {
                     </Box>
                     {/* Season points get their own column, so a long game line can't cut them off. */}
                     <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-                      <Typography color="text.secondary" sx={{ fontWeight: 600, fontSize: "0.75rem", lineHeight: 1.15 }}>
+                      <Typography
+                        color="text.secondary"
+                        sx={{ fontWeight: 600, fontSize: "0.75rem", lineHeight: 1.15 }}
+                      >
                         {cell(statOf(r, "fpts"))}
                       </Typography>
                       <Typography color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1 }}>
@@ -628,12 +883,23 @@ export default function TeamPanel() {
                       </Typography>
                     </Box>
                     {/* Points once his game starts; until then his projection, in gray. */}
-                    <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
+                    <Box
+                      sx={{
+                        flexShrink: 0,
+                        minWidth: 40,
+                        textAlign: "right",
+                        fontVariantNumeric: "tabular-nums",
+                        lineHeight: 1.15,
+                      }}
+                    >
                       {p !== null ? (
                         <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{p.toFixed(2)}</Typography>
                       ) : (
                         <>
-                          <Typography color="text.secondary" sx={{ fontWeight: 600, fontSize: "0.8rem", lineHeight: 1.15 }}>
+                          <Typography
+                            color="text.secondary"
+                            sx={{ fontWeight: 600, fontSize: "0.8rem", lineHeight: 1.15 }}
+                          >
                             {cell(projOf(r))}
                           </Typography>
                           <Typography color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1 }}>
@@ -661,23 +927,30 @@ export default function TeamPanel() {
 
       {/* Why a move didn't happen, on screen wherever the page is scrolled to. */}
       {note && (
-      <Snackbar key={note} open autoHideDuration={7000} onClose={(_, reason) => reason !== "clickaway" && setNote(null)} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} sx={{ bottom: { xs: 88, sm: 24 } }}>
-        <Alert severity="warning" variant="filled" onClose={() => setNote(null)} sx={{ maxWidth: 480 }}>
-          {note}
-        </Alert>
-      </Snackbar>
+        <Snackbar
+          key={note}
+          open
+          autoHideDuration={7000}
+          onClose={(_, reason) => reason !== "clickaway" && setNote(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+          sx={{ bottom: { xs: 88, sm: 24 } }}
+        >
+          <Alert severity="warning" variant="filled" onClose={() => setNote(null)} sx={{ maxWidth: 480 }}>
+            {note}
+          </Alert>
+        </Snackbar>
       )}
       {mine && (
         <Stack direction="row" spacing={1} sx={{ display: { xs: dirty ? "flex" : "none", md: "flex" } }}>
           <YahooLock>
-          <Button
-            size={chip}
-            variant="contained"
-            disabled={!dirty || busy || state.settings.lineupsLocked}
-            onClick={() => run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: slotOf(r) })) })}
-          >
-            Save lineup
-          </Button>
+            <Button
+              size={chip}
+              variant="contained"
+              disabled={!dirty || busy || state.settings.lineupsLocked}
+              onClick={() => run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: slotOf(r) })) })}
+            >
+              Save lineup
+            </Button>
           </YahooLock>
           {!league && (
             <Button size={chip} disabled={!dirty} onClick={() => setDraft(saved)}>
@@ -698,7 +971,8 @@ export default function TeamPanel() {
           onPick={async (p) => {
             const next = { ...draft, [p.id]: fillSlot };
             // Saves right away, like a swap.
-            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: next[r.id] ?? r.slot })) })) setFillSlot(null);
+            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: next[r.id] ?? r.slot })) }))
+              setFillSlot(null);
           }}
         />
       )}
@@ -709,7 +983,8 @@ export default function TeamPanel() {
           best={best}
           onClose={() => setShowBest(false)}
           onUse={async () => {
-            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: best[r.id] ?? slotOf(r) })) })) setShowBest(false);
+            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: best[r.id] ?? slotOf(r) })) }))
+              setShowBest(false);
           }}
         />
       )}
@@ -723,7 +998,8 @@ export default function TeamPanel() {
             const next = { ...draft, [swapping.id]: o.slot };
             if (o.other) next[o.other.id] = slotOf(swapping);
             // Sleeper saves a swap the moment you make it, so this does too.
-            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: next[r.id] ?? r.slot })) })) setSwapId(null);
+            if (await run("lineup", { slots: team.roster.map((r) => ({ id: r.id, slot: next[r.id] ?? r.slot })) }))
+              setSwapId(null);
           }}
         />
       )}
@@ -765,7 +1041,14 @@ function ProblemBar({ problems, onFix }: { problems: LineupProblem[]; onFix: () 
         {problems.map((x) => problemText(x, names)).join(" · ")}
       </Typography>
       <YahooLock>
-        <Button size="small" variant="outlined" color="warning" startIcon={<AutoFixHighIcon />} onClick={onFix} sx={{ flexShrink: 0, py: { xs: 0, md: 0.25 } }}>
+        <Button
+          size="small"
+          variant="outlined"
+          color="warning"
+          startIcon={<AutoFixHighIcon />}
+          onClick={onFix}
+          sx={{ flexShrink: 0, py: { xs: 0, md: 0.25 } }}
+        >
           Fix
         </Button>
       </YahooLock>
@@ -794,7 +1077,8 @@ function BestLineupSheet({
   const starting = (slot: string) => slot !== "BN" && slot !== "IR";
   const value = (r: RosterEntry) => pointsOf(r) ?? projOf(r) ?? 0;
   const slotIn = (r: RosterEntry) => best[r.id] ?? slotOf(r);
-  const total = (slot: (r: RosterEntry) => string) => roster.filter((r) => starting(slot(r))).reduce((s, r) => s + value(r), 0);
+  const total = (slot: (r: RosterEntry) => string) =>
+    roster.filter((r) => starting(slot(r))).reduce((s, r) => s + value(r), 0);
   const before = total(slotOf);
   const after = total(slotIn);
   const order = (slot: string) => rulesOf(state).slotOrder.indexOf(slot);
@@ -809,12 +1093,15 @@ function BestLineupSheet({
           Best projected lineup
         </Typography>
         <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
-          The most projected points your roster can start, from this week&apos;s ESPN projections. Players whose game has started stay where they are, and nobody on a bye or listed as Out starts.
+          The most projected points your roster can start, from this week&apos;s ESPN projections. Players whose game
+          has started stay where they are, and nobody on a bye or listed as Out starts.
         </Typography>
       </Box>
       <DialogError sx={{ mx: 1, mb: 1, width: "auto" }} />
       {moved.length === 0 ? (
-        <Typography sx={{ px: 2, py: 2, fontSize: "0.9rem" }}>Your lineup is already the best projected one.</Typography>
+        <Typography sx={{ px: 2, py: 2, fontSize: "0.9rem" }}>
+          Your lineup is already the best projected one.
+        </Typography>
       ) : (
         <Box sx={{ pb: 1 }}>
           {[
@@ -824,11 +1111,27 @@ function BestLineupSheet({
             .filter((g) => g.items.length > 0)
             .map((g) => (
               <Box key={g.label}>
-                <Typography sx={{ px: 2, pt: 1, pb: 0.5, fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "text.secondary" }}>
+                <Typography
+                  sx={{
+                    px: 2,
+                    pt: 1,
+                    pb: 0.5,
+                    fontWeight: 700,
+                    fontSize: "0.7rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    color: "text.secondary",
+                  }}
+                >
                   {g.label}
                 </Typography>
                 {g.items.map((r) => (
-                  <Stack key={r.id} direction="row" spacing={1} sx={{ alignItems: "center", px: 2, py: 0.75, borderBottom: 1, borderColor: "divider" }}>
+                  <Stack
+                    key={r.id}
+                    direction="row"
+                    spacing={1}
+                    sx={{ alignItems: "center", px: 2, py: 0.75, borderBottom: 1, borderColor: "divider" }}
+                  >
                     <SheetRow p={r} slot={g.slot(r)} />
                   </Stack>
                 ))}
@@ -838,7 +1141,8 @@ function BestLineupSheet({
             Projected {fmt(before)} → <strong>{fmt(after)}</strong>
             {after > before + 0.005 && (
               <Box component="span" sx={{ color: "success.main", fontWeight: 700 }}>
-                {" "}(+{fmt(after - before)})
+                {" "}
+                (+{fmt(after - before)})
               </Box>
             )}
           </Typography>
@@ -896,7 +1200,11 @@ function SwapSheet({
       </Box>
       <DialogError sx={{ mx: 1, mb: 1, width: "auto" }} />
       {/* The player being moved, highlighted, so it's clear who is swapping. */}
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mx: 1, px: 1, py: 1, borderRadius: 2, bgcolor: "action.selected" }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: "center", mx: 1, px: 1, py: 1, borderRadius: 2, bgcolor: "action.selected" }}
+      >
         {row(player, from)}
       </Stack>
       <Box sx={{ pb: 2 }}>
@@ -907,7 +1215,18 @@ function SwapSheet({
         )}
         {groups.map((g) => (
           <Box key={g.label}>
-            <Typography sx={{ px: 2, pt: 1.5, pb: 0.5, fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "text.secondary" }}>
+            <Typography
+              sx={{
+                px: 2,
+                pt: 1.5,
+                pb: 0.5,
+                fontWeight: 700,
+                fontSize: "0.7rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+                color: "text.secondary",
+              }}
+            >
               {g.label}
             </Typography>
             {g.items.map((o) => (
@@ -915,9 +1234,24 @@ function SwapSheet({
                 key={o.key}
                 disabled={busy}
                 onClick={() => onPick(o)}
-                sx={{ display: "flex", width: "100%", gap: 1, alignItems: "center", px: 2, py: 1, minHeight: 52, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}
+                sx={{
+                  display: "flex",
+                  width: "100%",
+                  gap: 1,
+                  alignItems: "center",
+                  px: 2,
+                  py: 1,
+                  minHeight: 52,
+                  borderBottom: 1,
+                  borderColor: "divider",
+                  "&:hover": { bgcolor: "action.hover" },
+                }}
               >
-                {row(o.other, o.slot, o.other ? undefined : from === "BN" ? "He moves into the lineup." : "His spot stays empty.")}
+                {row(
+                  o.other,
+                  o.slot,
+                  o.other ? undefined : from === "BN" ? "He moves into the lineup." : "His spot stays empty.",
+                )}
               </ButtonBase>
             ))}
           </Box>
@@ -928,7 +1262,17 @@ function SwapSheet({
 }
 
 /** One row in the swap and fill sheets: the slot, the player (or the empty spot) and his points. */
-function SheetRow({ p, slot, extra, title }: { p: RosterEntry | null; slot: string; extra?: ReactNode; title?: string }) {
+function SheetRow({
+  p,
+  slot,
+  extra,
+  title,
+}: {
+  p: RosterEntry | null;
+  slot: string;
+  extra?: ReactNode;
+  title?: string;
+}) {
   const { pointsOf, projOf, gameOf, injuryOf, photoOf } = useBeta();
   const names = useSlotNames();
   const score = (p: RosterEntry) => {
@@ -937,12 +1281,41 @@ function SheetRow({ p, slot, extra, title }: { p: RosterEntry | null; slot: stri
   };
   return (
     <>
-      <Box sx={[{ width: 48, flexShrink: 0, textAlign: "center", fontSize: "0.72rem", fontWeight: 700, py: 0.25, borderRadius: 2, border: 1 }, posBadgeSx(p?.pos, slot)] as SxProps<Theme>}>
+      <Box
+        sx={
+          [
+            {
+              width: 48,
+              flexShrink: 0,
+              textAlign: "center",
+              fontSize: "0.72rem",
+              fontWeight: 700,
+              py: 0.25,
+              borderRadius: 2,
+              border: 1,
+            },
+            posBadgeSx(p?.pos, slot),
+          ] as SxProps<Theme>
+        }
+      >
         {names.short(slot)}
       </Box>
       {/* A plain picture: PlayerAvatar is a button, and the row already is one. */}
       {p ? (
-        <Avatar variant="rounded" src={photoOf(p)} alt="" sx={{ width: 32, height: 32, flexShrink: 0, fontSize: 13, bgcolor: "action.hover", color: "text.secondary", "& img": { objectFit: "cover" } }}>
+        <Avatar
+          variant="rounded"
+          src={photoOf(p)}
+          alt=""
+          sx={{
+            width: 32,
+            height: 32,
+            flexShrink: 0,
+            fontSize: 13,
+            bgcolor: "action.hover",
+            color: "text.secondary",
+            "& img": { objectFit: "cover" },
+          }}
+        >
           {p.pos}
         </Avatar>
       ) : (
@@ -955,18 +1328,32 @@ function SheetRow({ p, slot, extra, title }: { p: RosterEntry | null; slot: stri
           </Typography>
           {/* Plain text, not the tappable tag: the whole row is already a button. */}
           {p && injuryLabel(p, injuryOf) && (
-            <Typography component="span" noWrap sx={{ flexShrink: 0, fontSize: "0.7rem", fontWeight: 700, color: isOutStatus(injuryOf(p)?.status) ? "error.main" : "warning.main" }}>
+            <Typography
+              component="span"
+              noWrap
+              sx={{
+                flexShrink: 0,
+                fontSize: "0.7rem",
+                fontWeight: 700,
+                color: isOutStatus(injuryOf(p)?.status) ? "error.main" : "warning.main",
+              }}
+            >
               {injuryOf(p)?.status}
             </Typography>
           )}
         </Stack>
         <Typography noWrap color="text.secondary" sx={{ fontSize: "0.72rem" }}>
-          {p ? `${p.pos} · ${p.team}${gameLabel(gameOf(p.team), true) ? ` · ${gameLabel(gameOf(p.team), true)}` : ""}` : extra}
+          {p
+            ? `${p.pos} · ${p.team}${gameLabel(gameOf(p.team), true) ? ` · ${gameLabel(gameOf(p.team), true)}` : ""}`
+            : extra}
         </Typography>
       </Box>
       {p && (
         <Box sx={{ flexShrink: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }} color={score(p).proj ? "text.secondary" : "text.primary"}>
+          <Typography
+            sx={{ fontWeight: 700, fontSize: "0.85rem" }}
+            color={score(p).proj ? "text.secondary" : "text.primary"}
+          >
             {score(p).v}
           </Typography>
           {score(p).proj && (
@@ -1012,11 +1399,17 @@ function FillSheet({
           Fill the empty {slot === "BN" ? "bench" : name} spot
         </Typography>
         <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
-          {slot === "BN" ? "Pick a player to move to the bench. His spot is left empty." : "Pick who moves in. It saves right away."}
+          {slot === "BN"
+            ? "Pick a player to move to the bench. His spot is left empty."
+            : "Pick who moves in. It saves right away."}
         </Typography>
       </Box>
       <DialogError sx={{ mx: 1, mb: 1, width: "auto" }} />
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mx: 1, px: 1, py: 1, borderRadius: 2, bgcolor: "action.selected" }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: "center", mx: 1, px: 1, py: 1, borderRadius: 2, bgcolor: "action.selected" }}
+      >
         <SheetRow p={null} slot={slot} title={slot === "BN" ? "Empty bench spot" : `Empty ${name} spot`} extra="Open" />
       </Stack>
       <Box sx={{ pb: 2 }}>
@@ -1027,7 +1420,18 @@ function FillSheet({
         )}
         {groups.map((g) => (
           <Box key={g.label}>
-            <Typography sx={{ px: 2, pt: 1.5, pb: 0.5, fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "text.secondary" }}>
+            <Typography
+              sx={{
+                px: 2,
+                pt: 1.5,
+                pb: 0.5,
+                fontWeight: 700,
+                fontSize: "0.7rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+                color: "text.secondary",
+              }}
+            >
               {g.label}
             </Typography>
             {g.items.map((p) => (
@@ -1035,7 +1439,18 @@ function FillSheet({
                 key={p.id}
                 disabled={busy}
                 onClick={() => onPick(p)}
-                sx={{ display: "flex", width: "100%", gap: 1, alignItems: "center", px: 2, py: 1, minHeight: 52, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}
+                sx={{
+                  display: "flex",
+                  width: "100%",
+                  gap: 1,
+                  alignItems: "center",
+                  px: 2,
+                  py: 1,
+                  minHeight: 52,
+                  borderBottom: 1,
+                  borderColor: "divider",
+                  "&:hover": { bgcolor: "action.hover" },
+                }}
               >
                 <SheetRow p={p} slot={slotOf(p)} />
               </ButtonBase>

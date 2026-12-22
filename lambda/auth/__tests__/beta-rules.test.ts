@@ -44,14 +44,16 @@ let store: AuthStore;
 
 const state = async (): Promise<BetaState> => (await store.getBeta())!.state;
 const team = async (m: string) => (await state()).teams[m];
-const act = (manager: string, action: string, body: Record<string, unknown> = {}) => betaAction(store, manager, action, body);
+const act = (manager: string, action: string, body: Record<string, unknown> = {}) =>
+  betaAction(store, manager, action, body);
 const ok = (r: { status: number; body: unknown }) => r.status === 200 && !(r.body as { error?: string }).error;
 
 /** Every roster, frozen as JSON, for "nothing changed" checks. */
 const snapshotOf = async (m: string) => JSON.stringify((await team(m)) ?? null);
 
 /** A lineup request moving the given players, everyone else where they are. */
-const lineup = (roster: RosterEntry[], moves: Record<string, string>) => roster.map((r) => ({ id: r.id, slot: moves[r.id] ?? r.slot }));
+const lineup = (roster: RosterEntry[], moves: Record<string, string>) =>
+  roster.map((r) => ({ id: r.id, slot: moves[r.id] ?? r.slot }));
 
 /** No player id appears on two rosters. */
 async function expectNoDuplicates() {
@@ -66,7 +68,9 @@ async function expectNoDuplicates() {
 
 function freeAgent(s: BetaState, pos: string) {
   const owned = new Set(Object.values(s.teams).flatMap((t) => t.roster.map((r) => r.id)));
-  const p = (pool as { id: string; name: string; pos: string; team: string }[]).find((x) => x.pos === pos && !owned.has(x.id) && !startedNow.has(x.team));
+  const p = (pool as { id: string; name: string; pos: string; team: string }[]).find(
+    (x) => x.pos === pos && !owned.has(x.id) && !startedNow.has(x.team),
+  );
   if (!p) throw new Error("no free agent");
   return { id: p.id, name: p.name, pos: p.pos, team: p.team };
 }
@@ -111,7 +115,16 @@ describe("rule 1: a member can never change another member's team", () => {
     const theirs = s.teams[OTHER].roster[0];
     const before = await snapshotOf(OTHER);
     expect(ok(await act(ME, "add", { player: freeAgent(s, "WR"), dropId: theirs.id }))).toBe(false);
-    expect(ok(await act(ME, "trade", { to: THIRD, give: {}, get: { players: [s.teams[THIRD].roster[0].id] }, fromDrops: [theirs.id] }))).toBe(false);
+    expect(
+      ok(
+        await act(ME, "trade", {
+          to: THIRD,
+          give: {},
+          get: { players: [s.teams[THIRD].roster[0].id] },
+          fromDrops: [theirs.id],
+        }),
+      ),
+    ).toBe(false);
     expect(await snapshotOf(OTHER)).toBe(before);
   });
 
@@ -125,10 +138,19 @@ describe("rule 1: a member can never change another member's team", () => {
 
   it("can't accept, reject or withdraw a trade between two other managers", async () => {
     const s = await state();
-    expect(ok(await act(OTHER, "trade", { to: THIRD, give: { players: [s.teams[OTHER].roster[0].id] }, get: { players: [s.teams[THIRD].roster[0].id] } }))).toBe(true);
+    expect(
+      ok(
+        await act(OTHER, "trade", {
+          to: THIRD,
+          give: { players: [s.teams[OTHER].roster[0].id] },
+          get: { players: [s.teams[THIRD].roster[0].id] },
+        }),
+      ),
+    ).toBe(true);
     const tradeId = (await state()).trades[0].id;
     const before = await Promise.all([OTHER, THIRD].map(snapshotOf));
-    for (const action of ["accept", "reject", "cancel"]) expect(ok(await act(ME, "trade-respond", { tradeId, action }))).toBe(false);
+    for (const action of ["accept", "reject", "cancel"])
+      expect(ok(await act(ME, "trade-respond", { tradeId, action }))).toBe(false);
     expect((await state()).trades[0].status).toBe("proposed");
     expect(await Promise.all([OTHER, THIRD].map(snapshotOf))).toEqual(before);
   });
@@ -138,7 +160,15 @@ describe("rule 1: a member can never change another member's team", () => {
     const mine = s.teams[ME].roster[0];
     expect(ok(await act(ME, "drop", { playerId: mine.id }))).toBe(true);
     const full = (await team(OTHER)).roster.filter((r) => r.slot !== "IR").length >= ACTIVE_SIZE;
-    expect(ok(await act(OTHER, "add", { player: mine, bid: 0, dropId: full ? (await team(OTHER)).roster.find((r) => r.slot === "BN")!.id : null }))).toBe(true);
+    expect(
+      ok(
+        await act(OTHER, "add", {
+          player: mine,
+          bid: 0,
+          dropId: full ? (await team(OTHER)).roster.find((r) => r.slot === "BN")!.id : null,
+        }),
+      ),
+    ).toBe(true);
     const claim = (await state()).claims.find((c) => c.manager === OTHER)!;
     expect(ok(await act(ME, "cancel-claim", { claimId: claim.id }))).toBe(false);
     expect(ok(await act(ME, "reorder-claims", { ids: [claim.id] }))).toBe(false);
@@ -174,7 +204,9 @@ describe("rule 2: a team can never add a player who is already rostered", () => 
     const s = await state();
     for (const owner of [OTHER, ME]) {
       const p = s.teams[owner].roster[0];
-      expect(ok(await act(ME, "add", { player: p, dropId: s.teams[ME].roster.find((r) => r.slot === "BN")?.id }))).toBe(false);
+      expect(ok(await act(ME, "add", { player: p, dropId: s.teams[ME].roster.find((r) => r.slot === "BN")?.id }))).toBe(
+        false,
+      );
     }
     await expectNoDuplicates();
   });
@@ -198,7 +230,9 @@ describe("rule 2: a team can never add a player who is already rostered", () => 
   it("can't claim a rostered player off waivers", async () => {
     const s = await state();
     const p = s.teams[OTHER].roster[0];
-    expect(ok(await act(ME, "add", { player: p, bid: 1, dropId: s.teams[ME].roster.find((r) => r.slot === "BN")?.id }))).toBe(false);
+    expect(
+      ok(await act(ME, "add", { player: p, bid: 1, dropId: s.teams[ME].roster.find((r) => r.slot === "BN")?.id })),
+    ).toBe(false);
     expect((await state()).claims).toHaveLength(0);
   });
 
@@ -247,7 +281,13 @@ describe("rule 3: once his game starts, a starter can't be moved at all", () => 
   it("can't bench him, even with a replacement ready", async () => {
     const { mine, starter, bench } = await lockStarter();
     const before = await snapshotOf(ME);
-    expect(ok(await act(ME, "lineup", { slots: lineup(mine, { [starter.id]: "BN", ...(bench ? { [bench.id]: starter.slot } : {}) }) }))).toBe(false);
+    expect(
+      ok(
+        await act(ME, "lineup", {
+          slots: lineup(mine, { [starter.id]: "BN", ...(bench ? { [bench.id]: starter.slot } : {}) }),
+        }),
+      ),
+    ).toBe(false);
     expect(await snapshotOf(ME)).toBe(before);
   });
 
@@ -294,7 +334,9 @@ describe("rule 3: once his game starts, a starter can't be moved at all", () => 
   it("can't trade him: an accepted trade is refused while his game is on", async () => {
     const { starter } = await lockStarter();
     const theirs = (await team(OTHER)).roster.find((r) => r.pos === starter.pos && !startedNow.has(r.team))!;
-    expect(ok(await act(ME, "trade", { to: OTHER, give: { players: [starter.id] }, get: { players: [theirs.id] } }))).toBe(true);
+    expect(
+      ok(await act(ME, "trade", { to: OTHER, give: { players: [starter.id] }, get: { players: [theirs.id] } })),
+    ).toBe(true);
     const tradeId = (await state()).trades[0].id;
     expect(ok(await act(OTHER, "trade-respond", { tradeId, action: "accept" }))).toBe(false);
     expect((await team(ME)).roster.some((r) => r.id === starter.id)).toBe(true);
@@ -304,7 +346,9 @@ describe("rule 3: once his game starts, a starter can't be moved at all", () => 
     expect(ok(await act(COMMISH, "settings", { tradeReviewHours: 1 }))).toBe(true);
     const { starter } = await lockStarter();
     const theirs = (await team(OTHER)).roster.find((r) => r.pos === starter.pos && !startedNow.has(r.team))!;
-    expect(ok(await act(ME, "trade", { to: OTHER, give: { players: [starter.id] }, get: { players: [theirs.id] } }))).toBe(true);
+    expect(
+      ok(await act(ME, "trade", { to: OTHER, give: { players: [starter.id] }, get: { players: [theirs.id] } })),
+    ).toBe(true);
     const tradeId = (await state()).trades[0].id;
     expect(ok(await act(OTHER, "trade-respond", { tradeId, action: "accept" }))).toBe(true);
 

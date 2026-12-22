@@ -30,7 +30,12 @@ export function weeksCounted(t: Pick<TradeSource, "fromWeek">, weeks: readonly W
 }
 
 /** One player's points in one counted week: null for a bye, undefined if nothing says (see missingWeeks). */
-function weekPoints(p: TradedPlayerSource, week: number, weeks: readonly WeekData[], isBye: IsBye): number | null | undefined {
+function weekPoints(
+  p: TradedPlayerSource,
+  week: number,
+  weeks: readonly WeekData[],
+  isBye: IsBye,
+): number | null | undefined {
   if (p.points?.[week] !== undefined) return p.points[week];
   const found = findInWeek(
     weeks.find((w) => w.week === week),
@@ -65,6 +70,8 @@ export function withPoints(t: TradeSource, weeks: readonly WeekData[], isBye: Is
 /** "DJ Moore, Week 13" for every counted week a traded player has no number for. The content test lists these. */
 export function missingWeeks(t: TradeSource, weeks: readonly WeekData[], isBye: IsBye): string[] {
   return weeksCounted(t, weeks).flatMap((wk) =>
-    t.sides.flatMap((s) => s.received.filter((p) => weekPoints(p, wk, weeks, isBye) === undefined).map((p) => `${p.name}, Week ${wk}`)),
+    t.sides.flatMap((s) =>
+      s.received.filter((p) => weekPoints(p, wk, weeks, isBye) === undefined).map((p) => `${p.name}, Week ${wk}`),
+    ),
   );
 }

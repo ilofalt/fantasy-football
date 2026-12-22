@@ -29,7 +29,8 @@ const seeded = seedTeams(standings);
 const LAST = seeded.length;
 
 type Rarity = "Legendary" | "Rare" | "Common" | "Bust";
-const rarityOf = (seed: number): Rarity => (seed === 1 ? "Legendary" : seed <= 6 ? "Rare" : seed === LAST ? "Bust" : "Common");
+const rarityOf = (seed: number): Rarity =>
+  seed === 1 ? "Legendary" : seed <= 6 ? "Rare" : seed === LAST ? "Bust" : "Common";
 
 const FRAME: Record<Rarity, string> = {
   Legendary: "linear-gradient(135deg, #f7d774 0%, #b8860b 30%, #fff1b8 50%, #c9962b 70%, #8a6408 100%)",
@@ -37,7 +38,12 @@ const FRAME: Record<Rarity, string> = {
   Common: "linear-gradient(135deg, #2e8040 0%, #1b6e3a 100%)",
   Bust: "linear-gradient(135deg, #8b7d6b 0%, #5c5145 100%)",
 };
-const RARITY_INK: Record<Rarity, string> = { Legendary: "#8a6408", Rare: "#52525b", Common: "#1b6e3a", Bust: "#5c5145" };
+const RARITY_INK: Record<Rarity, string> = {
+  Legendary: "#8a6408",
+  Rare: "#52525b",
+  Common: "#1b6e3a",
+  Bust: "#5c5145",
+};
 // Cards with a crease across them.
 const CREASED = new Set(["Raymond"]);
 
@@ -70,15 +76,30 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
     <Stack spacing={1} sx={{ height: "100%" }}>
       <Stack direction="row" sx={{ alignItems: "baseline", justifyContent: "space-between", gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Box component="span" sx={{ display: "block", fontFamily: display, fontWeight: 700, fontSize: "1.35rem", lineHeight: 1.05, textTransform: "uppercase" }}>
+          <Box
+            component="span"
+            sx={{
+              display: "block",
+              fontFamily: display,
+              fontWeight: 700,
+              fontSize: "1.35rem",
+              lineHeight: 1.05,
+              textTransform: "uppercase",
+            }}
+          >
             {name}
           </Box>
           <Box component="span" sx={{ display: "block", fontSize: "0.7rem", fontStyle: "italic", color: "#5b554a" }}>
             {text?.position}
           </Box>
         </Box>
-        <Box component="span" sx={{ fontFamily: display, fontWeight: 700, color: "#b42318", whiteSpace: "nowrap", fontSize: "0.95rem" }}>
-          <Box component="span" sx={{ fontSize: "0.65rem", mr: 0.25 }}>HP</Box>
+        <Box
+          component="span"
+          sx={{ fontFamily: display, fontWeight: 700, color: "#b42318", whiteSpace: "nowrap", fontSize: "0.95rem" }}
+        >
+          <Box component="span" sx={{ fontSize: "0.65rem", mr: 0.25 }}>
+            HP
+          </Box>
           {Math.round(team.pointsFor)}
         </Box>
       </Stack>
@@ -102,17 +123,64 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
             component="img"
             src={photo}
             alt=""
-            sx={{ width: "100%", height: "100%", objectFit: "cover", filter: rarity === "Bust" ? "grayscale(1) contrast(1.1)" : undefined }}
+            sx={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              filter: rarity === "Bust" ? "grayscale(1) contrast(1.1)" : undefined,
+            }}
           />
         ) : (
-          <Box component="span" sx={{ fontFamily: display, fontSize: "4.5rem", fontWeight: 700, color: "rgba(255,255,255,0.9)", textShadow: "0 3px 0 rgba(0,0,0,0.25)" }}>
+          <Box
+            component="span"
+            sx={{
+              fontFamily: display,
+              fontSize: "4.5rem",
+              fontWeight: 700,
+              color: "rgba(255,255,255,0.9)",
+              textShadow: "0 3px 0 rgba(0,0,0,0.25)",
+            }}
+          >
             {name.charAt(0).toUpperCase()}
           </Box>
         )}
-        <Box component="span" sx={{ position: "absolute", top: 6, left: 6, px: 0.75, py: 0.25, borderRadius: 0.75, bgcolor: "rgba(0,0,0,0.65)", color: "#fff", fontFamily: display, fontSize: "0.7rem", letterSpacing: "0.08em" }}>
+        <Box
+          component="span"
+          sx={{
+            position: "absolute",
+            top: 6,
+            left: 6,
+            px: 0.75,
+            py: 0.25,
+            borderRadius: 0.75,
+            bgcolor: "rgba(0,0,0,0.65)",
+            color: "#fff",
+            fontFamily: display,
+            fontSize: "0.7rem",
+            letterSpacing: "0.08em",
+          }}
+        >
           SEED {team.seed}
         </Box>
-        <Box component="span" sx={{ position: "absolute", bottom: 6, right: 6, px: 0.75, py: 0.25, borderRadius: 0.75, background: FRAME[rarity], color: rarity === "Common" || rarity === "Bust" ? "#fff" : "#1c1a16", fontFamily: display, fontWeight: 700, fontSize: "0.7rem", letterSpacing: "0.1em", textTransform: "uppercase", boxShadow: "0 1px 2px rgba(0,0,0,0.4)" }}>
+        <Box
+          component="span"
+          sx={{
+            position: "absolute",
+            bottom: 6,
+            right: 6,
+            px: 0.75,
+            py: 0.25,
+            borderRadius: 0.75,
+            background: FRAME[rarity],
+            color: rarity === "Common" || rarity === "Bust" ? "#fff" : "#1c1a16",
+            fontFamily: display,
+            fontWeight: 700,
+            fontSize: "0.7rem",
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            boxShadow: "0 1px 2px rgba(0,0,0,0.4)",
+          }}
+        >
           {rarity}
         </Box>
       </Box>
@@ -124,10 +192,22 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
           ["Career", recordText(career.regular)],
         ].map(([label, value]) => (
           <Box key={label} sx={{ bgcolor: "rgba(0,0,0,0.06)", borderRadius: 0.75, py: 0.4 }}>
-            <Box component="span" sx={{ display: "block", fontSize: "0.6rem", letterSpacing: "0.1em", color: "#5b554a", fontWeight: 700 }}>
+            <Box
+              component="span"
+              sx={{ display: "block", fontSize: "0.6rem", letterSpacing: "0.1em", color: "#5b554a", fontWeight: 700 }}
+            >
               {label.toUpperCase()}
             </Box>
-            <Box component="span" sx={{ display: "block", fontFamily: display, fontWeight: 700, fontSize: "1rem", fontVariantNumeric: "tabular-nums" }}>
+            <Box
+              component="span"
+              sx={{
+                display: "block",
+                fontFamily: display,
+                fontWeight: 700,
+                fontSize: "1rem",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
               {value}
             </Box>
           </Box>
@@ -138,7 +218,18 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
         <>
           <Box sx={{ borderTop: "1px solid rgba(0,0,0,0.15)", pt: 0.75 }}>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: "baseline" }}>
-              <Box component="span" sx={{ fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.08em", color: "#fff", bgcolor: "#b42318", px: 0.6, borderRadius: 0.5 }}>
+              <Box
+                component="span"
+                sx={{
+                  fontSize: "0.6rem",
+                  fontWeight: 800,
+                  letterSpacing: "0.08em",
+                  color: "#fff",
+                  bgcolor: "#b42318",
+                  px: 0.6,
+                  borderRadius: 0.5,
+                }}
+              >
                 ABILITY
               </Box>
               <Box component="span" sx={{ fontFamily: display, fontWeight: 700, fontSize: "0.95rem" }}>
@@ -150,15 +241,32 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
             </Box>
           </Box>
           <Box component="span" sx={{ display: "block", fontSize: "0.72rem", lineHeight: 1.35 }}>
-            <Box component="strong" sx={{ color: "#5b554a" }}>Weakness: </Box>
+            <Box component="strong" sx={{ color: "#5b554a" }}>
+              Weakness:{" "}
+            </Box>
             {text.weakness}
           </Box>
-          <Box component="span" sx={{ display: "block", fontSize: "0.68rem", fontStyle: "italic", color: "#5b554a", lineHeight: 1.35, mt: "auto !important", pt: 0.5, borderTop: "1px solid rgba(0,0,0,0.1)" }}>
+          <Box
+            component="span"
+            sx={{
+              display: "block",
+              fontSize: "0.68rem",
+              fontStyle: "italic",
+              color: "#5b554a",
+              lineHeight: 1.35,
+              mt: "auto !important",
+              pt: 0.5,
+              borderTop: "1px solid rgba(0,0,0,0.1)",
+            }}
+          >
             {text.flavor}
           </Box>
         </>
       )}
-      <Stack direction="row" sx={{ justifyContent: "space-between", fontSize: "0.6rem", color: "#7a7365", letterSpacing: "0.06em" }}>
+      <Stack
+        direction="row"
+        sx={{ justifyContent: "space-between", fontSize: "0.6rem", color: "#7a7365", letterSpacing: "0.06em" }}
+      >
         <span>LEAGUE 55635 · {SEASON} SERIES</span>
         <span>
           {String(team.seed).padStart(2, "0")}/{LAST}
@@ -185,22 +293,50 @@ function Back({ team }: { team: SeededTeam }) {
     <Stack spacing={1.25} sx={{ height: "100%", color: "#fff" }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <FootballIcon size={28} />
-        <Box component="span" sx={{ fontFamily: display, fontWeight: 700, fontSize: "1.35rem", textTransform: "uppercase", lineHeight: 1 }}>
+        <Box
+          component="span"
+          sx={{ fontFamily: display, fontWeight: 700, fontSize: "1.35rem", textTransform: "uppercase", lineHeight: 1 }}
+        >
           {name}
         </Box>
       </Stack>
-      <Box component="span" sx={{ fontFamily: display, fontSize: "0.75rem", letterSpacing: "0.14em", color: "#facc15" }}>
+      <Box
+        component="span"
+        sx={{ fontFamily: display, fontSize: "0.75rem", letterSpacing: "0.14em", color: "#facc15" }}
+      >
         CAREER STATS · REGULAR SEASON
       </Box>
-      <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 1.5, rowGap: 0.6, fontSize: "0.78rem" }}>
+      <Box
+        component="dl"
+        sx={{
+          m: 0,
+          display: "grid",
+          gridTemplateColumns: "auto 1fr",
+          columnGap: 1.5,
+          rowGap: 0.6,
+          fontSize: "0.78rem",
+        }}
+      >
         {rows.map(([k, v]) => (
           <Box key={k} sx={{ display: "contents" }}>
-            <Box component="dt" sx={{ color: "rgba(255,255,255,0.7)" }}>{k}</Box>
-            <Box component="dd" sx={{ m: 0, fontWeight: 700, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{v}</Box>
+            <Box component="dt" sx={{ color: "rgba(255,255,255,0.7)" }}>
+              {k}
+            </Box>
+            <Box component="dd" sx={{ m: 0, fontWeight: 700, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+              {v}
+            </Box>
           </Box>
         ))}
       </Box>
-      <Box sx={{ mt: "auto !important", textAlign: "center", fontSize: "0.65rem", letterSpacing: "0.1em", color: "rgba(255,255,255,0.7)" }}>
+      <Box
+        sx={{
+          mt: "auto !important",
+          textAlign: "center",
+          fontSize: "0.65rem",
+          letterSpacing: "0.1em",
+          color: "rgba(255,255,255,0.7)",
+        }}
+      >
         TAP TO FLIP BACK
       </Box>
     </Stack>
@@ -370,7 +506,11 @@ export default function TradingCards() {
           sx={{
             display: "grid",
             gap: { xs: 3, md: 3.5 },
-            gridTemplateColumns: { xs: "minmax(0, 340px)", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" },
+            gridTemplateColumns: {
+              xs: "minmax(0, 340px)",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(3, minmax(0, 1fr))",
+            },
             justifyContent: "center",
           }}
         >

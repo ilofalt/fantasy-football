@@ -32,7 +32,12 @@ function subscribe(l: () => void) {
 }
 
 /** Every defense's rank against each position (null until loaded). */
-export const useVsPosition = () => useSyncExternalStore(subscribe, () => table, () => null);
+export const useVsPosition = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => table,
+    () => null,
+  );
 
 const TEAMS = 32;
 
@@ -40,11 +45,22 @@ export default function VsRank({ team, pos }: { team: string; pos: string }) {
   const { gameOf } = useBeta();
   const ranks = useVsPosition();
   const g = gameOf(team);
-  if (!ranks || !g || g === "bye" || g === "out" || g.state === "post" || !(RANK_POSITIONS as readonly string[]).includes(pos)) return null;
+  if (
+    !ranks ||
+    !g ||
+    g === "bye" ||
+    g === "out" ||
+    g.state === "post" ||
+    !(RANK_POSITIONS as readonly string[]).includes(pos)
+  )
+    return null;
   const r = ranks[g.opp]?.[pos as RankPos];
   if (!r || r.games < 3) return null;
   const tone = matchupTone(r.rank, TEAMS);
-  const who = pos === "DEF" ? `${g.opp}'s offense gives up ${r.allowed} points a game to defenses` : `${g.opp} gives up ${r.allowed} points a game to ${pos}s`;
+  const who =
+    pos === "DEF"
+      ? `${g.opp}'s offense gives up ${r.allowed} points a game to defenses`
+      : `${g.opp} gives up ${r.allowed} points a game to ${pos}s`;
   const title = `${who}: ${ordinal(r.rank)} of ${TEAMS}. 32nd is the easiest matchup, 1st the toughest.`;
   return (
     <Tooltip title={title} enterTouchDelay={0} leaveTouchDelay={4000}>

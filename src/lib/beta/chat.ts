@@ -34,7 +34,15 @@ export type ChatTargetInput =
   | { kind: "move"; at: number; text: string }
   | { kind: "recap"; week: number; manager: string }
   /** A player in a lineup. `name` and `slot` are only used for weeks played on Yahoo, which the server can't look up. */
-  | { kind: "lineup"; week: number; manager: string; playerId: string; name?: string; slot?: string; /** A lineup on the league site: Yahoo's, which the beta doesn't have. */ yahoo?: true };
+  | {
+      kind: "lineup";
+      week: number;
+      manager: string;
+      playerId: string;
+      name?: string;
+      slot?: string;
+      /** A lineup on the league site: Yahoo's, which the beta doesn't have. */ yahoo?: true;
+    };
 
 /** What a reaction is about, as it's saved on the message. `key` groups every reaction to the same thing. */
 export interface ChatTarget {
@@ -61,7 +69,8 @@ export interface ChatMessage {
 }
 
 /** "Daniel and Ray", "Daniel, Ray and Zach" */
-const and = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const and = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 /** A short, stable fingerprint of a log line (the log has no ids). */
 function hash(text: string): string {
@@ -80,7 +89,9 @@ function tradeLabel(t: BetaTrade): string {
 
 /** The finished trade a "Trade done" log line is about. */
 const tradeForLog = (state: BetaState, l: LogEntry) =>
-  l.kind === "trade" && l.text.startsWith("Trade done") ? state.trades.find((t) => t.status === "completed" && t.resolvedAt === l.at) : undefined;
+  l.kind === "trade" && l.text.startsWith("Trade done")
+    ? state.trades.find((t) => t.status === "completed" && t.resolvedAt === l.at)
+    : undefined;
 
 /** "Nicholas picking up Justin Tucker" for an add, drop or waiver win in the log; null for anything else. */
 function moveLabel(l: LogEntry): string | null {
@@ -143,14 +154,24 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
     const playerId = clean(t.playerId, 120);
     if (!Number.isInteger(week) || week < 1 || week > 30 || !state.teams[manager] || !playerId) return null;
     const yahoo = t.yahoo === true;
-    const rows = yahoo ? undefined : week === state.week ? state.teams[manager].roster : state.boxes?.[String(week)]?.[manager];
+    const rows = yahoo
+      ? undefined
+      : week === state.week
+        ? state.teams[manager].roster
+        : state.boxes?.[String(week)]?.[manager];
     const found = rows?.find((r) => r.id === playerId);
     // Weeks played on Yahoo aren't in the beta's state; there the page's name and slot are used.
     const name = found?.name ?? (yahoo || (week < state.week && !rows) ? clean(t.name, 60) : "");
     const slot = found?.slot ?? clean(t.slot, 8);
     if (!name || !(STARTER_SLOTS as readonly string[]).concat("BN", "IR").includes(slot)) return null;
     const when = week === state.week ? "" : state.ss ? ` in the ${weekName(state, week)} round` : ` in Week ${week}`;
-    return { kind: "lineup", key: `lineup:${yahoo ? "yahoo:" : ""}${week}:${manager}:${playerId}`, label: `${lineupLabel(manager, name, slot)}${when}`, week, manager };
+    return {
+      kind: "lineup",
+      key: `lineup:${yahoo ? "yahoo:" : ""}${week}:${manager}:${playerId}`,
+      label: `${lineupLabel(manager, name, slot)}${when}`,
+      week,
+      manager,
+    };
   }
   return null;
 }
@@ -159,6 +180,9 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
 export function reactionLine(manager: string, reaction: string | undefined, label: string): string {
   const r = reactionOf(reaction);
   // Your own recap: "Isaiah laughed at their own Week 15 recap".
-  const about = label.startsWith(`${manager}'s Week `) && label.endsWith(" recap") ? label.replace(`${manager}'s`, "their own") : label;
+  const about =
+    label.startsWith(`${manager}'s Week `) && label.endsWith(" recap")
+      ? label.replace(`${manager}'s`, "their own")
+      : label;
   return r ? `${manager} ${r.line(about)}` : `${manager} commented on ${about}`;
 }

@@ -1,0 +1,10 @@
+# Built output
+infra/build/
+infra/.terraform/
+out/
+.next/
+.next-shots/
+
+# Data the scripts write (weekly files, history, player lists): formatting them would just bounce back
+*.json
+*.md

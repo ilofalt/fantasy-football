@@ -3,8 +3,22 @@ import type { LiveGame, LivePoints } from "../types";
 
 const NOW = Date.UTC(2026, 11, 20, 19, 0);
 const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString();
-const game = (state: LiveGame["state"], opp: string, extra: Partial<LiveGame> = {}): LiveGame => ({ state, detail: "", opp, ...extra });
-const live = (games: Record<string, LiveGame>, updatedMsAgo = 40_000): LivePoints => ({ source: "ESPN", season: 2026, seasonType: 2, week: 16, updatedAt: iso(updatedMsAgo), games, players: {}, defenses: {} });
+const game = (state: LiveGame["state"], opp: string, extra: Partial<LiveGame> = {}): LiveGame => ({
+  state,
+  detail: "",
+  opp,
+  ...extra,
+});
+const live = (games: Record<string, LiveGame>, updatedMsAgo = 40_000): LivePoints => ({
+  source: "ESPN",
+  season: 2026,
+  seasonType: 2,
+  week: 16,
+  updatedAt: iso(updatedMsAgo),
+  games,
+  players: {},
+  defenses: {},
+});
 
 test("says nothing when no game is on", () => {
   expect(freshness(null, NOW)).toBeNull();
@@ -12,7 +26,10 @@ test("says nothing when no game is on", () => {
 });
 
 test("says how long ago the points were updated while a game is on", () => {
-  expect(freshness(live({ DAL: game("in", "NYG"), NYG: game("in", "DAL") }), NOW)).toEqual({ level: "ok", text: "Live points updated 40s ago" });
+  expect(freshness(live({ DAL: game("in", "NYG"), NYG: game("in", "DAL") }), NOW)).toEqual({
+    level: "ok",
+    text: "Live points updated 40s ago",
+  });
 });
 
 test("warns when the file itself has stopped updating", () => {
@@ -23,7 +40,12 @@ test("warns when the file itself has stopped updating", () => {
 
 test("names a game ESPN is behind on, once, with how old its points are", () => {
   const f = freshness(
-    live({ DAL: game("in", "NYG", { pointsAt: iso(4 * 60_000) }), NYG: game("in", "DAL", { pointsAt: iso(4 * 60_000) }), KC: game("in", "LV"), LV: game("in", "KC") }),
+    live({
+      DAL: game("in", "NYG", { pointsAt: iso(4 * 60_000) }),
+      NYG: game("in", "DAL", { pointsAt: iso(4 * 60_000) }),
+      KC: game("in", "LV"),
+      LV: game("in", "KC"),
+    }),
     NOW,
   );
   expect(f).toEqual({ level: "slow", text: "ESPN is slow on DAL–NYG: those points are from 4 min ago." });
@@ -31,7 +53,12 @@ test("names a game ESPN is behind on, once, with how old its points are", () => 
 
 test("counts the other games ESPN is behind on", () => {
   const f = freshness(
-    live({ DAL: game("in", "NYG", { pointsAt: iso(4 * 60_000) }), NYG: game("in", "DAL", { pointsAt: iso(4 * 60_000) }), KC: game("in", "LV", { pointsAt: iso(2 * 60_000) }), LV: game("in", "KC", { pointsAt: iso(2 * 60_000) }) }),
+    live({
+      DAL: game("in", "NYG", { pointsAt: iso(4 * 60_000) }),
+      NYG: game("in", "DAL", { pointsAt: iso(4 * 60_000) }),
+      KC: game("in", "LV", { pointsAt: iso(2 * 60_000) }),
+      LV: game("in", "KC", { pointsAt: iso(2 * 60_000) }),
+    }),
     NOW,
   );
   expect(f?.text).toBe("ESPN is slow on DAL–NYG and 1 more game: those points are from 4 min ago.");
@@ -46,7 +73,9 @@ test("ago reads naturally", () => {
 
 describe("the scoreboard Lambda", () => {
   // Imported here so the tests above don't need the Lambda's code.
-  const { buildLivePoints } = jest.requireActual("../../../../lambda/scoreboard/espn") as typeof import("../../../../lambda/scoreboard/espn");
+  const { buildLivePoints } = jest.requireActual(
+    "../../../../lambda/scoreboard/espn",
+  ) as typeof import("../../../../lambda/scoreboard/espn");
   const board = {
     season: { year: 2026, type: 2 },
     week: { number: 16 },
@@ -55,7 +84,14 @@ describe("the scoreboard Lambda", () => {
         id: "9",
         date: "2026-12-20T18:00Z",
         status: { type: { state: "in", shortDetail: "Q2 4:00" } },
-        competitions: [{ competitors: [{ team: { abbreviation: "DAL" }, homeAway: "home", score: "7" }, { team: { abbreviation: "NYG" }, homeAway: "away", score: "3" }] }],
+        competitions: [
+          {
+            competitors: [
+              { team: { abbreviation: "DAL" }, homeAway: "home", score: "7" },
+              { team: { abbreviation: "NYG" }, homeAway: "away", score: "3" },
+            ],
+          },
+        ],
       },
     ],
   } as Parameters<typeof buildLivePoints>[0];
@@ -76,8 +112,13 @@ describe("the scoreboard Lambda", () => {
     expect(second.defenses.DAL.points).toBe(4);
     const third = await buildLivePoints(board, new Date(NOW), second, failing as never);
     expect(third.games.NYG.pointsAt).toBe(first.updatedAt);
-    expect(freshness(third, NOW)).toEqual({ level: "slow", text: "ESPN is slow on DAL–NYG: those points are from 2 min ago." });
+    expect(freshness(third, NOW)).toEqual({
+      level: "slow",
+      text: "ESPN is slow on DAL–NYG: those points are from 2 min ago.",
+    });
     // Back to normal once ESPN answers.
-    expect((await buildLivePoints(board, new Date(NOW + 60_000), third, scored as never)).games.DAL.pointsAt).toBeUndefined();
+    expect(
+      (await buildLivePoints(board, new Date(NOW + 60_000), third, scored as never)).games.DAL.pointsAt,
+    ).toBeUndefined();
   });
 });

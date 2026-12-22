@@ -7,7 +7,19 @@ import { getPlayerProfile } from "./beta-profile";
 import { getSeasonStats, getVsPosition } from "./beta-stats";
 import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from "./bets";
 import { COMMISSIONER } from "../../src/content/managers";
-import { type AuthResult, type AuthStore, SESSION_SECONDS, checkReset, currentUser, login, logout, me, resetLink, resetPassword, signup } from "./core";
+import {
+  type AuthResult,
+  type AuthStore,
+  SESSION_SECONDS,
+  checkReset,
+  currentUser,
+  login,
+  logout,
+  me,
+  resetLink,
+  resetPassword,
+  signup,
+} from "./core";
 import { createDynamoStore } from "./dynamo";
 import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
 import { betProblem, getLeague, leagueAlerts, leagueTick } from "./league";
@@ -77,7 +89,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
   // A player's bio, stats, game log and news from ESPN, for the league site's player card. Public
   // ESPN data, nothing from the league, so it needs no login (the beta's own routes below do).
   const playerRoute = method === "GET" ? /^\/api\/players\/(\d{1,10}|def-[A-Z]{2,3})(\/news)?$/.exec(path) : null;
-  if (playerRoute) return respond(playerRoute[2] ? await getPlayerNews(playerRoute[1]) : await getPlayerProfile(playerRoute[1]));
+  if (playerRoute)
+    return respond(playerRoute[2] ? await getPlayerNews(playerRoute[1]) : await getPlayerProfile(playerRoute[1]));
   // Every NFL player's season stats in the league's scoring, for the league site's player comparison.
   // Also public ESPN data (the beta's grid reads the same numbers from /api/beta/stats).
   if (method === "GET" && path === "/api/stats") return respond(await getSeasonStats());
@@ -97,12 +110,15 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/beta/state") return respond(await getBeta(store, user.manager));
     if (method === "GET" && path === "/api/beta/projections") return respond(await getProjections(store));
     if (method === "GET" && path === "/api/beta/chat") return respond(await getChat(store));
-    if (method === "GET" && path.startsWith("/api/beta/chat/archive/")) return respond(await getChatArchive(store, path.slice("/api/beta/chat/archive/".length)));
+    if (method === "GET" && path.startsWith("/api/beta/chat/archive/"))
+      return respond(await getChatArchive(store, path.slice("/api/beta/chat/archive/".length)));
     if (method === "GET" && path === "/api/beta/injuries") return respond(await getInjuries());
     if (method === "GET" && path === "/api/beta/stats") return respond(await getSeasonStats());
     if (method === "GET" && path === "/api/beta/vs-position") return respond(await getVsPosition());
-    if (method === "GET" && path.startsWith("/api/beta/player/")) return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
-    if (method === "GET" && path.startsWith("/api/beta/news/")) return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
+    if (method === "GET" && path.startsWith("/api/beta/player/"))
+      return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
+    if (method === "GET" && path.startsWith("/api/beta/news/"))
+      return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
   }
 
   // Second Season: the beta's routes over its own league and chat. Injuries, stats and news are the beta's.
@@ -112,7 +128,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/ss/state") return respond(await getSecond(store, user.manager));
     if (method === "GET" && path === "/api/ss/projections") return respond(await getSecondProjections(store));
     if (method === "GET" && path === "/api/ss/chat") return respond(await getChat(secondStore(store)));
-    if (method === "GET" && path.startsWith("/api/ss/chat/archive/")) return respond(await getChatArchive(secondStore(store), path.slice("/api/ss/chat/archive/".length)));
+    if (method === "GET" && path.startsWith("/api/ss/chat/archive/"))
+      return respond(await getChatArchive(secondStore(store), path.slice("/api/ss/chat/archive/".length)));
   }
 
   if (path.startsWith("/api/push/")) {
@@ -166,7 +183,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
       return respond(await resetLink(store, user.manager, body.manager));
     }
     if (path === "/api/auth/logout") return respond(await logout(store, token));
-    if (path === "/api/usage") return respond(await pingUsage(store, (await currentUser(store, token))?.manager ?? null, body));
+    if (path === "/api/usage")
+      return respond(await pingUsage(store, (await currentUser(store, token))?.manager ?? null, body));
 
     if (path.startsWith("/api/bets")) {
       const user = (await currentUser(store, token))!; // checked above
@@ -183,7 +201,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
       const user = (await currentUser(store, token))!; // checked above
       if (path === "/api/beta/chat") return respond(await postChat(store, user.manager, body));
       if (path === "/api/beta/chat/react") return respond(await reactChat(store, user.manager, body.id, body.reaction));
-      if (path === "/api/beta/chat/delete") return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
+      if (path === "/api/beta/chat/delete")
+        return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
     }
 
@@ -196,11 +215,13 @@ export async function route(store: AuthStore, event: HttpEvent) {
         return respond(posted);
       }
       if (path === "/api/ss/chat/react") return respond(await reactChat(ss, user.manager, body.id, body.reaction));
-      if (path === "/api/ss/chat/delete") return respond(await deleteChat(ss, user.manager, body.id, user.manager === COMMISSIONER));
+      if (path === "/api/ss/chat/delete")
+        return respond(await deleteChat(ss, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await secondAction(store, user.manager, path.slice("/api/ss/".length), body));
     }
 
-    if (path === "/api/push/subscribe") return respond(await subscribe(store, (await currentUser(store, token))!.manager, body));
+    if (path === "/api/push/subscribe")
+      return respond(await subscribe(store, (await currentUser(store, token))!.manager, body));
     if (path === "/api/prefs") return respond(await savePrefs(store, (await currentUser(store, token))!.manager, body)); // checked above
 
     if (path.startsWith("/api/suggestions")) {
@@ -255,7 +276,9 @@ export const handler = (event: HttpEvent | SocketEvent | TickEvent) => {
   // Each part runs even if another fails.
   if ("beta" in event) {
     const s = store;
-    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s), secondTick(s), watchLive()]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
+    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s), secondTick(s), watchLive()]).then((done) =>
+      done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)),
+    );
   }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
   return route(store, event as HttpEvent);

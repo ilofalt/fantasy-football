@@ -54,7 +54,10 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   RESET#<hash>      a one-time password reset link (email, manager, `ttl`)
 //   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
 //   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
-export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
+export function createDynamoStore(
+  table: string,
+  client = DynamoDBDocumentClient.from(new DynamoDBClient({})),
+): AuthStore {
   async function scan(prefix: string) {
     const items: Record<string, unknown>[] = [];
     let key: Record<string, unknown> | undefined;
@@ -65,7 +68,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           FilterExpression: "begins_with(pk, :p)",
           ExpressionAttributeValues: { ":p": prefix },
           ExclusiveStartKey: key,
-        })
+        }),
       );
       items.push(...(page.Items ?? []));
       key = page.LastEvaluatedKey;
@@ -104,7 +107,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
                 },
               },
             ],
-          })
+          }),
         );
         return "ok";
       } catch (err) {
@@ -130,7 +133,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
         new PutCommand({
           TableName: table,
           Item: { pk: `SESSION#${tokenHash}`, ...session, ttl: session.expiresAt },
-        })
+        }),
       );
     },
 
@@ -164,7 +167,8 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
             TableName: table,
             Key: { pk: `BET#${id}` },
             UpdateExpression: `SET ${keys.map((k, i) => `#k${i} = :v${i}`).join(", ")}`,
-            ConditionExpression: expectAmount === undefined ? "#status = :from" : "#status = :from AND #amount = :expected",
+            ConditionExpression:
+              expectAmount === undefined ? "#status = :from" : "#status = :from AND #amount = :expected",
             ExpressionAttributeNames: {
               "#status": "status",
               ...(expectAmount === undefined ? {} : { "#amount": "amount" }),
@@ -175,7 +179,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
               ...(expectAmount === undefined ? {} : { ":expected": expectAmount }),
               ...Object.fromEntries(keys.map((k, i) => [`:v${i}`, (patch as Record<string, unknown>)[k]])),
             },
-          })
+          }),
         );
         return true;
       } catch (err) {
@@ -189,7 +193,9 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     },
 
     async createSuggestion(suggestion) {
-      await client.send(new PutCommand({ TableName: table, Item: { pk: `SUGGESTION#${suggestion.id}`, ...suggestion } }));
+      await client.send(
+        new PutCommand({ TableName: table, Item: { pk: `SUGGESTION#${suggestion.id}`, ...suggestion } }),
+      );
     },
 
     async deleteSuggestion(id) {
@@ -197,7 +203,10 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     },
 
     async listBallots() {
-      return (await scan("BALLOT#")).map((item) => ({ manager: item.manager as string, picks: (item.picks ?? {}) as Picks }));
+      return (await scan("BALLOT#")).map((item) => ({
+        manager: item.manager as string,
+        picks: (item.picks ?? {}) as Picks,
+      }));
     },
 
     async getBallot(manager) {
@@ -229,7 +238,9 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     },
 
     async putResults(results) {
-      await client.send(new PutCommand({ TableName: table, Item: { pk: "LEAGUE#RESULTS", results: JSON.stringify(results) } }));
+      await client.send(
+        new PutCommand({ TableName: table, Item: { pk: "LEAGUE#RESULTS", results: JSON.stringify(results) } }),
+      );
     },
 
     async getPush() {
@@ -257,14 +268,19 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           UpdateExpression: "SET sockets.#id = :v",
           ExpressionAttributeNames: { "#id": id },
           ExpressionAttributeValues: { ":v": { manager, at } },
-        })
+        }),
       );
     },
 
     async removeSocket(id) {
       await ensureSockets();
       await client.send(
-        new UpdateCommand({ TableName: table, Key: SOCKETS, UpdateExpression: "REMOVE sockets.#id", ExpressionAttributeNames: { "#id": id } })
+        new UpdateCommand({
+          TableName: table,
+          Key: SOCKETS,
+          UpdateExpression: "REMOVE sockets.#id",
+          ExpressionAttributeNames: { "#id": id },
+        }),
       );
     },
 
@@ -284,22 +300,27 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           Key: { pk: `USAGE#${day}#${site}#${manager}` },
           UpdateExpression: "ADD visits :v, minutes :m SET manager = :who, site = :site, #day = :day, lastAt = :at",
           ExpressionAttributeNames: { "#day": "day" },
-          ExpressionAttributeValues: { ":v": visits, ":m": minutes, ":who": manager, ":site": site, ":day": day, ":at": at },
-        })
+          ExpressionAttributeValues: {
+            ":v": visits,
+            ":m": minutes,
+            ":who": manager,
+            ":site": site,
+            ":day": day,
+            ":at": at,
+          },
+        }),
       );
     },
 
     async listUsage() {
-      return (await scan("USAGE#")).map(
-        (i): UsageDay => ({
-          manager: i.manager as string,
-          site: i.site as UsageDay["site"],
-          day: i.day as string,
-          visits: Number(i.visits ?? 0),
-          minutes: Number(i.minutes ?? 0),
-          lastAt: Number(i.lastAt ?? 0),
-        })
-      );
+      return (await scan("USAGE#")).map((i): UsageDay => ({
+        manager: i.manager as string,
+        site: i.site as UsageDay["site"],
+        day: i.day as string,
+        visits: Number(i.visits ?? 0),
+        minutes: Number(i.minutes ?? 0),
+        lastAt: Number(i.lastAt ?? 0),
+      }));
     },
 
     async listAccounts() {
@@ -307,7 +328,11 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     },
 
     async listSessions() {
-      return (await scan("SESSION#")).map((i): Session => ({ email: i.email as string, manager: i.manager as string, expiresAt: Number(i.expiresAt) }));
+      return (await scan("SESSION#")).map((i): Session => ({
+        email: i.email as string,
+        manager: i.manager as string,
+        expiresAt: Number(i.expiresAt),
+      }));
     },
 
     async deleteSessionsFor(email) {
@@ -323,17 +348,21 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           UpdateExpression: "SET passwordHash = :h",
           ConditionExpression: "attribute_exists(pk)",
           ExpressionAttributeValues: { ":h": passwordHash },
-        })
+        }),
       );
     },
 
     async putReset(tokenHash, reset) {
-      await client.send(new PutCommand({ TableName: table, Item: { pk: `RESET#${tokenHash}`, ...reset, ttl: reset.expiresAt } }));
+      await client.send(
+        new PutCommand({ TableName: table, Item: { pk: `RESET#${tokenHash}`, ...reset, ttl: reset.expiresAt } }),
+      );
     },
 
     async getReset(tokenHash) {
       const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `RESET#${tokenHash}` } }));
-      return Item ? { email: Item.email as string, manager: Item.manager as string, expiresAt: Number(Item.expiresAt) } : null;
+      return Item
+        ? { email: Item.email as string, manager: Item.manager as string, expiresAt: Number(Item.expiresAt) }
+        : null;
     },
 
     async deleteReset(tokenHash) {
@@ -343,7 +372,8 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     async getPrefs(manager) {
       const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `PREFS#${manager}` } }));
       const prefs: Prefs = {};
-      for (const k of PREF_KEYS) if (typeof Item?.[k] === "string") (prefs as Record<string, unknown>)[k] = JSON.parse(Item[k] as string);
+      for (const k of PREF_KEYS)
+        if (typeof Item?.[k] === "string") (prefs as Record<string, unknown>)[k] = JSON.parse(Item[k] as string);
       return prefs;
     },
 
@@ -357,7 +387,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           UpdateExpression: `SET ${keys.map((_, i) => `#k${i} = :v${i}`).join(", ")}`,
           ExpressionAttributeNames: Object.fromEntries(keys.map((k, i) => [`#k${i}`, k])),
           ExpressionAttributeValues: Object.fromEntries(keys.map((k, i) => [`:v${i}`, JSON.stringify(patch[k])])),
-        })
+        }),
       );
     },
 
@@ -370,7 +400,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           UpdateExpression: "SET seen.#k = :v",
           ExpressionAttributeNames: { "#k": key },
           ExpressionAttributeValues: { ":v": value },
-        })
+        }),
       );
     },
   };
@@ -381,10 +411,11 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
   // their fingerprints, so a read loads only weeks this Lambda doesn't already have, and a save writes
   // only weeks that changed. The state and any changed weeks are saved together in one transaction.
 
-
   async function getLeague(prefix: string): Promise<{ state: BetaState; version: number } | null> {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `${prefix}#STATE` }, ConsistentRead: true }));
+      const { Item } = await client.send(
+        new GetCommand({ TableName: table, Key: { pk: `${prefix}#STATE` }, ConsistentRead: true }),
+      );
       if (!Item) return null;
       const state = JSON.parse(Item.state as string) as BetaState;
       const version = Item.version as number;
@@ -396,12 +427,21 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
       }
       const need = Object.entries(revs).filter(([week, rev]) => boxCache.get(`${prefix}#${week}`)?.rev !== rev);
       const items = await Promise.all(
-        need.map(([week]) => client.send(new GetCommand({ TableName: table, Key: { pk: `${prefix}#BOXES#${week}` }, ConsistentRead: true })))
+        need.map(([week]) =>
+          client.send(
+            new GetCommand({ TableName: table, Key: { pk: `${prefix}#BOXES#${week}` }, ConsistentRead: true }),
+          ),
+        ),
       );
       // A save landed between reading the state and its weeks: read it all again.
       if (items.some(({ Item: box }, i) => !box || box.rev !== need[i][1])) continue;
-      items.forEach(({ Item: box }, i) => boxCache.set(`${prefix}#${need[i][0]}`, { rev: need[i][1], json: box!.boxes as string }));
-      if (Object.keys(revs).length) state.boxes = Object.fromEntries(Object.keys(revs).map((week) => [week, JSON.parse(boxCache.get(`${prefix}#${week}`)!.json)]));
+      items.forEach(({ Item: box }, i) =>
+        boxCache.set(`${prefix}#${need[i][0]}`, { rev: need[i][1], json: box!.boxes as string }),
+      );
+      if (Object.keys(revs).length)
+        state.boxes = Object.fromEntries(
+          Object.keys(revs).map((week) => [week, JSON.parse(boxCache.get(`${prefix}#${week}`)!.json)]),
+        );
       lastRead.set(prefix, { version, revs });
       return { state, version };
     }
@@ -434,10 +474,12 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
           new TransactWriteCommand({
             TransactItems: [
               { Put: put },
-              ...changed.map((week) => ({ Put: { TableName: table, Item: { pk: `${prefix}#BOXES#${week}`, rev: revs[week], boxes: json[week] } } })),
+              ...changed.map((week) => ({
+                Put: { TableName: table, Item: { pk: `${prefix}#BOXES#${week}`, rev: revs[week], boxes: json[week] } },
+              })),
               ...removed.map((week) => ({ Delete: { TableName: table, Key: { pk: `${prefix}#BOXES#${week}` } } })),
             ],
-          })
+          }),
         );
     } catch (err) {
       if (conditionFailed(err)) return false;
@@ -452,7 +494,6 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
   // The chat item keeps the newest messages. Older ones move out in batches to archive items, one
   // season's at a time, which only grow by new pages: `<pk>#ARCHIVE#<season>#<page>`.
 
-
   async function getChat(pk: string): Promise<StoredChat> {
     const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk }, ConsistentRead: true }));
     if (!Item) {
@@ -462,10 +503,19 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     const archive = (Item.archive ?? {}) as ArchiveIndex;
     chatRead.set(pk, { version: Item.version as number, archive });
     const archived = Object.fromEntries(Object.entries(archive).map(([season, a]) => [season, a.count]));
-    return { messages: JSON.parse(Item.messages as string) as ChatMessage[], version: Item.version as number, ...(Object.keys(archived).length ? { archived } : {}) };
+    return {
+      messages: JSON.parse(Item.messages as string) as ChatMessage[],
+      version: Item.version as number,
+      ...(Object.keys(archived).length ? { archived } : {}),
+    };
   }
 
-  async function putChat(pk: string, messages: ChatMessage[], expectedVersion: number, archive: ChatMessage[] = []): Promise<boolean> {
+  async function putChat(
+    pk: string,
+    messages: ChatMessage[],
+    expectedVersion: number,
+    archive: ChatMessage[] = [],
+  ): Promise<boolean> {
     // The archive index goes back with the messages, so it has to be this version's.
     let index = chatRead.get(pk);
     if (index?.version !== expectedVersion) {
@@ -487,7 +537,12 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     }
     const put = {
       TableName: table,
-      Item: { pk, version: expectedVersion + 1, messages: JSON.stringify(messages), ...(Object.keys(next).length ? { archive: next } : {}) },
+      Item: {
+        pk,
+        version: expectedVersion + 1,
+        messages: JSON.stringify(messages),
+        ...(Object.keys(next).length ? { archive: next } : {}),
+      },
       ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
       ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
     };
@@ -506,7 +561,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
                 },
               })),
             ],
-          })
+          }),
         );
     } catch (err) {
       if (conditionFailed(err)) return false;
@@ -520,7 +575,9 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk } }));
     const pages = ((Item?.archive ?? {}) as ArchiveIndex)[String(season)]?.pages ?? 0;
     const items = await Promise.all(
-      Array.from({ length: pages }, (_, i) => client.send(new GetCommand({ TableName: table, Key: { pk: `${pk}#ARCHIVE#${season}#${i + 1}` } })))
+      Array.from({ length: pages }, (_, i) =>
+        client.send(new GetCommand({ TableName: table, Key: { pk: `${pk}#ARCHIVE#${season}#${i + 1}` } })),
+      ),
     );
     return items.flatMap(({ Item: page }) => (page ? (JSON.parse(page.messages as string) as ChatMessage[]) : []));
   }
@@ -533,7 +590,7 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
         Key: SOCKETS,
         UpdateExpression: "SET sockets = if_not_exists(sockets, :e), seen = if_not_exists(seen, :e)",
         ExpressionAttributeValues: { ":e": {} },
-      })
+      }),
     );
   }
 }
@@ -544,5 +601,8 @@ const SOCKETS = { pk: "BETA#SOCKETS" };
 function conditionFailed(err: unknown): boolean {
   const e = err as { name?: string; CancellationReasons?: { Code?: string }[] };
   if (e.name === "ConditionalCheckFailedException") return true;
-  return e.name === "TransactionCanceledException" && !!e.CancellationReasons?.some((r) => r.Code === "ConditionalCheckFailed");
+  return (
+    e.name === "TransactionCanceledException" &&
+    !!e.CancellationReasons?.some((r) => r.Code === "ConditionalCheckFailed")
+  );
 }

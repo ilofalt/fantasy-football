@@ -22,6 +22,7 @@ Other scripts:
 - `npm run build` — production build, outputs static files to `out/`
 - `npm run start` — serve the built `out/` folder locally (static export doesn't support `next start`)
 - `npm run lint` — ESLint
+- `npm run format` — Prettier over the code (`npm run format:check` only reports). Data JSON and Markdown are left alone.
 - `npm run test` — Jest unit tests
 - `npm run test:e2e` — Playwright end-to-end tests against the built `out/` folder
 - `npm run deploy` — build, sync to S3, invalidate CloudFront (manual fallback; normally CI does this)

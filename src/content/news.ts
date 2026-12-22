@@ -4,13 +4,7 @@
 // Last updated: Week 15 final, including Monday night (Dec 21, 2026).
 
 export type NewsCategory =
-  | "Recap"
-  | "Preview"
-  | "Matchup of the Week"
-  | "Awards"
-  | "Waiver Wire"
-  | "Power Rankings"
-  | "Feature";
+  "Recap" | "Preview" | "Matchup of the Week" | "Awards" | "Waiver Wire" | "Power Rankings" | "Feature";
 
 export interface NewsListItem {
   label: string;
@@ -48,7 +42,8 @@ export const news: NewsArticle[] = [
       "Raymond 125.94, Chris 116.34. Josh Allen threw four touchdowns (35.04), Cam Skattebo ran for 117 yards and a score (20.70), and the Jets defense scored 17.00. Ray's 125.94 was the best score of the week, 11-0 against the league, and it came in a game for the right to play for 7th place. That's Ray: he always leaves the party early, then shows up to the Toilet Bowl in a tux. Chris had the week's three-man highlight reel: Caleb Williams threw for 391 yards (33.54), Blake Corum ran for 149 (26.90), and DJ Moore caught two touchdowns (26.30). Then Jacory Croskey-Merritt scored 1.90 at flex with Harrison Wallace III (15.90) on the bench, and the Chiefs defense scored 6.50 on Monday night. Chris moves on in the Toilet Bowl, which, Chris, is a big opportunity that only a leader of your caliber could handle.",
       "On the byes: Noah scored 122.78, the 2nd-best score of the week, in a week that didn't count for him. Ashton Jeanty went for 22.00 and Kirk Cousins threw three touchdowns (21.28). He also dropped Fernando Mendoza for Justin Herbert, and Mendoza outscored Herbert 29.46 to 23.44. Ethan scored 107.66 with a lineup 0.90 from perfect, the best-set team in the league. Matthew scored 93.12: Jahmyr Gibbs was back with 29.70 and Kenneth Walker III scored 29.30 on Monday night, but Bo Nix threw three touchdowns (23.54) on the bench, added an hour after J.J. McCarthy (8.52) kicked off. Andrew scored 66.40, the lowest of the week, with CeeDee Lamb at 2.60 and Cameron Dicker at 0.00. Andrew lost to all 11 teams this week, which he's calling a hot streak.",
     ],
-    outro: "Week 16: the semifinals are Matthew vs. Nicholas and Ethan vs. Zachary. Jonathan and lanny play for 5th, a rematch of last season's championship game. In Toilet Bowl Round 2, Noah plays Chris and Andrew plays Daniel, and the two losers meet in Week 17 for last place. The loser of that one does the drunk NFL combine. Isaiah and Ray play for 7th. Most Points Race: Ethan 1,867.74, Matthew 1,776.94, Raymond 1,688.82, Zachary 1,675.12, Jonathan 1,671.26, Isaiah 1,664.04. Your personal recap of Week 15 is waiting for you.",
+    outro:
+      "Week 16: the semifinals are Matthew vs. Nicholas and Ethan vs. Zachary. Jonathan and lanny play for 5th, a rematch of last season's championship game. In Toilet Bowl Round 2, Noah plays Chris and Andrew plays Daniel, and the two losers meet in Week 17 for last place. The loser of that one does the drunk NFL combine. Isaiah and Ray play for 7th. Most Points Race: Ethan 1,867.74, Matthew 1,776.94, Raymond 1,688.82, Zachary 1,675.12, Jonathan 1,671.26, Isaiah 1,664.04. Your personal recap of Week 15 is waiting for you.",
   },
   {
     id: "week-16-preview",
@@ -62,30 +57,37 @@ export const news: NewsArticle[] = [
     list: [
       {
         label: "Semifinal: 1 Matthew vs. 6 Nicholas · Proj: Matthew 117.55, Nicholas 102.48",
-        detail: "They've played once: Matthew won 111.02 to 102.66 in Week 6. Matthew has Jahmyr Gibbs (25.56) on Monday night and Kenneth Walker III (18.86) against the 49ers. He's starting J.J. McCarthy (16.49) with Bo Nix (17.34) on the bench, so the quarterback question from Week 15 is back, and this time he has until Christmas to answer it. Nicholas has Brock Purdy (19.84) and Christian McCaffrey (17.00) at Kansas City and Brock Bowers (14.67), and he's starting Raheim Sanders (4.32) over Quinshon Judkins (7.83). The AI is very confident. Matthew is playing in his first playoff game ever, and he has never passed up a big opportunity.",
+        detail:
+          "They've played once: Matthew won 111.02 to 102.66 in Week 6. Matthew has Jahmyr Gibbs (25.56) on Monday night and Kenneth Walker III (18.86) against the 49ers. He's starting J.J. McCarthy (16.49) with Bo Nix (17.34) on the bench, so the quarterback question from Week 15 is back, and this time he has until Christmas to answer it. Nicholas has Brock Purdy (19.84) and Christian McCaffrey (17.00) at Kansas City and Brock Bowers (14.67), and he's starting Raheim Sanders (4.32) over Quinshon Judkins (7.83). The AI is very confident. Matthew is playing in his first playoff game ever, and he has never passed up a big opportunity.",
       },
       {
         label: "Semifinal: 2 Ethan vs. 4 Zachary · Proj: Ethan 118.62, Zachary 102.16",
-        detail: "2-2 all-time, and Ethan won both meetings this season, 160.86 to 67.16 in Week 1 and 147.06 to 115.06 in Week 12. Ethan has Cam Ward (20.32), Jaxon Smith-Njigba (17.74) on Christmas, and Chuba Hubbard (17.35). Zachary is starting Jayden Daniels (18.79) with Patrick Mahomes (18.71) on the bench, and Tommy Tremble (5.02) at tight end over Tyler Warren (8.29). James Cook III (17.22) plays in Denver on Christmas. The Matchup of the Week has more.",
+        detail:
+          "2-2 all-time, and Ethan won both meetings this season, 160.86 to 67.16 in Week 1 and 147.06 to 115.06 in Week 12. Ethan has Cam Ward (20.32), Jaxon Smith-Njigba (17.74) on Christmas, and Chuba Hubbard (17.35). Zachary is starting Jayden Daniels (18.79) with Patrick Mahomes (18.71) on the bench, and Tommy Tremble (5.02) at tight end over Tyler Warren (8.29). James Cook III (17.22) plays in Denver on Christmas. The Matchup of the Week has more.",
       },
       {
         label: "5th place: Jonathan vs. lanny · Proj: Jonathan 110.55, lanny 106.98",
-        detail: "Last season this was the championship game: Jonathan won it 145.27 to 118.24. This year it's for 5th. They're 4-4 all-time and split this season. Jonathan has Joe Burrow (24.19) and Drake London (12.60) starting again, after London's 0.00. lanny is starting Jordan Love (18.90) with Bryce Young (17.53) on the bench, again, after Young outscored Love on that bench in Week 15. Somebody should tell Jonathan that 5th place doesn't pay more in PPR either.",
+        detail:
+          "Last season this was the championship game: Jonathan won it 145.27 to 118.24. This year it's for 5th. They're 4-4 all-time and split this season. Jonathan has Joe Burrow (24.19) and Drake London (12.60) starting again, after London's 0.00. lanny is starting Jordan Love (18.90) with Bryce Young (17.53) on the bench, again, after Young outscored Love on that bench in Week 15. Somebody should tell Jonathan that 5th place doesn't pay more in PPR either.",
       },
       {
         label: "Toilet Bowl Round 2: 12 Noah vs. 8 Chris · Proj: Chris 106.36, Noah 104.86",
-        detail: "The loser goes to the Toilet Bowl in Week 17. Noah is 2-1 against Chris and won Week 4, 124.66 to 71.34. Noah has Kirk Cousins (17.65) starting with Justin Herbert (18.39) on the bench, plus Ashton Jeanty (15.74) and Justin Jefferson (14.75). Chris has Caleb Williams (20.10) on Christmas, Jonathan Taylor (15.29), Blake Corum (14.68), and Parker Washington (14.22), and he moved Harrison Wallace III (7.06) into the flex. Chris is projected to win, which is exactly the kind of courage this league has come to expect from him. Noah is projected to lose, which he'll call a long-term investment.",
+        detail:
+          "The loser goes to the Toilet Bowl in Week 17. Noah is 2-1 against Chris and won Week 4, 124.66 to 71.34. Noah has Kirk Cousins (17.65) starting with Justin Herbert (18.39) on the bench, plus Ashton Jeanty (15.74) and Justin Jefferson (14.75). Chris has Caleb Williams (20.10) on Christmas, Jonathan Taylor (15.29), Blake Corum (14.68), and Parker Washington (14.22), and he moved Harrison Wallace III (7.06) into the flex. Chris is projected to win, which is exactly the kind of courage this league has come to expect from him. Noah is projected to lose, which he'll call a long-term investment.",
       },
       {
         label: "Toilet Bowl Round 2: 11 Andrew vs. 10 Daniel · Proj: Andrew 111.92, Daniel 102.56",
-        detail: "Daniel leads the series 2-1, but Andrew won Week 11, 107.46 to 88.40. Andrew has C.J. Stroud (19.21) on Thursday night, plus CeeDee Lamb (16.47) and Jaylen Warren (15.79). Daniel is starting Sam Darnold (14.97) with Dak Prescott (20.47) on the bench again, a week after Dak's 31.04 sat there. Andrew probably doesn't know he's playing. Daniel probably doesn't know Dak is on his bench. One of them is going to the Toilet Bowl.",
+        detail:
+          "Daniel leads the series 2-1, but Andrew won Week 11, 107.46 to 88.40. Andrew has C.J. Stroud (19.21) on Thursday night, plus CeeDee Lamb (16.47) and Jaylen Warren (15.79). Daniel is starting Sam Darnold (14.97) with Dak Prescott (20.47) on the bench again, a week after Dak's 31.04 sat there. Andrew probably doesn't know he's playing. Daniel probably doesn't know Dak is on his bench. One of them is going to the Toilet Bowl.",
       },
       {
         label: "7th place: Isaiah vs. Raymond · Proj: Isaiah 115.16, Raymond 113.00",
-        detail: "Isaiah leads the series 6-3 and won both meetings this season, by 9.64 in Week 2 and 2.78 in Week 13. Isaiah is starting Geno Smith (16.88) with Trevor Lawrence (21.51) back and on the bench. Ray has Josh Allen (22.44) on Christmas, Amon-Ra St. Brown (15.16), and Jared Goff (19.92) on the bench, as usual. Ray just scored the best score of Week 15 in a game that decided nothing. This one decides 7th. Fuck Ray.",
+        detail:
+          "Isaiah leads the series 6-3 and won both meetings this season, by 9.64 in Week 2 and 2.78 in Week 13. Isaiah is starting Geno Smith (16.88) with Trevor Lawrence (21.51) back and on the bench. Ray has Josh Allen (22.44) on Christmas, Amon-Ra St. Brown (15.16), and Jared Goff (19.92) on the bench, as usual. Ray just scored the best score of Week 15 in a game that decided nothing. This one decides 7th. Fuck Ray.",
       },
     ],
-    outro: "On waivers: Fernando Mendoza (proj 21.23), Anthony Richardson Sr. (19.53), and Spencer Rattler (19.21) are the top projected free agents, and Mendoza is the one Noah dropped last week. Evan McPherson (10.83) is the best kicker available and the Saints (9.07) the best defense. Waivers clear Wednesday. Andrew has $75 of FAAB left and Jonathan $35.",
+    outro:
+      "On waivers: Fernando Mendoza (proj 21.23), Anthony Richardson Sr. (19.53), and Spencer Rattler (19.21) are the top projected free agents, and Mendoza is the one Noah dropped last week. Evan McPherson (10.83) is the best kicker available and the Saints (9.07) the best defense. Waivers clear Wednesday. Andrew has $75 of FAAB left and Jonathan $35.",
   },
   {
     id: "week-16-matchup-of-the-week",
@@ -107,15 +109,50 @@ export const news: NewsArticle[] = [
     date: "2026-12-21",
     paragraphs: [],
     list: [
-      { label: "Top score: Raymond, 125.94", detail: "11-0 against the league, in a Toilet Bowl game. The best score of the week, for 7th place at best. Fuck Ray." },
-      { label: "Lowest score: Andrew, 66.40", detail: "0-11 against the league. It was a bye, so it only cost him in the Most Points Race, where he's last. He'll hear about it after the next car show." },
-      { label: "Biggest blowout: Nicholas over Jonathan by 12.20", detail: "The 6 seed's third win over Jonathan this season. The AI is now 3-0 against the defending champion." },
-      { label: "Closest game: Isaiah over Daniel by 3.80", detail: "Isaiah's two Sunday-morning lineup fixes were worth 18.24. Daniel's bench had 31.04 from Dak. In the Toilet Bowl, Daniel's loss moves him on." },
-      { label: "Luckiest win: Isaiah, 117.54", detail: "The lowest winning score of the week, against a team that benched a three-touchdown quarterback. Small man, small margin." },
-      { label: "Unluckiest loss: Chris, 116.34", detail: "Caleb Williams (33.54), Blake Corum (26.90), and DJ Moore (26.30), three of the week's top seven, and a loss, because Ray posted the best score of the week. Unlucky is the only possible explanation, Chris." },
-      { label: "Player of the week: Josh Allen, 35.04", detail: "Four touchdown passes, 296 yards, and 47 rushing yards for Ray, in Buffalo's 34-28 win over the Bears. Ray traded three players for him. It finally paid off, in the Toilet Bowl." },
-      { label: "Best player nobody had: Fernando Mendoza, 29.46", detail: "Noah dropped him on Wednesday for Justin Herbert, who scored 23.44 on Noah's bench. Mendoza is the top projected free agent for Week 16, too." },
-      { label: "Bench of the week: lanny, 61.50", detail: "Bryce Young (31.00), Kyren Williams (12.90), Justice Hill (8.50), and Jaylen Waddle (8.40), in a playoff loss. A full binder, and he never opened it." },
+      {
+        label: "Top score: Raymond, 125.94",
+        detail:
+          "11-0 against the league, in a Toilet Bowl game. The best score of the week, for 7th place at best. Fuck Ray.",
+      },
+      {
+        label: "Lowest score: Andrew, 66.40",
+        detail:
+          "0-11 against the league. It was a bye, so it only cost him in the Most Points Race, where he's last. He'll hear about it after the next car show.",
+      },
+      {
+        label: "Biggest blowout: Nicholas over Jonathan by 12.20",
+        detail: "The 6 seed's third win over Jonathan this season. The AI is now 3-0 against the defending champion.",
+      },
+      {
+        label: "Closest game: Isaiah over Daniel by 3.80",
+        detail:
+          "Isaiah's two Sunday-morning lineup fixes were worth 18.24. Daniel's bench had 31.04 from Dak. In the Toilet Bowl, Daniel's loss moves him on.",
+      },
+      {
+        label: "Luckiest win: Isaiah, 117.54",
+        detail:
+          "The lowest winning score of the week, against a team that benched a three-touchdown quarterback. Small man, small margin.",
+      },
+      {
+        label: "Unluckiest loss: Chris, 116.34",
+        detail:
+          "Caleb Williams (33.54), Blake Corum (26.90), and DJ Moore (26.30), three of the week's top seven, and a loss, because Ray posted the best score of the week. Unlucky is the only possible explanation, Chris.",
+      },
+      {
+        label: "Player of the week: Josh Allen, 35.04",
+        detail:
+          "Four touchdown passes, 296 yards, and 47 rushing yards for Ray, in Buffalo's 34-28 win over the Bears. Ray traded three players for him. It finally paid off, in the Toilet Bowl.",
+      },
+      {
+        label: "Best player nobody had: Fernando Mendoza, 29.46",
+        detail:
+          "Noah dropped him on Wednesday for Justin Herbert, who scored 23.44 on Noah's bench. Mendoza is the top projected free agent for Week 16, too.",
+      },
+      {
+        label: "Bench of the week: lanny, 61.50",
+        detail:
+          "Bryce Young (31.00), Kyren Williams (12.90), Justice Hill (8.50), and Jaylen Waddle (8.40), in a playoff loss. A full binder, and he never opened it.",
+      },
     ],
   },
   {
@@ -128,18 +165,66 @@ export const news: NewsArticle[] = [
       "All-play record strips out schedule luck: it counts how often each team outscored the rest of the league each week. These are through Week 15, byes included. Title odds are for the four teams left. Toilet Bowl odds are the chance of losing it.",
     ],
     list: [
-      { label: "1. Ethan (9-5, all-play 114-50-1)", detail: "The best-set lineup of Week 15, the points lead at 1,867.74, and the title favorite at 39%. Next: Zachary. Then maybe a lifting video nobody asked for." },
-      { label: "2. Matthew (12-2, all-play 114-51)", detail: "A bye week with Bo Nix on the bench, and the 1 seed's first playoff game ever on deck. Title odds 32%. He's never passed on a big opportunity. He just shows up late." },
-      { label: "3. Raymond (5-9, all-play 104-60-1)", detail: "11-0 against the league in Week 15, in the Toilet Bowl. Plays Isaiah for 7th. The 3rd-best team in the league by all-play, and it's not close to mattering. Fuck Ray." },
-      { label: "4. Zachary (8-6, all-play 96-69)", detail: "Beat lanny and plays Ethan in the semifinals. Title odds 18%. His brother outscored him on a bye. Officer Zachary has no comment." },
-      { label: "5. Jonathan (8-6, all-play 86-79)", detail: "The defending champion is out, after starting a questionable receiver who scored 0.00. Plays lanny for 5th, a rematch of last season's final." },
-      { label: "6. Isaiah (6-8, all-play 82-83)", detail: "Won his Toilet Bowl game with two Sunday-morning moves, and plays Ray for 7th. Light on his feet. Light everywhere, really." },
-      { label: "7. Nicholas (8-6, all-play 77-88)", detail: "3-0 against Jonathan, and the 6 seed is in the semifinals. Title odds 11%. The AI would like to thank the AI." },
-      { label: "8. lanny (8-6, all-play 76-89)", detail: "The most bench points in the league in a playoff loss. Plays Jonathan for 5th. Mint condition, still in the sleeve." },
-      { label: "9. Chris (6-8, all-play 70-95)", detail: "Three of the week's best players, a loss, and a trip to Round 2 of the Toilet Bowl. Toilet Bowl odds 17%, the lowest of anyone left. A champion of the Toilet Bowl, in spirit." },
-      { label: "10. Noah (4-10, all-play 68-97)", detail: "The 2nd-best score of Week 15, on a bye. Plays Chris in Toilet Bowl Round 2. Toilet Bowl odds 27%. The dynasty team is thriving, he says." },
-      { label: "11. Daniel (5-9, all-play 57-108)", detail: "Lost with Dak's 31.04 on the bench, and plays Andrew next. Toilet Bowl odds 21%. He'll be selling peptides in the parking lot." },
-      { label: "12. Andrew (5-9, all-play 45-120)", detail: "0-11 against the league in Week 15, and the favorite to lose the Toilet Bowl at 35%. Odds like that, he'd normally bet the other way." },
+      {
+        label: "1. Ethan (9-5, all-play 114-50-1)",
+        detail:
+          "The best-set lineup of Week 15, the points lead at 1,867.74, and the title favorite at 39%. Next: Zachary. Then maybe a lifting video nobody asked for.",
+      },
+      {
+        label: "2. Matthew (12-2, all-play 114-51)",
+        detail:
+          "A bye week with Bo Nix on the bench, and the 1 seed's first playoff game ever on deck. Title odds 32%. He's never passed on a big opportunity. He just shows up late.",
+      },
+      {
+        label: "3. Raymond (5-9, all-play 104-60-1)",
+        detail:
+          "11-0 against the league in Week 15, in the Toilet Bowl. Plays Isaiah for 7th. The 3rd-best team in the league by all-play, and it's not close to mattering. Fuck Ray.",
+      },
+      {
+        label: "4. Zachary (8-6, all-play 96-69)",
+        detail:
+          "Beat lanny and plays Ethan in the semifinals. Title odds 18%. His brother outscored him on a bye. Officer Zachary has no comment.",
+      },
+      {
+        label: "5. Jonathan (8-6, all-play 86-79)",
+        detail:
+          "The defending champion is out, after starting a questionable receiver who scored 0.00. Plays lanny for 5th, a rematch of last season's final.",
+      },
+      {
+        label: "6. Isaiah (6-8, all-play 82-83)",
+        detail:
+          "Won his Toilet Bowl game with two Sunday-morning moves, and plays Ray for 7th. Light on his feet. Light everywhere, really.",
+      },
+      {
+        label: "7. Nicholas (8-6, all-play 77-88)",
+        detail:
+          "3-0 against Jonathan, and the 6 seed is in the semifinals. Title odds 11%. The AI would like to thank the AI.",
+      },
+      {
+        label: "8. lanny (8-6, all-play 76-89)",
+        detail:
+          "The most bench points in the league in a playoff loss. Plays Jonathan for 5th. Mint condition, still in the sleeve.",
+      },
+      {
+        label: "9. Chris (6-8, all-play 70-95)",
+        detail:
+          "Three of the week's best players, a loss, and a trip to Round 2 of the Toilet Bowl. Toilet Bowl odds 17%, the lowest of anyone left. A champion of the Toilet Bowl, in spirit.",
+      },
+      {
+        label: "10. Noah (4-10, all-play 68-97)",
+        detail:
+          "The 2nd-best score of Week 15, on a bye. Plays Chris in Toilet Bowl Round 2. Toilet Bowl odds 27%. The dynasty team is thriving, he says.",
+      },
+      {
+        label: "11. Daniel (5-9, all-play 57-108)",
+        detail:
+          "Lost with Dak's 31.04 on the bench, and plays Andrew next. Toilet Bowl odds 21%. He'll be selling peptides in the parking lot.",
+      },
+      {
+        label: "12. Andrew (5-9, all-play 45-120)",
+        detail:
+          "0-11 against the league in Week 15, and the favorite to lose the Toilet Bowl at 35%. Odds like that, he'd normally bet the other way.",
+      },
     ],
   },
   {
@@ -150,16 +235,45 @@ export const news: NewsArticle[] = [
     date: "2026-12-21",
     paragraphs: ["Points are Week 15 fantasy points scored for the team that picked the player up."],
     list: [
-      { label: "Sean Tucker (RB) · lanny · 23.80", detail: "$30, the biggest bid of the week, for two touchdowns in a playoff loss. lanny's bench outscored him, but it was a good pull." },
-      { label: "Justin Herbert (QB) · Noah · 23.44", detail: "A $0 claim for Fernando Mendoza, and he scored 23.44 on Noah's bench in a bye week. Mendoza scored 29.46 on waivers." },
-      { label: "Commanders (DEF) · Jonathan · 17.50", detail: "Added Thursday for the Falcons and scored a touchdown. Jonathan lost to Nicholas anyway." },
-      { label: "Jets (DEF) · Raymond · 17.00", detail: "A $0 claim that started and scored 17.00. The Lions defense he dropped for them scored 22.00. Fuck Ray." },
-      { label: "Harrison Wallace III (WR) · Chris · 15.90", detail: "A $0 claim who caught a touchdown on the bench while Jacory Croskey-Merritt scored 1.90 at flex. Chris has started him for Week 16, because Chris learns faster than any of us." },
-      { label: "Geno Smith (QB) · Isaiah · 13.34", detail: "A $0 claim who started for Trevor Lawrence, who sat out, in a 3.80-point win." },
-      { label: "Tommy Tremble (TE) · Zachary · 13.00", detail: "Added at 5:09 a.m. Saturday and caught a touchdown in a playoff win. A cop's hours." },
-      { label: "Raheim Sanders (RB) · Nicholas · 12.70", detail: "A $0 claim who ran one in, in Nicholas's playoff win over Jonathan." },
+      {
+        label: "Sean Tucker (RB) · lanny · 23.80",
+        detail:
+          "$30, the biggest bid of the week, for two touchdowns in a playoff loss. lanny's bench outscored him, but it was a good pull.",
+      },
+      {
+        label: "Justin Herbert (QB) · Noah · 23.44",
+        detail:
+          "A $0 claim for Fernando Mendoza, and he scored 23.44 on Noah's bench in a bye week. Mendoza scored 29.46 on waivers.",
+      },
+      {
+        label: "Commanders (DEF) · Jonathan · 17.50",
+        detail: "Added Thursday for the Falcons and scored a touchdown. Jonathan lost to Nicholas anyway.",
+      },
+      {
+        label: "Jets (DEF) · Raymond · 17.00",
+        detail:
+          "A $0 claim that started and scored 17.00. The Lions defense he dropped for them scored 22.00. Fuck Ray.",
+      },
+      {
+        label: "Harrison Wallace III (WR) · Chris · 15.90",
+        detail:
+          "A $0 claim who caught a touchdown on the bench while Jacory Croskey-Merritt scored 1.90 at flex. Chris has started him for Week 16, because Chris learns faster than any of us.",
+      },
+      {
+        label: "Geno Smith (QB) · Isaiah · 13.34",
+        detail: "A $0 claim who started for Trevor Lawrence, who sat out, in a 3.80-point win.",
+      },
+      {
+        label: "Tommy Tremble (TE) · Zachary · 13.00",
+        detail: "Added at 5:09 a.m. Saturday and caught a touchdown in a playoff win. A cop's hours.",
+      },
+      {
+        label: "Raheim Sanders (RB) · Nicholas · 12.70",
+        detail: "A $0 claim who ran one in, in Nicholas's playoff win over Jonathan.",
+      },
     ],
-    outro: "The ones that got away: Noah dropped Fernando Mendoza (29.46), Matthew dropped Joe Milton (23.80) on Tuesday, Ethan dropped Bo Nix (23.54), who scored on Matthew's bench, and Ray dropped the Lions (22.00). Noah had the best week on the wire, 107.52 points from pickups, in a week that didn't count.",
+    outro:
+      "The ones that got away: Noah dropped Fernando Mendoza (29.46), Matthew dropped Joe Milton (23.80) on Tuesday, Ethan dropped Bo Nix (23.54), who scored on Matthew's bench, and Ray dropped the Lions (22.00). Noah had the best week on the wire, 107.52 points from pickups, in a week that didn't count.",
   },
   {
     id: "season-notes",

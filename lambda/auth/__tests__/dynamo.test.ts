@@ -45,7 +45,8 @@ class FakeDynamo {
         return { Item: item && JSON.parse(JSON.stringify(item)) };
       }
       case "PutCommand":
-        if (!this.passes(input)) throw Object.assign(new Error("condition"), { name: "ConditionalCheckFailedException" });
+        if (!this.passes(input))
+          throw Object.assign(new Error("condition"), { name: "ConditionalCheckFailedException" });
         this.apply("Put", input);
         return {};
       case "DeleteCommand":
@@ -53,8 +54,14 @@ class FakeDynamo {
         return {};
       case "TransactWriteCommand": {
         const ops = input.TransactItems!;
-        const reasons = ops.map((op) => ({ Code: this.passes((op.Put ?? op.Delete)!) ? "None" : "ConditionalCheckFailed" }));
-        if (reasons.some((r) => r.Code !== "None")) throw Object.assign(new Error("cancelled"), { name: "TransactionCanceledException", CancellationReasons: reasons });
+        const reasons = ops.map((op) => ({
+          Code: this.passes((op.Put ?? op.Delete)!) ? "None" : "ConditionalCheckFailed",
+        }));
+        if (reasons.some((r) => r.Code !== "None"))
+          throw Object.assign(new Error("cancelled"), {
+            name: "TransactionCanceledException",
+            CancellationReasons: reasons,
+          });
         for (const op of ops) this.apply(op.Put ? "Put" : "Delete", (op.Put ?? op.Delete)!);
         return {};
       }
@@ -66,11 +73,33 @@ class FakeDynamo {
 const storeOn = (db: FakeDynamo) => createDynamoStore("t", db as unknown as DynamoDBDocumentClient);
 
 const box = (week: number, points: number): Record<string, BoxEntry[]> => ({
-  Isaiah: Array.from({ length: 14 }, (_, i) => ({ id: `p${week}-${i}|DAL`, name: `Player ${i} with a long name`, pos: "WR", team: "DAL", slot: i < 9 ? "WR" : "BN", points: points + i, line: "100 Rec Yds, 1 Rec TD" })),
+  Isaiah: Array.from({ length: 14 }, (_, i) => ({
+    id: `p${week}-${i}|DAL`,
+    name: `Player ${i} with a long name`,
+    pos: "WR",
+    team: "DAL",
+    slot: i < 9 ? "WR" : "BN",
+    points: points + i,
+    line: "100 Rec Yds, 1 Rec TD",
+  })),
 });
 
 const state = (boxes: BetaState["boxes"], week = 16): BetaState =>
-  ({ season: 2026, week, settings: {}, teams: {}, onWaivers: {}, claims: [], waiverPriority: [], trades: [], matchups: {}, scores: {}, adjustments: [], log: [], ...(boxes ? { boxes } : {}) }) as unknown as BetaState;
+  ({
+    season: 2026,
+    week,
+    settings: {},
+    teams: {},
+    onWaivers: {},
+    claims: [],
+    waiverPriority: [],
+    trades: [],
+    matchups: {},
+    scores: {},
+    adjustments: [],
+    log: [],
+    ...(boxes ? { boxes } : {}),
+  }) as unknown as BetaState;
 
 describe("league state with box scores", () => {
   it("saves each week's box scores in an item of its own and reads them back together", async () => {
@@ -147,7 +176,17 @@ describe("league state with box scores", () => {
   it("stays well under DynamoDB's 400 KB item limit over a whole season", async () => {
     const db = new FakeDynamo();
     const store = storeOn(db);
-    const boxes = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [String(i + 1), { ...box(i + 1, i), ...Object.fromEntries(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"].map((m) => [m, box(i + 1, i).Isaiah])) }]));
+    const boxes = Object.fromEntries(
+      Array.from({ length: 17 }, (_, i) => [
+        String(i + 1),
+        {
+          ...box(i + 1, i),
+          ...Object.fromEntries(
+            ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"].map((m) => [m, box(i + 1, i).Isaiah]),
+          ),
+        },
+      ]),
+    );
     await store.putBeta(state(boxes), 0);
     for (const [, item] of db.items) expect(JSON.stringify(item).length).toBeLessThan(100_000);
   });

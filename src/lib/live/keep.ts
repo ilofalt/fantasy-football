@@ -30,7 +30,8 @@ export function judge(next: GameShape, over: boolean, prev?: GameShape | null): 
 
 const time = (s: string | undefined) => Date.parse(s ?? "") || 0;
 
-export const sameWeek = (a: LivePoints, b: LivePoints) => a.week === b.week && a.season === b.season && a.seasonType === b.seasonType;
+export const sameWeek = (a: LivePoints, b: LivePoints) =>
+  a.week === b.week && a.season === b.season && a.seasonType === b.seasonType;
 
 function withMissing(prev: Record<string, LiveEntry>, next: Record<string, LiveEntry>): Record<string, LiveEntry> {
   const lost = Object.entries(prev).filter(([k]) => !(k in next));

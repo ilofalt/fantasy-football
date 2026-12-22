@@ -26,11 +26,7 @@ export default function ColorModeToggle() {
   const isDark = resolvedMode === "dark";
 
   return (
-    <IconButton
-      aria-label="Toggle color mode"
-      onClick={() => setMode(isDark ? "light" : "dark")}
-      color="inherit"
-    >
+    <IconButton aria-label="Toggle color mode" onClick={() => setMode(isDark ? "light" : "dark")} color="inherit">
       {isDark ? <Brightness7Icon /> : <Brightness4Icon />}
     </IconButton>
   );

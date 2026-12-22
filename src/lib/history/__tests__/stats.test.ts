@@ -16,8 +16,22 @@ import {
   winPct,
 } from "../stats";
 
-const g = (year: number, week: number, a: string, aScore: number, b: string, bScore: number, type: "regular" | "playoff" | "consolation" = "regular") => ({
-  year, week, a, aScore, b, bScore, type,
+const g = (
+  year: number,
+  week: number,
+  a: string,
+  aScore: number,
+  b: string,
+  bScore: number,
+  type: "regular" | "playoff" | "consolation" = "regular",
+) => ({
+  year,
+  week,
+  a,
+  aScore,
+  b,
+  bScore,
+  type,
 });
 
 const history: History = {
@@ -67,7 +81,14 @@ describe("history stats", () => {
 
   it("builds season lines with finish, titles, and playoff trips", () => {
     const [y24, y25] = seasonLines(history, "Ann");
-    expect(y24).toMatchObject({ year: 2024, finish: 1, teams: 4, champion: true, lastPlace: false, madePlayoffs: true });
+    expect(y24).toMatchObject({
+      year: 2024,
+      finish: 1,
+      teams: 4,
+      champion: true,
+      lastPlace: false,
+      madePlayoffs: true,
+    });
     expect(recordText(y24.record)).toBe("2-1");
     expect(y25).toMatchObject({ year: 2025, finish: null, champion: false });
     expect(seasonLines(history, "Old")[0]).toMatchObject({ lastPlace: true, madePlayoffs: false });

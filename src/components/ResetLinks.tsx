@@ -28,17 +28,31 @@ export default function ResetLinks() {
     const res = await makeResetLink(manager);
     setBusy(false);
     if ("error" in res) return setError(res.error);
-    const expires = new Date(res.expiresAt * 1000).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const expires = new Date(res.expiresAt * 1000).toLocaleString([], {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
     setLink({ manager: res.manager, url: `${window.location.origin}${res.path}`, expires });
   }
 
   return (
     <Stack spacing={1.5}>
       <Typography variant="body2" color="text.secondary">
-        For a manager who forgot their password. The link works once and lasts two days; setting a new password logs them out everywhere else.
+        For a manager who forgot their password. The link works once and lasts two days; setting a new password logs
+        them out everywhere else.
       </Typography>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <TextField select size="small" label="Manager" value={manager} onChange={(e) => setManager(e.target.value)} sx={{ minWidth: 180 }}>
+        <TextField
+          select
+          size="small"
+          label="Manager"
+          value={manager}
+          onChange={(e) => setManager(e.target.value)}
+          sx={{ minWidth: 180 }}
+        >
           {Object.values(MANAGERS_BY_TEAM).map((m) => (
             <MenuItem key={m} value={m}>
               {m}
@@ -60,7 +74,7 @@ export default function ResetLinks() {
               onClick={() =>
                 navigator.clipboard?.writeText(link.url).then(
                   () => setCopied(true),
-                  () => setCopied(false)
+                  () => setCopied(false),
                 )
               }
             >
@@ -69,7 +83,11 @@ export default function ResetLinks() {
           }
         >
           Send this to {link.manager}. It expires {link.expires}.
-          <Typography component="div" variant="body2" sx={{ mt: 0.5, fontFamily: "monospace", overflowWrap: "anywhere", userSelect: "all" }}>
+          <Typography
+            component="div"
+            variant="body2"
+            sx={{ mt: 0.5, fontFamily: "monospace", overflowWrap: "anywhere", userSelect: "all" }}
+          >
             {link.url}
           </Typography>
         </Alert>

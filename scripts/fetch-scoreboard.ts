@@ -43,12 +43,12 @@ async function main() {
 
   const scoreboard = normalizeScoreboard(
     await yahoo.get(`/league/nfl.l.${leagueId}/scoreboard`),
-    new Date().toISOString()
+    new Date().toISOString(),
   );
   mkdirSync("public/data", { recursive: true });
   writeFileSync("public/data/scoreboard.json", JSON.stringify(scoreboard, null, 2) + "\n");
   console.log(
-    `\n${scoreboard.leagueName} (league ${leagueId}): week ${scoreboard.week}, ${scoreboard.matchups.length} matchups → public/data/scoreboard.json`
+    `\n${scoreboard.leagueName} (league ${leagueId}): week ${scoreboard.week}, ${scoreboard.matchups.length} matchups → public/data/scoreboard.json`,
   );
 }
 

@@ -10,7 +10,11 @@ const reply = (body: unknown, ok = true) => Promise.resolve({ ok, status: ok ? 2
 function open(hash = "", manager: string | null = null) {
   window.history.replaceState(null, "", `/${hash}`);
   Element.prototype.scrollIntoView = jest.fn();
-  global.fetch = jest.fn((url: string) => (String(url).includes("/api/auth/me") ? reply({ user: manager ? { email: "x@example.com", manager } : null }) : reply({}, false))) as jest.Mock;
+  global.fetch = jest.fn((url: string) =>
+    String(url).includes("/api/auth/me")
+      ? reply({ user: manager ? { email: "x@example.com", manager } : null })
+      : reply({}, false),
+  ) as jest.Mock;
   return renderWithTheme(
     <AuthProvider>
       <Home />
@@ -28,7 +32,9 @@ describe("the league site", () => {
 
   it("opens on your own matchup when you're logged in", async () => {
     open("", "Isaiah");
-    expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Raymond/.test(d.textContent ?? ""))).toBe(true);
+    expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Raymond/.test(d.textContent ?? ""))).toBe(
+      true,
+    );
   });
 
   it("asks a visitor to log in for My Team", async () => {

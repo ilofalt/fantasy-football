@@ -69,7 +69,10 @@ export default function InstallPrompt() {
         left: 12,
         right: 12,
         // Above the bottom tab bar on phones.
-        bottom: { xs: "calc(72px + max(env(safe-area-inset-bottom), 10px))", sm: "calc(12px + env(safe-area-inset-bottom))" },
+        bottom: {
+          xs: "calc(72px + max(env(safe-area-inset-bottom), 10px))",
+          sm: "calc(12px + env(safe-area-inset-bottom))",
+        },
         zIndex: (theme) => theme.zIndex.snackbar,
         p: 2,
         pr: 5,
@@ -89,7 +92,8 @@ export default function InstallPrompt() {
         <Box component="span" sx={{ display: "inline-flex", verticalAlign: "text-bottom", color: "primary.main" }}>
           <IosShareIcon fontSize="small" aria-label="Share" />
         </Box>{" "}
-        then <strong>Add to Home Screen</strong> to put the league on your phone like a real app. On an iPhone, that&apos;s also how you get notifications.
+        then <strong>Add to Home Screen</strong> to put the league on your phone like a real app. On an iPhone,
+        that&apos;s also how you get notifications.
       </Typography>
     </Paper>
   );

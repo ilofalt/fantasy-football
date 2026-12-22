@@ -27,7 +27,7 @@ function renderSite() {
           <RecapLink week={RECAP_WEEK} />
         </RecapProvider>
       </PrefsProvider>
-    </AuthProvider>
+    </AuthProvider>,
   );
 }
 
@@ -67,7 +67,9 @@ describe("WeeklyRecap", () => {
     mockFetchMe.mockResolvedValue({ user: { email: "i@example.com", manager: "Isaiah" } });
     const { unmount } = renderSite();
     fireEvent.click(await screen.findByRole("button", { name: "Copy link to Isaiah's recap" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?recap=${RECAP_WEEK}&for=isaiah`));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?recap=${RECAP_WEEK}&for=isaiah`),
+    );
     unmount();
     localStorage.clear();
 

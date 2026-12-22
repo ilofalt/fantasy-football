@@ -7,11 +7,22 @@ const yahoo: RosterEntry[] = [
   { id: "jalen hurts|PHI", name: "Jalen Hurts", pos: "QB", team: "PHI", slot: "QB" },
   { id: "kenneth walker|SEA", name: "Kenneth Walker III", pos: "RB", team: "SEA", slot: "RB" },
 ];
-const seed = { season: 2026, week: 15, teams: { Isaiah: { faab: 100, record: { w: 1, l: 0, t: 0 }, roster: yahoo } }, matchups: {} } as BetaSeed;
+const seed = {
+  season: 2026,
+  week: 15,
+  teams: { Isaiah: { faab: 100, record: { w: 1, l: 0, t: 0 }, roster: yahoo } },
+  matchups: {},
+} as BetaSeed;
 
 const state = {
   week: 15,
-  teams: { Isaiah: { manager: "Isaiah", faab: 37, roster: [{ id: "k1|DAL", name: "Brandon Aubrey", pos: "K", team: "DAL", slot: "K" }] } },
+  teams: {
+    Isaiah: {
+      manager: "Isaiah",
+      faab: 37,
+      roster: [{ id: "k1|DAL", name: "Brandon Aubrey", pos: "K", team: "DAL", slot: "K" }],
+    },
+  },
   onWaivers: { "kenneth walker|SEA": { player: yahoo[1], until: 5 } },
   claims: [{ id: "c1", manager: "Isaiah", player: yahoo[1], bid: 3, createdAt: 0 }],
   block: { Isaiah: ["k1|DAL"] },

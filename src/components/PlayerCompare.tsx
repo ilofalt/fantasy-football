@@ -45,8 +45,17 @@ interface CompareRow {
 const fmt = (v: number | null, digits = 0) => (v === null ? "–" : digits ? v.toFixed(digits) : String(Math.round(v)));
 
 /** The comparison's sections and rows for these players. Stat groups none of them play are left out. */
-export function compareSections(players: ComparePlayer[], value: CompareValue): { label: string; rows: CompareRow[] }[] {
-  const row = (id: string, label: string, title: string, digits: number, belongs: (p: ComparePlayer) => boolean = () => true): CompareRow => {
+export function compareSections(
+  players: ComparePlayer[],
+  value: CompareValue,
+): { label: string; rows: CompareRow[] }[] {
+  const row = (
+    id: string,
+    label: string,
+    title: string,
+    digits: number,
+    belongs: (p: ComparePlayer) => boolean = () => true,
+  ): CompareRow => {
     const vals = players.map((p) => value(p, id));
     // A stat outside his position shows blank instead of a 0 (a receiver has no passing line).
     const cells = players.map((p, i) => (!belongs(p) && !vals[i] ? "" : fmt(vals[i], digits)));
@@ -91,10 +100,24 @@ export default function PlayerCompare({
   const sections = compareSections(players, value);
   // The label column: short labels on a phone, the full stat names (up to "Field goals made from 50+ yards") wider up.
   const n = Math.max(1, players.length);
-  const cols = { xs: `minmax(56px, 0.7fr) repeat(${n}, minmax(0, 1fr))`, sm: `minmax(150px, 1.3fr) repeat(${n}, minmax(0, 1fr))` };
+  const cols = {
+    xs: `minmax(56px, 0.7fr) repeat(${n}, minmax(0, 1fr))`,
+    sm: `minmax(150px, 1.3fr) repeat(${n}, minmax(0, 1fr))`,
+  };
   return (
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth={players.length > 2 ? "md" : "sm"} aria-labelledby="compare-title">
-      <IconButton aria-label="Close comparison" onClick={onClose} size="small" sx={{ position: "absolute", top: 10, right: 10, zIndex: 1 }}>
+    <ResponsiveDialog
+      open
+      onClose={onClose}
+      fullWidth
+      maxWidth={players.length > 2 ? "md" : "sm"}
+      aria-labelledby="compare-title"
+    >
+      <IconButton
+        aria-label="Close comparison"
+        onClick={onClose}
+        size="small"
+        sx={{ position: "absolute", top: 10, right: 10, zIndex: 1 }}
+      >
         <CloseIcon fontSize="small" />
       </IconButton>
       <Box sx={{ px: { xs: 1.5, sm: 3 }, pt: 2, pb: 1, pr: 6 }}>
@@ -108,23 +131,59 @@ export default function PlayerCompare({
       {players.length < MAX_COMPARE && picker && <Box sx={{ px: { xs: 1.5, sm: 3 }, pb: 1 }}>{picker}</Box>}
       <Box sx={{ px: { xs: 1, sm: 3 }, pb: 2, overflowY: "auto" }}>
         {/* Who's being compared: picture, name, position and team, who has him. */}
-        <Box sx={{ display: "grid", gridTemplateColumns: cols, columnGap: { xs: 0.5, sm: 1 }, alignItems: "end", pb: 1, borderBottom: 2, borderColor: "divider", position: "sticky", top: 0, bgcolor: "background.paper", zIndex: 1 }}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: cols,
+            columnGap: { xs: 0.5, sm: 1 },
+            alignItems: "end",
+            pb: 1,
+            borderBottom: 2,
+            borderColor: "divider",
+            position: "sticky",
+            top: 0,
+            bgcolor: "background.paper",
+            zIndex: 1,
+          }}
+        >
           <Box />
           {players.map((p) => (
-            <Stack key={p.id} spacing={0.25} sx={{ alignItems: "center", textAlign: "center", minWidth: 0, position: "relative" }} data-testid="compare-player">
-              <IconButton aria-label={`Remove ${p.name}`} size="small" onClick={() => onRemove(p.id)} sx={{ position: "absolute", top: -4, right: { xs: -6, sm: 0 }, p: 0.25 }}>
+            <Stack
+              key={p.id}
+              spacing={0.25}
+              sx={{ alignItems: "center", textAlign: "center", minWidth: 0, position: "relative" }}
+              data-testid="compare-player"
+            >
+              <IconButton
+                aria-label={`Remove ${p.name}`}
+                size="small"
+                onClick={() => onRemove(p.id)}
+                sx={{ position: "absolute", top: -4, right: { xs: -6, sm: 0 }, p: 0.25 }}
+              >
                 <CloseIcon sx={{ fontSize: 14 }} />
               </IconButton>
               <Avatar
                 variant="rounded"
                 src={p.photo}
                 alt=""
-                slotProps={{ img: { style: { objectFit: p.pos === "DEF" ? "contain" : "cover", objectPosition: "top" } } }}
-                sx={{ width: { xs: 40, sm: 56 }, height: { xs: 40, sm: 56 }, bgcolor: "action.hover", color: "text.secondary", fontSize: 13 }}
+                slotProps={{
+                  img: { style: { objectFit: p.pos === "DEF" ? "contain" : "cover", objectPosition: "top" } },
+                }}
+                sx={{
+                  width: { xs: 40, sm: 56 },
+                  height: { xs: 40, sm: 56 },
+                  bgcolor: "action.hover",
+                  color: "text.secondary",
+                  fontSize: 13,
+                }}
               >
                 {p.pos}
               </Avatar>
-              <Typography noWrap sx={{ fontWeight: 700, fontSize: { xs: "0.78rem", sm: "0.9rem" }, maxWidth: "100%" }} title={p.name}>
+              <Typography
+                noWrap
+                sx={{ fontWeight: 700, fontSize: { xs: "0.78rem", sm: "0.9rem" }, maxWidth: "100%" }}
+                title={p.name}
+              >
                 <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
                   {p.name}
                 </Box>
@@ -132,7 +191,11 @@ export default function PlayerCompare({
                   {shortName({ name: p.name, position: p.pos })}
                 </Box>
               </Typography>
-              <Typography noWrap color="text.secondary" sx={{ fontSize: { xs: "0.66rem", sm: "0.75rem" }, maxWidth: "100%" }}>
+              <Typography
+                noWrap
+                color="text.secondary"
+                sx={{ fontSize: { xs: "0.66rem", sm: "0.75rem" }, maxWidth: "100%" }}
+              >
                 {p.pos} · {p.team}
                 {p.note ? ` · ${p.note}` : ""}
               </Typography>
@@ -147,15 +210,40 @@ export default function PlayerCompare({
         {players.length > 0 &&
           sections.map((s) => (
             <Box key={s.label} sx={{ mt: 1 }}>
-              <Typography sx={{ px: 0.5, py: 0.25, fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.05em", bgcolor: "action.hover", borderRadius: 1 }}>
+              <Typography
+                sx={{
+                  px: 0.5,
+                  py: 0.25,
+                  fontWeight: 700,
+                  fontSize: "0.7rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  bgcolor: "action.hover",
+                  borderRadius: 1,
+                }}
+              >
                 {s.label}
               </Typography>
               {s.rows.map((r) => (
                 <Box
                   key={r.id}
-                  sx={{ display: "grid", gridTemplateColumns: cols, columnGap: { xs: 0.5, sm: 1 }, alignItems: "center", py: 0.5, borderBottom: 1, borderColor: "divider", fontVariantNumeric: "tabular-nums" }}
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: cols,
+                    columnGap: { xs: 0.5, sm: 1 },
+                    alignItems: "center",
+                    py: 0.5,
+                    borderBottom: 1,
+                    borderColor: "divider",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
                 >
-                  <Typography color="text.secondary" title={r.title} sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, px: 0.5 }} noWrap>
+                  <Typography
+                    color="text.secondary"
+                    title={r.title}
+                    sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, px: 0.5 }}
+                    noWrap
+                  >
                     {/* Phones get the grid's short labels ("Yds" under Rushing); wider screens the full name. */}
                     <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
                       {r.label}
@@ -174,7 +262,9 @@ export default function PlayerCompare({
                           fontSize: { xs: "0.82rem", sm: "0.9rem" },
                           fontWeight: top ? 800 : 500,
                           color: top ? "success.main" : undefined,
-                          bgcolor: top ? (t) => (t.palette.mode === "dark" ? "rgba(102,187,106,0.12)" : "rgba(46,125,50,0.08)") : undefined,
+                          bgcolor: top
+                            ? (t) => (t.palette.mode === "dark" ? "rgba(102,187,106,0.12)" : "rgba(46,125,50,0.08)")
+                            : undefined,
                           borderRadius: 1,
                         }}
                       >

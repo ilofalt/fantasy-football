@@ -31,7 +31,12 @@ test("turns away settings it doesn't know, the wrong shape, or too much", async 
   expect((await savePrefs(store, "Isaiah", { watch: { beta: "1|DAL" } })).status).toBe(400);
   expect((await savePrefs(store, "Isaiah", { chatRead: { beta: -1 } })).status).toBe(400);
   expect((await savePrefs(store, "Isaiah", { recapSeen: "soon" })).status).toBe(400);
-  const big = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`league${String.fromCharCode(97 + i)}`, Array.from({ length: 300 }, (_, j) => `player-${j}|TEAM`)]));
+  const big = Object.fromEntries(
+    Array.from({ length: 10 }, (_, i) => [
+      `league${String.fromCharCode(97 + i)}`,
+      Array.from({ length: 300 }, (_, j) => `player-${j}|TEAM`),
+    ]),
+  );
   expect((await savePrefs(store, "Isaiah", { watch: big })).status).toBe(413);
   expect(await prefsOf("Isaiah")).toEqual({});
 });

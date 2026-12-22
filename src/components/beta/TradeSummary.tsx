@@ -9,9 +9,11 @@ import { PlayerById } from "./PlayerCard";
 
 // What a trade looks like on the page, shared by the Trades tab and the trade offers in League Chat.
 
-export const when = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+export const when = (t: number) =>
+  new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 /** "Daniel and Ray", "Daniel, Ray and Zach" */
-export const and = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+export const and = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 export const youOr = (m: string, me: string) => (m === me ? "You" : m);
 
 export const STATUS: Record<BetaTrade["status"], string> = {
@@ -42,7 +44,8 @@ function AssetList({ t, a, from }: { t: Pick<BetaTrade, "names">; a: TradeAssets
       ))}
       {from && (
         <Box component="span" sx={{ color: "text.secondary" }}>
-          {" "}from {from}
+          {" "}
+          from {from}
         </Box>
       )}
     </>
@@ -50,12 +53,23 @@ function AssetList({ t, a, from }: { t: Pick<BetaTrade, "names">; a: TradeAssets
 }
 
 /** What one team gets, grouped by who sends it (the "from" only matters in a three-way trade). */
-export function Gets({ t, m, me }: { t: Pick<BetaTrade, "names"> & { legs: TradeLeg[]; parties: string[] }; m: string; me: string }) {
+export function Gets({
+  t,
+  m,
+  me,
+}: {
+  t: Pick<BetaTrade, "names"> & { legs: TradeLeg[]; parties: string[] };
+  m: string;
+  me: string;
+}) {
   const incoming = t.legs.filter((l) => l.to === m && (l.players.length || l.picks.length || l.faab));
   const three = t.parties.length > 2;
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "baseline" }}>
-      <Typography variant="body2" sx={{ fontWeight: 700, minWidth: { xs: 92, sm: 112 }, flexShrink: 0, whiteSpace: "nowrap" }}>
+      <Typography
+        variant="body2"
+        sx={{ fontWeight: 700, minWidth: { xs: 92, sm: 112 }, flexShrink: 0, whiteSpace: "nowrap" }}
+      >
         {youOr(m, me)} {m === me ? "get" : "gets"}
       </Typography>
       <Typography variant="body2" component="div" sx={{ minWidth: 0 }}>

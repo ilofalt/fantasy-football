@@ -41,12 +41,19 @@ export default function Notices({ notices, me }: { notices: Notice[] | undefined
           <AlertTitle sx={{ fontWeight: 700, m: 0, fontSize: { xs: "0.85rem", sm: "1rem" } }}>
             {n.title}
             {!shown.includes(n.id) && (
-              <Button size="small" onClick={() => setShown((s) => [...s, n.id])} sx={{ display: { sm: "none" }, ml: 1, minWidth: 0, py: 0 }}>
+              <Button
+                size="small"
+                onClick={() => setShown((s) => [...s, n.id])}
+                sx={{ display: { sm: "none" }, ml: 1, minWidth: 0, py: 0 }}
+              >
                 Show
               </Button>
             )}
           </AlertTitle>
-          <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, display: { xs: shown.includes(n.id) ? "block" : "none", sm: "block" } }}>
+          <Box
+            component="ul"
+            sx={{ m: 0, mt: 0.5, pl: 2.5, display: { xs: shown.includes(n.id) ? "block" : "none", sm: "block" } }}
+          >
             {n.items.map((item) => (
               <li key={item}>{item}</li>
             ))}

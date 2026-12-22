@@ -1,7 +1,18 @@
 import { currentMatchups } from "@/content/matchups";
 import { teamsOf } from "@/lib/season/auto";
 import { playerKey, type LivePoints } from "@/lib/live/types";
-import { addPlayer, dropPlayer, nightAfter, ownerOf, proposeTrade, respondTrade, setLineup, setTradeBlock, standings, undoMove } from "../engine";
+import {
+  addPlayer,
+  dropPlayer,
+  nightAfter,
+  ownerOf,
+  proposeTrade,
+  respondTrade,
+  setLineup,
+  setTradeBlock,
+  standings,
+  undoMove,
+} from "../engine";
 import { bracketByes, eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
 import { advanceSecond, finalizeRound, newSecondSeason, payAll, payMoves, type SecondSeed } from "../second";
 import { seasonSchedule } from "../schedule";
@@ -29,9 +40,23 @@ const roster = (m: string, teams: string[]): RosterEntry[] => [
   at(p(`${m} Bench`, "RB", teams[1]), "BN"),
   at(p(`${m} Hurt`, "WR", teams[2]), "IR"),
 ];
-const FIELD = { teams: ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE", "SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"], byes: ["BUF", "SF"], final: true };
-const seedOf = (rosters: Record<string, RosterEntry[]>): SecondSeed[] => Object.entries(rosters).map(([manager, r], i) => ({ manager, wins: i, roster: r }));
-const two = () => newSecondSeason(seedOf({ Al: roster("Al", ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"]), Bo: roster("Bo", ["SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"]) }), 2026, START, false);
+const FIELD = {
+  teams: ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE", "SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"],
+  byes: ["BUF", "SF"],
+  final: true,
+};
+const seedOf = (rosters: Record<string, RosterEntry[]>): SecondSeed[] =>
+  Object.entries(rosters).map(([manager, r], i) => ({ manager, wins: i, roster: r }));
+const two = () =>
+  newSecondSeason(
+    seedOf({
+      Al: roster("Al", ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"]),
+      Bo: roster("Bo", ["SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"]),
+    }),
+    2026,
+    START,
+    false,
+  );
 const cut = () => advanceSecond(two(), CUT + 1, null, undefined, null, { field: FIELD });
 const ok = (r: ReturnType<typeof dropPlayer>): BetaState => {
   if (!r.ok) throw new Error(r.error);
@@ -41,19 +66,47 @@ const err = (r: ReturnType<typeof dropPlayer>) => (r.ok ? null : r.error);
 const id = (name: string, team: string) => playerKey(name, team);
 
 /** The live file for a round: [home, away, home score, away score] and everyone's points. */
-function round(espn: number, games: [string, string, number, number][], points: Record<string, number>, state: "pre" | "in" | "post", start: number): LivePoints {
-  const live: LivePoints = { source: "ESPN", season: 2026, seasonType: 3, week: espn, updatedAt: "", games: {}, players: {}, defenses: {} };
+function round(
+  espn: number,
+  games: [string, string, number, number][],
+  points: Record<string, number>,
+  state: "pre" | "in" | "post",
+  start: number,
+): LivePoints {
+  const live: LivePoints = {
+    source: "ESPN",
+    season: 2026,
+    seasonType: 3,
+    week: espn,
+    updatedAt: "",
+    games: {},
+    players: {},
+    defenses: {},
+  };
   for (const [h, a, hs, as] of games) {
     const base = { state, detail: "", start: new Date(start).toISOString() };
     live.games[h] = { ...base, opp: a, home: true, ...(state === "pre" ? {} : { score: hs, oppScore: as }) };
     live.games[a] = { ...base, opp: h, home: false, ...(state === "pre" ? {} : { score: as, oppScore: hs }) };
   }
-  for (const [key, pts] of Object.entries(points)) live.players[key] = { name: key.split("|")[0], team: key.split("|")[1], points: pts, line: "" };
+  for (const [key, pts] of Object.entries(points))
+    live.players[key] = { name: key.split("|")[0], team: key.split("|")[1], points: pts, line: "" };
   return live;
 }
-const WC: [string, string, number, number][] = [["DEN", "NE", 20, 10], ["JAX", "CIN", 20, 10], ["PIT", "KC", 10, 20], ["PHI", "SEA", 20, 10], ["DET", "GB", 20, 10], ["TB", "LAR", 10, 20]];
+const WC: [string, string, number, number][] = [
+  ["DEN", "NE", 20, 10],
+  ["JAX", "CIN", 20, 10],
+  ["PIT", "KC", 10, 20],
+  ["PHI", "SEA", 20, 10],
+  ["DET", "GB", 20, 10],
+  ["TB", "LAR", 10, 20],
+];
 const WC_AT = Date.UTC(2027, 0, 16, 21);
-const DIV: [string, string, number, number][] = [["BUF", "KC", 20, 10], ["DEN", "JAX", 20, 10], ["SF", "LAR", 20, 10], ["PHI", "DET", 20, 10]];
+const DIV: [string, string, number, number][] = [
+  ["BUF", "KC", 20, 10],
+  ["DEN", "JAX", 20, 10],
+  ["SF", "LAR", 20, 10],
+  ["PHI", "DET", 20, 10],
+];
 const DIV_AT = Date.UTC(2027, 0, 23, 21);
 
 describe("the start and the cut to 7", () => {
@@ -76,7 +129,10 @@ describe("the start and the cut to 7", () => {
 
   test("a manager's own picks are kept, and an empty spot is filled from his bench", () => {
     let s = two();
-    const slots = s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Bench" ? "RB" : r.name === "Al Rba" ? "BN" : r.name === "Al Flex" ? "BN" : r.slot }));
+    const slots = s.teams.Al.roster.map((r) => ({
+      id: r.id,
+      slot: r.name === "Al Bench" ? "RB" : r.name === "Al Rba" ? "BN" : r.name === "Al Flex" ? "BN" : r.slot,
+    }));
     s = ok(setLineup(s, "Al", slots, START));
     s = advanceSecond(s, CUT + 1);
     expect(s.teams.Al.roster).toHaveLength(7);
@@ -89,7 +145,13 @@ describe("the start and the cut to 7", () => {
     const seed = teamsOf(currentMatchups).map((t) => ({
       manager: t.manager,
       wins: 0,
-      roster: t.players.map((x) => ({ id: playerKey(x.name, x.nflTeam), name: x.name, pos: x.position as Pos, team: x.nflTeam, slot: x.slot })),
+      roster: t.players.map((x) => ({
+        id: playerKey(x.name, x.nflTeam),
+        name: x.name,
+        pos: x.position as Pos,
+        team: x.nflTeam,
+        slot: x.slot,
+      })),
     }));
     const s = advanceSecond(newSecondSeason(seed, 2026, START, false), CUT + 1);
     expect(Object.keys(s.teams)).toHaveLength(12);
@@ -112,18 +174,28 @@ describe("moves", () => {
     expect(s.teams.Al.roster).toHaveLength(7);
     // Now a quarterback can't fit unless whoever is in that spot goes.
     expect(err(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI") }, CUT + 4, "c"))).toMatch(/full/);
-    expect(err(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI"), dropId: id("Al Rba", "DEN") }, CUT + 4, "c"))).toMatch(/doesn't open a spot|^$/);
+    expect(
+      err(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI"), dropId: id("Al Rba", "DEN") }, CUT + 4, "c")),
+    ).toMatch(/doesn't open a spot|^$/);
   });
 
   test("kickers, defenses and knocked-out teams' players can't be added", () => {
     const s = cut();
     expect(err(addPlayer(s, "Al", { player: p("Some Kicker", "K", "PHI") }, CUT + 2, "c"))).toMatch(/no kickers/);
-    expect(err(addPlayer(s, "Al", { player: p("Gone Guy", "WR", "NYJ") }, CUT + 2, "c"))).toMatch(/out of the playoffs/);
+    expect(err(addPlayer(s, "Al", { player: p("Gone Guy", "WR", "NYJ") }, CUT + 2, "c"))).toMatch(
+      /out of the playoffs/,
+    );
   });
 
   test("only players on a bye can be benched, and only two", () => {
     let s = cut();
-    const bench = (m: string, name: string) => setLineup(s, m, s.teams[m].roster.map((r) => ({ id: r.id, slot: r.name === name ? "BN" : r.slot })), CUT + 2);
+    const bench = (m: string, name: string) =>
+      setLineup(
+        s,
+        m,
+        s.teams[m].roster.map((r) => ({ id: r.id, slot: r.name === name ? "BN" : r.slot })),
+        CUT + 2,
+      );
     expect(err(bench("Al", "Al Rba"))).toMatch(/Only players on a bye/);
     s = ok(bench("Al", "Al Qb"));
     expect(rulesOf(s).bench).toBe(2);
@@ -138,7 +210,16 @@ describe("moves", () => {
 
   test("before the NFL's field is set there's no bench at all", () => {
     const s = advanceSecond(two(), CUT + 1, null, undefined, null, { field: { ...FIELD, final: false } });
-    expect(err(setLineup(s, "Al", s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Qb" ? "BN" : r.slot })), CUT + 2))).toMatch(/Only players on a bye/);
+    expect(
+      err(
+        setLineup(
+          s,
+          "Al",
+          s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Qb" ? "BN" : r.slot })),
+          CUT + 2,
+        ),
+      ),
+    ).toMatch(/Only players on a bye/);
     expect(eliminated(s, { team: "NYJ" })).toBe(false);
   });
 
@@ -149,7 +230,17 @@ describe("moves", () => {
       { from: "Bo", to: "Al", players: get, picks: [], faab: 0 },
     ];
     // Three for one: even with his quarterback benched on a bye, Al would have 8 to start.
-    expect(err(proposeTrade(s, "Al", { legs: legs([id("Al Rba", "DEN")], [id("Bo Rba", "PHI"), id("Bo Wra", "TB"), id("Bo Wrb", "LAR")]) }, CUT + 2, "t0"))).toMatch(/don't all fit/);
+    expect(
+      err(
+        proposeTrade(
+          s,
+          "Al",
+          { legs: legs([id("Al Rba", "DEN")], [id("Bo Rba", "PHI"), id("Bo Wra", "TB"), id("Bo Wrb", "LAR")]) },
+          CUT + 2,
+          "t0",
+        ),
+      ),
+    ).toMatch(/don't all fit/);
     s = ok(proposeTrade(s, "Al", { legs: legs([id("Al Rba", "DEN")], [id("Bo Wra", "TB")]) }, CUT + 2, "t1"));
     s = payMoves(ok(respondTrade(s, "Bo", "t1", "accept", {}, CUT + 3)));
     expect(s.trades[0].status).toBe("completed");
@@ -163,12 +254,17 @@ describe("moves", () => {
   });
 
   test("bonuses are paid once, and a claim's only when it settles", () => {
-    let s = payAll(cut(), [["Al", "chat"], ["Al", "chat"]]);
+    let s = payAll(cut(), [
+      ["Al", "chat"],
+      ["Al", "chat"],
+    ]);
     s = payAll(s, [["Al", "chat"]]);
     expect(s.teams.Al.faab).toBe(105);
     s = payMoves(ok(setTradeBlock(s, "Al", [id("Al Te", "CIN")])));
     expect(s.teams.Al.faab).toBe(110);
-    s = ok(addPlayer(s, "Al", { player: p("Bo Bench", "RB", "PHI"), dropId: id("Al Rba", "DEN"), bid: 12 }, CUT + 2, "c1"));
+    s = ok(
+      addPlayer(s, "Al", { player: p("Bo Bench", "RB", "PHI"), dropId: id("Al Rba", "DEN"), bid: 12 }, CUT + 2, "c1"),
+    );
     expect(s.claims).toHaveLength(1);
     expect(s.teams.Al.faab).toBe(110);
     s = advanceSecond(s, nightAfter(CUT, 2) + 1);
@@ -181,7 +277,14 @@ describe("moves", () => {
 describe("the rounds", () => {
   const afterWildCard = (extra: Record<string, number> = {}) => {
     let s = cut();
-    s = ok(setLineup(s, "Al", s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Qb" ? "BN" : r.slot })), CUT + 2));
+    s = ok(
+      setLineup(
+        s,
+        "Al",
+        s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Qb" ? "BN" : r.slot })),
+        CUT + 2,
+      ),
+    );
     s = ok(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI") }, CUT + 3, "c"));
     const pts = { [id("Al Rba", "DEN")]: 10.5, [id("New Qb", "PHI")]: 20, [id("Bo Rba", "PHI")]: 7, ...extra };
     s = advanceSecond(s, WC_AT - DAY, round(1, WC, {}, "pre", WC_AT));
@@ -237,7 +340,10 @@ describe("the rounds", () => {
   test("a team still over 7 is trimmed at the next kickoff", () => {
     const { s: open, pts } = afterWildCard();
     let s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
-    s = advanceSecond(s, DIV_AT + 1, round(2, DIV, {}, "in", DIV_AT), undefined, null, { firstKickoff: DIV_AT, lastKickoff: DIV_AT });
+    s = advanceSecond(s, DIV_AT + 1, round(2, DIV, {}, "in", DIV_AT), undefined, null, {
+      firstKickoff: DIV_AT,
+      lastKickoff: DIV_AT,
+    });
     expect(s.teams.Al.roster.some((r) => r.slot === "BN")).toBe(false);
     expect(fitLineup(s, s.teams.Al.roster)).toBeTruthy();
     expect(s.teams.Al.roster.filter((r) => r.pos === "QB")).toHaveLength(1);
@@ -246,7 +352,11 @@ describe("the rounds", () => {
   test("a stat correction after the round closes changes nothing: the losers are already gone", () => {
     const { s: open, pts } = afterWildCard();
     const s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
-    const later = advanceSecond(s, WC_AT + 3 * DAY, round(1, WC, { ...pts, [id("Bo Rba", "PHI")]: 8.5 }, "post", WC_AT));
+    const later = advanceSecond(
+      s,
+      WC_AT + 3 * DAY,
+      round(1, WC, { ...pts, [id("Bo Rba", "PHI")]: 8.5 }, "post", WC_AT),
+    );
     expect(later.scores["19"].Bo).toBe(7);
   });
 
@@ -256,7 +366,20 @@ describe("the rounds", () => {
     s = advanceSecond(s, DIV_AT + 9 * HOUR, round(2, DIV, { [id("Bo Rba", "PHI")]: 50 }, "post", DIV_AT));
     expect(s.week).toBe(21);
     const conf = Date.UTC(2027, 0, 31, 20);
-    s = advanceSecond(s, conf + 9 * HOUR, round(3, [["BUF", "DEN", 20, 10], ["SF", "PHI", 10, 20]], { [id("Bo Rba", "PHI")]: 5 }, "post", conf));
+    s = advanceSecond(
+      s,
+      conf + 9 * HOUR,
+      round(
+        3,
+        [
+          ["BUF", "DEN", 20, 10],
+          ["SF", "PHI", 10, 20],
+        ],
+        { [id("Bo Rba", "PHI")]: 5 },
+        "post",
+        conf,
+      ),
+    );
     expect(s.week).toBe(LAST_ROUND);
     s = advanceSecond(s, conf + 7 * DAY, round(4, [["AFC", "NFC", 20, 10]], {}, "post", conf + 6 * DAY));
     expect(s.week).toBe(LAST_ROUND);
@@ -285,20 +408,53 @@ describe("the rounds", () => {
 describe("the guillotine", () => {
   const M = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
   // Everyone's players are on Denver, which wins every round, under names of their own.
-  const twelve = () => advanceSecond(newSecondSeason(seedOf(Object.fromEntries(M.map((m) => [m, roster(m, Array(7).fill("DEN"))]))), 2026, START, false, M), CUT + 1, null, undefined, null, { field: FIELD });
+  const twelve = () =>
+    advanceSecond(
+      newSecondSeason(
+        seedOf(Object.fromEntries(M.map((m) => [m, roster(m, Array(7).fill("DEN"))]))),
+        2026,
+        START,
+        false,
+        M,
+      ),
+      CUT + 1,
+      null,
+      undefined,
+      null,
+      { field: FIELD },
+    );
   const rb = (m: string) => id(`${m} Rba`, "DEN");
   /** Closes the round being played with these scores (0 for anyone left out). */
-  const close = (s: BetaState, scores: Record<string, number>, now: number) => ok(finalizeRound(s, s.week, Object.fromEntries(M.map((m) => [m, scores[m] ?? 0])), now));
+  const close = (s: BetaState, scores: Record<string, number>, now: number) =>
+    ok(finalizeRound(s, s.week, Object.fromEntries(M.map((m) => [m, scores[m] ?? 0])), now));
 
   test("the top four in the draw have a bye, and the rest are paired 5-12, 6-11, 7-10 and 8-9", () => {
     const s = twelve();
-    expect(s.matchups["19"]).toEqual([["H", "I"], ["E", "L"], ["G", "J"], ["F", "K"]]);
+    expect(s.matchups["19"]).toEqual([
+      ["H", "I"],
+      ["E", "L"],
+      ["G", "J"],
+      ["F", "K"],
+    ]);
     expect(bracketByes(s, 19)).toEqual(["A", "D", "B", "C"]);
   });
 
   test("a loser's whole team goes to waivers, with his claims and offers, and he can't do anything", () => {
     let s = twelve();
-    s = ok(proposeTrade(s, "I", { legs: [{ from: "I", to: "A", players: [rb("I")], picks: [], faab: 0 }, { from: "A", to: "I", players: [rb("A")], picks: [], faab: 0 }] }, CUT + 2, "t"));
+    s = ok(
+      proposeTrade(
+        s,
+        "I",
+        {
+          legs: [
+            { from: "I", to: "A", players: [rb("I")], picks: [], faab: 0 },
+            { from: "A", to: "I", players: [rb("A")], picks: [], faab: 0 },
+          ],
+        },
+        CUT + 2,
+        "t",
+      ),
+    );
     s = ok(addPlayer(s, "I", { player: p("A Bench", "RB", "DEN"), dropId: rb("I"), bid: 5 }, CUT + 3, "c"));
     s = close(s, { H: 90, E: 80, G: 70, F: 60 }, WC_AT);
     expect(s.ss!.gone).toEqual({ I: 19, L: 19, J: 19, K: 19 });
@@ -308,9 +464,16 @@ describe("the guillotine", () => {
     expect(s.trades[0].status).toBe("cancelled");
     expect(s.waiverPriority).toHaveLength(8);
     expect(s.week).toBe(20);
-    expect(s.matchups["20"]).toEqual([["A", "H"], ["D", "E"], ["B", "G"], ["C", "F"]]);
+    expect(s.matchups["20"]).toEqual([
+      ["A", "H"],
+      ["D", "E"],
+      ["B", "G"],
+      ["C", "F"],
+    ]);
     expect(err(addPlayer(s, "I", { player: p("Free", "WR", "DEN") }, WC_AT + 1, "c2"))).toMatch(/knocked out/);
-    expect(err(proposeTrade(s, "A", { legs: [{ from: "I", to: "A", players: [], picks: [], faab: 50 }] }, WC_AT + 1, "t2"))).toMatch(/knocked out/);
+    expect(
+      err(proposeTrade(s, "A", { legs: [{ from: "I", to: "A", players: [], picks: [], faab: 50 }] }, WC_AT + 1, "t2")),
+    ).toMatch(/knocked out/);
     // Anyone still in can claim his players.
     s = ok(addPlayer(s, "A", { player: p("I Rba", "RB", "DEN"), dropId: rb("A"), bid: 9 }, WC_AT + 1, "c3"));
     s = advanceSecond(s, nightAfter(WC_AT, 2) + 1);
@@ -321,12 +484,19 @@ describe("the guillotine", () => {
     let s = close(twelve(), {}, WC_AT);
     expect(Object.keys(s.ss!.gone!).sort()).toEqual(["I", "J", "K", "L"]);
     s = close(s, {}, DIV_AT);
-    expect(s.matchups["21"]).toEqual([["A", "D"], ["B", "C"]]);
+    expect(s.matchups["21"]).toEqual([
+      ["A", "D"],
+      ["B", "C"],
+    ]);
     s = close(s, { D: 10 }, DIV_AT + 7 * DAY);
     expect(s.matchups["22"]).toEqual([["D", "B"]]);
     s = close(s, { B: 10 }, DIV_AT + 21 * DAY);
     expect(s.ss!.done).toBe(true);
-    expect(standings(s).map((r) => r.manager).slice(0, 2)).toEqual(["B", "D"]);
+    expect(
+      standings(s)
+        .map((r) => r.manager)
+        .slice(0, 2),
+    ).toEqual(["B", "D"]);
     expect(finalizeRound(s, 22, {}, DIV_AT + 22 * DAY).ok).toBe(false);
   });
 });

@@ -21,17 +21,47 @@ export const historyArticles: NewsArticle[] = [
       "On the other end, Abiy's 2024 team, 29-125 all-play (18.8%) and 3-11, is still the worst in league history by a mile. Andrew owns three of the six worst seasons ever, including this one (29.2%), the 3rd-worst. Daniel's 2026 team, which started 0-7, finished 7th-worst (34.4%). He says it's the peptides. He'll sell you some.",
     ],
     list: [
-      { label: "1. Isaiah, 2022 · 93-33 all-play (73.8%) · 9-5", detail: "2,058.50 points through Week 17, 2nd-most ever. Lost the final to Chris. Back when he still had muscle on the roster, at least." },
-      { label: "2. Matthew, 2026 · 113-41 (73.4%) · 12-2", detail: "The most wins in league history, in his first playoff season ever. One bad week away from the top spot." },
-      { label: "3. Ethan, 2026 · 111-42-1 (72.4%) · 9-5", detail: "1,760.08 points, the most ever through 14 weeks. A team as polished as its owner's head." },
-      { label: "4. Isaiah, 2024 · 110-44 (71.4%) · 9-5", detail: "2,094.91 points through Week 17, the league record, and still no title. Isaiah has two of the top four." },
+      {
+        label: "1. Isaiah, 2022 · 93-33 all-play (73.8%) · 9-5",
+        detail:
+          "2,058.50 points through Week 17, 2nd-most ever. Lost the final to Chris. Back when he still had muscle on the roster, at least.",
+      },
+      {
+        label: "2. Matthew, 2026 · 113-41 (73.4%) · 12-2",
+        detail:
+          "The most wins in league history, in his first playoff season ever. One bad week away from the top spot.",
+      },
+      {
+        label: "3. Ethan, 2026 · 111-42-1 (72.4%) · 9-5",
+        detail: "1,760.08 points, the most ever through 14 weeks. A team as polished as its owner's head.",
+      },
+      {
+        label: "4. Isaiah, 2024 · 110-44 (71.4%) · 9-5",
+        detail:
+          "2,094.91 points through Week 17, the league record, and still no title. Isaiah has two of the top four.",
+      },
       { label: "5. Ethan, 2025 · 106-48 (68.8%) · 9-5", detail: "Finished 3rd. Ethan has two of the top five, too." },
       { label: "6. Raymond, 2024 · 105-49 (68.2%) · 10-4", detail: "The champion. Fuck Ray." },
-      { label: "Worst: Abiy, 2024 · 29-125 (18.8%) · 3-11", detail: "Still the worst team in league history. Scored 36.91 in one week." },
-      { label: "2nd-worst: Andrew, 2024 · 43-111 (27.9%) · 4-10", detail: "Probably didn't check his lineup that year either." },
-      { label: "3rd-worst: Andrew, 2026 · 45-109 (29.2%) · 5-9", detail: "The worst team this year, by a lot. Has the car, though." },
-      { label: "4th-worst: Abiy, 2025 · 48-106 (31.2%) · 6-8", detail: "Abiy has three of the seven worst, and he lost the Toilet Bowl in 2024 and 2025." },
-      { label: "7th-worst: Daniel, 2026 · 53-101 (34.4%) · 5-9", detail: "Started 0-7 and went 5-2 after that. Credits the peptides, sells the peptides. Results not typical." },
+      {
+        label: "Worst: Abiy, 2024 · 29-125 (18.8%) · 3-11",
+        detail: "Still the worst team in league history. Scored 36.91 in one week.",
+      },
+      {
+        label: "2nd-worst: Andrew, 2024 · 43-111 (27.9%) · 4-10",
+        detail: "Probably didn't check his lineup that year either.",
+      },
+      {
+        label: "3rd-worst: Andrew, 2026 · 45-109 (29.2%) · 5-9",
+        detail: "The worst team this year, by a lot. Has the car, though.",
+      },
+      {
+        label: "4th-worst: Abiy, 2025 · 48-106 (31.2%) · 6-8",
+        detail: "Abiy has three of the seven worst, and he lost the Toilet Bowl in 2024 and 2025.",
+      },
+      {
+        label: "7th-worst: Daniel, 2026 · 53-101 (34.4%) · 5-9",
+        detail: "Started 0-7 and went 5-2 after that. Credits the peptides, sells the peptides. Results not typical.",
+      },
     ],
   },
   {
@@ -45,17 +75,56 @@ export const historyArticles: NewsArticle[] = [
       "Raymond made the playoffs in each of the first four seasons, the only manager to do it, and then missed them this year with the 3rd-best all-play record in the league. Matthew made them for the first time ever this year, and he did it as the 1 seed.",
     ],
     list: [
-      { label: "Highest score: Matthew, 178.92", detail: "Week 8, 2022, against lanny. Nobody has scored more in a single week." },
-      { label: "Lowest regular-season score: Abiy, 36.91", detail: "Week 6, 2024. It's also the lowest score in any game, playoffs and Toilet Bowl included." },
-      { label: "Biggest blowout: Chris over Matthew by 97.54", detail: "Week 9, 2025: 167.17 to 69.63. Chris has never let anyone forget it, and why would he? A legend." },
-      { label: "Closest game: Matthew over Chris by 0.02", detail: "Week 17, 2023, in a consolation game: 99.15 to 99.13. The closest regular-season game is Isaiah over Andrew by 0.04 in Week 3, 2025." },
-      { label: "Highest losing score: Noah, 148.01", detail: "In a 2025 semifinal against Jonathan (162.10). The regular-season record is Ray's 145.32 from Week 14 this year, which broke Ray's own record of 144.03. Fuck Ray." },
-      { label: "Lowest winning score: Raymond, 63.40", detail: "Over lanny (63.10) in the 2022 3rd-place game. The regular-season record is Varron's 69.50 over lanny in Week 7, 2022. lanny lost both." },
-      { label: "Longest winning streak: 8", detail: "Daniel (Weeks 3–10, 2024) and Matthew (Weeks 6–13, 2026) in a single season. Raymond also won eight straight from Week 14 of 2023 into 2024." },
-      { label: "Longest losing streak: 8", detail: "Matthew (Weeks 2–9, 2024) and Daniel (Week 14 of 2025 through Week 7 of 2026). Both turned it around: Matthew went 12-2 this year, and Daniel went 5-2 after his." },
-      { label: "Most weekly high scores: Ethan, 10", detail: "In only three seasons. Isaiah has 9, and Raymond and Chris have 8 each." },
-      { label: "Most weekly low scores: Andrew, 11", detail: "Abiy has 9 and lanny has 8. Andrew is still in the lead and doesn't know it." },
-      { label: "Most points in a season: Isaiah, 2,094.91", detail: "2024, through Week 17. Ethan needs 227.17 more over the last two weeks, about 113.6 a week, to pass it." },
+      {
+        label: "Highest score: Matthew, 178.92",
+        detail: "Week 8, 2022, against lanny. Nobody has scored more in a single week.",
+      },
+      {
+        label: "Lowest regular-season score: Abiy, 36.91",
+        detail: "Week 6, 2024. It's also the lowest score in any game, playoffs and Toilet Bowl included.",
+      },
+      {
+        label: "Biggest blowout: Chris over Matthew by 97.54",
+        detail: "Week 9, 2025: 167.17 to 69.63. Chris has never let anyone forget it, and why would he? A legend.",
+      },
+      {
+        label: "Closest game: Matthew over Chris by 0.02",
+        detail:
+          "Week 17, 2023, in a consolation game: 99.15 to 99.13. The closest regular-season game is Isaiah over Andrew by 0.04 in Week 3, 2025.",
+      },
+      {
+        label: "Highest losing score: Noah, 148.01",
+        detail:
+          "In a 2025 semifinal against Jonathan (162.10). The regular-season record is Ray's 145.32 from Week 14 this year, which broke Ray's own record of 144.03. Fuck Ray.",
+      },
+      {
+        label: "Lowest winning score: Raymond, 63.40",
+        detail:
+          "Over lanny (63.10) in the 2022 3rd-place game. The regular-season record is Varron's 69.50 over lanny in Week 7, 2022. lanny lost both.",
+      },
+      {
+        label: "Longest winning streak: 8",
+        detail:
+          "Daniel (Weeks 3–10, 2024) and Matthew (Weeks 6–13, 2026) in a single season. Raymond also won eight straight from Week 14 of 2023 into 2024.",
+      },
+      {
+        label: "Longest losing streak: 8",
+        detail:
+          "Matthew (Weeks 2–9, 2024) and Daniel (Week 14 of 2025 through Week 7 of 2026). Both turned it around: Matthew went 12-2 this year, and Daniel went 5-2 after his.",
+      },
+      {
+        label: "Most weekly high scores: Ethan, 10",
+        detail: "In only three seasons. Isaiah has 9, and Raymond and Chris have 8 each.",
+      },
+      {
+        label: "Most weekly low scores: Andrew, 11",
+        detail: "Abiy has 9 and lanny has 8. Andrew is still in the lead and doesn't know it.",
+      },
+      {
+        label: "Most points in a season: Isaiah, 2,094.91",
+        detail:
+          "2024, through Week 17. Ethan needs 227.17 more over the last two weeks, about 113.6 a week, to pass it.",
+      },
     ],
   },
   {
@@ -69,11 +138,30 @@ export const historyArticles: NewsArticle[] = [
       "In four seasons, the points king has won the title once: Jonathan in 2025. Isaiah has the two highest-scoring seasons in league history and zero championships. Big numbers, small trophy case, like everything else about him. Jonathan and Isaiah each have two points titles; nobody has won two championships.",
     ],
     list: [
-      { label: "2022 · Champion: Chris · Points: Isaiah, 2,058.50", detail: "Isaiah outscored everybody, then lost the final to Chris. Congratulations to Chris, a true gentleman and an inspiration to us all. Raymond was 2nd in points (1,888.36)." },
-      { label: "2023 · Champion: Andrew · Points: Jonathan, 1,970.61", detail: "Jonathan won the points title on the strength of his playoff bye (117.35). Varron (1,938.03) and Andrew (1,918.68) were next. Andrew won it all, and to this day nobody is sure he set a lineup." },
-      { label: "2024 · Champion: Raymond · Points: Isaiah, 2,094.91", detail: "The league record. Raymond was 2nd (2,057.09) and won the title anyway. Fuck Ray." },
-      { label: "2025 · Champion: Jonathan · Points: Jonathan, 2,042.47", detail: "The only double in league history: title and dues back. Noah was 2nd in points (2,018.29). PPR merchant in a non-PPR league, and he still won everything." },
-      { label: "2026 · In progress", detail: "Ethan leads the points race with 1,867.74 through Week 15, 90.80 ahead of Matthew. Both are in the semifinals: Matthew, the 1 seed in his first playoffs ever, plays Nicholas, and Ethan plays Zachary." },
+      {
+        label: "2022 · Champion: Chris · Points: Isaiah, 2,058.50",
+        detail:
+          "Isaiah outscored everybody, then lost the final to Chris. Congratulations to Chris, a true gentleman and an inspiration to us all. Raymond was 2nd in points (1,888.36).",
+      },
+      {
+        label: "2023 · Champion: Andrew · Points: Jonathan, 1,970.61",
+        detail:
+          "Jonathan won the points title on the strength of his playoff bye (117.35). Varron (1,938.03) and Andrew (1,918.68) were next. Andrew won it all, and to this day nobody is sure he set a lineup.",
+      },
+      {
+        label: "2024 · Champion: Raymond · Points: Isaiah, 2,094.91",
+        detail: "The league record. Raymond was 2nd (2,057.09) and won the title anyway. Fuck Ray.",
+      },
+      {
+        label: "2025 · Champion: Jonathan · Points: Jonathan, 2,042.47",
+        detail:
+          "The only double in league history: title and dues back. Noah was 2nd in points (2,018.29). PPR merchant in a non-PPR league, and he still won everything.",
+      },
+      {
+        label: "2026 · In progress",
+        detail:
+          "Ethan leads the points race with 1,867.74 through Week 15, 90.80 ahead of Matthew. Both are in the semifinals: Matthew, the 1 seed in his first playoffs ever, plays Nicholas, and Ethan plays Zachary.",
+      },
     ],
   },
   {
@@ -88,20 +176,69 @@ export const historyArticles: NewsArticle[] = [
       "The twist: the best draft in league history is also Noah's. His 2025 class scored 128.4% of the league average. One year later, he drafted like he was picking for his dynasty team. Which he probably was.",
     ],
     list: [
-      { label: "1. Noah, 2025 · 2,726.87 points (128.4% of the league average)", detail: "Jonathan Taylor in round 2 (352.55), Dak Prescott in round 7 (327.53), and Jordan Love in round 14 (244.64). The best draft in league history, by the same man who drafted the worst one this year. He finished 4th." },
-      { label: "2. Zachary, 2024 · 2,749.65 points (125.8% of the league average)", detail: "Justin Jefferson, James Cook, and Jalen Hurts with his first three picks, and all three cleared 255. He finished 2nd." },
-      { label: "3. Chris, 2022 · 2,793.48 points (122.9% of the league average)", detail: "Jalen Hurts in round 6 (384.04) and Justin Fields in round 12 (306.98). Chris won the title. A genius then, a genius now." },
-      { label: "4. Varron, 2023 · 2,698.73 points (119.4% of the league average)", detail: "Lamar Jackson (350.22) and Tyreek Hill (308.4) with his first two picks, and Tua Tagovailoa in round 13. He finished 3rd." },
-      { label: "5. Jonathan, 2024 · 2,543.84 points (116.4% of the league average)", detail: "Jared Goff in round 10 (338.21) and Jayden Daniels in round 11 (378.57). Then he finished 9th, which takes real talent." },
-      { label: "6. Ethan, 2026 · 1,900.64 points (114.8% of the league average)", detail: "Chuba Hubbard in round 7 (309.5) and Jaxon Smith-Njigba in round 1 (278.26). Through Week 14, the best draft this season, which explains the bye and the shine." },
-      { label: "Worst 1. lanny, 2023 · 1,824.74 points (80.8% of average)", detail: "A.J. Brown was fine, Trevor Lawrence (round 10) was great, and almost everything else wasn't: J.K. Dobbins (round 4, 10.45), Dalvin Cook (round 9, 32.2), and Dawson Knox (round 15). lanny finished last. He bought a lot of booster packs that winter." },
-      { label: "Worst 2. Isaiah, 2023 · 1,836.63 points (81.3% of average)", detail: "Justin Jefferson in round 2 got hurt (163.95), Cam Akers in round 5 scored 41.95, and Skyy Moore in round 12 scored 41.45. Isaiah finished 6th anyway, punching above his weight as usual." },
-      { label: "Worst 3. Abiy, 2024 · 1,821.51 points (83.3% of average)", detail: "Brandon Aiyuk in round 3 (48.4) and Travis Etienne in round 2 (111.95). Abiy finished 3-11, the worst team in league history. It started here." },
-      { label: "Worst 4. Daniel, 2025 · 1,799.4 points (84.7% of average)", detail: "Calvin Ridley in round 2 (37.8) and Austin Ekeler in round 10 (10.6). Sam Darnold in round 8 (251.92) saved some face. He finished 6th, before the peptides." },
-      { label: "Worst 5. Jonathan, 2022 · 1,937.78 points (85.3% of average)", detail: "Javonte Williams in round 3 (34.0) and Allen Robinson in round 8 (68.4). Austin Ekeler in round 1 (319.2) carried the whole class. He finished 7th." },
-      { label: "Worst 6. Noah, 2026 · 1,425.3 points (86.1% of average)", detail: "Justin Jefferson in round 1 (144.9), Emeka Egbuka in round 3 (85.8), Jadarian Price in round 6 (46.72), and Brian Thomas Jr. in round 8 (40.6). The worst draft in the league this year, through Week 14. Drake Maye (203.2) is the best thing in it, and Maye's on IR now." },
+      {
+        label: "1. Noah, 2025 · 2,726.87 points (128.4% of the league average)",
+        detail:
+          "Jonathan Taylor in round 2 (352.55), Dak Prescott in round 7 (327.53), and Jordan Love in round 14 (244.64). The best draft in league history, by the same man who drafted the worst one this year. He finished 4th.",
+      },
+      {
+        label: "2. Zachary, 2024 · 2,749.65 points (125.8% of the league average)",
+        detail:
+          "Justin Jefferson, James Cook, and Jalen Hurts with his first three picks, and all three cleared 255. He finished 2nd.",
+      },
+      {
+        label: "3. Chris, 2022 · 2,793.48 points (122.9% of the league average)",
+        detail:
+          "Jalen Hurts in round 6 (384.04) and Justin Fields in round 12 (306.98). Chris won the title. A genius then, a genius now.",
+      },
+      {
+        label: "4. Varron, 2023 · 2,698.73 points (119.4% of the league average)",
+        detail:
+          "Lamar Jackson (350.22) and Tyreek Hill (308.4) with his first two picks, and Tua Tagovailoa in round 13. He finished 3rd.",
+      },
+      {
+        label: "5. Jonathan, 2024 · 2,543.84 points (116.4% of the league average)",
+        detail:
+          "Jared Goff in round 10 (338.21) and Jayden Daniels in round 11 (378.57). Then he finished 9th, which takes real talent.",
+      },
+      {
+        label: "6. Ethan, 2026 · 1,900.64 points (114.8% of the league average)",
+        detail:
+          "Chuba Hubbard in round 7 (309.5) and Jaxon Smith-Njigba in round 1 (278.26). Through Week 14, the best draft this season, which explains the bye and the shine.",
+      },
+      {
+        label: "Worst 1. lanny, 2023 · 1,824.74 points (80.8% of average)",
+        detail:
+          "A.J. Brown was fine, Trevor Lawrence (round 10) was great, and almost everything else wasn't: J.K. Dobbins (round 4, 10.45), Dalvin Cook (round 9, 32.2), and Dawson Knox (round 15). lanny finished last. He bought a lot of booster packs that winter.",
+      },
+      {
+        label: "Worst 2. Isaiah, 2023 · 1,836.63 points (81.3% of average)",
+        detail:
+          "Justin Jefferson in round 2 got hurt (163.95), Cam Akers in round 5 scored 41.95, and Skyy Moore in round 12 scored 41.45. Isaiah finished 6th anyway, punching above his weight as usual.",
+      },
+      {
+        label: "Worst 3. Abiy, 2024 · 1,821.51 points (83.3% of average)",
+        detail:
+          "Brandon Aiyuk in round 3 (48.4) and Travis Etienne in round 2 (111.95). Abiy finished 3-11, the worst team in league history. It started here.",
+      },
+      {
+        label: "Worst 4. Daniel, 2025 · 1,799.4 points (84.7% of average)",
+        detail:
+          "Calvin Ridley in round 2 (37.8) and Austin Ekeler in round 10 (10.6). Sam Darnold in round 8 (251.92) saved some face. He finished 6th, before the peptides.",
+      },
+      {
+        label: "Worst 5. Jonathan, 2022 · 1,937.78 points (85.3% of average)",
+        detail:
+          "Javonte Williams in round 3 (34.0) and Allen Robinson in round 8 (68.4). Austin Ekeler in round 1 (319.2) carried the whole class. He finished 7th.",
+      },
+      {
+        label: "Worst 6. Noah, 2026 · 1,425.3 points (86.1% of average)",
+        detail:
+          "Justin Jefferson in round 1 (144.9), Emeka Egbuka in round 3 (85.8), Jadarian Price in round 6 (46.72), and Brian Thomas Jr. in round 8 (40.6). The worst draft in the league this year, through Week 14. Drake Maye (203.2) is the best thing in it, and Maye's on IR now.",
+      },
     ],
-    outro: "Points are each player's full-season Yahoo total, so 2022 through 2025 count the whole NFL season and 2026 counts Weeks 1 through 14. Only the first 14 rounds count, since some years had 15.",
+    outro:
+      "Points are each player's full-season Yahoo total, so 2022 through 2025 count the whole NFL season and 2026 counts Weeks 1 through 14. Only the first 14 rounds count, since some years had 15.",
   },
   {
     id: "biggest-draft-steals",
@@ -114,16 +251,56 @@ export const historyArticles: NewsArticle[] = [
       "Late-round quarterbacks own this list. Jordan Love shows up twice, for two different managers, and Jared Goff shows up twice too, both times as a 13th- or 14th-round pick. Raymond drafted Goff this year, then left him on his bench for most of it, which is its own kind of achievement. Fuck Ray.",
     ],
     list: [
-      { label: "1. Jordan Love · lanny, 2026", detail: "Drafted with pick 166 (round 14), finished 8th among all 168 drafted players with 269.98 points. 158 spots better than where he was taken." },
-      { label: "2. Matthew Stafford · Ethan, 2024", detail: "Drafted with pick 180 (round 15), finished 34th among all 180 drafted players with 225.08 points. 146 spots better than where he was taken." },
-      { label: "3. Jared Goff · Raymond, 2026", detail: "Drafted with pick 153 (round 13), finished 11th among all 168 drafted players with 256.12 points. 142 spots better than where he was taken." },
-      { label: "4. Brian Thomas Jr. · Abiy, 2024", detail: "Drafted with pick 167 (round 14), finished 29th among all 180 drafted players with 232.75 points. 138 spots better than where he was taken." },
-      { label: "5. Jordan Love · Noah, 2025", detail: "Drafted with pick 160 (round 14), finished 24th among all 168 drafted players with 244.64 points. 136 spots better than where he was taken." },
-      { label: "6. Jared Goff · Chris, 2023", detail: "Drafted with pick 140 (round 14), finished 9th among all 150 drafted players with 302.35 points. 131 spots better than where he was taken." },
-      { label: "7. Texans · Raymond, 2025", detail: "Drafted with pick 168 (round 14), finished 39th among all 168 drafted players with 205 points. 129 spots better than where he was taken." },
-      { label: "8. Baker Mayfield · Daniel, 2024", detail: "Drafted with pick 131 (round 11), finished 3rd among all 180 drafted players with 387.8 points. 128 spots better than where he was taken." },
-      { label: "9. Kyren Williams · Isaiah, 2024", detail: "Drafted with pick 145 (round 13), finished 18th among all 180 drafted players with 269.35 points. 127 spots better than where he was taken." },
-      { label: "10. Caleb Williams · Jonathan, 2025", detail: "Drafted with pick 131 (round 11), finished 6th among all 168 drafted players with 331.68 points. 125 spots better than where he was taken." },
+      {
+        label: "1. Jordan Love · lanny, 2026",
+        detail:
+          "Drafted with pick 166 (round 14), finished 8th among all 168 drafted players with 269.98 points. 158 spots better than where he was taken.",
+      },
+      {
+        label: "2. Matthew Stafford · Ethan, 2024",
+        detail:
+          "Drafted with pick 180 (round 15), finished 34th among all 180 drafted players with 225.08 points. 146 spots better than where he was taken.",
+      },
+      {
+        label: "3. Jared Goff · Raymond, 2026",
+        detail:
+          "Drafted with pick 153 (round 13), finished 11th among all 168 drafted players with 256.12 points. 142 spots better than where he was taken.",
+      },
+      {
+        label: "4. Brian Thomas Jr. · Abiy, 2024",
+        detail:
+          "Drafted with pick 167 (round 14), finished 29th among all 180 drafted players with 232.75 points. 138 spots better than where he was taken.",
+      },
+      {
+        label: "5. Jordan Love · Noah, 2025",
+        detail:
+          "Drafted with pick 160 (round 14), finished 24th among all 168 drafted players with 244.64 points. 136 spots better than where he was taken.",
+      },
+      {
+        label: "6. Jared Goff · Chris, 2023",
+        detail:
+          "Drafted with pick 140 (round 14), finished 9th among all 150 drafted players with 302.35 points. 131 spots better than where he was taken.",
+      },
+      {
+        label: "7. Texans · Raymond, 2025",
+        detail:
+          "Drafted with pick 168 (round 14), finished 39th among all 168 drafted players with 205 points. 129 spots better than where he was taken.",
+      },
+      {
+        label: "8. Baker Mayfield · Daniel, 2024",
+        detail:
+          "Drafted with pick 131 (round 11), finished 3rd among all 180 drafted players with 387.8 points. 128 spots better than where he was taken.",
+      },
+      {
+        label: "9. Kyren Williams · Isaiah, 2024",
+        detail:
+          "Drafted with pick 145 (round 13), finished 18th among all 180 drafted players with 269.35 points. 127 spots better than where he was taken.",
+      },
+      {
+        label: "10. Caleb Williams · Jonathan, 2025",
+        detail:
+          "Drafted with pick 131 (round 11), finished 6th among all 168 drafted players with 331.68 points. 125 spots better than where he was taken.",
+      },
     ],
   },
   {
@@ -137,16 +314,46 @@ export const historyArticles: NewsArticle[] = [
       "Andrew's Christian McCaffrey (7th pick, 2024, four games) is the worst pick in league history. Isaiah's De'Von Achane, the 5th pick this year, is right behind him with 21.1 points in three games, and Zachary's A.J. Brown (round 2, four games) is 3rd. Isaiah blames the trainers. Zachary is opening an investigation.",
     ],
     list: [
-      { label: "1. Christian McCaffrey · Andrew, 2024", detail: "Pick 7 (round 1), finished 163rd of 180 drafted players with 41.05 points in 4 games." },
-      { label: "2. De'Von Achane · Isaiah, 2026", detail: "Pick 5 (round 1), finished 157th of 168 drafted players with 21.1 points in 3 games." },
-      { label: "3. A.J. Brown · Zachary, 2026", detail: "Pick 15 (round 2), finished 160th of 168 drafted players with 16.3 points in 4 games." },
-      { label: "4. Nick Chubb · Matthew, 2023", detail: "Pick 3 (round 1), finished 147th of 150 drafted players with 22.35 points in 2 games." },
-      { label: "5. Chris Olave · Matthew, 2024", detail: "Pick 16 (round 2), finished 154th of 180 drafted players with 58.45 points in 8 games." },
-      { label: "6. Calvin Ridley · Daniel, 2025", detail: "Pick 19 (round 2), finished 156th of 168 drafted players with 37.8 points in 7 games." },
-      { label: "7. Brandon Aiyuk · Abiy, 2024", detail: "Pick 26 (round 3), finished 160th of 180 drafted players with 48.4 points in 7 games." },
-      { label: "8. Jeremiyah Love · Nicholas, 2026", detail: "Pick 19 (round 2), finished 144th of 168 drafted players with 48.4 points in 6 games." },
-      { label: "9. James Conner · Jonathan, 2025", detail: "Pick 38 (round 4), finished 158th of 168 drafted players with 30.05 points in 3 games." },
-      { label: "10. Tyreek Hill · Zachary, 2025", detail: "Pick 39 (round 4), finished 154th of 168 drafted players with 42 points in 4 games." },
+      {
+        label: "1. Christian McCaffrey · Andrew, 2024",
+        detail: "Pick 7 (round 1), finished 163rd of 180 drafted players with 41.05 points in 4 games.",
+      },
+      {
+        label: "2. De'Von Achane · Isaiah, 2026",
+        detail: "Pick 5 (round 1), finished 157th of 168 drafted players with 21.1 points in 3 games.",
+      },
+      {
+        label: "3. A.J. Brown · Zachary, 2026",
+        detail: "Pick 15 (round 2), finished 160th of 168 drafted players with 16.3 points in 4 games.",
+      },
+      {
+        label: "4. Nick Chubb · Matthew, 2023",
+        detail: "Pick 3 (round 1), finished 147th of 150 drafted players with 22.35 points in 2 games.",
+      },
+      {
+        label: "5. Chris Olave · Matthew, 2024",
+        detail: "Pick 16 (round 2), finished 154th of 180 drafted players with 58.45 points in 8 games.",
+      },
+      {
+        label: "6. Calvin Ridley · Daniel, 2025",
+        detail: "Pick 19 (round 2), finished 156th of 168 drafted players with 37.8 points in 7 games.",
+      },
+      {
+        label: "7. Brandon Aiyuk · Abiy, 2024",
+        detail: "Pick 26 (round 3), finished 160th of 180 drafted players with 48.4 points in 7 games.",
+      },
+      {
+        label: "8. Jeremiyah Love · Nicholas, 2026",
+        detail: "Pick 19 (round 2), finished 144th of 168 drafted players with 48.4 points in 6 games.",
+      },
+      {
+        label: "9. James Conner · Jonathan, 2025",
+        detail: "Pick 38 (round 4), finished 158th of 168 drafted players with 30.05 points in 3 games.",
+      },
+      {
+        label: "10. Tyreek Hill · Zachary, 2025",
+        detail: "Pick 39 (round 4), finished 154th of 168 drafted players with 42 points in 4 games.",
+      },
     ],
   },
   {
@@ -160,16 +367,46 @@ export const historyArticles: NewsArticle[] = [
       "Abiy's Travis Etienne (pick 23 in 2024, 111.95 points in 15 games) and lanny's Rashee Rice (pick 27 this year, 75.8 in 11 games) are tied for the worst at 92 spots below their draft slot. The worst healthy 1st-round pick ever is lanny's Justin Jefferson in 2025: the 4th overall pick played all 17 games and finished 75th among drafted players. lanny has two of the worst healthy picks in league history and is still in the playoffs. That's a pull.",
     ],
     list: [
-      { label: "1. Travis Etienne Jr. · Abiy, 2024", detail: "Pick 23 (round 2), finished 115th of 180 drafted players with 111.95 points, and he played 15 games." },
-      { label: "2. Rashee Rice · lanny, 2026", detail: "Pick 27 (round 3), finished 119th of 168 drafted players with 75.8 points, and he played 11 games." },
-      { label: "3. Dameon Pierce · Abiy, 2023", detail: "Pick 42 (round 5), finished 130th of 150 drafted players with 77.2 points, and he played 14 games." },
-      { label: "4. Miles Sanders · Jonathan, 2023", detail: "Pick 44 (round 5), finished 132nd of 150 drafted players with 75.35 points, and he played 16 games." },
-      { label: "5. Colston Loveland · Chris, 2026", detail: "Pick 50 (round 5), finished 132nd of 168 drafted players with 63.7 points, and he played 11 games." },
-      { label: "6. Xavier Worthy · Raymond, 2025", detail: "Pick 48 (round 4), finished 127th of 168 drafted players with 84.9 points, and he played 14 games." },
-      { label: "7. Jake Ferguson · Abiy, 2024", detail: "Pick 74 (round 7), finished 149th of 180 drafted players with 64.65 points, and he played 14 games." },
-      { label: "8. Rachaad White · Raymond, 2025", detail: "Pick 24 (round 2), finished 98th of 168 drafted players with 124.75 points, and he played 17 games." },
-      { label: "9. Ladd McConkey · Abiy, 2025", detail: "Pick 17 (round 2), finished 89th of 168 drafted players with 140.15 points, and he played 16 games." },
-      { label: "10. T.J. Hockenson · Noah, 2025", detail: "Pick 64 (round 6), finished 136th of 168 drafted players with 80.05 points, and he played 15 games." },
+      {
+        label: "1. Travis Etienne Jr. · Abiy, 2024",
+        detail: "Pick 23 (round 2), finished 115th of 180 drafted players with 111.95 points, and he played 15 games.",
+      },
+      {
+        label: "2. Rashee Rice · lanny, 2026",
+        detail: "Pick 27 (round 3), finished 119th of 168 drafted players with 75.8 points, and he played 11 games.",
+      },
+      {
+        label: "3. Dameon Pierce · Abiy, 2023",
+        detail: "Pick 42 (round 5), finished 130th of 150 drafted players with 77.2 points, and he played 14 games.",
+      },
+      {
+        label: "4. Miles Sanders · Jonathan, 2023",
+        detail: "Pick 44 (round 5), finished 132nd of 150 drafted players with 75.35 points, and he played 16 games.",
+      },
+      {
+        label: "5. Colston Loveland · Chris, 2026",
+        detail: "Pick 50 (round 5), finished 132nd of 168 drafted players with 63.7 points, and he played 11 games.",
+      },
+      {
+        label: "6. Xavier Worthy · Raymond, 2025",
+        detail: "Pick 48 (round 4), finished 127th of 168 drafted players with 84.9 points, and he played 14 games.",
+      },
+      {
+        label: "7. Jake Ferguson · Abiy, 2024",
+        detail: "Pick 74 (round 7), finished 149th of 180 drafted players with 64.65 points, and he played 14 games.",
+      },
+      {
+        label: "8. Rachaad White · Raymond, 2025",
+        detail: "Pick 24 (round 2), finished 98th of 168 drafted players with 124.75 points, and he played 17 games.",
+      },
+      {
+        label: "9. Ladd McConkey · Abiy, 2025",
+        detail: "Pick 17 (round 2), finished 89th of 168 drafted players with 140.15 points, and he played 16 games.",
+      },
+      {
+        label: "10. T.J. Hockenson · Noah, 2025",
+        detail: "Pick 64 (round 6), finished 136th of 168 drafted players with 80.05 points, and he played 15 games.",
+      },
     ],
   },
   {
@@ -183,18 +420,65 @@ export const historyArticles: NewsArticle[] = [
       "The two biggest steals of the year came in the last two rounds: lanny's Jordan Love (round 14, 269.98) and Raymond's Jared Goff (round 13, 256.12). The biggest busts came early: Isaiah's De'Von Achane (5th overall, 21.1 in three games) and Zachary's A.J. Brown (round 2, 16.3 in four games).",
     ],
     list: [
-      { label: "1. Ethan · 1,900.64 points (114.8% of average)", detail: "The best draft in the league, which is the only thing in his life with this much hair on it." },
-      { label: "2. Jonathan · 1,845.24 points (111.5% of average)", detail: "Joe Burrow in round 6 (311.26) was a great pick. Puka Nacua at No. 11 has 122.1. A PPR guy who can't draft receivers." },
-      { label: "3. Raymond · 1,800.62 points (108.8% of average)", detail: "Jared Goff in round 13 is the best value pick of anyone's draft but lanny's, and Ray benched him for most of it. Fuck Ray." },
-      { label: "4. Isaiah · 1,724.5 points (104.2% of average)", detail: "De'Von Achane at No. 5 (21.1) is the worst pick of the year. Isaiah Likely in round 14 (151.3) is the best one, and Isaiah dropped him in September." },
-      { label: "5. Matthew · 1,670.28 points (100.9% of average)", detail: "Jahmyr Gibbs (349.4) is the top scorer of any drafted player. The rest of the class was fine. Matthew didn't need fine." },
-      { label: "6. Zachary · 1,665.22 points (100.6% of average)", detail: "Patrick Mahomes in round 11 (250.64) is a great pick. A.J. Brown in round 2 (16.3) is the kind of thing that gets you pulled over." },
-      { label: "7. Chris · 1,596.64 points (96.5% of average)", detail: "Josh Allen in round 3 (329.04), the 2nd-most points of any drafted player. A visionary draft, and that's not sarcasm, for once. Mostly." },
-      { label: "8. lanny · 1,594.98 points (96.4% of average)", detail: "Jordan Love in round 14 (269.98) is the steal of the year and the biggest draft steal in league history. A pull for the binder." },
-      { label: "9. Daniel · 1,593.42 points (96.3% of average)", detail: "Dak Prescott in round 8 (287.12) and Sam Darnold in round 12 (157.0). Josh Jacobs in round 2 has 65.6. Danny credits the peptides for the good picks." },
-      { label: "10. Nicholas · 1,524.7 points (92.1% of average)", detail: "Brock Purdy in round 9 (293.46) and Bo Nix in round 12 (198.84), and Nicholas dropped Nix in September. The AI picked well and then overruled itself." },
-      { label: "11. Andrew · 1,520.3 points (91.9% of average)", detail: "Justin Herbert in round 9 (179.88), whom he dropped in November. Andrew also hasn't looked at this list." },
-      { label: "12. Noah · 1,425.3 points (86.1% of average)", detail: "Last in the league. Drake Maye in round 5 (203.2) is the best of it. Noah says he was drafting for 2028." },
+      {
+        label: "1. Ethan · 1,900.64 points (114.8% of average)",
+        detail: "The best draft in the league, which is the only thing in his life with this much hair on it.",
+      },
+      {
+        label: "2. Jonathan · 1,845.24 points (111.5% of average)",
+        detail:
+          "Joe Burrow in round 6 (311.26) was a great pick. Puka Nacua at No. 11 has 122.1. A PPR guy who can't draft receivers.",
+      },
+      {
+        label: "3. Raymond · 1,800.62 points (108.8% of average)",
+        detail:
+          "Jared Goff in round 13 is the best value pick of anyone's draft but lanny's, and Ray benched him for most of it. Fuck Ray.",
+      },
+      {
+        label: "4. Isaiah · 1,724.5 points (104.2% of average)",
+        detail:
+          "De'Von Achane at No. 5 (21.1) is the worst pick of the year. Isaiah Likely in round 14 (151.3) is the best one, and Isaiah dropped him in September.",
+      },
+      {
+        label: "5. Matthew · 1,670.28 points (100.9% of average)",
+        detail:
+          "Jahmyr Gibbs (349.4) is the top scorer of any drafted player. The rest of the class was fine. Matthew didn't need fine.",
+      },
+      {
+        label: "6. Zachary · 1,665.22 points (100.6% of average)",
+        detail:
+          "Patrick Mahomes in round 11 (250.64) is a great pick. A.J. Brown in round 2 (16.3) is the kind of thing that gets you pulled over.",
+      },
+      {
+        label: "7. Chris · 1,596.64 points (96.5% of average)",
+        detail:
+          "Josh Allen in round 3 (329.04), the 2nd-most points of any drafted player. A visionary draft, and that's not sarcasm, for once. Mostly.",
+      },
+      {
+        label: "8. lanny · 1,594.98 points (96.4% of average)",
+        detail:
+          "Jordan Love in round 14 (269.98) is the steal of the year and the biggest draft steal in league history. A pull for the binder.",
+      },
+      {
+        label: "9. Daniel · 1,593.42 points (96.3% of average)",
+        detail:
+          "Dak Prescott in round 8 (287.12) and Sam Darnold in round 12 (157.0). Josh Jacobs in round 2 has 65.6. Danny credits the peptides for the good picks.",
+      },
+      {
+        label: "10. Nicholas · 1,524.7 points (92.1% of average)",
+        detail:
+          "Brock Purdy in round 9 (293.46) and Bo Nix in round 12 (198.84), and Nicholas dropped Nix in September. The AI picked well and then overruled itself.",
+      },
+      {
+        label: "11. Andrew · 1,520.3 points (91.9% of average)",
+        detail:
+          "Justin Herbert in round 9 (179.88), whom he dropped in November. Andrew also hasn't looked at this list.",
+      },
+      {
+        label: "12. Noah · 1,425.3 points (86.1% of average)",
+        detail:
+          "Last in the league. Drake Maye in round 5 (203.2) is the best of it. Noah says he was drafting for 2028.",
+      },
     ],
   },
   {
@@ -208,15 +492,36 @@ export const historyArticles: NewsArticle[] = [
       "At the other end, Andrew has made 74 pickups in five seasons, four more than Nicholas has made this year alone, and Abiy made 23 in four. Varron, Noah, and (until this year) Andrew never made a trade at all. Andrew finally made two this season, and he's losing one of them.",
     ],
     list: [
-      { label: "Most pickups: Matthew, 238", detail: "47, 45, 53, 50, and 43. The waiver wire is basically his second home." },
+      {
+        label: "Most pickups: Matthew, 238",
+        detail: "47, 45, 53, 50, and 43. The waiver wire is basically his second home.",
+      },
       { label: "2. Isaiah, 222", detail: "Also the commissioner, so he sees the wire first. Allegedly." },
       { label: "3. Jonathan, 204", detail: "Including 54 in 2022, the most in the league that year." },
       { label: "4. Zachary, 198", detail: "61 in 2025 was the single-season record until Nicholas came along." },
-      { label: "5. Raymond, 191 · 6. Chris, 173 · 7. lanny, 128 · 8. Ethan, 122 (3 seasons)", detail: "Daniel has 103 in three seasons, Andrew 74, Nicholas 70 in one, Noah 55 in two, Varron 41, and Abiy 23." },
-      { label: "Most in one season: Nicholas, 70 (2026)", detail: "Zachary's 61 (2025) is 2nd. Nicholas's dropped players have scored over 2,400 points for other teams this season." },
-      { label: "Most trades: Isaiah, 12", detail: "Four in 2023 alone. He's currently winning his only trade this year." },
-      { label: "2. Chris, 10 · 3. Zachary, 9 · 4. Raymond, 8 · 5. lanny, 7 · 6. Matthew, 6", detail: "Chris made four this season, the most in the league, all part of a long-term vision we're sure is coming together." },
-      { label: "Fewest trades: Varron and Noah, 0", detail: "Andrew, Abiy, and Daniel have 2 each. Ethan has 3, Jonathan 4, and Nicholas 3 in his first season." },
+      {
+        label: "5. Raymond, 191 · 6. Chris, 173 · 7. lanny, 128 · 8. Ethan, 122 (3 seasons)",
+        detail:
+          "Daniel has 103 in three seasons, Andrew 74, Nicholas 70 in one, Noah 55 in two, Varron 41, and Abiy 23.",
+      },
+      {
+        label: "Most in one season: Nicholas, 70 (2026)",
+        detail:
+          "Zachary's 61 (2025) is 2nd. Nicholas's dropped players have scored over 2,400 points for other teams this season.",
+      },
+      {
+        label: "Most trades: Isaiah, 12",
+        detail: "Four in 2023 alone. He's currently winning his only trade this year.",
+      },
+      {
+        label: "2. Chris, 10 · 3. Zachary, 9 · 4. Raymond, 8 · 5. lanny, 7 · 6. Matthew, 6",
+        detail:
+          "Chris made four this season, the most in the league, all part of a long-term vision we're sure is coming together.",
+      },
+      {
+        label: "Fewest trades: Varron and Noah, 0",
+        detail: "Andrew, Abiy, and Daniel have 2 each. Ethan has 3, Jonathan 4, and Nicholas 3 in his first season.",
+      },
     ],
   },
   {
@@ -231,14 +536,46 @@ export const historyArticles: NewsArticle[] = [
       "Across 24 trades from 2022 to 2025, Chris has the best net (+402.73 points, 5-1 in trades). What a generous, humble man, always willing to help a friend out of a good player. Zachary has the worst (−634.19, 3-6). Isaiah, the league's busiest trader, is −288.27 at 4-6, and lost two fleeces in the same September week of 2023. Not enough muscle to hold on to anything. No 2026 trade has cracked the list yet: Chris's 95-point win over Ray is the biggest so far, ahead of Ray's 88 over lanny, and those count players wherever they've been rostered, through Week 15.",
     ],
     list: [
-      { label: "1. lanny over Zachary, Sep 16, 2025 · +471.61", detail: "lanny got Drake Maye (308.89), Javonte Williams (192.90) and Brock Bowers (119.10) for Lamar Jackson (149.28). 620.89 to 149.28. That's a lot of booster boxes." },
-      { label: "2. Zachary over Matthew, Sep 19, 2025 · +189.72", detail: "Zachary got Jaylen Waddle and J.K. Dobbins for Tyreek Hill, who scored 22.85 in two weeks for Matthew before his season ended. Zachary's only win on this list." },
-      { label: "3. Jonathan over lanny, Sep 16, 2024 · +174.00", detail: "Jonathan got Jayden Daniels (329.75) and Marvin Harrison Jr. for A.J. Brown and Khalil Shakir. 441.9 to 267.9. lanny made this trade twice." },
-      { label: "4. Raymond over Zachary, Oct 1, 2024 · +173.05", detail: "Ray got Terry McLaurin and Diontae Johnson for Zack Moss, who scored 16.6 for Zachary. Ray won the title that year. Fuck Ray." },
-      { label: "5. Abiy over Isaiah, Sep 27, 2023 · +169.40", detail: "Abiy got Jerome Ford and Sam LaPorta for Brian Robinson Jr. 278.05 to 108.65. Isaiah got bullied by Abiy, which tracks for his weight class." },
-      { label: "6. lanny over Isaiah, Sep 19, 2023 · +165.51", detail: "lanny got Derrick Henry, Evan Engram and Khalil Herbert for Travis Kelce and Dalvin Cook. Cook never scored a point on Isaiah's roster." },
-      { label: "7. Chris over Matthew, Nov 1, 2023 · +134.90", detail: "Chris got Mike Evans (129.40) and Derek Carr for Will Levis (16.64). Such a kind, selfless trade partner." },
-      { label: "8. Isaiah over Zachary, Sep 20, 2023 · +124.05", detail: "One day after the Kelce trade, Isaiah got Justin Herbert and David Montgomery for Joe Burrow and Javonte Williams. 374.5 to 250.45. Zachary again." },
+      {
+        label: "1. lanny over Zachary, Sep 16, 2025 · +471.61",
+        detail:
+          "lanny got Drake Maye (308.89), Javonte Williams (192.90) and Brock Bowers (119.10) for Lamar Jackson (149.28). 620.89 to 149.28. That's a lot of booster boxes.",
+      },
+      {
+        label: "2. Zachary over Matthew, Sep 19, 2025 · +189.72",
+        detail:
+          "Zachary got Jaylen Waddle and J.K. Dobbins for Tyreek Hill, who scored 22.85 in two weeks for Matthew before his season ended. Zachary's only win on this list.",
+      },
+      {
+        label: "3. Jonathan over lanny, Sep 16, 2024 · +174.00",
+        detail:
+          "Jonathan got Jayden Daniels (329.75) and Marvin Harrison Jr. for A.J. Brown and Khalil Shakir. 441.9 to 267.9. lanny made this trade twice.",
+      },
+      {
+        label: "4. Raymond over Zachary, Oct 1, 2024 · +173.05",
+        detail:
+          "Ray got Terry McLaurin and Diontae Johnson for Zack Moss, who scored 16.6 for Zachary. Ray won the title that year. Fuck Ray.",
+      },
+      {
+        label: "5. Abiy over Isaiah, Sep 27, 2023 · +169.40",
+        detail:
+          "Abiy got Jerome Ford and Sam LaPorta for Brian Robinson Jr. 278.05 to 108.65. Isaiah got bullied by Abiy, which tracks for his weight class.",
+      },
+      {
+        label: "6. lanny over Isaiah, Sep 19, 2023 · +165.51",
+        detail:
+          "lanny got Derrick Henry, Evan Engram and Khalil Herbert for Travis Kelce and Dalvin Cook. Cook never scored a point on Isaiah's roster.",
+      },
+      {
+        label: "7. Chris over Matthew, Nov 1, 2023 · +134.90",
+        detail:
+          "Chris got Mike Evans (129.40) and Derek Carr for Will Levis (16.64). Such a kind, selfless trade partner.",
+      },
+      {
+        label: "8. Isaiah over Zachary, Sep 20, 2023 · +124.05",
+        detail:
+          "One day after the Kelce trade, Isaiah got Justin Herbert and David Montgomery for Joe Burrow and Javonte Williams. 374.5 to 250.45. Zachary again.",
+      },
     ],
   },
   {

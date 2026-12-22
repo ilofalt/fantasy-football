@@ -55,8 +55,12 @@ export function gameLog(
     const g = played.get(week);
     const scored = who.defense
       ? games.find((x) => team in x.defenses)?.defenses[team]
-      : ((g && season?.games[g.eventId]?.players[key]) ?? games.find((x) => team in x.defenses && key in x.players)?.players[key]);
-    const now = thisWeek?.week === week ? (who.defense ? thisWeek.defenses[team] : thisWeek.players[playerKey(who.name, team)])?.points : undefined;
+      : ((g && season?.games[g.eventId]?.players[key]) ??
+        games.find((x) => team in x.defenses && key in x.players)?.players[key]);
+    const now =
+      thisWeek?.week === week
+        ? (who.defense ? thisWeek.defenses[team] : thisWeek.players[playerKey(who.name, team)])?.points
+        : undefined;
     const yahoo = official(week);
     // Yahoo gives a player who sat out a 0, so that alone doesn't mean he played.
     if (yahoo !== undefined && (g || scored !== undefined || yahoo !== 0)) return yahoo;
@@ -65,7 +69,9 @@ export function gameLog(
 
   const rows: Table["rows"] = [];
   let any = false;
-  for (const week of Object.keys(WEEKS).map(Number).sort((a, b) => a - b)) {
+  for (const week of Object.keys(WEEKS)
+    .map(Number)
+    .sort((a, b) => a - b)) {
     if (!Object.values(WEEKS[week]).some((g) => Date.parse(g.start) <= now)) break;
     const g = played.get(week);
     const team = g?.team || teamIn(week);
@@ -76,11 +82,19 @@ export function gameLog(
     if (g || points !== undefined) any = true;
     const opp = g?.opp || (slot ? `${slot.home ? "vs" : "@"} ${slot.opp}` : "Bye");
     // Only said when it's known: his ESPN log is here, or that game's been scored without him. Defenses always play.
-    const sure = played.size > 0 || Object.values(season?.games ?? {}).some((x) => x.week === week && team in x.defenses);
-    const result = g?.result || (on ? "Live" : slot && points === undefined && sure && !who.defense ? "Did not play" : "");
+    const sure =
+      played.size > 0 || Object.values(season?.games ?? {}).some((x) => x.week === week && team in x.defenses);
+    const result =
+      g?.result || (on ? "Live" : slot && points === undefined && sure && !who.defense ? "Did not play" : "");
     rows.push({
       key: String(week),
-      cells: [`Week ${week}`, opp, points === undefined ? NO_GAME : points.toFixed(2), result, ...statLabels.map((_, i) => g?.stats[i] ?? "")],
+      cells: [
+        `Week ${week}`,
+        opp,
+        points === undefined ? NO_GAME : points.toFixed(2),
+        result,
+        ...statLabels.map((_, i) => g?.stats[i] ?? ""),
+      ],
     });
   }
   if (!any) return null;

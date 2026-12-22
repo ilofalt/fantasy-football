@@ -73,7 +73,17 @@ export default function ResponsiveDialog({ open, onClose, maxWidth, fullWidth, c
       <Box aria-hidden sx={{ flexShrink: 0, display: "flex", justifyContent: "center", pt: 1, pb: 0.5 }}>
         <Box sx={{ width: 36, height: 5, borderRadius: 3, bgcolor: "text.disabled", opacity: 0.6 }} />
       </Box>
-      <Box sx={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+      <Box
+        sx={{
+          position: "relative",
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          overflowY: "auto",
+          WebkitOverflowScrolling: "touch",
+        }}
+      >
         {children}
       </Box>
     </SwipeableDrawer>

@@ -27,12 +27,23 @@ import {
   REGULAR_SEASON_WEEKS,
   TRADE_EXPIRY_MS,
 } from "./types";
-import { addsClosed, canBench, eliminated, fitLineup, knockedOut, LAST_ROUND, liveNow, overBy, rulesOf, slotName, weekName } from "./rules";
+import {
+  addsClosed,
+  canBench,
+  eliminated,
+  fitLineup,
+  knockedOut,
+  LAST_ROUND,
+  liveNow,
+  overBy,
+  rulesOf,
+  slotName,
+  weekName,
+} from "./rules";
 
 // The league's rules as pure functions over BetaState. The Lambda runs these
 // against the stored state; the page imports the same helpers to show who can
 // do what. Nothing here talks to Yahoo.
-
 
 export type Result = { ok: true; state: BetaState } | { ok: false; error: string };
 
@@ -108,7 +119,8 @@ function slotCount(team: BetaTeam, slot: string, except?: string) {
 }
 
 /** Everyone but the player on IR. At most ACTIVE_SIZE. */
-export const activeCount = (team: BetaTeam, except?: string | null) => team.roster.filter((r) => r.slot !== "IR" && r.id !== except).length;
+export const activeCount = (team: BetaTeam, except?: string | null) =>
+  team.roster.filter((r) => r.slot !== "IR" && r.id !== except).length;
 
 const isStarter = (r: { slot: string }) => r.slot !== "BN" && r.slot !== "IR";
 
@@ -118,7 +130,12 @@ const STARTER_KINDS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"];
  * New players land on the bench (or IR if asked), like Yahoo; the manager moves them up. A player
  * whose game has started (`parkOnly`) can only go to the bench or IR, never into a starting spot.
  */
-function openSlot(state: BetaState, team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean }): string | null {
+function openSlot(
+  state: BetaState,
+  team: BetaTeam,
+  player: BetaPlayer,
+  opts: { ir?: boolean; parkOnly?: boolean },
+): string | null {
   const rules = rulesOf(state);
   if (!opts.ir && activeCount(team) >= rules.activeSize) return null;
   const order = opts.ir ? ["IR"] : opts.parkOnly ? ["BN"] : ["BN", ...STARTER_KINDS];
@@ -129,7 +146,12 @@ function openSlot(state: BetaState, team: BetaTeam, player: BetaPlayer, opts: { 
   return null;
 }
 
-function put(state: BetaState, team: BetaTeam, player: BetaPlayer, opts: { ir?: boolean; parkOnly?: boolean } = {}): boolean {
+function put(
+  state: BetaState,
+  team: BetaTeam,
+  player: BetaPlayer,
+  opts: { ir?: boolean; parkOnly?: boolean } = {},
+): boolean {
   if (state.ss?.cut) {
     // Second Season has no bench to park him on: everyone moves over to make a spot, or he can't join.
     const fit = opts.parkOnly ? null : fitLineup(state, [...team.roster, asPlayer(player)]);
@@ -161,7 +183,15 @@ const LEAGUE_TZ = "America/Denver";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function leagueDay(ms: number) {
-  const f = new Intl.DateTimeFormat("en-US", { timeZone: LEAGUE_TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23", weekday: "short" });
+  const f = new Intl.DateTimeFormat("en-US", {
+    timeZone: LEAGUE_TZ,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    hourCycle: "h23",
+    weekday: "short",
+  });
   const o: Record<string, string> = {};
   for (const x of f.formatToParts(new Date(ms))) o[x.type] = x.value;
   return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, dow: DAYS.indexOf(o.weekday) };
@@ -182,10 +212,12 @@ export function nightAfter(from: number, days: number): number {
 export const waiverClearTime = (now: number): number => nightAfter(now, 2);
 
 /** The Wednesday night after a week's last kickoff, when weekly waivers clear. */
-export const weeklyClearTime = (lastKickoff: number): number => nightAfter(lastKickoff, (3 - leagueDay(lastKickoff).dow + 7) % 7 || 7);
+export const weeklyClearTime = (lastKickoff: number): number =>
+  nightAfter(lastKickoff, (3 - leagueDay(lastKickoff).dow + 7) % 7 || 7);
 
 /** "Wednesday night", for the day a player clears. */
-export const clearDay = (until: number) => `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long" })} night`;
+export const clearDay = (until: number) =>
+  `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long" })} night`;
 
 /**
  * When a player nobody owns clears waivers, or null if he's a free agent. It's the later of his own
@@ -199,7 +231,12 @@ export function waiverUntil(state: BetaState, p: { id: string; team: string }, n
 }
 
 /** Puts the players of every NFL team that has kicked off this week on waivers until Wednesday night. */
-export function openWeeklyWaivers(state: BetaState, started: ReadonlySet<string>, lastKickoff: number | null | undefined, now: number): BetaState {
+export function openWeeklyWaivers(
+  state: BetaState,
+  started: ReadonlySet<string>,
+  lastKickoff: number | null | undefined,
+  now: number,
+): BetaState {
   if (!started.size || !lastKickoff) return state;
   const until = weeklyClearTime(lastKickoff);
   const old = state.weekly;
@@ -246,18 +283,22 @@ const union = (a: ReadonlySet<string>, b: ReadonlySet<string>) => new Set([...a,
 export type IsOut = (p: BetaPlayer) => boolean;
 
 /** The injury report's statuses that make a player IR-eligible: Out and Injured Reserve. */
-export const isOutStatus = (status: string | undefined | null) => /^(out|injured reserve)$/i.test((status ?? "").trim());
+export const isOutStatus = (status: string | undefined | null) =>
+  /^(out|injured reserve)$/i.test((status ?? "").trim());
 
 /**
  * Whether someone already on IR can stay there. Looser than going on it: any listing that isn't one of
  * these (Out, injured reserve, PUP, suspended) keeps his spot. Not on the report at all means healthy.
  */
-export const staysOnIr = (status: string | undefined | null) => !!status && !/^(active|healthy|probable|questionable|doubtful|day-to-day)$/i.test(status.trim());
+export const staysOnIr = (status: string | undefined | null) =>
+  !!status && !/^(active|healthy|probable|questionable|doubtful|day-to-day)$/i.test(status.trim());
 
 /** A healthy player sitting in the IR spot blocks every add and claim until he's moved or dropped. */
 export function irProblem(team: BetaTeam, stays: IsOut | undefined, dropId?: string | null): string | null {
   const r = stays && team.roster.find((x) => x.slot === "IR" && x.id !== dropId && !stays(x));
-  return r ? `${r.name} is healthy but still in the IR spot. Move him to the bench or drop him before adding anyone.` : null;
+  return r
+    ? `${r.name} is healthy but still in the IR spot. Move him to the bench or drop him before adding anyone.`
+    : null;
 }
 
 const irMsg = (p: BetaPlayer) => `Only players listed as Out or on injured reserve can go on IR, and ${p.name} isn't.`;
@@ -268,13 +309,14 @@ export function setLineup(
   slots: { id: string; slot: string }[],
   now: number,
   started: ReadonlySet<string> = NO_GAMES,
-  isOut?: IsOut
+  isOut?: IsOut,
 ): Result {
   const s = clone(state);
   const team = s.teams[manager];
   if (!team) return fail("You don't have a team in the beta.");
   if (s.settings.lineupsLocked) return fail("Lineups are locked right now.");
-  if (!Array.isArray(slots) || slots.length !== team.roster.length) return fail("That lineup doesn't match your roster.");
+  if (!Array.isArray(slots) || slots.length !== team.roster.length)
+    return fail("That lineup doesn't match your roster.");
   const rules = rulesOf(s);
   const counts: Record<string, number> = {};
   const seen = new Set<string>();
@@ -285,15 +327,21 @@ export function setLineup(
     if (typeof a.slot !== "string" || !rules.eligible[a.slot]) return fail("Unknown lineup slot.");
     if (!rules.eligible[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${slotName(s, a.slot)}.`);
     // Coming off IR to the bench is always allowed: neither spot scores.
-    if (a.slot !== entry.slot && started.has(entry.team) && !(entry.slot === "IR" && a.slot === "BN")) return fail(lockedMsg(entry));
-    if (a.slot === "BN" && entry.slot !== "BN" && !canBench(s, entry)) return fail(`Only players on a bye can be benched, and ${entry.name} isn't on one.`);
+    if (a.slot !== entry.slot && started.has(entry.team) && !(entry.slot === "IR" && a.slot === "BN"))
+      return fail(lockedMsg(entry));
+    if (a.slot === "BN" && entry.slot !== "BN" && !canBench(s, entry))
+      return fail(`Only players on a bye can be benched, and ${entry.name} isn't on one.`);
     // Moving someone onto IR needs him listed as Out or on injured reserve. Anyone already there can stay.
     if (a.slot === "IR" && entry.slot !== "IR" && isOut && !isOut(entry)) return fail(irMsg(entry));
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
-    if (counts[a.slot] > rules.slotLimits[a.slot]) return fail(`Too many players in ${a.slot === "BN" ? "the bench" : slotName(s, a.slot)}.`);
+    if (counts[a.slot] > rules.slotLimits[a.slot])
+      return fail(`Too many players in ${a.slot === "BN" ? "the bench" : slotName(s, a.slot)}.`);
   }
   const active = slots.filter((a) => a.slot !== "IR").length;
-  if (active > rules.activeSize && active > activeCount(team)) return fail(`That would put you at ${active} active players and the limit is ${rules.activeSize}. Drop someone first.`);
+  if (active > rules.activeSize && active > activeCount(team))
+    return fail(
+      `That would put you at ${active} active players and the limit is ${rules.activeSize}. Drop someone first.`,
+    );
   for (const a of slots) team.roster.find((r) => r.id === a.id)!.slot = a.slot;
   // Several saves in a row show as one line in Activity.
   const text = `${manager} set a lineup.`;
@@ -304,7 +352,13 @@ export function setLineup(
 
 // --- Adds, drops and waivers ------------------------------------------------
 
-export function dropPlayer(state: BetaState, manager: string, playerId: string, now: number, started: ReadonlySet<string> = NO_GAMES): Result {
+export function dropPlayer(
+  state: BetaState,
+  manager: string,
+  playerId: string,
+  now: number,
+  started: ReadonlySet<string> = NO_GAMES,
+): Result {
   const s = clone(state);
   const team = s.teams[manager];
   if (!team) return fail("You don't have a team in the beta.");
@@ -315,7 +369,12 @@ export function dropPlayer(state: BetaState, manager: string, playerId: string, 
   putOnWaivers(s, dropped, now);
   stepUp(s, team);
   const until = waiverUntil(s, dropped, now);
-  log(s, "drop", `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). ${until === null ? "His team is out of the playoffs." : `He's on waivers until ${clearDay(until)}.`}`, now).undo = diffMove(state.teams, s.teams);
+  log(
+    s,
+    "drop",
+    `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). ${until === null ? "His team is out of the playoffs." : `He's on waivers until ${clearDay(until)}.`}`,
+    now,
+  ).undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
 }
 
@@ -338,7 +397,7 @@ export function addPlayer(
   claimId: string,
   started: ReadonlySet<string> = NO_GAMES,
   isOut?: IsOut,
-  stays?: IsOut
+  stays?: IsOut,
 ): Result {
   const s = clone(state);
   const team = s.teams[manager];
@@ -360,13 +419,19 @@ export function addPlayer(
   if (healthy) return fail(healthy);
   const waiting = waiverUntil(s, player, now) !== null;
   if (toIr && team.roster.some((r) => r.slot === "IR" && r.id !== dropId)) return fail("Your IR spot is taken.");
-  if (s.ss && drop && !roomFor(s, team, player, dropId)) return fail(`Dropping ${drop.name} doesn't open a spot ${player.name} can play. Pick someone else to drop.`);
+  if (s.ss && drop && !roomFor(s, team, player, dropId))
+    return fail(`Dropping ${drop.name} doesn't open a spot ${player.name} can play. Pick someone else to drop.`);
   if (!toIr && !roomFor(s, team, player, dropId))
-    return fail(drop?.slot === "IR" ? "Dropping your IR player doesn't open an active spot. Pick someone else to drop." : `Your roster is full. Pick a player to drop${waiting ? " if this claim wins" : ""}.`);
+    return fail(
+      drop?.slot === "IR"
+        ? "Dropping your IR player doesn't open an active spot. Pick someone else to drop."
+        : `Your roster is full. Pick a player to drop${waiting ? " if this claim wins" : ""}.`,
+    );
 
   if (waiting) {
     const bid = input.bid ?? 0;
-    if (!Number.isInteger(bid) || bid < 0 || bid > team.faab) return fail(`Bid a whole number from $0 to $${team.faab}.`);
+    if (!Number.isInteger(bid) || bid < 0 || bid > team.faab)
+      return fail(`Bid a whole number from $0 to $${team.faab}.`);
     const old = s.claims.find((c) => c.manager === manager && c.player.id === player.id);
     s.claims = s.claims.filter((c) => !(c.manager === manager && c.player.id === player.id));
     const next = Math.max(-1, ...s.claims.filter((c) => c.manager === manager).map((c) => c.priority ?? 0)) + 1;
@@ -375,7 +440,8 @@ export function addPlayer(
   }
 
   // Free agent: immediate. (Once his game starts he's on waivers, so this only catches a missing kickoff time.)
-  if (started.has(player.team)) return fail(`${player.name}'s game has started, so he can't be added right now. Try a claim in a minute.`);
+  if (started.has(player.team))
+    return fail(`${player.name}'s game has started, so he can't be added right now. Try a claim in a minute.`);
   if (drop && isLocked(drop, started)) return fail(lockedMsg(drop));
   delete s.onWaivers[player.id];
   const dropped = drop ? removeFrom(team, drop.id) : null;
@@ -385,7 +451,7 @@ export function addPlayer(
     s,
     "add",
     `${manager} added ${player.name} (${player.pos} · ${player.team})${dropped ? ` and dropped ${dropped.name}` : ""}.`,
-    now
+    now,
   ).undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
 }
@@ -402,7 +468,8 @@ export function setTradeBlock(state: BetaState, manager: string, ids: unknown): 
   const s = clone(state);
   const team = s.teams[manager];
   if (!team) return fail("You don't have a team in the beta.");
-  if (!Array.isArray(ids) || ids.some((x) => typeof x !== "string" || !team.roster.some((r) => r.id === x))) return fail("You can only shop players on your own team.");
+  if (!Array.isArray(ids) || ids.some((x) => typeof x !== "string" || !team.roster.some((r) => r.id === x)))
+    return fail("You can only shop players on your own team.");
   (s.block ??= {})[manager] = [...new Set(ids as string[])];
   return { ok: true, state: s };
 }
@@ -411,7 +478,8 @@ export function setTradeBlock(state: BetaState, manager: string, ids: unknown): 
 export function reorderClaims(state: BetaState, manager: string, ids: unknown): Result {
   const s = clone(state);
   const mine = s.claims.filter((c) => c.manager === manager);
-  if (!Array.isArray(ids) || ids.length !== mine.length || !mine.every((c) => ids.includes(c.id))) return fail("Those aren't your claims.");
+  if (!Array.isArray(ids) || ids.length !== mine.length || !mine.every((c) => ids.includes(c.id)))
+    return fail("Those aren't your claims.");
   ids.forEach((id, i) => {
     s.claims.find((c) => c.id === id)!.priority = i;
   });
@@ -433,7 +501,14 @@ function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
  * filled (not enough FAAB, no roster spot, a healthy player on IR) is skipped and that team's next claim
  * is tried. Players nobody claims become free agents. Results are public once they settle.
  */
-export function processWaivers(state: BetaState, now: number, force = false, started: ReadonlySet<string> = NO_GAMES, isOut?: IsOut, stays?: IsOut): BetaState {
+export function processWaivers(
+  state: BetaState,
+  now: number,
+  force = false,
+  started: ReadonlySet<string> = NO_GAMES,
+  isOut?: IsOut,
+  stays?: IsOut,
+): BetaState {
   const cleared = (p: BetaPlayer) => force || waiverUntil(state, p, now) === null;
   const dueDrops = Object.values(state.onWaivers)
     .filter((w) => cleared(w.player))
@@ -454,7 +529,10 @@ export function processWaivers(state: BetaState, now: number, force = false, sta
     // A team's claims go in the order it set: its first one has to be settled before its next is looked at.
     const first = new Map<string, number>();
     for (const x of queue) first.set(x.manager, Math.min(first.get(x.manager) ?? Infinity, x.priority ?? x.createdAt));
-    const c = claimOrder(s, queue.filter((x) => (x.priority ?? x.createdAt) === first.get(x.manager)))[0];
+    const c = claimOrder(
+      s,
+      queue.filter((x) => (x.priority ?? x.createdAt) === first.get(x.manager)),
+    )[0];
     queue = queue.filter((x) => x.id !== c.id);
     const player = c.player;
     const team = s.teams[c.manager];
@@ -491,17 +569,20 @@ export function processWaivers(state: BetaState, now: number, force = false, sta
       s,
       "waiver",
       `${c.manager} won ${player.name} (${player.pos} · ${player.team}) for $${c.bid}${dropped ? `, dropping ${dropped.name}` : ""}. ${n} claim${n === 1 ? "" : "s"}.`,
-      now
+      now,
     );
     won.undo = diffMove(before, s.teams);
-    const losers = [...new Set(queue.filter((x) => x.player.id === player.id && x.manager !== c.manager).map((x) => x.manager))];
+    const losers = [
+      ...new Set(queue.filter((x) => x.player.id === player.id && x.manager !== c.manager).map((x) => x.manager)),
+    ];
     if (losers.length) won.losers = losers;
     // Everyone else's claim on him lost.
     queue = queue.filter((x) => x.player.id !== player.id);
   }
 
   for (const { player } of dueDrops)
-    if (!ownerOf(s, player.id) && waiverUntil(s, player, now) === null) log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
+    if (!ownerOf(s, player.id) && waiverUntil(s, player, now) === null)
+      log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
   s.claims = s.claims.filter((c) => !dueIds.has(c.player.id));
   return s;
 }
@@ -529,10 +610,15 @@ export const dropsOf = (t: BetaTrade, manager: string): string[] =>
 
 /** The teams that still have to accept an open offer. */
 export const waitingOn = (t: BetaTrade): string[] =>
-  t.status !== "proposed" ? [] : partiesOf(t).slice(1).filter((m) => !(t.accepted ?? []).includes(m));
+  t.status !== "proposed"
+    ? []
+    : partiesOf(t)
+        .slice(1)
+        .filter((m) => !(t.accepted ?? []).includes(m));
 
 /** Everything a team sends in the trade, to anyone. */
-export const sentBy = (t: BetaTrade, manager: string): TradeAssets => merge(legsOf(t).filter((l) => l.from === manager));
+export const sentBy = (t: BetaTrade, manager: string): TradeAssets =>
+  merge(legsOf(t).filter((l) => l.from === manager));
 
 /** Everything a team gets in the trade, from anyone. */
 export const sentTo = (t: BetaTrade, manager: string): TradeAssets => merge(legsOf(t).filter((l) => l.to === manager));
@@ -569,7 +655,8 @@ function assetsProblem(state: BetaState, manager: string, a: TradeAssets): strin
   const team = state.teams[manager];
   if (!team) return `${manager} isn't in the league.`;
   if (a.faab < 0 || a.faab > team.faab) return `${manager} doesn't have $${a.faab} FAAB.`;
-  for (const id of a.players) if (!team.roster.some((r) => r.id === id)) return `${manager} no longer has every player in this trade.`;
+  for (const id of a.players)
+    if (!team.roster.some((r) => r.id === id)) return `${manager} no longer has every player in this trade.`;
   for (const p of a.picks) if (!team.picks.includes(p)) return `${manager} no longer owns ${p}.`;
   return null;
 }
@@ -596,7 +683,10 @@ export function sizeAfter(s: BetaState, t: BetaTrade, m: string, drops: string[]
 function rosterAfter(s: BetaState, t: BetaTrade, m: string, drops: string[]): BetaPlayer[] {
   const gone = new Set([...sentBy(t, m).players, ...drops]);
   const arriving = new Set(sentTo(t, m).players);
-  return [...s.teams[m].roster.filter((r) => !gone.has(r.id)), ...partiesOf(t).flatMap((x) => (x === m ? [] : s.teams[x].roster.filter((r) => arriving.has(r.id)).map(asPlayer)))];
+  return [
+    ...s.teams[m].roster.filter((r) => !gone.has(r.id)),
+    ...partiesOf(t).flatMap((x) => (x === m ? [] : s.teams[x].roster.filter((r) => arriving.has(r.id)).map(asPlayer))),
+  ];
 }
 
 /** How many players a team still has to drop for the trade to fit (0 or less when it does). */
@@ -606,7 +696,9 @@ export const overAfter = (s: BetaState, t: BetaTrade, m: string, drops: string[]
 const roomProblem = (s: BetaState, t: BetaTrade, m: string, drops: string[]) => {
   const over = overAfter(s, t, m, drops);
   if (over > 0 && s.ss?.cut) return `Those players don't all fit in your 7 spots. Drop ${over} to make room.`;
-  return over > 0 ? `That would put you at ${rulesOf(s).activeSize + over} active players. Drop ${over} to make room.` : null;
+  return over > 0
+    ? `That would put you at ${rulesOf(s).activeSize + over} active players. Drop ${over} to make room.`
+    : null;
 };
 
 /** "Kittle, 2027 R3 (Daniel), $10 FAAB" */
@@ -620,14 +712,18 @@ function describe(t: BetaTrade, a: TradeAssets) {
 }
 
 /** "Daniel and Ray", "Daniel, Ray and Zach" */
-const and = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const and = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 const tradeName = (t: BetaTrade) => `${partiesOf(t).join("–")} trade`;
 
 export function proposeTrade(state: BetaState, manager: string, input: ProposeInput, now: number, id: string): Result {
   const s = clone(state);
   if (!s.teams[manager]) return fail("Pick another manager to trade with.");
   const original = input.counterOf ? s.trades.find((x) => x.id === input.counterOf) : undefined;
-  if (input.counterOf && (!original || original.status !== "proposed" || !partiesOf(original).slice(1).includes(manager)))
+  if (
+    input.counterOf &&
+    (!original || original.status !== "proposed" || !partiesOf(original).slice(1).includes(manager))
+  )
     return fail("You can only counter an open offer that was sent to you.");
   // The older two-team shape: what you give and what you get from one other team.
   const raw: unknown[] = Array.isArray(input.legs)
@@ -651,10 +747,14 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
   }
   if (legs.length === 0) return fail("Add something to the trade.");
   const parties = [manager, ...new Set(legs.flatMap((l) => [l.from, l.to]).filter((m) => m !== manager))];
-  if (!legs.some((l) => l.from === manager || l.to === manager)) return fail("You have to be one of the teams in the trade.");
+  if (!legs.some((l) => l.from === manager || l.to === manager))
+    return fail("You have to be one of the teams in the trade.");
   if (parties.length > 3) return fail("A trade can have at most three teams.");
   const gone = parties.find((m) => knockedOut(s, m));
-  if (gone) return fail(`${gone === manager ? "You've" : `${gone} has`} been knocked out of Second Season, so there's nobody to trade.`);
+  if (gone)
+    return fail(
+      `${gone === manager ? "You've" : `${gone} has`} been knocked out of Second Season, so there's nobody to trade.`,
+    );
   const problem = legsProblem(s, { legs, parties });
   if (problem) return fail(problem);
   const fromDrops = Array.isArray(input.fromDrops) ? input.fromDrops.filter((x) => typeof x === "string") : [];
@@ -690,8 +790,13 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
     // A counter turns the original down and takes its place. The talk so far carries on with it, unless
     // the counter brings in a team that wasn't in it.
     const same = parties.every((m) => partiesOf(original).includes(m));
-    t.messages = [...(same ? threadOf(original) : []), { at: now, manager, text: t.note, kind: "counter" as const }].slice(-MAX_TRADE_MESSAGES);
-    original.messages = [...threadOf(original), { at: now, manager, text: t.note, kind: "counter" as const }].slice(-MAX_TRADE_MESSAGES);
+    t.messages = [
+      ...(same ? threadOf(original) : []),
+      { at: now, manager, text: t.note, kind: "counter" as const },
+    ].slice(-MAX_TRADE_MESSAGES);
+    original.messages = [...threadOf(original), { at: now, manager, text: t.note, kind: "counter" as const }].slice(
+      -MAX_TRADE_MESSAGES,
+    );
     t.counterOf = original.id;
     original.status = "rejected";
     original.reason = `Countered by ${manager}.`;
@@ -699,7 +804,12 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
   }
   s.trades.unshift(t);
   const what = parties.length === 2 ? `a trade to ${parties[1]}` : `a three-way trade with ${and(parties.slice(1))}`;
-  log(s, "trade", original ? `${manager} countered ${original.from}'s offer with ${what}.` : `${manager} proposed ${what}.`, now);
+  log(
+    s,
+    "trade",
+    original ? `${manager} countered ${original.from}'s offer with ${what}.` : `${manager} proposed ${what}.`,
+    now,
+  );
   return { ok: true, state: s };
 }
 
@@ -713,10 +823,12 @@ const MAX_TRADE_MESSAGES = 100;
 export const TRADE_TALK_MS = 3 * 86_400_000;
 
 /** A trade's private thread, oldest first: its note, then what was said on it (and on the offers it countered). */
-export const threadOf = (t: BetaTrade): TradeMessage[] => t.messages ?? (t.note ? [{ at: t.createdAt, manager: t.from, text: t.note }] : []);
+export const threadOf = (t: BetaTrade): TradeMessage[] =>
+  t.messages ?? (t.note ? [{ at: t.createdAt, manager: t.from, text: t.note }] : []);
 
 /** Whether a trade's teams can still write in its thread: while it's open, and for a few days after. */
-export const canTalk = (t: BetaTrade, now: number) => t.status === "proposed" || t.status === "review" || now - (t.resolvedAt ?? t.createdAt) < TRADE_TALK_MS;
+export const canTalk = (t: BetaTrade, now: number) =>
+  t.status === "proposed" || t.status === "review" || now - (t.resolvedAt ?? t.createdAt) < TRADE_TALK_MS;
 
 const cleanMessage = (text: unknown) => (typeof text === "string" ? text.trim().slice(0, MAX_TRADE_MESSAGE) : "");
 
@@ -737,7 +849,8 @@ function lockedInTrade(s: BetaState, t: BetaTrade, started: ReadonlySet<string>)
   if (!started.size) return null;
   const parties = partiesOf(t);
   const ids = [...legsOf(t).flatMap((l) => l.players), ...parties.flatMap((m) => dropsOf(t, m))];
-  for (const m of parties) for (const r of s.teams[m]?.roster ?? []) if (ids.includes(r.id) && started.has(r.team)) return r;
+  for (const m of parties)
+    for (const r of s.teams[m]?.roster ?? []) if (ids.includes(r.id) && started.has(r.team)) return r;
   return null;
 }
 
@@ -751,7 +864,11 @@ function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
     if (!dropsOf(t, m).every((id) => s.teams[m].roster.some((r) => r.id === id) && !outgoing.includes(id)))
       return "A player dropped for this trade isn't available.";
   }
-  for (const m of parties) if (overAfter(s, t, m, dropsOf(t, m)) > 0) return s.ss?.cut ? `${m} wouldn't have a spot for everyone.` : `${m} would be over ${rulesOf(s).activeSize} active players.`;
+  for (const m of parties)
+    if (overAfter(s, t, m, dropsOf(t, m)) > 0)
+      return s.ss?.cut
+        ? `${m} wouldn't have a spot for everyone.`
+        : `${m} would be over ${rulesOf(s).activeSize} active players.`;
 
   // Everyone's outgoing players leave first, then the drops, then the arrivals find spots.
   const arriving: Record<string, BetaPlayer[]> = Object.fromEntries(parties.map((m) => [m, []]));
@@ -762,7 +879,8 @@ function executeTrade(s: BetaState, t: BetaTrade, now: number): string | null {
       if (d) putOnWaivers(s, d, now);
     }
   }
-  for (const m of parties) for (const p of arriving[m]) if (!put(s, s.teams[m], p, {})) return `No spot for ${p.name} on ${m}.`;
+  for (const m of parties)
+    for (const p of arriving[m]) if (!put(s, s.teams[m], p, {})) return `No spot for ${p.name} on ${m}.`;
   for (const m of parties) stepUp(s, s.teams[m]);
   for (const l of legs) {
     s.teams[l.from].picks = s.teams[l.from].picks.filter((p) => !l.picks.includes(p));
@@ -788,12 +906,20 @@ function finishTrade(s: BetaState, t: BetaTrade, now: number) {
     const parties = partiesOf(t);
     if (parties.length === 2) {
       const [a, b] = parties;
-      log(s, "trade", `Trade done: ${a} sent ${describe(t, sentBy(t, a))} to ${b} for ${describe(t, sentBy(t, b))}.`, now).undo = diffMove(snapshot.teams, s.teams);
+      log(
+        s,
+        "trade",
+        `Trade done: ${a} sent ${describe(t, sentBy(t, a))} to ${b} for ${describe(t, sentBy(t, b))}.`,
+        now,
+      ).undo = diffMove(snapshot.teams, s.teams);
     } else {
       // "Trade done between A, B and C: A sent X to B; B sent Y to C; C sent Z to A." (the player
       // card's History reads this back, one "sent ... to" part at a time).
       const parts = legsOf(t).map((l) => `${l.from} sent ${describe(t, l)} to ${l.to}`);
-      log(s, "trade", `Trade done between ${and(parties)}: ${parts.join("; ")}.`, now).undo = diffMove(snapshot.teams, s.teams);
+      log(s, "trade", `Trade done between ${and(parties)}: ${parts.join("; ")}.`, now).undo = diffMove(
+        snapshot.teams,
+        s.teams,
+      );
     }
   }
   t.resolvedAt = now;
@@ -807,7 +933,7 @@ export function respondTrade(
   action: "accept" | "reject" | "cancel",
   opts: { drops?: string[]; reason?: unknown },
   now: number,
-  started: ReadonlySet<string> = NO_GAMES
+  started: ReadonlySet<string> = NO_GAMES,
 ): Result {
   const s = clone(state);
   const t = s.trades.find((x) => x.id === id);
@@ -826,8 +952,17 @@ export function respondTrade(
     t.status = "rejected";
     t.resolvedAt = now;
     // Why, if they said: it goes in the trade's private thread, not the league's log.
-    t.messages = [...threadOf(t), { at: now, manager, text: cleanMessage(opts.reason), kind: "reject" as const }].slice(-MAX_TRADE_MESSAGES);
-    log(s, "trade", parties.length === 2 ? `${manager} turned down ${t.from}'s trade offer.` : `${manager} turned down ${t.from}'s three-way trade.`, now);
+    t.messages = [...threadOf(t), { at: now, manager, text: cleanMessage(opts.reason), kind: "reject" as const }].slice(
+      -MAX_TRADE_MESSAGES,
+    );
+    log(
+      s,
+      "trade",
+      parties.length === 2
+        ? `${manager} turned down ${t.from}'s trade offer.`
+        : `${manager} turned down ${t.from}'s three-way trade.`,
+      now,
+    );
     return { ok: true, state: s };
   }
   if ((t.accepted ?? []).includes(manager)) return fail("You've already accepted this trade.");
@@ -846,7 +981,10 @@ export function respondTrade(
     log(s, "trade", `${manager} accepted ${t.from}'s three-way trade. Still waiting on ${and(still)}.`, now);
     return { ok: true, state: s };
   }
-  const who = parties.length === 2 ? `${manager} accepted ${t.from}'s trade.` : `${and(others)} accepted ${t.from}'s three-way trade.`;
+  const who =
+    parties.length === 2
+      ? `${manager} accepted ${t.from}'s trade.`
+      : `${and(others)} accepted ${t.from}'s three-way trade.`;
   if (s.settings.tradeReviewHours > 0) {
     t.status = "review";
     t.reviewUntil = now + s.settings.tradeReviewHours * 3_600_000;
@@ -865,7 +1003,7 @@ export function reviewTrade(
   id: string,
   action: "approve" | "veto",
   now: number,
-  started: ReadonlySet<string> = NO_GAMES
+  started: ReadonlySet<string> = NO_GAMES,
 ): Result {
   const s = clone(state);
   const t = s.trades.find((x) => x.id === id);
@@ -885,7 +1023,9 @@ export function reviewTrade(
 /** Runs trades whose review window ended and expires stale offers. */
 export function processTrades(state: BetaState, now: number, started: ReadonlySet<string> = NO_GAMES): BetaState {
   const need = state.trades.some(
-    (t) => (t.status === "review" && (t.reviewUntil ?? 0) <= now) || (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS)
+    (t) =>
+      (t.status === "review" && (t.reviewUntil ?? 0) <= now) ||
+      (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS),
   );
   if (!need) return state;
   const s = clone(state);
@@ -893,8 +1033,7 @@ export function processTrades(state: BetaState, now: number, started: ReadonlySe
     // A trade that would move a locked player waits until his game week is over.
     if (t.status === "review" && (t.reviewUntil ?? 0) <= now) {
       if (!lockedInTrade(s, t, started)) finishTrade(s, t, now);
-    }
-    else if (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS) {
+    } else if (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS) {
       t.status = "cancelled";
       t.resolvedAt = now;
       t.reason = "Expired after 7 days.";
@@ -968,7 +1107,11 @@ export function liveEntryOf(live: LivePoints, p: { name: string; team: string; p
  * scored. Starters get the points locked in as their games ended (the ones that count); the bench and IR
  * get ESPN's live points when there are any.
  */
-export function boxScores(state: BetaState, frozen: Record<string, Record<string, number>>, live: LivePoints | null): Record<string, BoxEntry[]> {
+export function boxScores(
+  state: BetaState,
+  frozen: Record<string, Record<string, number>>,
+  live: LivePoints | null,
+): Record<string, BoxEntry[]> {
   const out: Record<string, BoxEntry[]> = {};
   for (const t of Object.values(state.teams)) {
     const mine = frozen[t.manager] ?? {};
@@ -991,7 +1134,15 @@ export function seedingOf(state: BetaState): SeededTeam[] {
     adjustments: state.adjustments.filter((a) => a.week <= 14),
   };
   return seedTeams(
-    standings(early).map((r) => ({ manager: r.manager, wins: r.w, losses: r.l, ties: r.t, pointsFor: r.pf, pointsAgainst: 0, streak: "" }))
+    standings(early).map((r) => ({
+      manager: r.manager,
+      wins: r.w,
+      losses: r.l,
+      ties: r.t,
+      pointsFor: r.pf,
+      pointsAgainst: 0,
+      streak: "",
+    })),
   );
 }
 
@@ -1044,8 +1195,16 @@ export function postseasonGames(state: BetaState, week: number): Game[] | null {
       pair(2, alive[0], "playoffs"),
       pair(12, losers[0], "toiletbowl"),
       pair(11, losers[1], "toiletbowl"),
-      forPlace(5, "playoffs", p.map((r) => r.lose)),
-      forPlace(7, "toiletbowl", t.map((r) => r.win)),
+      forPlace(
+        5,
+        "playoffs",
+        p.map((r) => r.lose),
+      ),
+      forPlace(
+        7,
+        "toiletbowl",
+        t.map((r) => r.win),
+      ),
     ]);
   }
   if (week === 17) {
@@ -1055,8 +1214,16 @@ export function postseasonGames(state: BetaState, week: number): Game[] | null {
     const final: (Game | null)[] = [
       p.length === 2 ? [p[0].win, p[1].win, "playoffs"] : null,
       t.length === 2 ? [t[0].lose, t[1].lose, "toiletbowl"] : null,
-      forPlace(3, "playoffs", p.map((r) => r.lose)),
-      forPlace(9, "toiletbowl", t.map((r) => r.win)),
+      forPlace(
+        3,
+        "playoffs",
+        p.map((r) => r.lose),
+      ),
+      forPlace(
+        9,
+        "toiletbowl",
+        t.map((r) => r.win),
+      ),
     ];
     return clean(final);
   }
@@ -1113,7 +1280,9 @@ export function autoScore(state: BetaState, live: LivePoints | null, now: number
   // re-reading a game POST_GAME_MS after kickoff). The NFL's stat corrections come after that. A game
   // ESPN hasn't given stats for holds it open, so nobody's week is closed with zeros that aren't real.
   const games = Object.values(live.games);
-  const over = games.length > 0 && games.every((g) => g.state === "post" && !g.unscored && (!g.start || now - Date.parse(g.start) >= POST_GAME_MS));
+  const over =
+    games.length > 0 &&
+    games.every((g) => g.state === "post" && !g.unscored && (!g.start || now - Date.parse(g.start) >= POST_GAME_MS));
   if (over && s.matchups[wk]?.length && !s.scores[wk]) {
     closeWeek(s, frozen, live, now);
     changed = true;
@@ -1126,7 +1295,10 @@ function closeWeek(s: BetaState, frozen: Record<string, Record<string, number>>,
   const wk = String(s.week);
   s.scores[wk] = Object.fromEntries(
     // Only the starters he finished with count (the commissioner may have changed the roster mid-week).
-    Object.values(s.teams).map((t) => [t.manager, round2(t.roster.filter(isStarter).reduce((x, r) => x + (frozen[t.manager]?.[r.id] ?? 0), 0))])
+    Object.values(s.teams).map((t) => [
+      t.manager,
+      round2(t.roster.filter(isStarter).reduce((x, r) => x + (frozen[t.manager]?.[r.id] ?? 0), 0)),
+    ]),
   );
   (s.boxes ??= {})[wk] = boxScores(s, frozen, live);
   s.week += 1;
@@ -1183,7 +1355,11 @@ export function applyCorrections(state: BetaState, season: SeasonPoints | null, 
           const g = gameOf(e.team);
           const key = e.pos === "DEF" ? e.team : nameKey(e.name);
           // A player missing from a game he played in had no stats: 0. One whose team didn't play stays as is.
-          const v = !g ? undefined : e.pos === "DEF" ? g.defenses[e.team] : (g.players[key] ?? (e.points === null ? 0 : undefined));
+          const v = !g
+            ? undefined
+            : e.pos === "DEF"
+              ? g.defenses[e.team]
+              : (g.players[key] ?? (e.points === null ? 0 : undefined));
           if (v === undefined || (e.points !== null && Math.abs(v - e.points) < 0.005)) return;
           const next = edit();
           const fix = g!.corrections?.filter((c) => c.key === key).at(-1);
@@ -1193,7 +1369,9 @@ export function applyCorrections(state: BetaState, season: SeasonPoints | null, 
         });
         if (!s) continue;
         const total = round2(
-          (s as BetaState).boxes![wk][manager].filter((e) => e.slot !== "BN" && e.slot !== "IR").reduce((x, e) => x + (e.points ?? 0), 0),
+          (s as BetaState)
+            .boxes![wk][manager].filter((e) => e.slot !== "BN" && e.slot !== "IR")
+            .reduce((x, e) => x + (e.points ?? 0), 0),
         );
         const was = state.scores[wk]?.[manager];
         if (was !== undefined && Math.abs(total - was) >= 0.005) {
@@ -1204,7 +1382,12 @@ export function applyCorrections(state: BetaState, season: SeasonPoints | null, 
     }
     if (items.length) {
       const next = edit();
-      const notice = { id: `correction-${wk}-${now}`, at: now, title: `Stat corrections for Week ${wk}`, items: [...items, ...changes.map((c) => `Score: ${c}`)] };
+      const notice = {
+        id: `correction-${wk}-${now}`,
+        at: now,
+        title: `Stat corrections for Week ${wk}`,
+        items: [...items, ...changes.map((c) => `Score: ${c}`)],
+      };
       next.notices = [...(next.notices ?? []), notice].slice(-10);
     }
     if (changes.length) {
@@ -1214,7 +1397,12 @@ export function applyCorrections(state: BetaState, season: SeasonPoints | null, 
       const nextWeek = String(Number(wk) + 1);
       const played = Object.values(next.frozen?.[nextWeek] ?? {}).some((m) => Object.keys(m).length > 0);
       const pairs = postseasonGames(next, Number(nextWeek));
-      if (pairs && !played && next.matchups[nextWeek]?.length && JSON.stringify(pairs) !== JSON.stringify(next.matchups[nextWeek])) {
+      if (
+        pairs &&
+        !played &&
+        next.matchups[nextWeek]?.length &&
+        JSON.stringify(pairs) !== JSON.stringify(next.matchups[nextWeek])
+      ) {
         next.matchups[nextWeek] = pairs;
         log(next, "score", `Week ${nextWeek} matchups were set again after the corrections.`, now);
       }
@@ -1249,16 +1437,24 @@ export function finalizeWeek(state: BetaState, week: number, scores: Record<stri
 /** Commissioner: set a week's games (for example the playoff and Toilet Bowl rounds). */
 export function setMatchups(state: BetaState, week: number, games: unknown, now: number): Result {
   const s = clone(state);
-  if (!Number.isInteger(week) || week < 1 || week > 30 || !Array.isArray(games)) return fail("Pick a week and its games.");
+  if (!Number.isInteger(week) || week < 1 || week > 30 || !Array.isArray(games))
+    return fail("Pick a week and its games.");
   const clean: Game[] = [];
   const used = new Set<string>();
   for (const g of games) {
     const [a, b, bracket, place] = g as Game;
-    if (!s.teams[a] || !s.teams[b] || a === b || used.has(a) || used.has(b)) return fail("Each manager can play once a week.");
+    if (!s.teams[a] || !s.teams[b] || a === b || used.has(a) || used.has(b))
+      return fail("Each manager can play once a week.");
     used.add(a);
     used.add(b);
     const post = bracket === "playoffs" || bracket === "toiletbowl";
-    clean.push(!post ? [a, b] : typeof place === "number" && [3, 5, 7, 9].includes(place) ? [a, b, bracket, place] : [a, b, bracket]);
+    clean.push(
+      !post
+        ? [a, b]
+        : typeof place === "number" && [3, 5, 7, 9].includes(place)
+          ? [a, b, bracket, place]
+          : [a, b, bracket],
+    );
   }
   s.matchups[String(week)] = clean;
   log(s, "commish", `Commissioner set the Week ${week} games.`, now);
@@ -1298,9 +1494,15 @@ export function roundRobin(order: readonly string[], weeks: number): Game[][] {
 export function generateSchedule(state: BetaState, order: unknown, replace: boolean, now: number): Result {
   const s = clone(state);
   const managers = Object.keys(s.teams);
-  if (!Array.isArray(order) || order.length !== managers.length || new Set(order).size !== order.length || !order.every((m) => typeof m === "string" && s.teams[m]))
+  if (
+    !Array.isArray(order) ||
+    order.length !== managers.length ||
+    new Set(order).size !== order.length ||
+    !order.every((m) => typeof m === "string" && s.teams[m])
+  )
     return fail("The schedule needs every manager once.");
-  if (s.week > REGULAR_SEASON_WEEKS) return fail("The regular season is over. The playoff and Toilet Bowl games set themselves up.");
+  if (s.week > REGULAR_SEASON_WEEKS)
+    return fail("The regular season is over. The playoff and Toilet Bowl games set themselves up.");
   const rounds = roundRobin(order as string[], REGULAR_SEASON_WEEKS);
   const filled: number[] = [];
   for (let w = s.week; w <= REGULAR_SEASON_WEEKS; w++) {
@@ -1309,7 +1511,10 @@ export function generateSchedule(state: BetaState, order: unknown, replace: bool
     s.matchups[key] = rounds[w - 1];
     filled.push(w);
   }
-  if (!filled.length) return fail("Every week left in the regular season already has games. Choose to replace them to redo the schedule.");
+  if (!filled.length)
+    return fail(
+      "Every week left in the regular season already has games. Choose to replace them to redo the schedule.",
+    );
   const span = filled.length === 1 ? `Week ${filled[0]}` : `Weeks ${filled[0]}–${filled[filled.length - 1]}`;
   log(s, "commish", `Commissioner set the regular-season schedule for ${span}.`, now);
   return { ok: true, state: s };
@@ -1320,7 +1525,12 @@ export function adjustPoints(state: BetaState, adj: Omit<Adjustment, "at">, now:
   if (!s.teams[adj.manager]) return fail("Unknown manager.");
   if (!Number.isFinite(adj.delta) || Math.abs(adj.delta) > 100) return fail("Adjust by a number between -100 and 100.");
   s.adjustments.push({ ...adj, delta: round2(adj.delta), note: adj.note.slice(0, 120), at: now });
-  log(s, "commish", `Commissioner adjusted ${adj.manager}'s ${weekName(s, adj.week)} points by ${adj.delta > 0 ? "+" : ""}${round2(adj.delta)}${adj.note ? ` (${adj.note.slice(0, 120)})` : ""}.`, now);
+  log(
+    s,
+    "commish",
+    `Commissioner adjusted ${adj.manager}'s ${weekName(s, adj.week)} points by ${adj.delta > 0 ? "+" : ""}${round2(adj.delta)}${adj.note ? ` (${adj.note.slice(0, 120)})` : ""}.`,
+    now,
+  );
   return { ok: true, state: s };
 }
 
@@ -1336,7 +1546,9 @@ export interface StandingRow {
 export const weekScore = (state: BetaState, week: number, manager: string): number | null => {
   const base = state.scores[String(week)]?.[manager];
   if (base === undefined) return null;
-  return round2(base + state.adjustments.filter((a) => a.week === week && a.manager === manager).reduce((x, a) => x + a.delta, 0));
+  return round2(
+    base + state.adjustments.filter((a) => a.week === week && a.manager === manager).reduce((x, a) => x + a.delta, 0),
+  );
 };
 
 export function standings(state: BetaState): StandingRow[] {
@@ -1366,7 +1578,8 @@ export function standings(state: BetaState): StandingRow[] {
   }
   // Second Season is a knockout: whoever is still in, then whoever lasted longest, then points.
   const lasted = (m: string) => state.ss?.gone?.[m] ?? LAST_ROUND + 1;
-  if (state.ss) return Object.values(rows).sort((x, y) => lasted(y.manager) - lasted(x.manager) || y.pf - x.pf || y.w - x.w);
+  if (state.ss)
+    return Object.values(rows).sort((x, y) => lasted(y.manager) - lasted(x.manager) || y.pf - x.pf || y.w - x.w);
   return Object.values(rows).sort((x, y) => y.w - x.w || x.l - y.l || y.pf - x.pf);
 }
 
@@ -1388,7 +1601,8 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
   for (const e of entries as { player?: unknown; slot?: unknown }[]) {
     const p = e?.player;
     const slot = e?.slot;
-    if (!isPlayer(p) || typeof slot !== "string" || !rules.eligible[slot]) return fail("A player on that roster isn't valid.");
+    if (!isPlayer(p) || typeof slot !== "string" || !rules.eligible[slot])
+      return fail("A player on that roster isn't valid.");
     if (!rules.eligible[slot].includes(p.pos)) return fail(`${p.name} can't play ${slotName(s, slot)}.`);
     if (roster.some((r) => r.id === p.id)) return fail(`${p.name} is on there twice.`);
     const owner = ownerOf(s, p.id);
@@ -1400,17 +1614,28 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
   }
   if (s.ss?.cut) {
     const fit = fitLineup(s, roster);
-    if (!fit) return fail("Those players don't all fit: 2 RB, 2 WR, TE, FLEX and superflex, plus up to 2 benched on a bye.");
+    if (!fit)
+      return fail("Those players don't all fit: 2 RB, 2 WR, TE, FLEX and superflex, plus up to 2 benched on a bye.");
     roster = fit;
-  } else if (roster.filter((r) => r.slot !== "IR").length > rules.activeSize) return fail(`A team can have ${rules.activeSize} active players${s.ss ? "" : ", plus one on IR"}.`);
+  } else if (roster.filter((r) => r.slot !== "IR").length > rules.activeSize)
+    return fail(`A team can have ${rules.activeSize} active players${s.ss ? "" : ", plus one on IR"}.`);
   const added = roster.filter((r) => !team.roster.some((x) => x.id === r.id));
   const removed = team.roster.filter((r) => !roster.some((x) => x.id === r.id));
   team.roster = roster;
   for (const r of added) delete s.onWaivers[r.id];
   for (const r of removed) putOnWaivers(s, r, now);
   const names = (list: RosterEntry[]) => and(list.map((r) => r.name));
-  const bits = [added.length ? `added ${names(added)}` : "", removed.length ? `dropped ${names(removed)}` : ""].filter(Boolean);
-  const entry = log(s, "commish", bits.length ? `Commissioner edited ${manager}'s roster: ${bits.join(" and ")}.` : `Commissioner set ${manager}'s lineup.`, now);
+  const bits = [added.length ? `added ${names(added)}` : "", removed.length ? `dropped ${names(removed)}` : ""].filter(
+    Boolean,
+  );
+  const entry = log(
+    s,
+    "commish",
+    bits.length
+      ? `Commissioner edited ${manager}'s roster: ${bits.join(" and ")}.`
+      : `Commissioner set ${manager}'s lineup.`,
+    now,
+  );
   if (bits.length) entry.undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
 }
@@ -1419,16 +1644,27 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
  * Commissioner: puts one move back (an add, drop, waiver win, trade or roster edit): the players, FAAB
  * and picks return to where they were. Refused if a player or pick has moved again since.
  */
-export function undoMove(state: BetaState, at: number, text: string, now: number, started: ReadonlySet<string> = NO_GAMES): Result {
+export function undoMove(
+  state: BetaState,
+  at: number,
+  text: string,
+  now: number,
+  started: ReadonlySet<string> = NO_GAMES,
+): Result {
   const s = clone(state);
   const entry = s.log.find((l) => l.at === at && l.text === text);
   const u = entry?.undo;
   if (!entry || !u || entry.undone) return fail("That move can't be undone.");
   const gone = u.players.flatMap((x) => [x.from, x.to]).find((m) => m && knockedOut(s, m));
   if (gone) return fail(`${gone} has been knocked out of Second Season since, so this can't be undone.`);
-  for (const x of u.players) if (ownerOf(s, x.player.id) !== x.to) return fail(`${x.player.name} has moved again since, so this can't be undone.`);
-  for (const x of u.picks) if (!s.teams[x.to]?.picks.includes(x.pick)) return fail(`${x.pick} has moved again since, so this can't be undone.`);
-  for (const [m, d] of Object.entries(u.faab)) if (!s.teams[m] || s.teams[m].faab - d < 0) return fail(`${m} has already spent that FAAB.`);
+  for (const x of u.players)
+    if (ownerOf(s, x.player.id) !== x.to)
+      return fail(`${x.player.name} has moved again since, so this can't be undone.`);
+  for (const x of u.picks)
+    if (!s.teams[x.to]?.picks.includes(x.pick))
+      return fail(`${x.pick} has moved again since, so this can't be undone.`);
+  for (const [m, d] of Object.entries(u.faab))
+    if (!s.teams[m] || s.teams[m].faab - d < 0) return fail(`${m} has already spent that FAAB.`);
 
   for (const x of u.players) if (x.to) removeFrom(s.teams[x.to], x.player.id);
   for (const x of u.players) {
@@ -1437,7 +1673,8 @@ export function undoMove(state: BetaState, at: number, text: string, now: number
     if (!team) return fail(`${x.from} isn't in the league.`);
     delete s.onWaivers[x.player.id];
     // Back to his old spot if it's open. A player whose game has started can't go back into a starting spot.
-    const open = slotCount(team, x.slot) < rulesOf(s).slotLimits[x.slot] && !(isStarter(x) && started.has(x.player.team));
+    const open =
+      slotCount(team, x.slot) < rulesOf(s).slotLimits[x.slot] && !(isStarter(x) && started.has(x.player.team));
     team.roster.push({ ...x.player, slot: open ? x.slot : "BN" });
   }
   for (const m of new Set(u.players.map((x) => x.from))) {
@@ -1446,7 +1683,8 @@ export function undoMove(state: BetaState, at: number, text: string, now: number
       const fit = fitLineup(s, s.teams[m].roster);
       if (!fit) return fail(`${m} wouldn't have a spot for everyone. Open one first.`);
       s.teams[m].roster = fit;
-    } else if (activeCount(s.teams[m]) > rulesOf(s).activeSize) return fail(`${m} would have more than ${rulesOf(s).activeSize} active players. Open a spot first.`);
+    } else if (activeCount(s.teams[m]) > rulesOf(s).activeSize)
+      return fail(`${m} would have more than ${rulesOf(s).activeSize} active players. Open a spot first.`);
   }
   for (const x of u.picks) {
     s.teams[x.to].picks = s.teams[x.to].picks.filter((p) => p !== x.pick);
@@ -1468,11 +1706,21 @@ export function undoMove(state: BetaState, at: number, text: string, now: number
 
 /** Commissioner: opens or closes keeper picks and sets how many players each team can keep. */
 export function setKeeperRules(state: BetaState, open: boolean, limit: number, now: number): Result {
-  if (!Number.isInteger(limit) || limit < 0 || limit > ACTIVE_SIZE) return fail(`Pick a number of keepers from 0 to ${ACTIVE_SIZE}.`);
+  if (!Number.isInteger(limit) || limit < 0 || limit > ACTIVE_SIZE)
+    return fail(`Pick a number of keepers from 0 to ${ACTIVE_SIZE}.`);
   const s = clone(state);
   const picks = s.keepers?.picks ?? {};
-  s.keepers = { open, limit, picks: Object.fromEntries(Object.entries(picks).map(([m, ids]) => [m, ids.slice(0, limit)])) };
-  log(s, "commish", open ? `Commissioner opened keeper picks: up to ${limit} per team.` : "Commissioner closed keeper picks.", now);
+  s.keepers = {
+    open,
+    limit,
+    picks: Object.fromEntries(Object.entries(picks).map(([m, ids]) => [m, ids.slice(0, limit)])),
+  };
+  log(
+    s,
+    "commish",
+    open ? `Commissioner opened keeper picks: up to ${limit} per team.` : "Commissioner closed keeper picks.",
+    now,
+  );
   return { ok: true, state: s };
 }
 
@@ -1482,7 +1730,8 @@ export function setKeepers(state: BetaState, manager: string, ids: unknown): Res
   const team = s.teams[manager];
   if (!team) return fail("You don't have a team in the beta.");
   if (!s.keepers?.open) return fail("Keeper picks aren't open right now.");
-  if (!Array.isArray(ids) || ids.some((x) => typeof x !== "string" || !team.roster.some((r) => r.id === x))) return fail("You can only keep players on your own team.");
+  if (!Array.isArray(ids) || ids.some((x) => typeof x !== "string" || !team.roster.some((r) => r.id === x)))
+    return fail("You can only keep players on your own team.");
   const unique = [...new Set(ids as string[])];
   if (unique.length > s.keepers.limit) return fail(`You can keep up to ${s.keepers.limit}.`);
   s.keepers.picks[manager] = unique;
@@ -1495,10 +1744,12 @@ export function setKeepers(state: BetaState, manager: string, ids: unknown): Res
  * to the best. The league drafts in person, so drafted players go in with the roster editor.
  */
 export function startNextSeason(state: BetaState, now: number): Result {
-  if (!state.scores[String(LAST_WEEK)]) return fail(`The season isn't over yet. This opens once Week ${LAST_WEEK} is final.`);
+  if (!state.scores[String(LAST_WEEK)])
+    return fail(`The season isn't over yet. This opens once Week ${LAST_WEEK} is final.`);
   const s = clone(state);
   const final = standings(state);
-  const kept = (m: string) => (state.keepers?.picks[m] ?? []).filter((id) => state.teams[m].roster.some((r) => r.id === id));
+  const kept = (m: string) =>
+    (state.keepers?.picks[m] ?? []).filter((id) => state.teams[m].roster.some((r) => r.id === id));
   const done: SeasonArchive = {
     season: state.season,
     standings: final,
@@ -1573,7 +1824,13 @@ export function newState(seed: BetaSeed, managers: string[], draftYear: number, 
     matchups: seed.matchups ?? {},
     scores: {},
     adjustments: [],
-    log: [{ at: now, kind: "commish", text: "The beta started from the league's Yahoo rosters. Nothing here changes Yahoo." }],
+    log: [
+      {
+        at: now,
+        kind: "commish",
+        text: "The beta started from the league's Yahoo rosters. Nothing here changes Yahoo.",
+      },
+    ],
   };
 }
 
@@ -1601,7 +1858,12 @@ export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Res
   // Moves from before the reset can't be undone onto the new rosters.
   for (const l of s.log) delete l.undo;
   for (const t of s.trades) if (t.status === "proposed" || t.status === "review") t.status = "cancelled";
-  log(s, "commish", `Commissioner reset every roster to Yahoo's (Week ${seed.week}). Waivers, claims and open trades were cleared.`, now);
+  log(
+    s,
+    "commish",
+    `Commissioner reset every roster to Yahoo's (Week ${seed.week}). Waivers, claims and open trades were cleared.`,
+    now,
+  );
   return { ok: true, state: s };
 }
 
@@ -1615,6 +1877,8 @@ export function viewFor(state: BetaState, manager: string): BetaState {
     claims: state.claims.filter((c) => c.manager === manager),
     log: state.log.filter((l) => l.kind !== "claim"),
     // A trade's thread is between its teams (the commissioner included only when in it).
-    trades: state.trades.map((t) => (partiesOf(t).includes(manager) || (!t.messages && !t.note) ? t : { ...t, note: "", messages: [] })),
+    trades: state.trades.map((t) =>
+      partiesOf(t).includes(manager) || (!t.messages && !t.note) ? t : { ...t, note: "", messages: [] },
+    ),
   };
 }

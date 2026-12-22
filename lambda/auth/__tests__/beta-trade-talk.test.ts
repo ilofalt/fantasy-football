@@ -20,7 +20,8 @@ const B = "Jonathan";
 const C = "Chris";
 
 let store: AuthStore;
-const act = (manager: string, action: string, body: Record<string, unknown> = {}) => betaAction(store, manager, action, body);
+const act = (manager: string, action: string, body: Record<string, unknown> = {}) =>
+  betaAction(store, manager, action, body);
 const errorOf = (r: { body: unknown }) => (r.body as { error?: string }).error ?? "";
 const viewOf = async (manager: string) => ((await getBeta(store, manager)).body as { state: BetaState }).state;
 const leg = (from: string, to: string, players: string[]) => ({ from, to, players, picks: [], faab: 0 });
@@ -61,7 +62,9 @@ test("only the teams in the trade can write or read it", async () => {
 
 test("turning an offer down can say why", async () => {
   const { id } = await offer();
-  expect(errorOf(await act(B, "trade-respond", { tradeId: id, action: "reject", reason: "I need a RB, not a WR" }))).toBe("");
+  expect(
+    errorOf(await act(B, "trade-respond", { tradeId: id, action: "reject", reason: "I need a RB, not a WR" })),
+  ).toBe("");
   const t = (await viewOf(A)).trades[0];
   expect(t.status).toBe("rejected");
   expect(threadOf(t).at(-1)).toMatchObject({ manager: B, kind: "reject", text: "I need a RB, not a WR" });
@@ -70,7 +73,15 @@ test("turning an offer down can say why", async () => {
 test("a counter carries the thread on, with its comment", async () => {
   const { id, pa, pb } = await offer("Opening offer");
   await act(B, "trade-message", { tradeId: id, text: "Close" });
-  expect(errorOf(await act(B, "trade", { legs: [leg(B, A, [pb]), leg(A, B, [pa])], note: "Throw in $5 FAAB and it's done", counterOf: id }))).toBe("");
+  expect(
+    errorOf(
+      await act(B, "trade", {
+        legs: [leg(B, A, [pb]), leg(A, B, [pa])],
+        note: "Throw in $5 FAAB and it's done",
+        counterOf: id,
+      }),
+    ),
+  ).toBe("");
   const s = await viewOf(A);
   const counter = s.trades[0];
   expect(counter.counterOf).toBe(id);
@@ -86,7 +97,15 @@ test("a counter carries the thread on, with its comment", async () => {
 test("a counter that brings in a new team starts a fresh thread", async () => {
   const { id, pa, pb } = await offer("Just between us");
   const pc = (await store.getBeta())!.state.teams[C].roster.find((r) => r.slot === "BN")!.id;
-  expect(errorOf(await act(B, "trade", { legs: [leg(B, A, [pb]), leg(A, C, [pa]), leg(C, B, [pc])], note: "Let's get Chris in", counterOf: id }))).toBe("");
+  expect(
+    errorOf(
+      await act(B, "trade", {
+        legs: [leg(B, A, [pb]), leg(A, C, [pa]), leg(C, B, [pc])],
+        note: "Let's get Chris in",
+        counterOf: id,
+      }),
+    ),
+  ).toBe("");
   const counter = (await viewOf(C)).trades[0];
   expect(threadOf(counter).map((m) => m.text)).toEqual(["Let's get Chris in"]);
 });

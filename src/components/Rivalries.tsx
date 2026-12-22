@@ -53,8 +53,9 @@ const typeLabel = (g: ManagerGame) =>
 function pctColor(p: number) {
   // Red below .500, green above, scaled by how lopsided.
   const strength = Math.min(Math.abs(p - 0.5) * 2, 1) * 0.55 + 0.08;
-  return p === 0.5 ? "action.hover" : (theme: Theme) =>
-    alpha(p > 0.5 ? theme.palette.success.main : theme.palette.error.main, strength);
+  return p === 0.5
+    ? "action.hover"
+    : (theme: Theme) => alpha(p > 0.5 ? theme.palette.success.main : theme.palette.error.main, strength);
 }
 
 function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: string, b: string) => void }) {
@@ -63,7 +64,10 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
   const avg = (k: "pf" | "pa") => (n ? h.games.reduce((s, g) => s + g[k], 0) / n : 0);
   const biggest = (who: "a" | "b") => {
     const won = h.games.filter((g) => (who === "a" ? g.pf > g.pa : g.pa > g.pf));
-    return won.reduce<ManagerGame | null>((m, g) => (!m || Math.abs(g.pf - g.pa) > Math.abs(m.pf - m.pa) ? g : m), null);
+    return won.reduce<ManagerGame | null>(
+      (m, g) => (!m || Math.abs(g.pf - g.pa) > Math.abs(m.pf - m.pa) ? g : m),
+      null,
+    );
   };
   const streak = currentStreak(h.games);
   const streakText = streak
@@ -71,7 +75,14 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
     : null;
 
   const select = (value: string, label: string, set: (v: string) => void, other: string) => (
-    <TextField select size="small" label={label} value={value} onChange={(e) => set(e.target.value)} sx={{ minWidth: 140, flex: 1 }}>
+    <TextField
+      select
+      size="small"
+      label={label}
+      value={value}
+      onChange={(e) => set(e.target.value)}
+      sx={{ minWidth: 140, flex: 1 }}
+    >
       {current.map((m) => (
         <MenuItem key={m} value={m} disabled={m === other}>
           {m}
@@ -91,7 +102,12 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
       <Typography sx={{ fontWeight: 700 }} noWrap>
         {name}
       </Typography>
-      <Typography variant="h3" component="p" sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums", lineHeight: 1 }} data-testid={`h2h-wins-${align}`}>
+      <Typography
+        variant="h3"
+        component="p"
+        sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}
+        data-testid={`h2h-wins-${align}`}
+      >
         {wins}
       </Typography>
       <Typography variant="caption" color="text.secondary">
@@ -103,7 +119,13 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
   const big = [biggest("a"), biggest("b")] as const;
 
   return (
-    <Card variant="outlined" id="head-to-head" component="section" aria-label="Head to head" sx={{ p: { xs: 2, md: 3 } }}>
+    <Card
+      variant="outlined"
+      id="head-to-head"
+      component="section"
+      aria-label="Head to head"
+      sx={{ p: { xs: 2, md: 3 } }}
+    >
       <Stack direction="row" sx={{ alignItems: "center", mb: 2 }}>
         <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
           Head to head
@@ -132,7 +154,9 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
           <Stack direction="row" spacing={1} useFlexGap sx={{ justifyContent: "center", flexWrap: "wrap", mb: 2 }}>
             <Chip size="small" label={`${n} meeting${n === 1 ? "" : "s"}`} />
             <Chip size="small" variant="outlined" label={`Regular season ${recordText(h.regular)}`} />
-            {h.postseason.games > 0 && <Chip size="small" variant="outlined" color="primary" label={`Postseason ${recordText(h.postseason)}`} />}
+            {h.postseason.games > 0 && (
+              <Chip size="small" variant="outlined" color="primary" label={`Postseason ${recordText(h.postseason)}`} />
+            )}
           </Stack>
           {streakText && (
             <Typography variant="body2" sx={{ textAlign: "center", mb: 2 }}>
@@ -194,7 +218,13 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
                   <td>
                     {g.year} Wk {g.week}
                     {g.type !== "regular" && (
-                      <Chip size="small" label={typeLabel(g)} color={g.type === "playoff" ? "primary" : "default"} variant="outlined" sx={{ ml: 1, height: 20 }} />
+                      <Chip
+                        size="small"
+                        label={typeLabel(g)}
+                        color={g.type === "playoff" ? "primary" : "default"}
+                        variant="outlined"
+                        sx={{ ml: 1, height: 20 }}
+                      />
                     )}
                   </td>
                   <Box component="td" className="num" sx={{ fontWeight: g.pf > g.pa ? 700 : 400 }}>
@@ -219,11 +249,25 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
   );
 }
 
-function RivalryCard({ title, rivalry, detail, onPick }: { title: string; rivalry: Rivalry; detail: string; onPick: () => void }) {
+function RivalryCard({
+  title,
+  rivalry,
+  detail,
+  onPick,
+}: {
+  title: string;
+  rivalry: Rivalry;
+  detail: string;
+  onPick: () => void;
+}) {
   const { a, b, h2h } = rivalry;
   return (
     <Card variant="outlined" sx={{ height: "100%" }}>
-      <CardActionArea onClick={onPick} sx={{ p: 2, height: "100%", display: "block" }} aria-label={`${title}: ${a} vs. ${b}`}>
+      <CardActionArea
+        onClick={onPick}
+        sx={{ p: 2, height: "100%", display: "block" }}
+        aria-label={`${title}: ${a} vs. ${b}`}
+      >
         <Typography variant="overline" color="primary" sx={{ fontWeight: 700, lineHeight: 1.5 }}>
           {title}
         </Typography>
@@ -273,7 +317,11 @@ export default function Rivalries() {
 
   function pick(a: string, b: string, scroll = true) {
     setPair([a, b]);
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${permalinkHash("rivalries", pairId(a, b))}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}${permalinkHash("rivalries", pairId(a, b))}`,
+    );
     if (scroll) setScrollN((n) => n + 1);
   }
 
@@ -287,8 +335,8 @@ export default function Rivalries() {
   const playoffFeud = leaderFirst(
     by(
       all.filter((r) => !([r.a, r.b].includes(mostPlayed.a) && [r.a, r.b].includes(mostPlayed.b))),
-      (r) => r.h2h.postseason.games * 1000 + r.h2h.games.length
-    )
+      (r) => r.h2h.postseason.games * 1000 + r.h2h.games.length,
+    ),
   );
 
   const allGames = history.games;
@@ -368,10 +416,30 @@ export default function Rivalries() {
               <Permalink tab="rivalries" anchor="best-rivalries" label="the league's rivalries" />
             </Stack>
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-              <RivalryCard title="Most played" rivalry={mostPlayed} detail={`${mostPlayed.h2h.games.length} meetings`} onPick={() => pick(mostPlayed.a, mostPlayed.b)} />
-              <RivalryCard title="Most one-sided" rivalry={lopsided} detail={`min. 5 games`} onPick={() => pick(lopsided.a, lopsided.b)} />
-              <RivalryCard title="Closest" rivalry={closest} detail={`${closest.avgMargin.toFixed(2)}-point average margin`} onPick={() => pick(closest.a, closest.b)} />
-              <RivalryCard title="Highest scoring" rivalry={shootout} detail={`${shootout.avgCombined.toFixed(2)} combined per game`} onPick={() => pick(shootout.a, shootout.b)} />
+              <RivalryCard
+                title="Most played"
+                rivalry={mostPlayed}
+                detail={`${mostPlayed.h2h.games.length} meetings`}
+                onPick={() => pick(mostPlayed.a, mostPlayed.b)}
+              />
+              <RivalryCard
+                title="Most one-sided"
+                rivalry={lopsided}
+                detail={`min. 5 games`}
+                onPick={() => pick(lopsided.a, lopsided.b)}
+              />
+              <RivalryCard
+                title="Closest"
+                rivalry={closest}
+                detail={`${closest.avgMargin.toFixed(2)}-point average margin`}
+                onPick={() => pick(closest.a, closest.b)}
+              />
+              <RivalryCard
+                title="Highest scoring"
+                rivalry={shootout}
+                detail={`${shootout.avgCombined.toFixed(2)} combined per game`}
+                onPick={() => pick(shootout.a, shootout.b)}
+              />
               <RivalryCard
                 title="Postseason feud"
                 rivalry={playoffFeud}
@@ -386,7 +454,8 @@ export default function Rivalries() {
                   { label: "Biggest blowout", g: blowout },
                   { label: "Closest game", g: nailBiter },
                 ].map(({ label, g }) => {
-                  const [w, ws, l, ls] = g.aScore >= g.bScore ? [g.a, g.aScore, g.b, g.bScore] : [g.b, g.bScore, g.a, g.aScore];
+                  const [w, ws, l, ls] =
+                    g.aScore >= g.bScore ? [g.a, g.aScore, g.b, g.bScore] : [g.b, g.bScore, g.a, g.aScore];
                   return (
                     <Typography key={label} variant="body2" sx={{ mt: 1 }}>
                       <strong>{label}:</strong> {w} {ws.toFixed(2)}, {l} {ls.toFixed(2)} ({g.year} Week {g.week})
@@ -418,8 +487,19 @@ export default function Rivalries() {
                   fontSize: "0.75rem",
                   mx: "auto",
                   "& th": { fontWeight: 600, color: "text.secondary", px: 0.5, whiteSpace: "nowrap" },
-                  "& thead th": { writingMode: { xs: "vertical-rl", sm: "horizontal-tb" }, transform: { xs: "rotate(180deg)", sm: "none" }, py: 0.5 },
-                  "& tbody th": { textAlign: "right", position: "sticky", left: 0, bgcolor: "background.paper", zIndex: 1, pr: 1 },
+                  "& thead th": {
+                    writingMode: { xs: "vertical-rl", sm: "horizontal-tb" },
+                    transform: { xs: "rotate(180deg)", sm: "none" },
+                    py: 0.5,
+                  },
+                  "& tbody th": {
+                    textAlign: "right",
+                    position: "sticky",
+                    left: 0,
+                    bgcolor: "background.paper",
+                    zIndex: 1,
+                    pr: 1,
+                  },
                 }}
               >
                 <thead>
@@ -437,7 +517,14 @@ export default function Rivalries() {
                     <tr key={row}>
                       <th scope="row">{row}</th>
                       {current.map((col) => {
-                        if (row === col) return <Box component="td" key={col} sx={{ bgcolor: "action.disabledBackground", borderRadius: 1 }} />;
+                        if (row === col)
+                          return (
+                            <Box
+                              component="td"
+                              key={col}
+                              sx={{ bgcolor: "action.disabledBackground", borderRadius: 1 }}
+                            />
+                          );
                         const h = headToHead(history, row, col);
                         const empty = h.games.length === 0;
                         return (

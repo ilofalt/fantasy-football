@@ -56,9 +56,11 @@ import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 /** The rules that run as time passes. */
 const step = (state: BetaState) => (state.ss ? advanceSecond : advance);
 /** NFL teams that have kicked off in the league's week. */
-const kickedOff = (s: BetaState) => (s.ss ? startedTeams(s.season, roundOf(s.week)?.espn ?? 1, undefined, 3) : startedTeams(s.season, s.week));
+const kickedOff = (s: BetaState) =>
+  s.ss ? startedTeams(s.season, roundOf(s.week)?.espn ?? 1, undefined, 3) : startedTeams(s.season, s.week);
 /** Tells the league's open pages it changed. */
-const announce = (store: AuthStore, version: number, now: number) => broadcast(store, { type: store.site ?? "beta", version }, now);
+const announce = (store: AuthStore, version: number, now: number) =>
+  broadcast(store, { type: store.site ?? "beta", version }, now);
 
 const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
 const id = () => randomBytes(6).toString("hex");
@@ -99,15 +101,16 @@ function pastScores(season: number): Record<string, Record<string, number>> {
 
 /** The week's last (or first) kickoff, from the live file, or the season's schedule when the file is on another week. */
 function kickoff(pick: (...times: number[]) => number, state: BetaState, live: LivePoints | null): number | null {
-  const starts =
-    state.ss
-      ? liveNow(state, live) && live!.season === state.season
-        ? Object.values(live!.games).map((g) => g.start)
-        : []
-      : live && live.season === state.season && live.week === state.week
+  const starts = state.ss
+    ? liveNow(state, live) && live!.season === state.season
+      ? Object.values(live!.games).map((g) => g.start)
+      : []
+    : live && live.season === state.season && live.week === state.week
       ? Object.values(live.games).map((g) => g.start)
       : nflSchedule.season === state.season
-        ? Object.values((nflSchedule.weeks as Record<string, Record<string, { start?: string }>>)[String(state.week)] ?? {}).map((g) => g.start)
+        ? Object.values(
+            (nflSchedule.weeks as Record<string, Record<string, { start?: string }>>)[String(state.week)] ?? {},
+          ).map((g) => g.start)
         : [];
   const times = starts.map((x) => Date.parse(x ?? "")).filter((x) => !Number.isNaN(x));
   return times.length ? pick(...times) : null;
@@ -116,7 +119,12 @@ function kickoff(pick: (...times: number[]) => number, state: BetaState, live: L
 /** Everything the rules need that isn't in the league state. Without an injury report, IR isn't checked. */
 async function surroundings(state: BetaState, live: LivePoints | null, now: number): Promise<AdvanceInput> {
   const input: AdvanceInput = { lastKickoff: kickoff(Math.max, state, live) };
-  if (state.ss) return { ...input, firstKickoff: kickoff(Math.min, state, live), field: state.ss.field?.final ? null : await playoffField(now) };
+  if (state.ss)
+    return {
+      ...input,
+      firstKickoff: kickoff(Math.min, state, live),
+      field: state.ss.field?.final ? null : await playoffField(now),
+    };
   input.past = pastScores(state.season);
   try {
     const injuries = await loadInjuries();
@@ -137,7 +145,11 @@ export async function settle(store: AuthStore, now: number) {
   const stored = await store.getBeta();
   if (!stored) return null;
   const live = await getLive(now);
-  const [started, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live, now)]);
+  const [started, season, input] = await Promise.all([
+    kickedOff(stored.state),
+    loadSeasonPoints(),
+    surroundings(stored.state, live, now),
+  ]);
   const next = step(stored.state)(stored.state, now, live, started, season, input);
   if (next === stored.state) return { state: next, version: stored.version };
   const saved = await store.putBeta(next, stored.version);
@@ -182,7 +194,11 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
     const stored = await store.getBeta();
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
     const live = await getLive(now);
-    const [espn, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live, now)]);
+    const [espn, season, input] = await Promise.all([
+      kickedOff(stored.state),
+      loadSeasonPoints(),
+      surroundings(stored.state, live, now),
+    ]);
     const locked = new Set([...espn, ...startedFromLive(stored.state, live)]);
     const current = step(stored.state)(stored.state, now, live, locked, season, input);
     // If the week closed just now, last week's games don't lock anyone in the new one.
@@ -214,7 +230,12 @@ async function outChecker(): Promise<{ isOut: IsOut; down: boolean }> {
 
 /** Swaps the IR refusal for a "try again" when the injury report couldn't be checked. */
 const irDown = (r: Result, down: boolean): Result =>
-  !r.ok && down && r.error.startsWith("Only players listed as Out") ? { ok: false, error: "Couldn't check the injury report just now, so IR moves have to wait. Try again in a minute." } : r;
+  !r.ok && down && r.error.startsWith("Only players listed as Out")
+    ? {
+        ok: false,
+        error: "Couldn't check the injury report just now, so IR moves have to wait. Try again in a minute.",
+      }
+    : r;
 
 type Body = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -228,7 +249,12 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     if (!isCommish) return fail(403, "Only the commissioner can start the beta.");
     const existing = await store.getBeta();
     if (existing && body.confirmReset !== true) return fail(400, "The beta already exists. Confirm to reset it.");
-    const made = newState(body.seed as BetaSeed, MANAGER_NAMES, Number(body.draftYear) || new Date(now).getFullYear() + 1, now);
+    const made = newState(
+      body.seed as BetaSeed,
+      MANAGER_NAMES,
+      Number(body.draftYear) || new Date(now).getFullYear() + 1,
+      now,
+    );
     if (typeof made === "string") return fail(400, made);
     if (!(await store.putBeta(made, existing?.version ?? 0))) return fail(409, "Try again.");
     await broadcast(store, { type: "beta", version: (existing?.version ?? 0) + 1 }, now);
@@ -244,27 +270,40 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     case "lineup": {
       const { isOut, down } = await outChecker();
       return change(store, manager, (s, t, started) =>
-        irDown(setLineup(s, manager, Array.isArray(body.slots) ? (body.slots as { id: string; slot: string }[]) : [], t, started, isOut), down)
+        irDown(
+          setLineup(
+            s,
+            manager,
+            Array.isArray(body.slots) ? (body.slots as { id: string; slot: string }[]) : [],
+            t,
+            started,
+            isOut,
+          ),
+          down,
+        ),
       );
     }
     case "add": {
       const { isOut, down } = body.toIr === true ? await outChecker() : { isOut: undefined, down: false };
       return change(store, manager, (s, t, started, input) =>
-        irDown(addPlayer(
-          s,
-          manager,
-          {
-            player: body.player as never,
-            dropId: str(body.dropId) || null,
-            bid: body.bid === undefined ? 0 : num(body.bid),
-            toIr: body.toIr === true,
-          },
-          t,
-          id(),
-          started,
-          isOut,
-          input.stays
-        ), down)
+        irDown(
+          addPlayer(
+            s,
+            manager,
+            {
+              player: body.player as never,
+              dropId: str(body.dropId) || null,
+              bid: body.bid === undefined ? 0 : num(body.bid),
+              toIr: body.toIr === true,
+            },
+            t,
+            id(),
+            started,
+            isOut,
+            input.stays,
+          ),
+          down,
+        ),
       );
     }
     case "drop":
@@ -293,14 +332,22 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
             counterOf: str(body.counterOf) || undefined,
           },
           t,
-          id()
-        )
+          id(),
+        ),
       );
     case "trade-respond": {
       const act = str(body.action);
       if (act !== "accept" && act !== "reject" && act !== "cancel") return fail(400, "Unknown answer.");
       return change(store, manager, (s, t, started) =>
-        respondTrade(s, manager, str(body.tradeId), act, { drops: body.drops as string[] | undefined, reason: body.reason }, t, started)
+        respondTrade(
+          s,
+          manager,
+          str(body.tradeId),
+          act,
+          { drops: body.drops as string[] | undefined, reason: body.reason },
+          t,
+          started,
+        ),
       );
     }
     case "trade-message":
@@ -319,7 +366,10 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     case "reset-rosters":
       return change(store, manager, (s, t) => resetRosters(s, body.seed as BetaSeed, t));
     case "process-waivers":
-      return change(store, manager, (s, t, started, input) => ({ ok: true, state: s.ss ? settleClaims(s, t, started, true) : processWaivers(s, t, true, started, input.isOut, input.stays) }));
+      return change(store, manager, (s, t, started, input) => ({
+        ok: true,
+        state: s.ss ? settleClaims(s, t, started, true) : processWaivers(s, t, true, started, input.isOut, input.stays),
+      }));
     case "edit-roster":
       return change(store, manager, (s, t) => editRoster(s, str(body.manager), body.roster, t));
     case "undo":
@@ -330,27 +380,38 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       return change(store, manager, (s, t) => startNextSeason(s, t));
     case "finalize-week":
       return change(store, manager, (s, t) =>
-        (s.ss ? finalizeRound : finalizeWeek)(s, Number(body.week), (body.scores ?? {}) as Record<string, number>, t)
+        (s.ss ? finalizeRound : finalizeWeek)(s, Number(body.week), (body.scores ?? {}) as Record<string, number>, t),
       );
     case "set-matchups":
       return change(store, manager, (s, t) => setMatchups(s, Number(body.week), body.games, t));
     case "generate-schedule":
-      return change(store, manager, (s, t) => generateSchedule(s, shuffled(Object.keys(s.teams)), body.replace === true, t));
+      return change(store, manager, (s, t) =>
+        generateSchedule(s, shuffled(Object.keys(s.teams)), body.replace === true, t),
+      );
     case "adjust-points":
       return change(store, manager, (s, t) => {
         // Second Season's finished rounds have already knocked their losers out.
         const closed = s.ss ? roundClosed(s, Number(body.week)) : null;
         if (closed) return { ok: false, error: closed };
-        return adjustPoints(s, { week: Number(body.week), manager: str(body.manager), delta: num(body.delta), note: str(body.note) }, t);
+        return adjustPoints(
+          s,
+          { week: Number(body.week), manager: str(body.manager), delta: num(body.delta), note: str(body.note) },
+          t,
+        );
       });
     case "settings":
       return change(store, manager, (s) => {
         const next = JSON.parse(JSON.stringify(s)) as BetaState;
         if (typeof body.lineupsLocked === "boolean") next.settings.lineupsLocked = body.lineupsLocked;
-        if (Number.isInteger(body.tradeReviewHours) && (body.tradeReviewHours as number) >= 0 && (body.tradeReviewHours as number) <= 168)
+        if (
+          Number.isInteger(body.tradeReviewHours) &&
+          (body.tradeReviewHours as number) >= 0 &&
+          (body.tradeReviewHours as number) <= 168
+        )
           next.settings.tradeReviewHours = body.tradeReviewHours as number;
         // Second Season's rounds follow its bracket.
-        if (!s.ss && Number.isInteger(body.week) && (body.week as number) >= 1 && (body.week as number) <= 30) next.week = body.week as number;
+        if (!s.ss && Number.isInteger(body.week) && (body.week as number) >= 1 && (body.week as number) <= 30)
+          next.week = body.week as number;
         return { ok: true, state: next };
       });
     case "set-faab":
@@ -358,7 +419,8 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
         const next = JSON.parse(JSON.stringify(s)) as BetaState;
         const team = next.teams[str(body.manager)];
         const faab = num(body.faab);
-        if (!team || !Number.isInteger(faab) || faab < 0 || faab > 1000) return { ok: false, error: "Pick a manager and a FAAB amount." };
+        if (!team || !Number.isInteger(faab) || faab < 0 || faab > 1000)
+          return { ok: false, error: "Pick a manager and a FAAB amount." };
         team.faab = faab;
         return { ok: true, state: next };
       });

@@ -8,8 +8,24 @@ import type { SeasonPoints } from "../../../src/lib/live/season";
 import { gameLog, type PlayedGame, type RawLog } from "../gamelog";
 
 const NOW = Date.parse("2026-12-22T06:00:00Z"); // Week 15 is over, Week 16 hasn't started
-const game = (week: number, date: string, opp: string, result: string, team = "DEN"): PlayedGame => ({ eventId: `e${week}`, week, date, team, opp, result, stats: ["10", "48"] });
-const raw: RawLog = { title: "2026 Regular Season", labels: ["CAR", "YDS"], games: [game(15, "2026-12-20T21:25Z", "@ LV", "W 31-30"), game(7, "2026-10-25T20:00Z", "@ ARI", "W 30-16"), game(2, "2026-09-20T17:00Z", "vs JAX", "W 20-13")] };
+const game = (week: number, date: string, opp: string, result: string, team = "DEN"): PlayedGame => ({
+  eventId: `e${week}`,
+  week,
+  date,
+  team,
+  opp,
+  result,
+  stats: ["10", "48"],
+});
+const raw: RawLog = {
+  title: "2026 Regular Season",
+  labels: ["CAR", "YDS"],
+  games: [
+    game(15, "2026-12-20T21:25Z", "@ LV", "W 31-30"),
+    game(7, "2026-10-25T20:00Z", "@ ARI", "W 30-16"),
+    game(2, "2026-09-20T17:00Z", "vs JAX", "W 20-13"),
+  ],
+};
 const season = {
   season: 2026,
   weeksDone: [],
@@ -27,8 +43,14 @@ describe("game log", () => {
   it("has a row for every week so far, first week first, with byes and missed games", () => {
     // Whatever nameKey makes of his name, the season file uses the same.
     const { nameKey } = jest.requireActual("../../../src/lib/live/types");
-    for (const g of Object.values(season.games)) if (key !== nameKey("Jonah Coleman")) g.players = { [nameKey("Jonah Coleman")]: g.players[key] };
-    const log = gameLog(coleman, raw, { live: null, season, official: (w) => (w === 15 ? 16.7 : w === 9 ? 0 : undefined) }, NOW)!;
+    for (const g of Object.values(season.games))
+      if (key !== nameKey("Jonah Coleman")) g.players = { [nameKey("Jonah Coleman")]: g.players[key] };
+    const log = gameLog(
+      coleman,
+      raw,
+      { live: null, season, official: (w) => (w === 15 ? 16.7 : w === 9 ? 0 : undefined) },
+      NOW,
+    )!;
     expect(log.labels).toEqual(["Week", "Opp", "FPTS", "Result", "CAR", "YDS"]);
     expect(log.rows.map((r) => r.cells[0])).toEqual(Array.from({ length: 15 }, (_, i) => `Week ${i + 1}`));
     expect(log.rows[0].cells).toEqual(["Week 1", "@ KC", "–", "Did not play", "", ""]);
@@ -39,25 +61,57 @@ describe("game log", () => {
   });
 
   it("works from the site's own scoring when ESPN is down, and for team defenses", () => {
-    expect(gameLog(coleman, null, { live: null, season, official: none }, NOW)!.rows[6].cells).toEqual(["Week 7", "@ ARI", "9.90", ""]);
-    const def = gameLog({ name: "Broncos", team: "DEN", defense: true }, null, { live: null, season, official: none }, NOW)!;
+    expect(gameLog(coleman, null, { live: null, season, official: none }, NOW)!.rows[6].cells).toEqual([
+      "Week 7",
+      "@ ARI",
+      "9.90",
+      "",
+    ]);
+    const def = gameLog(
+      { name: "Broncos", team: "DEN", defense: true },
+      null,
+      { live: null, season, official: none },
+      NOW,
+    )!;
     expect(def.rows[6].cells.slice(0, 3)).toEqual(["Week 7", "@ ARI", "12.00"]);
     expect(def.rows).toHaveLength(15);
     // No word on Week 1 from anywhere, so it doesn't claim he sat out.
-    expect(gameLog(coleman, null, { live: null, season, official: none }, NOW)!.rows[0].cells).toEqual(["Week 1", "@ KC", "–", ""]);
+    expect(gameLog(coleman, null, { live: null, season, official: none }, NOW)!.rows[0].cells).toEqual([
+      "Week 1",
+      "@ KC",
+      "–",
+      "",
+    ]);
     expect(def.rows[0].cells[3]).toBe("");
   });
 
   it("ignores last season's games, and says nothing for someone who hasn't played", () => {
     const old: RawLog = { ...raw, games: [game(1, "2025-09-07T17:00Z", "vs KC", "W 1-0")] };
-    expect(gameLog({ name: "Nobody Special", team: "DEN" }, old, { live: null, season, official: none }, NOW)).toBeNull();
+    expect(
+      gameLog({ name: "Nobody Special", team: "DEN" }, old, { live: null, season, official: none }, NOW),
+    ).toBeNull();
   });
 
   it("shows a game in progress as live, and leaves out one that hasn't kicked off", () => {
-    const live = { season: 2026, seasonType: 2, week: 15, games: { DEN: { state: "in", detail: "Q2" } }, players: {}, defenses: {} } as unknown as LivePoints;
+    const live = {
+      season: 2026,
+      seasonType: 2,
+      week: 15,
+      games: { DEN: { state: "in", detail: "Q2" } },
+      players: {},
+      defenses: {},
+    } as unknown as LivePoints;
     const during = Date.parse("2026-12-20T22:00:00Z");
     const early = { ...raw, games: raw.games.slice(1) };
-    expect(gameLog(coleman, early, { live, season, official: none }, during)!.rows.at(-1)!.cells.slice(0, 4)).toEqual(["Week 15", "@ LV", "–", "Live"]);
-    expect(gameLog(coleman, early, { live: null, season, official: none }, Date.parse("2026-12-20T18:30:00Z"))!.rows.at(-1)!.cells[0]).toBe("Week 14");
+    expect(gameLog(coleman, early, { live, season, official: none }, during)!.rows.at(-1)!.cells.slice(0, 4)).toEqual([
+      "Week 15",
+      "@ LV",
+      "–",
+      "Live",
+    ]);
+    expect(
+      gameLog(coleman, early, { live: null, season, official: none }, Date.parse("2026-12-20T18:30:00Z"))!.rows.at(-1)!
+        .cells[0],
+    ).toBe("Week 14");
   });
 });

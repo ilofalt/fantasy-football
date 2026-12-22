@@ -126,7 +126,17 @@ function DropList({ drops, label, showWeeks }: { drops: Drop[]; label: string; s
   );
 }
 
-function Section({ id, title, subtitle, children }: { id: string; title: string; subtitle: string; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  subtitle,
+  children,
+}: {
+  id: string;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
   return (
     <Card variant="outlined" id={id} sx={{ p: { xs: 2.5, md: 3 } }}>
       <Stack direction="row" sx={{ alignItems: "center" }}>
@@ -168,24 +178,58 @@ export default function Waivers() {
         </Typography>
 
         <Stack spacing={3}>
-          <Section id="week-pickups" title={`Best pickups of Week ${CURRENT_WEEK}`} subtitle="Players added this week, by points this week.">
+          <Section
+            id="week-pickups"
+            title={`Best pickups of Week ${CURRENT_WEEK}`}
+            subtitle="Players added this week, by points this week."
+          >
             <PickupList pickups={weekPickups} label={`Best pickups of Week ${CURRENT_WEEK}`} showWeeks={false} />
           </Section>
 
-          <Section id="season-pickups" title="Best pickups of the season" subtitle="Total points for the team that added him.">
+          <Section
+            id="season-pickups"
+            title="Best pickups of the season"
+            subtitle="Total points for the team that added him."
+          >
             <PickupList pickups={seasonPickups} label="Best pickups of the season" showWeeks />
           </Section>
 
-          <Section id="wire-records" title="Who works the wire best" subtitle="Points from pickups, number of pickups, and FAAB spent this season.">
-            <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+          <Section
+            id="wire-records"
+            title="Who works the wire best"
+            subtitle="Points from pickups, number of pickups, and FAAB spent this season."
+          >
+            <Box
+              component="table"
+              sx={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}
+            >
               <Box component="thead">
-                <Box component="tr" sx={{ "& th": { textAlign: "right", py: 1, fontWeight: 600, fontSize: "0.875rem", color: "text.secondary", borderBottom: 1, borderColor: "divider" } }}>
+                <Box
+                  component="tr"
+                  sx={{
+                    "& th": {
+                      textAlign: "right",
+                      py: 1,
+                      fontWeight: 600,
+                      fontSize: "0.875rem",
+                      color: "text.secondary",
+                      borderBottom: 1,
+                      borderColor: "divider",
+                    },
+                  }}
+                >
                   <Box component="th" scope="col" sx={{ textAlign: "left !important" }}>
                     Manager
                   </Box>
-                  <Box component="th" scope="col">Points</Box>
-                  <Box component="th" scope="col">Pickups</Box>
-                  <Box component="th" scope="col">FAAB</Box>
+                  <Box component="th" scope="col">
+                    Points
+                  </Box>
+                  <Box component="th" scope="col">
+                    Pickups
+                  </Box>
+                  <Box component="th" scope="col">
+                    FAAB
+                  </Box>
                 </Box>
               </Box>
               <Box component="tbody">
@@ -193,7 +237,10 @@ export default function Waivers() {
                   <Box
                     component="tr"
                     key={m.manager}
-                    sx={{ "& td": { textAlign: "right", py: 1, borderBottom: 1, borderColor: "divider" }, "&:last-of-type td": { borderBottom: 0 } }}
+                    sx={{
+                      "& td": { textAlign: "right", py: 1, borderBottom: 1, borderColor: "divider" },
+                      "&:last-of-type td": { borderBottom: 0 },
+                    }}
                   >
                     <Box component="td" sx={{ textAlign: "left !important" }}>
                       {m.manager}
@@ -209,7 +256,11 @@ export default function Waivers() {
             </Box>
           </Section>
 
-          <Section id="week-drops" title={`Worst drops of Week ${CURRENT_WEEK}`} subtitle="Players dropped this week, by what they scored after.">
+          <Section
+            id="week-drops"
+            title={`Worst drops of Week ${CURRENT_WEEK}`}
+            subtitle="Players dropped this week, by what they scored after."
+          >
             <DropList drops={weekDrops} label={`Worst drops of Week ${CURRENT_WEEK}`} showWeeks={false} />
           </Section>
 
@@ -246,7 +297,9 @@ export default function Waivers() {
                       · {m.drops} {m.drops === 1 ? "drop" : "drops"}
                     </Typography>
                   </Typography>
-                  <Typography sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{m.pointsGivenAway.toFixed(2)}</Typography>
+                  <Typography sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                    {m.pointsGivenAway.toFixed(2)}
+                  </Typography>
                 </Box>
               ))}
             </Box>

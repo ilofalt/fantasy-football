@@ -48,24 +48,35 @@ export function useStatValue() {
     statsPromise.then(setStats);
   }, []);
   const index = useMemo(() => new Map((stats?.columns ?? []).map((c, i) => [c, i])), [stats]);
-  const value = useCallback((p: BetaPlayer, id: string): number | null => {
-    if (id === "proj") return projOf(p);
-    if (id === "wk") return pointsOf(p);
-    if (p.pos === "DEF") {
-      const d = stats?.defenses?.[p.team];
-      return !d ? null : id === "fpts" ? d.fpts : id === "gamesPlayed" ? d.games : id === "fptsPerGame" ? d.fpts / d.games : null;
-    }
-    const espn = espnIdOf(p);
-    const row = espn && stats ? stats.players[espn] : undefined;
-    if (!row) return null;
-    if (id === "fptsPerGame") {
-      const gp = row[index.get("gamesPlayed") ?? -1];
-      const f = row[index.get("fpts") ?? -1];
-      return gp && f !== null && f !== undefined ? f / gp : null;
-    }
-    const i = index.get(id);
-    return i === undefined ? null : (row[i] ?? null);
-  }, [stats, index, espnIdOf, projOf, pointsOf]);
+  const value = useCallback(
+    (p: BetaPlayer, id: string): number | null => {
+      if (id === "proj") return projOf(p);
+      if (id === "wk") return pointsOf(p);
+      if (p.pos === "DEF") {
+        const d = stats?.defenses?.[p.team];
+        return !d
+          ? null
+          : id === "fpts"
+            ? d.fpts
+            : id === "gamesPlayed"
+              ? d.games
+              : id === "fptsPerGame"
+                ? d.fpts / d.games
+                : null;
+      }
+      const espn = espnIdOf(p);
+      const row = espn && stats ? stats.players[espn] : undefined;
+      if (!row) return null;
+      if (id === "fptsPerGame") {
+        const gp = row[index.get("gamesPlayed") ?? -1];
+        const f = row[index.get("fpts") ?? -1];
+        return gp && f !== null && f !== undefined ? f / gp : null;
+      }
+      const i = index.get(id);
+      return i === undefined ? null : (row[i] ?? null);
+    },
+    [stats, index, espnIdOf, projOf, pointsOf],
+  );
   return { value, loaded: stats !== null, season: stats?.season ?? 0 };
 }
 
@@ -116,7 +127,13 @@ const PHONE_LINES: { group: string; parts: { id: string; unit: string; of?: stri
 ];
 
 /** Short names for the stat groups on a phone row. */
-const GROUP_SHORT: Record<string, string> = { Passing: "Pass", Rushing: "Rush", Receiving: "Rec", Kicking: "Kick", Defense: "Def" };
+const GROUP_SHORT: Record<string, string> = {
+  Passing: "Pass",
+  Rushing: "Rush",
+  Receiving: "Rec",
+  Kicking: "Kick",
+  Defense: "Def",
+};
 
 /**
  * A phone row, in the same tight style as My Team: picture, name, position · team · status · season
@@ -147,7 +164,12 @@ function PhoneRow({
         .map((part) => {
           const v = value(p, part.id);
           const of = part.of ? value(p, part.of) : null;
-          return { ...part, v, text: v === null ? "" : part.of && of !== null ? `${fmt(v)}/${fmt(of)} ${part.unit}` : `${fmt(v)} ${part.unit}` };
+          return {
+            ...part,
+            v,
+            text:
+              v === null ? "" : part.of && of !== null ? `${fmt(v)}/${fmt(of)} ${part.unit}` : `${fmt(v)} ${part.unit}`,
+          };
         })
         .filter((x) => x.v !== null),
     }))
@@ -157,7 +179,11 @@ function PhoneRow({
   const big = value(p, key);
   const digits = key === "proj" || key === "fpts" || key === "fptsPerGame" || key === "wk" ? 2 : 0;
   return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}>
+    <Stack
+      direction="row"
+      spacing={0.75}
+      sx={{ alignItems: "center", px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}
+    >
       <PlayerAvatar p={p} size={26} />
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
@@ -171,7 +197,11 @@ function PhoneRow({
           {key !== "fpts" && value(p, "fpts") !== null ? ` · ${fmt(value(p, "fpts"), 2)} FPTS` : ""}
         </Typography>
         {lines.length > 0 && (
-          <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>
+          <Typography
+            noWrap
+            color="text.secondary"
+            sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}
+          >
             {lines.map((l, li) => (
               <Box component="span" key={l.group}>
                 {li > 0 ? " | " : ""}
@@ -179,7 +209,11 @@ function PhoneRow({
                   {GROUP_SHORT[l.group] ?? l.group}
                 </Box>{" "}
                 {l.parts.map((x, i) => (
-                  <Box component="span" key={x.id} sx={x.id === sortKey || x.of === sortKey ? { fontWeight: 700, color: "primary.main" } : undefined}>
+                  <Box
+                    component="span"
+                    key={x.id}
+                    sx={x.id === sortKey || x.of === sortKey ? { fontWeight: 700, color: "primary.main" } : undefined}
+                  >
                     {i > 0 ? " · " : ""}
                     {x.text}
                   </Box>
@@ -191,7 +225,16 @@ function PhoneRow({
       </Box>
       {/* The number the list is sorted by. */}
       <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-        <Typography sx={{ fontWeight: 700, fontSize: "0.85rem", lineHeight: 1.15, color: big === null ? "text.secondary" : undefined }}>{fmt(big, digits)}</Typography>
+        <Typography
+          sx={{
+            fontWeight: 700,
+            fontSize: "0.85rem",
+            lineHeight: 1.15,
+            color: big === null ? "text.secondary" : undefined,
+          }}
+        >
+          {fmt(big, digits)}
+        </Typography>
         <Typography noWrap color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1, maxWidth: 56 }}>
           {sortLabel}
         </Typography>
@@ -248,7 +291,9 @@ export default function PlayerGrid({
   const groups = GROUPS.filter((g) => g.for.includes(pos))
     .map((g) => ({
       ...g,
-      cols: g.cols.filter((c) => (mixed ? g.label === "Fantasy" || MIXED_COLS.includes(c.id) : lg || !SMALL_SCREEN_SKIP.includes(c.id))),
+      cols: g.cols.filter((c) =>
+        mixed ? g.label === "Fantasy" || MIXED_COLS.includes(c.id) : lg || !SMALL_SCREEN_SKIP.includes(c.id),
+      ),
     }))
     .filter((g) => g.cols.length > 0);
   /** A stat cell: blank when the stat isn't his position's and he has none of it, so rows aren't walls of zeros. */
@@ -262,7 +307,11 @@ export default function PlayerGrid({
   const sortGroup = groups.find((g) => g.cols.some((c) => c.id === sortKey));
   const sortCol = sortGroup?.cols.find((c) => c.id === sortKey);
   const sortLabel =
-    sortKey === "name" || !sortCol || !sortGroup ? "proj" : sortGroup.label === "Fantasy" ? sortCol.label.toLowerCase() : `${GROUP_SHORT[sortGroup.label] ?? sortGroup.label} ${sortCol.label}`;
+    sortKey === "name" || !sortCol || !sortGroup
+      ? "proj"
+      : sortGroup.label === "Fantasy"
+        ? sortCol.label.toLowerCase()
+        : `${GROUP_SHORT[sortGroup.label] ?? sortGroup.label} ${sortCol.label}`;
   return (
     <>
       {/* Phones: a tight row per player (the same style as My Team), so nothing scrolls sideways. */}
@@ -292,106 +341,163 @@ export default function PlayerGrid({
               </Select>
               <IconButton
                 size="small"
-                aria-label={sortDir === "desc" ? "Highest first: tap for lowest first" : "Lowest first: tap for highest first"}
+                aria-label={
+                  sortDir === "desc" ? "Highest first: tap for lowest first" : "Lowest first: tap for highest first"
+                }
                 onClick={() => onSort(sortKey)}
                 sx={{ p: 0.25 }}
               >
-                {sortDir === "desc" ? <ArrowDownwardIcon sx={{ fontSize: 14 }} /> : <ArrowUpwardIcon sx={{ fontSize: 14 }} />}
+                {sortDir === "desc" ? (
+                  <ArrowDownwardIcon sx={{ fontSize: 14 }} />
+                ) : (
+                  <ArrowUpwardIcon sx={{ fontSize: 14 }} />
+                )}
               </IconButton>
             </Stack>
           }
         >
           {rows.length === 0 && <Empty>No players match.</Empty>}
           {rows.map((p) => (
-            <PhoneRow key={p.id} p={p} value={value} sortKey={sortKey} sortLabel={sortLabel} status={status(p)} actions={actions(p)} groups={groups} />
+            <PhoneRow
+              key={p.id}
+              p={p}
+              value={value}
+              sortKey={sortKey}
+              sortLabel={sortLabel}
+              status={status(p)}
+              actions={actions(p)}
+              groups={groups}
+            />
           ))}
         </Section>
       </Box>
-    <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}>
-      <Table
-        size="small"
+      <Box
         sx={{
-          "& td, & th": { whiteSpace: "nowrap", px: 0.75, fontVariantNumeric: "tabular-nums" },
-          // Sort arrows only on the sorted column, so they don't widen every header.
-          "& .MuiTableSortLabel-root:not(.Mui-active) .MuiTableSortLabel-icon": { display: "none" },
+          display: { xs: "none", md: "block" },
+          overflowX: "auto",
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 1,
         }}
       >
-        <TableHead>
-          {/* The group row is the shaded, small-caps title bar the other tabs use. */}
-          <TableRow sx={{ "& th": { bgcolor: "action.hover", fontWeight: 700, fontSize: "0.78rem", textTransform: "uppercase", letterSpacing: "0.04em", py: 0.75 } }}>
-            <TableCell sx={{ ...sticky, zIndex: 3, bgcolor: "var(--mui-palette-background-paper) !important", backgroundImage: "linear-gradient(var(--mui-palette-action-hover), var(--mui-palette-action-hover))" }}>
-              Players
-            </TableCell>
-            {groups.map((g) => (
-              <TableCell key={g.label} colSpan={g.cols.length} align="center" sx={{ borderLeft: 1, borderColor: "divider" }}>
-                {g.label}
+        <Table
+          size="small"
+          sx={{
+            "& td, & th": { whiteSpace: "nowrap", px: 0.75, fontVariantNumeric: "tabular-nums" },
+            // Sort arrows only on the sorted column, so they don't widen every header.
+            "& .MuiTableSortLabel-root:not(.Mui-active) .MuiTableSortLabel-icon": { display: "none" },
+          }}
+        >
+          <TableHead>
+            {/* The group row is the shaded, small-caps title bar the other tabs use. */}
+            <TableRow
+              sx={{
+                "& th": {
+                  bgcolor: "action.hover",
+                  fontWeight: 700,
+                  fontSize: "0.78rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                  py: 0.75,
+                },
+              }}
+            >
+              <TableCell
+                sx={{
+                  ...sticky,
+                  zIndex: 3,
+                  bgcolor: "var(--mui-palette-background-paper) !important",
+                  backgroundImage: "linear-gradient(var(--mui-palette-action-hover), var(--mui-palette-action-hover))",
+                }}
+              >
+                Players
               </TableCell>
-            ))}
-          </TableRow>
-          <TableRow>
-            <TableCell sx={{ ...sticky, zIndex: 3, fontWeight: 700, minWidth: 200 }}>
-              <TableSortLabel active={sortKey === "name"} direction={sortKey === "name" ? sortDir : "asc"} onClick={() => onSort("name")}>
-                Player
-              </TableSortLabel>
-            </TableCell>
-            {groups.flatMap((g) =>
-              g.cols.map((c, i) => (
+              {groups.map((g) => (
                 <TableCell
-                  key={`${g.label}-${c.id}`}
-                  align="right"
-                  title={c.title}
-                  sortDirection={sortKey === c.id ? sortDir : false}
-                  sx={{ fontWeight: 700, borderLeft: i === 0 ? 1 : 0, borderColor: "divider" }}
+                  key={g.label}
+                  colSpan={g.cols.length}
+                  align="center"
+                  sx={{ borderLeft: 1, borderColor: "divider" }}
                 >
-                  <TableSortLabel active={sortKey === c.id} direction={sortKey === c.id ? sortDir : "desc"} onClick={() => onSort(c.id)}>
-                    {c.label}
-                  </TableSortLabel>
+                  {g.label}
                 </TableCell>
-              ))
-            )}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((p) => (
-            <TableRow key={p.id} hover>
-              <TableCell sx={sticky}>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <PlayerAvatar p={p} size={32} />
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis" }}>
-                        <PlayerName p={p} />
-                      </Typography>
-                      <InjuryTag p={p} />
-                    </Stack>
-                    <Typography variant="caption" color="text.secondary">
-                      {p.pos} · {p.team} · {status(p)}
-                    </Typography>
-                  </Box>
-                  {actions(p)}
-                </Stack>
+              ))}
+            </TableRow>
+            <TableRow>
+              <TableCell sx={{ ...sticky, zIndex: 3, fontWeight: 700, minWidth: 200 }}>
+                <TableSortLabel
+                  active={sortKey === "name"}
+                  direction={sortKey === "name" ? sortDir : "asc"}
+                  onClick={() => onSort("name")}
+                >
+                  Player
+                </TableSortLabel>
               </TableCell>
               {groups.flatMap((g) =>
                 g.cols.map((c, i) => (
                   <TableCell
                     key={`${g.label}-${c.id}`}
                     align="right"
-                    sx={{
-                      borderLeft: i === 0 ? 1 : 0,
-                      borderColor: "divider",
-                      fontWeight: c.id === "fpts" || c.id === sortKey ? 700 : undefined,
-                      color: c.id === "fpts" ? "primary.main" : undefined,
-                    }}
+                    title={c.title}
+                    sortDirection={sortKey === c.id ? sortDir : false}
+                    sx={{ fontWeight: 700, borderLeft: i === 0 ? 1 : 0, borderColor: "divider" }}
                   >
-                    {shown(p, g, c)}
+                    <TableSortLabel
+                      active={sortKey === c.id}
+                      direction={sortKey === c.id ? sortDir : "desc"}
+                      onClick={() => onSort(c.id)}
+                    >
+                      {c.label}
+                    </TableSortLabel>
                   </TableCell>
-                ))
+                )),
               )}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Box>
+          </TableHead>
+          <TableBody>
+            {rows.map((p) => (
+              <TableRow key={p.id} hover>
+                <TableCell sx={sticky}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                    <PlayerAvatar p={p} size={32} />
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                        <Typography
+                          variant="body2"
+                          sx={{ fontWeight: 600, maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis" }}
+                        >
+                          <PlayerName p={p} />
+                        </Typography>
+                        <InjuryTag p={p} />
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary">
+                        {p.pos} · {p.team} · {status(p)}
+                      </Typography>
+                    </Box>
+                    {actions(p)}
+                  </Stack>
+                </TableCell>
+                {groups.flatMap((g) =>
+                  g.cols.map((c, i) => (
+                    <TableCell
+                      key={`${g.label}-${c.id}`}
+                      align="right"
+                      sx={{
+                        borderLeft: i === 0 ? 1 : 0,
+                        borderColor: "divider",
+                        fontWeight: c.id === "fpts" || c.id === sortKey ? 700 : undefined,
+                        color: c.id === "fpts" ? "primary.main" : undefined,
+                      }}
+                    >
+                      {shown(p, g, c)}
+                    </TableCell>
+                  )),
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Box>
     </>
   );
 }

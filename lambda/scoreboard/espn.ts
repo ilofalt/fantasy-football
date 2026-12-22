@@ -42,7 +42,11 @@ export const seasonStarted = (year: number, now: number) => now >= Date.UTC(year
  * play or finish, or jump back; scoring the wrong week would take everyone's points away. Then the week
  * we're on is asked for by name. Throws if ESPN won't give it, and the file stays as it is.
  */
-export async function trustedBoard(board: EspnScoreboard, previous: LivePoints | null, now: number): Promise<EspnScoreboard> {
+export async function trustedBoard(
+  board: EspnScoreboard,
+  previous: LivePoints | null,
+  now: number,
+): Promise<EspnScoreboard> {
   if (!previous || (previous.seasonType !== REGULAR && previous.seasonType !== PLAYOFFS)) return board;
   const at = (season: number, type: number, week: number) => season * 10_000 + type * 100 + week;
   const was = at(previous.season, previous.seasonType, previous.week);
@@ -52,9 +56,12 @@ export async function trustedBoard(board: EspnScoreboard, previous: LivePoints |
   const unfinished = games.some((g) => !!g.start && Date.parse(g.start) + POST_GAME_MS > now);
   const wrong = is < was ? games.some((g) => g.state !== "pre") : unfinished || !seasonStarted(board.season.year, now);
   if (!wrong) return board;
-  console.error(`ESPN says season ${board.season.year} type ${board.season.type} week ${board.week.number}; staying on week ${previous.week}`);
+  console.error(
+    `ESPN says season ${board.season.year} type ${board.season.type} week ${board.week.number}; staying on week ${previous.week}`,
+  );
   const ours = await getScoreboard(previous.week, previous.seasonType);
-  if (at(ours.season.year, ours.season.type, ours.week.number) !== was) throw new Error(`ESPN won't give week ${previous.week}; keeping the last file`);
+  if (at(ours.season.year, ours.season.type, ours.week.number) !== was)
+    throw new Error(`ESPN won't give week ${previous.week}; keeping the last file`);
   return ours;
 }
 
@@ -66,13 +73,17 @@ async function getPlays(eventId: string): Promise<CorePlay[]> {
     items.push(...(await getJson<{ items: CorePlay[] }>(`${base}&page=${page}`)).items);
   }
   // ESPN says how many plays there are; a list well short of that is only part of the game.
-  if (typeof first.count === "number" && items.length < first.count * 0.9) throw new Error(`Only ${items.length} of ${first.count} plays for ${eventId}`);
+  if (typeof first.count === "number" && items.length < first.count * 0.9)
+    throw new Error(`Only ${items.length} of ${first.count} plays for ${eventId}`);
   return items;
 }
 
 /** Scores one game with the league's rules. */
 export async function scoreEvent(eventId: string) {
-  const [summary, plays] = await Promise.all([getJson<EspnSummary>(`${SITE}/summary?event=${eventId}`), getPlays(eventId)]);
+  const [summary, plays] = await Promise.all([
+    getJson<EspnSummary>(`${SITE}/summary?event=${eventId}`),
+    getPlays(eventId),
+  ]);
   return scoreGame(summary, plays);
 }
 
@@ -113,7 +124,9 @@ export async function buildLivePoints(
           ? { period: e.status.period, clock: e.status.clock }
           : {}),
         ...(other ? { opp: yahooTeam(other.team.abbreviation), home: c.homeAway === "home" } : {}),
-        ...(e.status.type.state !== "pre" && Number.isFinite(score) && Number.isFinite(oppScore) ? { score, oppScore } : {}),
+        ...(e.status.type.state !== "pre" && Number.isFinite(score) && Number.isFinite(oppScore)
+          ? { score, oppScore }
+          : {}),
       };
     }
   }
@@ -143,7 +156,9 @@ export async function buildLivePoints(
               return;
             }
             if (verdict === "short") readings[e.id] = { ...prev, shortSince };
-            console.error(`Game ${e.id}, attempt ${attempt + 1}: ${verdict} answer ${JSON.stringify(scored.shape)}, last good ${JSON.stringify(prev)}`);
+            console.error(
+              `Game ${e.id}, attempt ${attempt + 1}: ${verdict} answer ${JSON.stringify(scored.shape)}, last good ${JSON.stringify(prev)}`,
+            );
             if (verdict === "short") break;
           } catch (err) {
             console.error(`Game ${e.id}, attempt ${attempt + 1}:`, err);

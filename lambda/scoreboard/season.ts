@@ -1,6 +1,15 @@
 import { GetObjectCommand, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 import { judge } from "../../src/lib/live/keep";
-import { checkDue, correctionsCheckAt, emptySeason, POST_GAME_MS, SEASON_VERSION, type SeasonGame, type SeasonPoints, type StatCorrection } from "../../src/lib/live/season";
+import {
+  checkDue,
+  correctionsCheckAt,
+  emptySeason,
+  POST_GAME_MS,
+  SEASON_VERSION,
+  type SeasonGame,
+  type SeasonPoints,
+  type StatCorrection,
+} from "../../src/lib/live/season";
 import type { GameResult } from "../../src/lib/live/scoring";
 import { nameKey, yahooTeam, type LivePoints } from "../../src/lib/live/types";
 import { getScoreboard, scoreEvent, seasonStarted, type EspnScoreboard, type ScoreboardEvent } from "./espn";
@@ -38,11 +47,13 @@ function corrections(game: SeasonGame, scored: GameResult, check: number): StatC
   for (const p of scored.players) {
     const key = nameKey(p.name);
     const before = game.players[key] ?? 0;
-    if (Math.abs(before - p.points) >= 0.005) found.push({ key, name: p.name, before, after: p.points, line: p.line, check });
+    if (Math.abs(before - p.points) >= 0.005)
+      found.push({ key, name: p.name, before, after: p.points, line: p.line, check });
   }
   for (const d of scored.defenses) {
     const before = game.defenses[d.team] ?? 0;
-    if (Math.abs(before - d.points) >= 0.005) found.push({ key: d.team, name: `${d.team} DEF`, before, after: d.points, line: d.line, check });
+    if (Math.abs(before - d.points) >= 0.005)
+      found.push({ key: d.team, name: `${d.team} DEF`, before, after: d.points, line: d.line, check });
   }
   return found;
 }
@@ -55,13 +66,24 @@ function fromLive(e: ScoreboardEvent, week: number, live: LivePoints | null): Se
   return {
     week,
     checks: -1,
-    players: Object.fromEntries(Object.values(live.players).filter((p) => teams.includes(p.team)).map((p) => [nameKey(p.name), p.points])),
+    players: Object.fromEntries(
+      Object.values(live.players)
+        .filter((p) => teams.includes(p.team))
+        .map((p) => [nameKey(p.name), p.points]),
+    ),
     defenses: Object.fromEntries(teams.map((t) => [t, live.defenses[t].points])),
   };
 }
 
 /** `live` is the last live file, for games ESPN can't give in full. */
-export async function updateSeasonPoints(s3: S3Client, bucket: string, key: string, board: EspnScoreboard, live: LivePoints | null = null, now = Date.now()): Promise<void> {
+export async function updateSeasonPoints(
+  s3: S3Client,
+  bucket: string,
+  key: string,
+  board: EspnScoreboard,
+  live: LivePoints | null = null,
+  now = Date.now(),
+): Promise<void> {
   const season = board.season.year;
   let sp = await load(s3, bucket, key);
   // A new season starts the file over, so be sure it is one: ESPN naming the wrong year mustn't empty it.
@@ -95,26 +117,38 @@ export async function updateSeasonPoints(s3: S3Client, bucket: string, key: stri
       }
     }
     const due = (e: (typeof wb.events)[number]) => checkDue(Date.parse(e.date), now);
-    const todo = wb.events.filter((e) => e.status.type.state === "post" && (!sp.games[e.id] || (sp.games[e.id].checks ?? 0) < due(e)));
+    const todo = wb.events.filter(
+      (e) => e.status.type.state === "post" && (!sp.games[e.id] || (sp.games[e.id].checks ?? 0) < due(e)),
+    );
     for (const e of todo.slice(0, budget)) {
       const before = sp.games[e.id];
       const check = due(e);
       try {
         const scored = await scoreEvent(e.id);
-        const verdict = judge(scored.shape, true, before?.shape ?? (live?.week === week && live.season === season ? live.readings?.[e.id] : null));
+        const verdict = judge(
+          scored.shape,
+          true,
+          before?.shape ?? (live?.week === week && live.season === season ? live.readings?.[e.id] : null),
+        );
         const dueAt = check === 2 ? correctionsCheckAt(Date.parse(e.date)) : Date.parse(e.date) + POST_GAME_MS;
-        if (verdict === "broken" || (verdict === "short" && now - dueAt < SHORT_WAIT_MS)) throw new Error(`${verdict} answer ${JSON.stringify(scored.shape)}`);
+        if (verdict === "broken" || (verdict === "short" && now - dueAt < SHORT_WAIT_MS))
+          throw new Error(`${verdict} answer ${JSON.stringify(scored.shape)}`);
         // A game first scored by older rules (no checks recorded) changes by today's rules, not by a
         // stat correction.
         const found = before && (before.checks ?? -1) >= 0 ? corrections(before, scored, check) : [];
         if (found.length) {
-          console.log(`Re-check ${check} of game ${e.id} (week ${week}) changed: ${found.map((c) => `${c.name} ${c.before} -> ${c.after}`).join("; ")}`);
+          console.log(
+            `Re-check ${check} of game ${e.id} (week ${week}) changed: ${found.map((c) => `${c.name} ${c.before} -> ${c.after}`).join("; ")}`,
+          );
         }
         const kept = [...(before?.corrections ?? []), ...found];
         sp.games[e.id] = {
           week,
           checks: check,
-          players: { ...before?.players, ...Object.fromEntries(scored.players.map((p) => [nameKey(p.name), p.points])) },
+          players: {
+            ...before?.players,
+            ...Object.fromEntries(scored.players.map((p) => [nameKey(p.name), p.points])),
+          },
           defenses: { ...before?.defenses, ...Object.fromEntries(scored.defenses.map((d) => [d.team, d.points])) },
           shape: scored.shape,
           ...(kept.length ? { corrections: kept } : {}),
@@ -130,7 +164,10 @@ export async function updateSeasonPoints(s3: S3Client, bucket: string, key: stri
       }
       budget--;
     }
-    if (wb.events.length >= FEWEST_GAMES && wb.events.every((e) => e.status.type.state === "post" && (sp.games[e.id]?.checks ?? 0) >= 2)) {
+    if (
+      wb.events.length >= FEWEST_GAMES &&
+      wb.events.every((e) => e.status.type.state === "post" && (sp.games[e.id]?.checks ?? 0) >= 2)
+    ) {
       sp.weeksDone.push(week);
       changed = true;
     }

@@ -64,7 +64,10 @@ export default function NotificationPrompt() {
           right: 12,
           maxWidth: { sm: 380 },
           // Above the bottom tab bar on phones.
-          bottom: { xs: "calc(72px + max(env(safe-area-inset-bottom), 10px))", sm: "calc(12px + env(safe-area-inset-bottom))" },
+          bottom: {
+            xs: "calc(72px + max(env(safe-area-inset-bottom), 10px))",
+            sm: "calc(12px + env(safe-area-inset-bottom))",
+          },
           zIndex: (theme) => theme.zIndex.snackbar,
           p: 2,
           borderRadius: 3,
@@ -79,7 +82,8 @@ export default function NotificationPrompt() {
           {on ? "Notifications are on" : "Turn on notifications?"}
         </Typography>
         <Typography variant="body2" color="text.secondary" role="status">
-          {note ?? "Find out how you did when each week's recap goes up. If you're in the Toilet Bowl, hear about your players' touchdowns too. Roasts included."}
+          {note ??
+            "Find out how you did when each week's recap goes up. If you're in the Toilet Bowl, hear about your players' touchdowns too. Roasts included."}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
           {on ? (

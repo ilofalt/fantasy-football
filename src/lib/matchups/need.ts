@@ -117,7 +117,12 @@ export function namesText(names: string[]): string {
  * player still to go: "...from T.J. Hockenson and Jake Moody..." and "They're projected for 17.0
  * between them: ...chance they get there."
  */
-export function needText(team: string, opponent: string, need: Need, me?: string | null): { headline: string; detail: string } {
+export function needText(
+  team: string,
+  opponent: string,
+  need: Need,
+  me?: string | null,
+): { headline: string; detail: string } {
   const who = team === me ? "You need" : `${team} needs`;
   const them = opponent === me ? "you" : opponent;
   const more = need.started ? " more" : "";

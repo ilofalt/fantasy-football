@@ -65,16 +65,45 @@ describe("box score at a glance", () => {
           id: "a-b",
           bracket: "playoffs",
           teams: [
-            { manager: "A", record: "", rank: 1, logoUrl: null, projected: 0, players: [{ slot: "WR", name: "Tetairoa McMillan", position: "WR", nflTeam: "CAR", projected: 12, game: "", imageUrl: null }] },
+            {
+              manager: "A",
+              record: "",
+              rank: 1,
+              logoUrl: null,
+              projected: 0,
+              players: [
+                {
+                  slot: "WR",
+                  name: "Tetairoa McMillan",
+                  position: "WR",
+                  nflTeam: "CAR",
+                  projected: 12,
+                  game: "",
+                  imageUrl: null,
+                },
+              ],
+            },
             { manager: "B", record: "", rank: 2, logoUrl: null, projected: 0, players: [] },
           ],
         },
       ],
     } as unknown as WeekMatchups;
     const live: LivePoints = {
-      source: "ESPN", season: 2026, seasonType: 2, week: 15, updatedAt: "",
+      source: "ESPN",
+      season: 2026,
+      seasonType: 2,
+      week: 15,
+      updatedAt: "",
       games: { CAR: { state: "in", detail: "4:00 - 2nd" } },
-      players: { "tetairoa mcmillan|CAR": { name: "Tetairoa McMillan", team: "CAR", points: 15.6, line: "", box: box("Tetairoa McMillan") } },
+      players: {
+        "tetairoa mcmillan|CAR": {
+          name: "Tetairoa McMillan",
+          team: "CAR",
+          points: 15.6,
+          line: "",
+          box: box("Tetairoa McMillan"),
+        },
+      },
       defenses: {},
     };
     expect(applyLivePoints(week, live).matchups[0].teams[0].players[0].statLine).toBe("4 tgt, 3 rec, 56 yds, 1 TD");
@@ -99,7 +128,13 @@ describe("reading ESPN's numbers", () => {
         players: [
           {
             team: { id: "2", abbreviation: "BUF" },
-            statistics: [{ name: "rushing", keys: ["rushingAttempts", "rushingYards", "rushingTouchdowns"], athletes: [{ ...athlete("17", "Josh Allen"), stats: ["1", "10", "0"] }] }],
+            statistics: [
+              {
+                name: "rushing",
+                keys: ["rushingAttempts", "rushingYards", "rushingTouchdowns"],
+                athletes: [{ ...athlete("17", "Josh Allen"), stats: ["1", "10", "0"] }],
+              },
+            ],
           },
         ],
       },
@@ -138,7 +173,8 @@ describe("defense and first-down details ESPN's totals get wrong", () => {
         players,
       },
     }) as unknown as EspnSummary;
-  const defense = (r: ReturnType<typeof scoreGame>, team: string) => r.defenses.find((d) => d.name === team)?.line ?? "";
+  const defense = (r: ReturnType<typeof scoreGame>, team: string) =>
+    r.defenses.find((d) => d.name === team)?.line ?? "";
 
   it("scores a kickoff return TD once, as a return TD, not also as a defensive TD", () => {
     // ESPN lists Myles Price's kickoff return TD under defensive TDs too (team total 2).
@@ -146,8 +182,16 @@ describe("defense and first-down details ESPN's totals get wrong", () => {
       {
         team: { id: "1", abbreviation: "MIN" },
         statistics: [
-          { name: "kickReturns", keys: ["kickReturns", "kickReturnYards", "kickReturnTouchdowns"], athletes: [{ ...athlete("9", "Myles Price"), stats: ["1", "99", "1"] }] },
-          { name: "defensive", keys: ["tacklesForLoss", "defensiveTouchdowns"], athletes: [{ ...athlete("9", "Myles Price"), stats: ["0", "1"] }] },
+          {
+            name: "kickReturns",
+            keys: ["kickReturns", "kickReturnYards", "kickReturnTouchdowns"],
+            athletes: [{ ...athlete("9", "Myles Price"), stats: ["1", "99", "1"] }],
+          },
+          {
+            name: "defensive",
+            keys: ["tacklesForLoss", "defensiveTouchdowns"],
+            athletes: [{ ...athlete("9", "Myles Price"), stats: ["0", "1"] }],
+          },
         ],
       },
     ];
@@ -181,7 +225,13 @@ describe("defense and first-down details ESPN's totals get wrong", () => {
   const rusher = (stats: string[]) => [
     {
       team: { id: "1", abbreviation: "MIN" },
-      statistics: [{ name: "rushing", keys: ["rushingAttempts", "rushingYards", "rushingTouchdowns"], athletes: [{ ...athlete("5", "Javonte Williams"), stats }] }],
+      statistics: [
+        {
+          name: "rushing",
+          keys: ["rushingAttempts", "rushingYards", "rushingTouchdowns"],
+          athletes: [{ ...athlete("5", "Javonte Williams"), stats }],
+        },
+      ],
     },
   ];
   const run = (text: string, endDown: number) => ({
@@ -193,12 +243,18 @@ describe("defense and first-down details ESPN's totals get wrong", () => {
   });
 
   it("gives no first down when offensive holding took it back", () => {
-    const play = run("J.Williams up the middle to ATL 20 for 7 yards (K.Winston).PENALTY on MIN-C.Beebe, Offensive Holding, 10 yards, enforced at ATL 25.", 2);
+    const play = run(
+      "J.Williams up the middle to ATL 20 for 7 yards (K.Winston).PENALTY on MIN-C.Beebe, Offensive Holding, 10 yards, enforced at ATL 25.",
+      2,
+    );
     expect(scoreGame(game(rusher(["1", "-3", "0"])), [play]).players[0].line).not.toContain("1st Down");
   });
 
   it("still gives the first down when the penalty is declined", () => {
-    const play = run("J.Williams up the middle to ATL 20 for 7 yards (K.Winston). Penalty on ATL-K.Winston, Defensive Holding, declined.", 1);
+    const play = run(
+      "J.Williams up the middle to ATL 20 for 7 yards (K.Winston). Penalty on ATL-K.Winston, Defensive Holding, declined.",
+      1,
+    );
     expect(scoreGame(game(rusher(["1", "7", "0"])), [play]).players[0].line).toContain("1 Rush 1st Downs");
   });
 });

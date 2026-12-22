@@ -43,7 +43,14 @@ for (const t of teams) {
       const raw = a.position?.abbreviation;
       const pos = raw === "PK" ? "K" : raw;
       if (!POS.has(pos)) continue;
-      players.push({ id: key(a.fullName, abbr), name: a.fullName, pos, team: abbr, espn: a.id, status: a.injuries?.[0]?.status });
+      players.push({
+        id: key(a.fullName, abbr),
+        name: a.fullName,
+        pos,
+        team: abbr,
+        espn: a.id,
+        status: a.injuries?.[0]?.status,
+      });
     }
   }
   console.log(abbr, players.length);

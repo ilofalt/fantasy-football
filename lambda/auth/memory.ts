@@ -38,7 +38,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 export function createMemoryStore(
   data: MemoryData = { users: {}, sessions: {}, bets: {}, suggestions: {}, ballots: {} },
-  onChange: (data: MemoryData) => void = () => {}
+  onChange: (data: MemoryData) => void = () => {},
 ): AuthStore {
   data.bets ??= {};
   data.suggestions ??= {};
@@ -183,7 +183,8 @@ export function createMemoryStore(
       return Object.values(data.sessions).map((s) => ({ ...s }));
     },
     async deleteSessionsFor(email) {
-      for (const [hash, session] of Object.entries(data.sessions)) if (session.email === email) delete data.sessions[hash];
+      for (const [hash, session] of Object.entries(data.sessions))
+        if (session.email === email) delete data.sessions[hash];
       changed();
     },
     async setPassword(email, passwordHash) {
@@ -216,10 +217,20 @@ export function createMemoryStore(
     const chat = data[which];
     if (!chat) return { messages: [], version: 0 };
     const seasons = Object.entries(data.chatArchive?.[which] ?? {});
-    return { ...clone(chat), ...(seasons.length ? { archived: Object.fromEntries(seasons.map(([season, list]) => [season, list.length])) } : {}) };
+    return {
+      ...clone(chat),
+      ...(seasons.length
+        ? { archived: Object.fromEntries(seasons.map(([season, list]) => [season, list.length])) }
+        : {}),
+    };
   }
 
-  async function putChat(which: "chat" | "secondChat", messages: ChatMessage[], expectedVersion: number, archive: ChatMessage[] = []) {
+  async function putChat(
+    which: "chat" | "secondChat",
+    messages: ChatMessage[],
+    expectedVersion: number,
+    archive: ChatMessage[] = [],
+  ) {
     if ((data[which]?.version ?? 0) !== expectedVersion) return false;
     data[which] = { messages: clone(messages), version: expectedVersion + 1 };
     for (const m of archive) (((data.chatArchive ??= {})[which] ??= {})[String(seasonOf(m.at))] ??= []).push(clone(m));

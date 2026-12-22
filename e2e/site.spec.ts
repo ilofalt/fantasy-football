@@ -14,24 +14,17 @@ test("a link to a matchup opens both lineups", async ({ page }) => {
 
 test("links back to the main site", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "isaiahofalt.com" })).toHaveAttribute(
-    "href",
-    "https://isaiahofalt.com"
-  );
+  await expect(page.getByRole("link", { name: "isaiahofalt.com" })).toHaveAttribute("href", "https://isaiahofalt.com");
 });
 
 test("dark mode toggle actually changes the rendered background color", async ({ page }) => {
   await page.goto("/");
-  const before = await page.evaluate(
-    () => getComputedStyle(document.body).backgroundColor
-  );
+  const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
   await page.getByLabel("Toggle color mode").click();
 
   await expect(async () => {
-    const after = await page.evaluate(
-      () => getComputedStyle(document.body).backgroundColor
-    );
+    const after = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(after).not.toBe(before);
   }).toPass();
 });

@@ -31,13 +31,19 @@ describe("Rivalries", () => {
     renderWithTheme(<Rivalries />);
     const h = headToHead(history, "Chris", "lanny");
     expect(screen.getByRole("link", { name: "Copy link to Chris vs. lanny" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Head to head" })).getAllByRole("row")).toHaveLength(h.games.length + 1);
+    expect(within(screen.getByRole("region", { name: "Head to head" })).getAllByRole("row")).toHaveLength(
+      h.games.length + 1,
+    );
   });
 
   it("clicking a grid cell loads that rivalry and updates the link", () => {
     renderWithTheme(<Rivalries />);
     const h = headToHead(history, "Daniel", "Ethan");
-    fireEvent.click(screen.getByRole("button", { name: `Daniel vs. Ethan: ${h.games.length ? recordText(h.overall) : "never played"}` }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `Daniel vs. Ethan: ${h.games.length ? recordText(h.overall) : "never played"}`,
+      }),
+    );
     expect(window.location.hash).toBe("#rivalries/daniel-vs-ethan");
     expect(screen.getByRole("link", { name: "Copy link to Daniel vs. Ethan" })).toBeInTheDocument();
   });
@@ -45,7 +51,8 @@ describe("Rivalries", () => {
   it("shows this week's games and the league's best rivalries", () => {
     renderWithTheme(<Rivalries />);
     // This week's card is there until the week's file is marked final.
-    if (currentMatchups.status !== "final") expect(screen.getByRole("heading", { name: `Week ${currentMatchups.week}'s history` })).toBeInTheDocument();
+    if (currentMatchups.status !== "final")
+      expect(screen.getByRole("heading", { name: `Week ${currentMatchups.week}'s history` })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Most played: Jonathan vs\. Matthew/ })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^\w+ vs\. \w+: / })).toHaveLength(12 * 11);
   });

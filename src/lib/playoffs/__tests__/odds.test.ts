@@ -2,7 +2,13 @@ import { mulberry32, pct, playoffOdds, teamModel } from "../odds";
 import type { StandingRow } from "../seed";
 
 const row = (manager: string, wins: number, losses: number, pointsFor: number): StandingRow => ({
-  manager, wins, losses, ties: 0, pointsFor, pointsAgainst: 0, streak: "",
+  manager,
+  wins,
+  losses,
+  ties: 0,
+  pointsFor,
+  pointsAgainst: 0,
+  streak: "",
 });
 
 describe("playoff odds", () => {
@@ -23,7 +29,17 @@ describe("playoff odds", () => {
     const names = ["A", "B", "C", "D", "E", "F", "G", "H"];
     const standings = names.map((n, i) => row(n, 7 - i, i, 700 - i * 10));
     const scores = Object.fromEntries(names.map((n, i) => [n, [110 - i * 3, 105 - i * 3, 100 - i * 3]]));
-    const schedule = [{ week: 8, games: [["A", "H"], ["B", "G"], ["C", "F"], ["D", "E"]] as [string, string][] }];
+    const schedule = [
+      {
+        week: 8,
+        games: [
+          ["A", "H"],
+          ["B", "G"],
+          ["C", "F"],
+          ["D", "E"],
+        ] as [string, string][],
+      },
+    ];
     const odds = playoffOdds({ standings, scores, schedule, sims: 2000 });
     const by = Object.fromEntries(odds.map((o) => [o.manager, o]));
     expect(by.A.playoffs).toBe(1);

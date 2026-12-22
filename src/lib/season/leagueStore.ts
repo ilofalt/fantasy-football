@@ -47,4 +47,9 @@ function subscribe(listener: () => void) {
   };
 }
 
-export const useLeague = (): League => useSyncExternalStore(subscribe, () => current, () => EMPTY);
+export const useLeague = (): League =>
+  useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => EMPTY,
+  );

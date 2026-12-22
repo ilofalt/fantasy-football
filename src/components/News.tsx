@@ -14,7 +14,15 @@ export function formatDate(iso: string): string {
   return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-export function ArticleCard({ article, featured, tab = "news" }: { article: NewsArticle; featured: boolean; tab?: string }) {
+export function ArticleCard({
+  article,
+  featured,
+  tab = "news",
+}: {
+  article: NewsArticle;
+  featured: boolean;
+  tab?: string;
+}) {
   return (
     <Card variant="outlined" component="article" id={article.id} sx={{ p: { xs: 2.5, md: featured ? 4 : 3 } }}>
       <Stack spacing={2}>

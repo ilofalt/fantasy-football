@@ -17,7 +17,11 @@ type Schedule = { season: number; weeks: Record<string, Record<string, { start?:
 
 /** Kickoffs from the NFL schedule (regular season), ms. */
 const kickoffs = (schedule: Schedule): number[] =>
-  Object.values(schedule.weeks).flatMap((w) => Object.values(w).map((g) => Date.parse(g.start ?? "")).filter((t) => !Number.isNaN(t)));
+  Object.values(schedule.weeks).flatMap((w) =>
+    Object.values(w)
+      .map((g) => Date.parse(g.start ?? ""))
+      .filter((t) => !Number.isNaN(t)),
+  );
 
 /** Whether an NFL game is being played: by the schedule, or by the live file (which also has the playoffs). */
 export function gameOn(live: LivePoints | null, now: number, schedule: Schedule = nflSchedule as Schedule): boolean {

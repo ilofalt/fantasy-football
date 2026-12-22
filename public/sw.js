@@ -50,7 +50,13 @@ self.addEventListener("push", (event) => {
     note = event.data ? event.data.json() : {};
   } catch {}
   if (!note.title) return;
-  event.waitUntil(self.registration.showNotification(note.title, { body: note.body, icon: "/icons/icon-192.png", data: { url: note.url || "/" } }));
+  event.waitUntil(
+    self.registration.showNotification(note.title, {
+      body: note.body,
+      icon: "/icons/icon-192.png",
+      data: { url: note.url || "/" },
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

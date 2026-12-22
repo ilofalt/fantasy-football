@@ -30,7 +30,11 @@ export default function PlayerStatTable({ t }: { t: ProfileTable }) {
           {t.rows.map((r) => (
             <TableRow key={r.key}>
               {r.cells.map((c, i) => (
-                <TableCell key={i} align={i === 0 ? "left" : "right"} sx={t.labels[i] === "FPTS" ? { fontWeight: 700, color: "primary.main" } : undefined}>
+                <TableCell
+                  key={i}
+                  align={i === 0 ? "left" : "right"}
+                  sx={t.labels[i] === "FPTS" ? { fontWeight: 700, color: "primary.main" } : undefined}
+                >
                   {c}
                 </TableCell>
               ))}

@@ -39,7 +39,10 @@ beforeEach(async () => {
 afterAll(() => setSender(null));
 
 const connect = (id: string, cookie?: string) =>
-  socket(store, { headers: cookie ? { Cookie: cookie } : {}, requestContext: { eventType: "CONNECT", connectionId: id } });
+  socket(store, {
+    headers: cookie ? { Cookie: cookie } : {},
+    requestContext: { eventType: "CONNECT", connectionId: id },
+  });
 
 describe("beta live updates", () => {
   it("only lets logged-in managers connect, and forgets a page when it disconnects", async () => {

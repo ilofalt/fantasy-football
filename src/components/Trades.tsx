@@ -26,9 +26,7 @@ export function tradeLedger(list: Trade[]): { manager: string; net: number; trad
       byManager.set(side.manager, entry);
     }
   }
-  return [...byManager.entries()]
-    .map(([manager, v]) => ({ manager, ...v }))
-    .sort((x, y) => y.net - x.net);
+  return [...byManager.entries()].map(([manager, v]) => ({ manager, ...v })).sort((x, y) => y.net - x.net);
 }
 
 function weeksLabel(weeks: number[]): string {
@@ -65,7 +63,13 @@ function SideColumn({ side, winning, record }: { side: TradeSide; winning: boole
           {formatPoints(sideTotal(side))}
         </Typography>
       </Stack>
-      <Typography variant="caption" color="text.secondary" component="p" data-testid="side-record" sx={{ mt: -1, mb: 1.5 }}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        component="p"
+        data-testid="side-record"
+        sx={{ mt: -1, mb: 1.5 }}
+      >
         {record}
       </Typography>
       <Stack spacing={1.25}>

@@ -16,7 +16,9 @@ const team = (abbr) => FIX[abbr] ?? abbr;
 
 const weeks = {};
 for (let week = 1; week <= 18; week++) {
-  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${week}&dates=${season}`);
+  const res = await fetch(
+    `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${week}&dates=${season}`,
+  );
   if (!res.ok) throw new Error(`ESPN answered ${res.status} for Week ${week}.`);
   const data = await res.json();
   const games = {};
@@ -25,11 +27,17 @@ for (let week = 1; week <= 18; week++) {
     const teams = (comp?.competitors ?? []).filter((c) => c.team?.abbreviation);
     if (teams.length !== 2) continue;
     teams.forEach((c, i) => {
-      games[team(c.team.abbreviation)] = { opp: team(teams[1 - i].team.abbreviation), home: c.homeAway === "home", start: comp.date ?? ev.date };
+      games[team(c.team.abbreviation)] = {
+        opp: team(teams[1 - i].team.abbreviation),
+        home: c.homeAway === "home",
+        start: comp.date ?? ev.date,
+      };
     });
   }
   weeks[week] = games;
 }
 
 writeFileSync("public/beta/nfl-schedule.json", JSON.stringify({ season, weeks }));
-console.log(`Wrote public/beta/nfl-schedule.json: ${season}, ${Object.values(weeks).reduce((n, w) => n + Object.keys(w).length / 2, 0)} games.`);
+console.log(
+  `Wrote public/beta/nfl-schedule.json: ${season}, ${Object.values(weeks).reduce((n, w) => n + Object.keys(w).length / 2, 0)} games.`,
+);

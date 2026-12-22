@@ -17,7 +17,9 @@ export type LiveWeek = { week: number; teams: Record<string, { points: number; p
 export function liveWeekOf(week: WeekMatchups): LiveWeek | undefined {
   if (week.status !== "live") return undefined;
   const teams: LiveWeek["teams"] = {};
-  for (const m of week.matchups) for (const t of m.teams) teams[t.manager] = { points: t.points ?? 0, proj: liveProjection(t), done: matchupDone(m) };
+  for (const m of week.matchups)
+    for (const t of m.teams)
+      teams[t.manager] = { points: t.points ?? 0, proj: liveProjection(t), done: matchupDone(m) };
   return { week: week.week, teams };
 }
 

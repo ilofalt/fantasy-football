@@ -59,7 +59,7 @@ export async function broadcast(store: AuthStore, message: PushMessage, now = Da
           const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
           if (e.name === "GoneException" || e.$metadata?.httpStatusCode === 410) await store.removeSocket(s.id);
         }
-      })
+      }),
     );
   } catch (err) {
     console.error("beta push failed", err);
@@ -67,13 +67,20 @@ export async function broadcast(store: AuthStore, message: PushMessage, now = Da
 }
 
 /** A short fingerprint of some data, to tell whether it changed since the last check. */
-export const fingerprint = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("base64url").slice(0, 16);
+export const fingerprint = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("base64url").slice(0, 16);
 
 /**
  * Sends `message` if `value` differs from what open pages were last told about under `key`.
  * The first check after a deploy only records the fingerprint, so it doesn't send a note for nothing.
  */
-export async function pushIfChanged(store: AuthStore, key: string, value: unknown, message: PushMessage, now = Date.now()) {
+export async function pushIfChanged(
+  store: AuthStore,
+  key: string,
+  value: unknown,
+  message: PushMessage,
+  now = Date.now(),
+) {
   const { seen } = await store.getSockets();
   const print = fingerprint(value);
   if (seen[key] === print) return false;

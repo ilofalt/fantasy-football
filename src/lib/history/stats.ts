@@ -42,7 +42,11 @@ function fromSide(g: HistoryGame, name: string): ManagerGame | null {
 }
 
 /** Every game a manager played, oldest first. */
-export function managerGames(history: History, name: string, types: GameType[] = ["regular", "playoff", "consolation"]) {
+export function managerGames(
+  history: History,
+  name: string,
+  types: GameType[] = ["regular", "playoff", "consolation"],
+) {
   return history.games
     .map((g) => fromSide(g, name))
     .filter((g): g is ManagerGame => g !== null && types.includes(g.type))
@@ -59,7 +63,7 @@ export function tally(games: ManagerGame[]): Record {
       pa: r.pa + g.pa,
       games: r.games + 1,
     }),
-    { wins: 0, losses: 0, ties: 0, pf: 0, pa: 0, games: 0 }
+    { wins: 0, losses: 0, ties: 0, pf: 0, pa: 0, games: 0 },
   );
 }
 
@@ -100,7 +104,9 @@ export function seasonLines(history: History, name: string): SeasonLine[] {
         teams,
         champion: place === 1,
         lastPlace: s.finish !== null && place === s.finish.length,
-        madePlayoffs: history.games.some((g) => g.year === s.year && g.type === "playoff" && (g.a === name || g.b === name)),
+        madePlayoffs: history.games.some(
+          (g) => g.year === s.year && g.type === "playoff" && (g.a === name || g.b === name),
+        ),
       };
     });
 }

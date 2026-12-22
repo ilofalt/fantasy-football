@@ -29,9 +29,7 @@ describe("normalizeScoreboard", () => {
       team_logos: [{ team_logo: { size: "large", url: "https://example.com/logo.png" } }],
     });
 
-    expect(normalizeScoreboard(copy, "").matchups[0].teams[0].logoUrl).toBe(
-      "https://example.com/logo.png"
-    );
+    expect(normalizeScoreboard(copy, "").matchups[0].teams[0].logoUrl).toBe("https://example.com/logo.png");
   });
 
   it("tolerates teams with no logo, manager, or projections", () => {

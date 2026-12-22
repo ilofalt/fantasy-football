@@ -35,7 +35,12 @@ export const resetPassword = (token: string, password: string) => post("reset", 
 
 async function call<T>(path: string, body: unknown): Promise<T | { error: string }> {
   try {
-    const res = await fetch(`/api/auth/${path}`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch(`/api/auth/${path}`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
     const data = await res.json();
     return res.ok ? (data as T) : { error: typeof data?.error === "string" ? data.error : UNAVAILABLE };
   } catch {
@@ -45,4 +50,5 @@ async function call<T>(path: string, body: unknown): Promise<T | { error: string
 /** Whose password a reset link sets (or why it can't be used). */
 export const checkResetLink = (token: string) => call<{ manager: string }>("reset/check", { token });
 /** Commissioner: a one-time link for a manager to set a new password. */
-export const makeResetLink = (manager: string) => call<{ manager: string; path: string; expiresAt: number }>("reset-link", { manager });
+export const makeResetLink = (manager: string) =>
+  call<{ manager: string; path: string; expiresAt: number }>("reset-link", { manager });

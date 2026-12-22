@@ -48,7 +48,13 @@ export interface SeasonPoints {
 
 export const SEASON_VERSION = 2;
 
-export const emptySeason = (season: number): SeasonPoints => ({ season, games: {}, weeksDone: [], updatedAt: "", version: SEASON_VERSION });
+export const emptySeason = (season: number): SeasonPoints => ({
+  season,
+  games: {},
+  weeksDone: [],
+  updatedAt: "",
+  version: SEASON_VERSION,
+});
 
 /** Kickoff to a few hours after the final whistle: live scoring keeps re-reading a game this long. */
 export const POST_GAME_MS = 8 * 60 * 60 * 1000;
@@ -70,7 +76,10 @@ export function checkDue(kickoff: number, now: number): number {
 }
 
 /** Season points and games played by nameKey: finished games, plus this week's live points for games not yet finished. */
-export function seasonLines(sp: SeasonPoints | null, live: LivePoints | null): Map<string, { fpts: number; games: number }> {
+export function seasonLines(
+  sp: SeasonPoints | null,
+  live: LivePoints | null,
+): Map<string, { fpts: number; games: number }> {
   const totals = new Map<string, { fpts: number; games: number }>();
   const add = (k: string, points: number) => {
     const t = totals.get(k);
@@ -97,7 +106,10 @@ export function seasonLines(sp: SeasonPoints | null, live: LivePoints | null): M
 }
 
 /** Each defense's season points and games: finished games, plus this week's live points for one still on. */
-export function defenseTotals(sp: SeasonPoints | null, live: LivePoints | null): Record<string, { fpts: number; games: number }> {
+export function defenseTotals(
+  sp: SeasonPoints | null,
+  live: LivePoints | null,
+): Record<string, { fpts: number; games: number }> {
   const out: Record<string, { fpts: number; games: number }> = {};
   const scoredThisWeek = new Set<string>();
   const add = (team: string, points: number) => {
@@ -110,6 +122,7 @@ export function defenseTotals(sp: SeasonPoints | null, live: LivePoints | null):
       add(team, v);
       if (live && g.week === live.week) scoredThisWeek.add(team);
     }
-  if (live && live.seasonType === 2) for (const d of Object.values(live.defenses)) if (!scoredThisWeek.has(d.team)) add(d.team, d.points);
+  if (live && live.seasonType === 2)
+    for (const d of Object.values(live.defenses)) if (!scoredThisWeek.has(d.team)) add(d.team, d.points);
   return out;
 }

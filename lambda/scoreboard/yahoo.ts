@@ -14,9 +14,7 @@ interface YahooClientOptions {
 export function createYahooClient({ redirectUri, ssm = new SSMClient({}) }: YahooClientOptions) {
   async function getCredentials() {
     const names = ["client_id", "client_secret", "refresh_token"].map((n) => `${PARAM_PREFIX}/${n}`);
-    const { Parameters = [] } = await ssm.send(
-      new GetParametersCommand({ Names: names, WithDecryption: true })
-    );
+    const { Parameters = [] } = await ssm.send(new GetParametersCommand({ Names: names, WithDecryption: true }));
     const byName = Object.fromEntries(Parameters.map((p) => [p.Name, p.Value]));
     const [clientId, clientSecret, refreshToken] = names.map((n) => byName[n]);
     if (!clientId || !clientSecret || !refreshToken) {
@@ -52,7 +50,7 @@ export function createYahooClient({ redirectUri, ssm = new SSMClient({}) }: Yaho
           Value: token.refresh_token,
           Type: "SecureString",
           Overwrite: true,
-        })
+        }),
       );
     }
     return token.access_token;

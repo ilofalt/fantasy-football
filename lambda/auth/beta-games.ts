@@ -13,7 +13,12 @@ const FIX: Record<string, string> = { WSH: "WAS" };
 const cache = new Map<string, { at: number; teams: Set<string> }>();
 
 /** `type` is ESPN's: 2 for the regular season, 3 for the playoffs. */
-export async function startedTeams(season: number, week: number, now = Date.now(), type: 2 | 3 = 2): Promise<Set<string>> {
+export async function startedTeams(
+  season: number,
+  week: number,
+  now = Date.now(),
+  type: 2 | 3 = 2,
+): Promise<Set<string>> {
   const key = `${season}-${type}-${week}`;
   const hit = cache.get(key);
   if (hit && now - hit.at < TTL_MS) return hit.teams;

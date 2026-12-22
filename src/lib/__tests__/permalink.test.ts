@@ -15,6 +15,9 @@ describe("parseHash", () => {
   });
 
   it("round-trips with permalinkHash", () => {
-    expect(parseHash(permalinkHash("trades", "ray-lanny-oct-14"))).toEqual({ tab: "trades", anchor: "ray-lanny-oct-14" });
+    expect(parseHash(permalinkHash("trades", "ray-lanny-oct-14"))).toEqual({
+      tab: "trades",
+      anchor: "ray-lanny-oct-14",
+    });
   });
 });

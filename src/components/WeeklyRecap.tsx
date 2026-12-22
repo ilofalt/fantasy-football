@@ -36,7 +36,6 @@ import ManagerAvatar from "./ManagerAvatar";
 // kickoff, if sooner; src/lib/weekly/recapWindow.ts). Anyone can reopen it from
 // the header or from the week's news recap, and pick any manager's recap.
 
-
 const MISTAKE_COLORS: Record<MistakeKind, "warning" | "error" | "secondary" | "info" | "default"> = {
   Bench: "warning",
   Lineup: "error",
@@ -73,7 +72,15 @@ interface RecapContextValue {
   slot: HTMLElement | null;
 }
 
-const RecapContext = createContext<RecapContextValue>({ available: false, week: RECAP_WEEK, openRecap: () => {}, openRecapOf: () => {}, isOpen: false, showing: null, slot: null });
+const RecapContext = createContext<RecapContextValue>({
+  available: false,
+  week: RECAP_WEEK,
+  openRecap: () => {},
+  openRecapOf: () => {},
+  isOpen: false,
+  showing: null,
+  slot: null,
+});
 
 export const useRecap = () => useContext(RecapContext);
 
@@ -90,7 +97,16 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
 
   // Pop up for the logged-in manager, once per week. `ready` only turns true
   // after the client-side login check, so this never runs during the static render.
-  const autoOpen = !!(ready && prefsLoaded && me && recapWeek && recapStories[me] && closedBy !== me && prefs.recapSeen !== RECAP_WEEK && stillPopsUp());
+  const autoOpen = !!(
+    ready &&
+    prefsLoaded &&
+    me &&
+    recapWeek &&
+    recapStories[me] &&
+    closedBy !== me &&
+    prefs.recapSeen !== RECAP_WEEK &&
+    stillPopsUp()
+  );
   // A notification's link ("/?recap=15") opens it too, even if it was closed before. Read once logged in or not is known.
   const [linkDone, setLinkDone] = useState(false);
   const linked = ready && !linkDone && new URLSearchParams(window.location.search).has("recap");
@@ -102,7 +118,8 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
   const close = useCallback(() => {
     setManual(null);
     setLinkDone(true);
-    if (new URLSearchParams(window.location.search).has("recap")) window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
+    if (new URLSearchParams(window.location.search).has("recap"))
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
     if (me) {
       setClosedBy(me);
       // Someone else's, from a link they shared: yours still pops up next time.
@@ -120,7 +137,7 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
   const showing = isOpen ? (recap?.manager ?? null) : null;
   const value = useMemo(
     () => ({ available: !!recapWeek, week: RECAP_WEEK, openRecap, openRecapOf: setViewing, isOpen, showing, slot }),
-    [openRecap, setViewing, isOpen, showing, slot]
+    [openRecap, setViewing, isOpen, showing, slot],
   );
 
   return (
@@ -138,13 +155,27 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
           <IconButton
             aria-label="Close recap"
             onClick={close}
-            sx={{ position: "absolute", top: 8, right: 8, zIndex: 1, color: "#fff", bgcolor: "rgba(0,0,0,0.25)", "&:hover": { bgcolor: "rgba(0,0,0,0.4)" } }}
+            sx={{
+              position: "absolute",
+              top: 8,
+              right: 8,
+              zIndex: 1,
+              color: "#fff",
+              bgcolor: "rgba(0,0,0,0.25)",
+              "&:hover": { bgcolor: "rgba(0,0,0,0.4)" },
+            }}
           >
             <CloseIcon />
           </IconButton>
           {recap && <CopyRecapLink key={recap.manager} manager={recap.manager} />}
           {recap ? (
-            <RecapBody recap={recap} isMe={viewing === me} slotRef={setSlot} onPickAnother={() => setViewing(null)} onDone={close} />
+            <RecapBody
+              recap={recap}
+              isMe={viewing === me}
+              slotRef={setSlot}
+              onPickAnother={() => setViewing(null)}
+              onDone={close}
+            />
           ) : (
             <ManagerPicker onPick={setViewing} />
           )}
@@ -172,7 +203,15 @@ function CopyRecapLink({ manager }: { manager: string }) {
       <IconButton
         aria-label={`Copy link to ${manager}'s recap`}
         onClick={copy}
-        sx={{ position: "absolute", top: 8, right: 56, zIndex: 1, color: copied ? FIRST_DOWN_YELLOW : "#fff", bgcolor: "rgba(0,0,0,0.25)", "&:hover": { bgcolor: "rgba(0,0,0,0.4)" } }}
+        sx={{
+          position: "absolute",
+          top: 8,
+          right: 56,
+          zIndex: 1,
+          color: copied ? FIRST_DOWN_YELLOW : "#fff",
+          bgcolor: "rgba(0,0,0,0.25)",
+          "&:hover": { bgcolor: "rgba(0,0,0,0.4)" },
+        }}
       >
         {copied ? <CheckIcon /> : <LinkIcon />}
       </IconButton>
@@ -206,12 +245,22 @@ function Banner({ children }: { children: React.ReactNode }) {
 function ScoreSide({ manager, points, winner }: { manager: string; points: number; winner: boolean }) {
   return (
     <Stack spacing={0.75} sx={{ alignItems: "center", flex: 1, minWidth: 0, opacity: winner ? 1 : 0.75 }}>
-      <ManagerAvatar name={manager} size={52} sx={{ border: 2, borderColor: winner ? FIRST_DOWN_YELLOW : "rgba(255,255,255,0.6)" }} />
+      <ManagerAvatar
+        name={manager}
+        size={52}
+        sx={{ border: 2, borderColor: winner ? FIRST_DOWN_YELLOW : "rgba(255,255,255,0.6)" }}
+      />
       <Typography sx={{ fontWeight: 600, fontSize: "0.95rem" }} noWrap>
         {manager}
       </Typography>
       <Typography
-        sx={{ fontFamily: "var(--font-display)", fontSize: "1.9rem", fontWeight: 700, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}
+        sx={{
+          fontFamily: "var(--font-display)",
+          fontSize: "1.9rem",
+          fontWeight: 700,
+          lineHeight: 1,
+          fontVariantNumeric: "tabular-nums",
+        }}
       >
         {points.toFixed(2)}
       </Typography>
@@ -234,7 +283,14 @@ function StoryGif({ link }: { link: string }) {
         sx={{ display: "block", mx: "auto", maxWidth: "100%", maxHeight: { xs: 240, sm: 300 }, borderRadius: 2 }}
       />
       {page && (
-        <Link href={page} target="_blank" rel="noopener noreferrer" variant="caption" color="text.secondary" underline="hover">
+        <Link
+          href={page}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="caption"
+          color="text.secondary"
+          underline="hover"
+        >
           via GIPHY
         </Link>
       )}
@@ -300,7 +356,9 @@ function RecapBody({
               </Typography>
             </Stack>
           )}
-          {recap.opponent && <ScoreSide manager={recap.opponent} points={recap.opponentPoints ?? 0} winner={!recap.won && !recap.tied} />}
+          {recap.opponent && (
+            <ScoreSide manager={recap.opponent} points={recap.opponentPoints ?? 0} winner={!recap.won && !recap.tied} />
+          )}
         </Stack>
         {!recap.opponent && (
           <Typography variant="body2" sx={{ textAlign: "center", mt: 1, opacity: 0.9 }}>
@@ -350,7 +408,13 @@ function RecapBody({
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={1}
-            sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, pt: 1, borderTop: 1, borderColor: "divider" }}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { xs: "stretch", sm: "center" },
+              pt: 1,
+              borderTop: 1,
+              borderColor: "divider",
+            }}
           >
             <Typography variant="body2" color="text.secondary" sx={{ pt: 1 }}>
               {row && `Now ${row.wins}-${row.losses}${row.ties ? `-${row.ties}` : ""} (${row.streak})`}
@@ -390,7 +454,13 @@ function ManagerPicker({ onPick }: { onPick: (manager: string) => void }) {
             <ButtonBase
               key={m}
               onClick={() => onPick(m)}
-              sx={{ flexDirection: "column", gap: 0.75, py: 1.5, borderRadius: 2, "&:hover": { bgcolor: "action.hover" } }}
+              sx={{
+                flexDirection: "column",
+                gap: 0.75,
+                py: 1.5,
+                borderRadius: 2,
+                "&:hover": { bgcolor: "action.hover" },
+              }}
             >
               <ManagerAvatar name={m} size={48} />
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -410,11 +480,7 @@ export function RecapLink({ week }: { week: number }) {
   const { user } = useAuth();
   if (!available || week !== current) return null;
   return (
-    <Button
-      size="small"
-      onClick={openRecap}
-      sx={{ mt: 1, px: 1, ml: -1, textTransform: "none", fontWeight: 600 }}
-    >
+    <Button size="small" onClick={openRecap} sx={{ mt: 1, px: 1, ml: -1, textTransform: "none", fontWeight: 600 }}>
       {user ? `Your personalized Week ${week} recap →` : `Personalized Week ${week} recaps for every manager →`}
     </Button>
   );

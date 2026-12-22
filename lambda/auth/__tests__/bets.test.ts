@@ -78,8 +78,18 @@ describe("sportsbook", () => {
     const store = createMemoryStore();
     const [a, b] = currentMatchups.matchups[0].teams.map((t) => t.manager);
     expect(await betProblem(store, matchup)).toBe("That matchup isn't open for bets.");
-    await store.putResults({ [currentMatchups.week]: { week: currentMatchups.week, scores: { [a]: 1, [b]: 2 }, players: {}, official: false, corrected: false } });
-    expect(await betProblem(store, { week: currentMatchups.week, teams: [a, b] })).toBe("That matchup is over, so it's closed for bets.");
+    await store.putResults({
+      [currentMatchups.week]: {
+        week: currentMatchups.week,
+        scores: { [a]: 1, [b]: 2 },
+        players: {},
+        official: false,
+        corrected: false,
+      },
+    });
+    expect(await betProblem(store, { week: currentMatchups.week, teams: [a, b] })).toBe(
+      "That matchup is over, so it's closed for bets.",
+    );
     global.fetch = fetchWas;
   });
 
@@ -158,7 +168,13 @@ describe("sportsbook", () => {
     it("locks the bet to the two managers once it's countered", async () => {
       const { store, id, nicholas, andrew, isaiah } = await open();
       const res = await counter(store, id, 20, 5, andrew);
-      expect(bets(res)[0]).toMatchObject({ status: "countered", amount: 20, taker: "Andrew", offeredBy: "Andrew", bettor: "Nicholas" });
+      expect(bets(res)[0]).toMatchObject({
+        status: "countered",
+        amount: 20,
+        taker: "Andrew",
+        offeredBy: "Andrew",
+        bettor: "Nicholas",
+      });
 
       // A third manager is shut out, even with the right amount in hand.
       const third = await call(store, "POST", `/api/bets/${id}/accept`, { seen: 20 }, isaiah);
@@ -217,7 +233,10 @@ describe("sportsbook", () => {
 
       const again = bets(await call(store, "POST", "/api/bets", matchup, nicholas)).find((b) => b.status === "open")!;
       await counter(store, again.id, 9, 5, andrew);
-      expect(bets(await call(store, "POST", `/api/bets/${again.id}/cancel`, {}, nicholas)).find((b) => b.id === again.id)!.status).toBe("cancelled");
+      expect(
+        bets(await call(store, "POST", `/api/bets/${again.id}/cancel`, {}, nicholas)).find((b) => b.id === again.id)!
+          .status,
+      ).toBe("cancelled");
 
       const third2 = bets(await call(store, "POST", "/api/bets", matchup, nicholas)).find((b) => b.status === "open")!;
       await counter(store, third2.id, 9, 5, andrew);

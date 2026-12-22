@@ -1,6 +1,12 @@
 import type { BracketGame, PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
-import { matchupDone, type RosterMatchup, type RosterPlayer, type RosterTeam, type WeekMatchups } from "@/lib/matchups/types";
+import {
+  matchupDone,
+  type RosterMatchup,
+  type RosterPlayer,
+  type RosterTeam,
+  type WeekMatchups,
+} from "@/lib/matchups/types";
 import type { SeasonPoints } from "@/lib/live/season";
 import { nameKey } from "@/lib/live/types";
 
@@ -26,7 +32,10 @@ export type Results = Record<string, WeekResult>;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const isStarter = (p: RosterPlayer) => p.slot !== "BN" && p.slot !== "IR";
-export const teamsOf = (w: WeekMatchups): RosterTeam[] => [...w.matchups.flatMap((m) => m.teams), ...(w.byes ?? []).map((b) => b.team)];
+export const teamsOf = (w: WeekMatchups): RosterTeam[] => [
+  ...w.matchups.flatMap((m) => m.teams),
+  ...(w.byes ?? []).map((b) => b.team),
+];
 
 /** ESPN's points run up to about a point off Yahoo's, so a closer game than this waits for Yahoo's score. */
 export const TOO_CLOSE = 1;
@@ -46,7 +55,15 @@ export function resultOf(file: WeekMatchups, season: SeasonPoints | null): WeekR
   if (!official && !season) return null;
   const games = Object.values(season?.games ?? {}).filter((g) => g.week === file.week);
   // A starter's game that hasn't been scored yet: too early to call the week.
-  if (!official && teamsOf(file).some((t) => t.players.some((p) => isStarter(p) && !/^bye$/i.test(p.game.trim()) && !games.some((g) => p.nflTeam in g.defenses)))) return null;
+  if (
+    !official &&
+    teamsOf(file).some((t) =>
+      t.players.some(
+        (p) => isStarter(p) && !/^bye$/i.test(p.game.trim()) && !games.some((g) => p.nflTeam in g.defenses),
+      ),
+    )
+  )
+    return null;
   const scores: WeekResult["scores"] = {};
   const players: WeekResult["players"] = {};
   for (const t of teamsOf(file)) {
@@ -57,7 +74,9 @@ export function resultOf(file: WeekMatchups, season: SeasonPoints | null): WeekR
       mine[nameKey(p.name)] = (official ? p.points : (espn ?? p.points)) ?? 0;
     }
     players[t.manager] = mine;
-    scores[t.manager] = official ? (t.points ?? 0) : round2(t.players.filter(isStarter).reduce((s, p) => s + mine[nameKey(p.name)], 0));
+    scores[t.manager] = official
+      ? (t.points ?? 0)
+      : round2(t.players.filter(isStarter).reduce((s, p) => s + mine[nameKey(p.name)], 0));
   }
   return { week: file.week, scores, players, official, corrected: official || !!season?.weeksDone.includes(file.week) };
 }
@@ -68,12 +87,19 @@ export function finishWeek(week: WeekMatchups, r: WeekResult | undefined): WeekM
   const done = (t: RosterTeam): RosterTeam => ({
     ...t,
     points: r.scores[t.manager] ?? t.points,
-    players: t.players.map((p) => ({ ...p, points: r.players[t.manager]?.[nameKey(p.name)] ?? p.points, gameLeft: undefined })),
+    players: t.players.map((p) => ({
+      ...p,
+      points: r.players[t.manager]?.[nameKey(p.name)] ?? p.points,
+      gameLeft: undefined,
+    })),
   });
   return {
     ...week,
     status: "final",
-    matchups: week.matchups.map((m) => ({ ...m, teams: [done(m.teams[0]), done(m.teams[1])] as RosterMatchup["teams"] })),
+    matchups: week.matchups.map((m) => ({
+      ...m,
+      teams: [done(m.teams[0]), done(m.teams[1])] as RosterMatchup["teams"],
+    })),
     byes: week.byes?.map((b) => ({ ...b, team: done(b.team) })),
   };
 }
@@ -86,7 +112,10 @@ export function withDecided(results: Results, week: WeekMatchups): Results {
   if (results[String(week.week)] || week.status !== "live") return results;
   const scores: Record<string, number> = {};
   for (const m of week.matchups) if (matchupDone(m)) for (const t of m.teams) scores[t.manager] = t.points ?? 0;
-  return { ...results, [String(week.week)]: { week: week.week, scores, players: {}, official: false, corrected: false } };
+  return {
+    ...results,
+    [String(week.week)]: { week: week.week, scores, players: {}, official: false, corrected: false },
+  };
 }
 
 const seedIn = (s: Slot) => ("seed" in s ? s.seed : null);
@@ -95,7 +124,10 @@ const seedIn = (s: Slot) => ("seed" in s ? s.seed : null);
 function outcomes(g: BracketGame): { winner: number; loser: number }[] | null {
   const [a, b] = g.slots.map(seedIn);
   if (a === null || b === null) return null;
-  const [first, second] = [{ winner: a, loser: b }, { winner: b, loser: a }];
+  const [first, second] = [
+    { winner: a, loser: b },
+    { winner: b, loser: a },
+  ];
   if (!g.scores) return [first, second];
   const [x, y] = g.scores;
   return [x !== y ? (x > y ? first : second) : a < b ? first : second];
@@ -145,7 +177,11 @@ export function fillBracket(bracket: PostseasonBracket, seeded: SeededTeam[], re
     played.set(round.week, games);
     return { ...round, games };
   });
-  return { ...bracket, rounds, ...(bracket.placement ? { placement: bracket.placement.map((g) => fill(g, g.week)) } : {}) };
+  return {
+    ...bracket,
+    rounds,
+    ...(bracket.placement ? { placement: bracket.placement.map((g) => fill(g, g.week)) } : {}),
+  };
 }
 
 /**
@@ -163,8 +199,20 @@ export function nextWeek(
   const fresh = (manager: string): RosterTeam | null => {
     const t = teams.get(manager);
     if (!t) return null;
-    const players = t.players.map((p): RosterPlayer => ({ slot: p.slot, name: p.name, nflTeam: p.nflTeam, position: p.position, imageUrl: p.imageUrl, ...about(p) }));
-    return { ...t, points: undefined, players, projected: round2(players.filter(isStarter).reduce((s, p) => s + p.projected, 0)) };
+    const players = t.players.map((p): RosterPlayer => ({
+      slot: p.slot,
+      name: p.name,
+      nflTeam: p.nflTeam,
+      position: p.position,
+      imageUrl: p.imageUrl,
+      ...about(p),
+    }));
+    return {
+      ...t,
+      points: undefined,
+      players,
+      projected: round2(players.filter(isStarter).reduce((s, p) => s + p.projected, 0)),
+    };
   };
   const matchups: RosterMatchup[] = [];
   const playing = new Set<string>();
@@ -176,7 +224,12 @@ export function nextWeek(
       // A pairing still waiting on a result: nothing to show yet.
       if (!x || !y) return null;
       playing.add(x.manager).add(y.manager);
-      matchups.push({ id: `${x.manager}-vs-${y.manager}`.toLowerCase(), bracket: key, ...(g.place ? { place: g.place } : {}), teams: [x, y] });
+      matchups.push({
+        id: `${x.manager}-vs-${y.manager}`.toLowerCase(),
+        bracket: key,
+        ...(g.place ? { place: g.place } : {}),
+        teams: [x, y],
+      });
     }
   }
   if (!matchups.length) return null;
@@ -184,6 +237,11 @@ export function nextWeek(
   const topSix = new Set(seeded.filter((t) => t.seed <= 6).map((t) => t.manager));
   const byes = [...teams.keys()]
     .filter((m) => !playing.has(m))
-    .map((m) => ({ id: `${m.toLowerCase()}-bye`, bracket: topSix.has(m) ? ("playoffs" as const) : ("toiletbowl" as const), team: fresh(m)!, ...(week > 15 ? { idle: true as const } : {}) }));
+    .map((m) => ({
+      id: `${m.toLowerCase()}-bye`,
+      bracket: topSix.has(m) ? ("playoffs" as const) : ("toiletbowl" as const),
+      team: fresh(m)!,
+      ...(week > 15 ? { idle: true as const } : {}),
+    }));
   return { week, updated: last.updated, status: "upcoming", carried: true, matchups, byes };
 }
