@@ -1,9 +1,9 @@
 import { nameKey } from "../live/types";
 import type { SeasonPoints } from "../live/season";
 
-// How each NFL defense does against each position this season, the way Yahoo shows "31st vs RB" next
-// to an opponent: the fantasy points it gives up a game to that position, ranked across the league.
-// 1st is the stingiest (a tough matchup); 32nd gives up the most (a good one). Points come from every
+// How each NFL defense does against each position this season, a number next to the opponent like
+// Yahoo's: the fantasy points it gives up a game to that position, ranked across the league. 1st gives
+// up the most (a good matchup); 32nd is the stingiest (a tough one). Points come from every
 // finished game in data/season-points.json, scored with the league's rules; a player counts for the team
 // the player pool has him on, so a player traded during the season counts only in games for his new team.
 
@@ -14,7 +14,7 @@ export interface VsPosition {
   /** Points a game given up to the position. */
   allowed: number;
   games: number;
-  /** 1 = fewest given up (toughest), up to the number of teams (easiest). */
+  /** 1 = most given up (easiest), up to the number of teams (toughest). */
   rank: number;
 }
 
@@ -58,9 +58,9 @@ export function vsPosition(
   for (const pos of RANK_POSITIONS) {
     const rows = Object.keys(games)
       .map((team) => ({ team, allowed: (total[team]?.[pos] ?? 0) / games[team] }))
-      .sort((x, y) => x.allowed - y.allowed);
+      .sort((x, y) => y.allowed - x.allowed);
     rows.forEach((r, i) => {
-      // Ties share the better rank.
+      // Ties share the lower number.
       const rank = i > 0 && Math.abs(r.allowed - rows[i - 1].allowed) < 1e-9 ? out[rows[i - 1].team][pos]!.rank : i + 1;
       (out[r.team] ??= {})[pos] = { allowed: Math.round(r.allowed * 10) / 10, games: games[r.team], rank };
     });
@@ -76,7 +76,7 @@ export function ordinal(n: number): string {
 
 /** How good a matchup a rank is, out of `teams`: the top and bottom quarters stand out. */
 export function matchupTone(rank: number, teams = 32): "good" | "bad" | "even" {
-  if (rank > teams * 0.75) return "good";
-  if (rank <= teams * 0.25) return "bad";
+  if (rank <= teams * 0.25) return "good";
+  if (rank > teams * 0.75) return "bad";
   return "even";
 }

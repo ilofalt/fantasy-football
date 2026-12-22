@@ -6,9 +6,9 @@ import Tooltip from "@mui/material/Tooltip";
 import { matchupTone, ordinal, RANK_POSITIONS, type RankPos, type VsPositionTable } from "@/lib/players/vsPosition";
 import { useBeta } from "./BetaContext";
 
-// Start/sit help: next to a player's opponent, how that defense does against his position this season,
-// the way Yahoo shows it ("31st" next to Cowboys = the 2nd-most points given up to the position, a good
-// matchup). Green is a good matchup, red a tough one.
+// Start/sit help: next to a player's opponent, how that defense does against his position this season
+// ("2nd" next to Cowboys = the 2nd-most points given up to the position, a good matchup; "31st" = the
+// 2nd-fewest, a tough one). Green is a good matchup, red a tough one.
 
 let table: VsPositionTable | null = null;
 let loading: Promise<void> | null = null;
@@ -61,7 +61,7 @@ export default function VsRank({ team, pos }: { team: string; pos: string }) {
     pos === "DEF"
       ? `${g.opp}'s offense gives up ${r.allowed} points a game to defenses`
       : `${g.opp} gives up ${r.allowed} points a game to ${pos}s`;
-  const title = `${who}: ${ordinal(r.rank)} of ${TEAMS}. 32nd is the easiest matchup, 1st the toughest.`;
+  const title = `${who}: ${ordinal(r.rank)} of ${TEAMS}. 1st is the easiest matchup, 32nd the toughest.`;
   return (
     <Tooltip title={title} enterTouchDelay={0} leaveTouchDelay={4000}>
       <Box

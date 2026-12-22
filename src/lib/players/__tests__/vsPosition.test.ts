@@ -23,7 +23,7 @@ const season = (games: SeasonGame[]): SeasonPoints => ({
   updatedAt: "",
 });
 
-test("ranks each defense by the points a game it gives up to a position, stingiest first", () => {
+test("ranks each defense by the points a game it gives up to a position, most given up first", () => {
   const t = vsPosition(
     season([
       // DAL at NYG: NYG gives up 20 to DAL's RB, DAL gives up 5 to NYG's RB.
@@ -33,10 +33,11 @@ test("ranks each defense by the points a game it gives up to a position, stingie
     ]),
     pool,
   );
-  expect(t.LV.RB).toEqual({ allowed: 30, games: 1, rank: 4 });
-  expect(t.NYG.RB).toEqual({ allowed: 20, games: 1, rank: 3 });
-  expect(t.DAL.RB).toEqual({ allowed: 5, games: 1, rank: 2 });
-  expect(t.KC.RB).toEqual({ allowed: 0, games: 1, rank: 1 });
+  // LV gave up the most to running backs: the easiest matchup, 1st.
+  expect(t.LV.RB).toEqual({ allowed: 30, games: 1, rank: 1 });
+  expect(t.NYG.RB).toEqual({ allowed: 20, games: 1, rank: 2 });
+  expect(t.DAL.RB).toEqual({ allowed: 5, games: 1, rank: 3 });
+  expect(t.KC.RB).toEqual({ allowed: 0, games: 1, rank: 4 });
   expect(t.NYG.WR?.allowed).toBe(12);
   expect(t.LV.K?.allowed).toBe(9);
   // Defense points scored against a team's offense: NYG's defense scored 8 against DAL.
@@ -72,7 +73,9 @@ test("ordinals and how a rank reads", () => {
     "31st",
     "32nd",
   ]);
-  expect(matchupTone(31)).toBe("good");
-  expect(matchupTone(3)).toBe("bad");
+  expect(matchupTone(2)).toBe("good");
+  expect(matchupTone(8)).toBe("good");
+  expect(matchupTone(31)).toBe("bad");
+  expect(matchupTone(25)).toBe("bad");
   expect(matchupTone(16)).toBe("even");
 });

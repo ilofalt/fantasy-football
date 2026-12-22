@@ -405,7 +405,7 @@ export default function TeamPanel() {
               <TableCell sx={{ fontWeight: 700, minWidth: 200 }}>Player</TableCell>
               <TableCell
                 sx={{ fontWeight: 700 }}
-                title="The opponent. The number after it is how that defense ranks against the position this season: 32nd gives up the most (a good matchup), 1st the fewest."
+                title="The opponent. The number after it is how that defense ranks against the position this season: 1st gives up the most (a good matchup), 32nd the fewest."
               >
                 Game
               </TableCell>
