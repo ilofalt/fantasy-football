@@ -69,11 +69,6 @@ export function checkDue(kickoff: number, now: number): number {
   return now - kickoff >= POST_GAME_MS ? 1 : 0;
 }
 
-/** One player's points in one game, or undefined if the game isn't scored (or he didn't play). */
-export function gamePoints(sp: SeasonPoints | null, eventId: string, name: string): number | undefined {
-  return sp?.games[eventId]?.players[nameKey(name)];
-}
-
 /** Season points and games played by nameKey: finished games, plus this week's live points for games not yet finished. */
 export function seasonLines(sp: SeasonPoints | null, live: LivePoints | null): Map<string, { fpts: number; games: number }> {
   const totals = new Map<string, { fpts: number; games: number }>();

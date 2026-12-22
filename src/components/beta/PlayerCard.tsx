@@ -218,12 +218,11 @@ function useDesktop() {
   return useMediaQuery(theme.breakpoints.up("md"), { noSsr: true });
 }
 
-/** A side panel on desktop (the page makes room for it), a bottom sheet on a phone. */
+/** A side panel on desktop, over the page (which stays put), and a bottom sheet on a phone. */
 function CardShell({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   const desktop = useDesktop();
-  const { league } = useBeta();
-  // On the league site a player tapped inside a window (a matchup) opens as a window over it, not a panel behind it.
-  const [inWindow] = useState(() => !!league && !!document.querySelector('[role="dialog"]'));
+  // A player tapped inside a window (a matchup) opens as a window over it, not a panel behind it.
+  const [inWindow] = useState(() => !!document.querySelector(".MuiDialog-root"));
   if (!desktop || inWindow) {
     return (
       <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
@@ -236,7 +235,7 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
       variant="persistent"
       anchor="right"
       open
-      slotProps={{ paper: { sx: { width: PANEL_WIDTH, maxWidth: "100vw", backgroundImage: "none", borderLeft: 1, borderColor: "divider", zIndex: (t) => t.zIndex.appBar + 1 } } }}
+      slotProps={{ paper: { sx: { width: PANEL_WIDTH, maxWidth: "100vw", backgroundImage: "none", borderLeft: 1, borderColor: "divider", boxShadow: 8, zIndex: (t) => t.zIndex.appBar + 1 } } }}
     >
       <IconButton aria-label="Close player" onClick={onClose} size="small" sx={{ position: "absolute", top: 8, right: 8, zIndex: 1 }}>
         <CloseIcon fontSize="small" />
@@ -258,18 +257,20 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   const [adding, setAdding] = useState(false);
   const [trading, setTrading] = useState(false);
   const id = espnIdOf(p);
+  // A team defense has no ESPN page, but it does have a game log.
+  const profileId = id ?? (p.pos === "DEF" ? `def-${p.team}` : null);
   const injury = injuryOf(p);
 
   useEffect(() => {
     seedOnce().then(setSeed);
   }, []);
   useEffect(() => {
+    if (profileId) loadProfile(profileId, open).then(setProfile);
     if (!id) return;
-    loadProfile(id, open).then(setProfile);
     loadNews(id, open).then((r) => setNews(r.news));
-  }, [id, open]);
+  }, [id, profileId, open]);
   // No ESPN id means there is nothing to load.
-  const profile = id ? loadedProfile : null;
+  const profile = profileId ? loadedProfile : null;
   const news = id ? loadedNews : [];
 
   if (!state || (!me && !league)) return null;
@@ -445,11 +446,11 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
         {tab === "log" &&
           profile !== undefined &&
-          (profile?.gamelog ? <PlayerStatTable t={profile.gamelog} /> : <Typography color="text.secondary">No game log available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
+          (profile?.gamelog ? <PlayerStatTable t={profile.gamelog} /> : <Typography color="text.secondary">No games this season, or ESPN isn&apos;t answering right now.</Typography>)}
 
         {tab === "stats" &&
           profile !== undefined &&
-          (profile && profile.stats.length > 0 ? profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />) : <Typography color="text.secondary">No season stats available. This comes from the beta server, which has to be deployed (npm run build:lambda, then terraform apply) before it can reach ESPN.</Typography>)}
+          (profile && profile.stats.length > 0 ? profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />) : <Typography color="text.secondary">{p.pos === "DEF" ? "Team defenses don't have season stats here. Their points are on the Game log tab." : "No season stats available right now."}</Typography>)}
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2, flexWrap: "wrap", rowGap: 1 }}>
@@ -491,12 +492,10 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
 export default function PlayerCardProvider({ children }: { children: ReactNode }) {
   const [card, setCard] = useState<{ p: BetaPlayer; react: ChatTargetInput | null } | null>(null);
-  const desktop = useDesktop();
   const open = useCallback((p: BetaPlayer, react?: ChatTargetInput | null) => setCard({ p, react: react ?? null }), []);
   return (
     <OpenCard.Provider value={open}>
-      {/* On a computer the whole page, header included, slides over to leave room for the side panel. */}
-      <Box sx={{ pr: card && desktop ? `${PANEL_WIDTH}px` : 0, transition: "padding-right 150ms ease" }}>{children}</Box>
+      {children}
       {card && <CardDialog key={card.p.id} p={card.p} react={card.react} onClose={() => setCard(null)} />}
     </OpenCard.Provider>
   );
