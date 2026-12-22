@@ -113,9 +113,9 @@ function kickoff(pick: (...times: number[]) => number, state: BetaState, live: L
 }
 
 /** Everything the rules need that isn't in the league state. Without an injury report, IR isn't checked. */
-async function surroundings(state: BetaState, live: LivePoints | null): Promise<AdvanceInput> {
+async function surroundings(state: BetaState, live: LivePoints | null, now: number): Promise<AdvanceInput> {
   const input: AdvanceInput = { lastKickoff: kickoff(Math.max, state, live) };
-  if (state.ss) return { ...input, firstKickoff: kickoff(Math.min, state, live), field: state.ss.field?.final ? null : await playoffField(Date.now()) };
+  if (state.ss) return { ...input, firstKickoff: kickoff(Math.min, state, live), field: state.ss.field?.final ? null : await playoffField(now) };
   input.past = pastScores(state.season);
   try {
     const injuries = await loadInjuries();
@@ -136,7 +136,7 @@ export async function settle(store: AuthStore, now: number) {
   const stored = await store.getBeta();
   if (!stored) return null;
   const live = await getLive(now);
-  const [started, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live)]);
+  const [started, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live, now)]);
   const next = step(stored.state)(stored.state, now, live, started, season, input);
   if (next === stored.state) return { state: next, version: stored.version };
   const saved = await store.putBeta(next, stored.version);
@@ -181,7 +181,7 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
     const stored = await store.getBeta();
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
     const live = await getLive(now);
-    const [espn, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live)]);
+    const [espn, season, input] = await Promise.all([kickedOff(stored.state), loadSeasonPoints(), surroundings(stored.state, live, now)]);
     const locked = new Set([...espn, ...startedFromLive(stored.state, live)]);
     const current = step(stored.state)(stored.state, now, live, locked, season, input);
     // If the week closed just now, last week's games don't lock anyone in the new one.

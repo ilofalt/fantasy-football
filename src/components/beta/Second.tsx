@@ -24,7 +24,7 @@ import { bodyText, DenseTable, Note, Section } from "./ui";
 const deadline = (ms: number) => new Date(ms).toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const names = (list: { name: string }[]) => list.map((p) => p.name).join(", ");
 
-/** My Team: what needs doing now, and the FAAB still to earn. */
+/** My Team: what needs doing now. */
 export function SecondNotes() {
   const { me, state } = useBeta();
   const ss = state?.ss;
@@ -33,9 +33,8 @@ export function SecondNotes() {
   const out = team.roster.filter((r) => eliminated(state, r));
   const byes = team.roster.filter((r) => r.slot !== "BN" && onBye(state, r));
   const leftover = team.roster.filter((r) => r.slot === "BN" && !onBye(state, r));
-  const left = BONUSES.filter((b) => !ss.earned[me!]?.includes(b.id));
   return (
-    <Stack spacing={1}>
+    <Stack spacing={1} sx={{ "&:empty": { display: "none" } }}>
       {!ss.cut && (
         <Alert severity="info">
           <strong>Pick the {SS_SPOTS} you&apos;re keeping.</strong> Whoever is in your starting spots at {deadline(ss.keepUntil)} stays, and your bench goes to
@@ -62,32 +61,41 @@ export function SecondNotes() {
       )}
       {ss.cut && leftover.length > 0 && (
         <Alert severity="warning">
-          Byes are over, so you&apos;re back to {SS_SPOTS} players. Drop someone before the {weekName(state, state.week)} round kicks off, or the app drops whoever
-          has scored the least this season.
+          Byes are over and {names(leftover)} {leftover.length === 1 ? "doesn't" : "don't"} have an open spot. Drop someone before the {weekName(state, state.week)} round
+          kicks off, or the app will. You can&apos;t add anyone until then.
         </Alert>
       )}
-      {!ss.done && left.length > 0 && (
-        <Section title="Earn FAAB" meta={`$${left.reduce((n, b) => n + b.faab, 0)} left`}>
-          <Box component="ul" sx={{ listStyle: "none", m: 0, px: { xs: 1.5, sm: 2 }, py: 0.75, display: "grid", columnGap: 2, rowGap: 0.25, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-            {BONUSES.map((b) => {
-              const done = !left.includes(b);
-              return (
-                <Stack component="li" key={b.id} direction="row" spacing={0.75} sx={{ alignItems: "center", opacity: done ? 0.55 : 1 }}>
-                  {done ? <CheckCircleIcon titleAccess="Done" color="success" sx={{ fontSize: 16 }} /> : <RadioButtonUncheckedIcon titleAccess="Not yet" sx={{ fontSize: 16, color: "text.secondary" }} />}
-                  <Typography
-                    {...(b.tab && !done ? { component: "a", href: `#${b.tab}` } : {})}
-                    sx={{ flex: 1, minWidth: 0, fontSize: bodyText, color: "inherit", textDecoration: b.tab && !done ? "underline" : "none", textUnderlineOffset: 3 }}
-                  >
-                    {b.label}
-                  </Typography>
-                  <Typography sx={{ fontSize: bodyText, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>${b.faab}</Typography>
-                </Stack>
-              );
-            })}
-          </Box>
-        </Section>
-      )}
     </Stack>
+  );
+}
+
+/** My Team: the FAAB still to earn for trying each part of the app. */
+export function SecondBonuses() {
+  const { me, state } = useBeta();
+  const ss = state?.ss;
+  if (!me || !ss || ss.done) return null;
+  const left = BONUSES.filter((b) => !ss.earned[me]?.includes(b.id));
+  if (!left.length) return null;
+  return (
+    <Section title="Earn FAAB" meta={`$${left.reduce((n, b) => n + b.faab, 0)} left`}>
+      <Box component="ul" sx={{ listStyle: "none", m: 0, px: { xs: 1.5, sm: 2 }, py: 0.75, display: "grid", columnGap: 2, rowGap: 0.25, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+        {BONUSES.map((b) => {
+          const done = !left.includes(b);
+          return (
+            <Stack component="li" key={b.id} direction="row" spacing={0.75} sx={{ alignItems: "center", opacity: done ? 0.55 : 1 }}>
+              {done ? <CheckCircleIcon titleAccess="Done" color="success" sx={{ fontSize: 16 }} /> : <RadioButtonUncheckedIcon titleAccess="Not yet" sx={{ fontSize: 16, color: "text.secondary" }} />}
+              <Typography
+                {...(b.tab && !done ? { component: "a", href: `#${b.tab}` } : {})}
+                sx={{ flex: 1, minWidth: 0, fontSize: bodyText, color: "inherit", textDecoration: b.tab && !done ? "underline" : "none", textUnderlineOffset: 3 }}
+              >
+                {b.label}
+              </Typography>
+              <Typography sx={{ fontSize: bodyText, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>${b.faab}</Typography>
+            </Stack>
+          );
+        })}
+      </Box>
+    </Section>
   );
 }
 

@@ -1,0 +1,290 @@
+import { currentMatchups } from "@/content/matchups";
+import { teamsOf } from "@/lib/season/auto";
+import { playerKey, type LivePoints } from "@/lib/live/types";
+import { addPlayer, dropPlayer, nightAfter, ownerOf, proposeTrade, respondTrade, setLineup, setTradeBlock, standings, undoMove } from "../engine";
+import { eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
+import { advanceSecond, newSecondSeason, payAll, payMoves, type SecondSeed } from "../second";
+import { seasonSchedule } from "../schedule";
+import type { BetaPlayer, BetaState, Pos, RosterEntry } from "../types";
+
+const START = Date.UTC(2027, 0, 5, 20);
+const CUT = nightAfter(Date.UTC(2027, 0, 6, 19), 0);
+const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+
+const p = (name: string, pos: Pos, team: string): BetaPlayer => ({ id: playerKey(name, team), name, pos, team });
+const at = (x: BetaPlayer, slot: string): RosterEntry => ({ ...x, slot });
+
+// Seven players each, on teams of the test's choosing, plus a bench, a kicker and a defense.
+const roster = (m: string, teams: string[]): RosterEntry[] => [
+  at(p(`${m} Qb`, "QB", teams[0]), "QB"),
+  at(p(`${m} Rba`, "RB", teams[1]), "RB"),
+  at(p(`${m} Rbb`, "RB", teams[2]), "RB"),
+  at(p(`${m} Wra`, "WR", teams[3]), "WR"),
+  at(p(`${m} Wrb`, "WR", teams[4]), "WR"),
+  at(p(`${m} Te`, "TE", teams[5]), "TE"),
+  at(p(`${m} Flex`, "WR", teams[6]), "W/R/T"),
+  at(p(`${m} Kick`, "K", teams[0]), "K"),
+  at(p(`${m} Def`, "DEF", teams[0]), "DEF"),
+  at(p(`${m} Bench`, "RB", teams[1]), "BN"),
+  at(p(`${m} Hurt`, "WR", teams[2]), "IR"),
+];
+const FIELD = { teams: ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE", "SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"], byes: ["BUF", "SF"], final: true };
+const seedOf = (rosters: Record<string, RosterEntry[]>): SecondSeed[] => Object.entries(rosters).map(([manager, r], i) => ({ manager, wins: i, roster: r }));
+const two = () => newSecondSeason(seedOf({ Al: roster("Al", ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"]), Bo: roster("Bo", ["SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"]) }), 2026, START, false);
+const cut = () => advanceSecond(two(), CUT + 1, null, undefined, null, { field: FIELD });
+const ok = (r: ReturnType<typeof dropPlayer>): BetaState => {
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+};
+const err = (r: ReturnType<typeof dropPlayer>) => (r.ok ? null : r.error);
+const id = (name: string, team: string) => playerKey(name, team);
+
+/** The live file for a round: [home, away, home score, away score] and everyone's points. */
+function round(espn: number, games: [string, string, number, number][], points: Record<string, number>, state: "pre" | "in" | "post", start: number): LivePoints {
+  const live: LivePoints = { source: "ESPN", season: 2026, seasonType: 3, week: espn, updatedAt: "", games: {}, players: {}, defenses: {} };
+  for (const [h, a, hs, as] of games) {
+    const base = { state, detail: "", start: new Date(start).toISOString() };
+    live.games[h] = { ...base, opp: a, home: true, ...(state === "pre" ? {} : { score: hs, oppScore: as }) };
+    live.games[a] = { ...base, opp: h, home: false, ...(state === "pre" ? {} : { score: as, oppScore: hs }) };
+  }
+  for (const [key, pts] of Object.entries(points)) live.players[key] = { name: key.split("|")[0], team: key.split("|")[1], points: pts, line: "" };
+  return live;
+}
+const WC: [string, string, number, number][] = [["DEN", "NE", 20, 10], ["JAX", "CIN", 20, 10], ["PIT", "KC", 10, 20], ["PHI", "SEA", 20, 10], ["DET", "GB", 20, 10], ["TB", "LAR", 10, 20]];
+const WC_AT = Date.UTC(2027, 0, 16, 21);
+const DIV: [string, string, number, number][] = [["BUF", "KC", 20, 10], ["DEN", "JAX", 20, 10], ["SF", "LAR", 20, 10], ["PHI", "DET", 20, 10]];
+const DIV_AT = Date.UTC(2027, 0, 23, 21);
+
+describe("the start and the cut to 7", () => {
+  test("Yahoo rosters come over without kickers and defenses, and nothing can be added yet", () => {
+    const s = two();
+    expect(s.teams.Al.roster).toHaveLength(9);
+    expect(s.teams.Al.roster.some((r) => r.pos === "K" || r.pos === "DEF" || r.slot === "IR")).toBe(false);
+    expect(s.teams.Al.faab).toBe(100);
+    expect(s.ss!.keepUntil).toBe(CUT);
+    expect(err(addPlayer(s, "Al", { player: p("Free Guy", "WR", "PHI") }, START, "c"))).toMatch(/open once/);
+  });
+
+  test("at the deadline starters stay and the bench clears waivers two nights later", () => {
+    expect(advanceSecond(two(), CUT - 1).ss!.cut).toBe(false);
+    const s = cut();
+    expect(s.teams.Al.roster).toHaveLength(7);
+    expect(s.onWaivers[id("Al Bench", "DEN")].until).toBe(nightAfter(CUT, 2));
+    expect(s.onWaivers[id("Al Hurt", "JAX")]).toBeTruthy();
+  });
+
+  test("a manager's own picks are kept, and an empty spot is filled from his bench", () => {
+    let s = two();
+    const slots = s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Bench" ? "RB" : r.name === "Al Rba" ? "BN" : r.name === "Al Flex" ? "BN" : r.slot }));
+    s = ok(setLineup(s, "Al", slots, START));
+    s = advanceSecond(s, CUT + 1);
+    expect(s.teams.Al.roster).toHaveLength(7);
+    expect(ownerOf(s, id("Al Bench", "DEN"))).toBe("Al");
+    // One of the two he benched fills the spot he left open; the other is on waivers.
+    expect([id("Al Rba", "DEN"), id("Al Flex", "NE")].filter((x) => ownerOf(s, x) === "Al")).toHaveLength(1);
+  });
+
+  test("the league's real rosters all cut to 7", () => {
+    const seed = teamsOf(currentMatchups).map((t) => ({
+      manager: t.manager,
+      wins: 0,
+      roster: t.players.map((x) => ({ id: playerKey(x.name, x.nflTeam), name: x.name, pos: x.position as Pos, team: x.nflTeam, slot: x.slot })),
+    }));
+    const s = advanceSecond(newSecondSeason(seed, 2026, START, false), CUT + 1);
+    expect(Object.keys(s.teams)).toHaveLength(12);
+    for (const t of Object.values(s.teams)) {
+      expect(t.roster).toHaveLength(7);
+      expect(t.roster.some((r) => r.slot === "BN")).toBe(false);
+    }
+    const weeks = seasonSchedule(s, [], { playoffs: { rounds: [] }, toiletbowl: { rounds: [] } } as never);
+    expect(weeks.map((w) => w.games.length)).toEqual([6, 6, 6, 6]);
+  });
+});
+
+describe("moves", () => {
+  test("the QB spot takes anyone, and players shuffle to make room", () => {
+    let s = cut();
+    s = ok(dropPlayer(s, "Al", id("Al Qb", "BUF"), CUT + 2));
+    // A tight end: TE and FLEX are taken, so he (or someone) goes to the QB spot.
+    s = ok(addPlayer(s, "Al", { player: p("New Te", "TE", "PHI") }, CUT + 3, "c"));
+    expect(s.teams.Al.roster).toHaveLength(7);
+    // Now a quarterback can't fit unless whoever is in that spot goes.
+    expect(err(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI") }, CUT + 4, "c"))).toMatch(/full/);
+    expect(err(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI"), dropId: id("Al Rba", "DEN") }, CUT + 4, "c"))).toMatch(/doesn't open a spot|^$/);
+  });
+
+  test("kickers, defenses and knocked-out teams' players can't be added", () => {
+    const s = cut();
+    expect(err(addPlayer(s, "Al", { player: p("Some Kicker", "K", "PHI") }, CUT + 2, "c"))).toMatch(/no kickers/);
+    expect(err(addPlayer(s, "Al", { player: p("Gone Guy", "WR", "NYJ") }, CUT + 2, "c"))).toMatch(/out of the playoffs/);
+  });
+
+  test("only players on a bye can be benched, and only two", () => {
+    let s = cut();
+    const bench = (m: string, name: string) => setLineup(s, m, s.teams[m].roster.map((r) => ({ id: r.id, slot: r.name === name ? "BN" : r.slot })), CUT + 2);
+    expect(err(bench("Al", "Al Rba"))).toMatch(/Only players on a bye/);
+    s = ok(bench("Al", "Al Qb"));
+    expect(rulesOf(s).bench).toBe(2);
+    s = ok(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI") }, CUT + 3, "c"));
+    expect(s.teams.Al.roster).toHaveLength(8);
+    // An eighth player who isn't on a bye doesn't fit, one who is does, and a third on a bye doesn't.
+    expect(err(addPlayer(s, "Al", { player: p("Extra", "WR", "PHI") }, CUT + 4, "c"))).toMatch(/full/);
+    s = ok(addPlayer(s, "Al", { player: p("Bye Two", "WR", "SF") }, CUT + 4, "c"));
+    expect(s.teams.Al.roster.filter((r) => r.slot === "BN")).toHaveLength(2);
+    expect(err(addPlayer(s, "Al", { player: p("Bye Three", "WR", "SF") }, CUT + 5, "c"))).toMatch(/full/);
+  });
+
+  test("before the NFL's field is set there's no bench at all", () => {
+    const s = advanceSecond(two(), CUT + 1, null, undefined, null, { field: { ...FIELD, final: false } });
+    expect(err(setLineup(s, "Al", s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Qb" ? "BN" : r.slot })), CUT + 2))).toMatch(/Only players on a bye/);
+    expect(eliminated(s, { team: "NYJ" })).toBe(false);
+  });
+
+  test("a trade goes through on acceptance, needs everyone to fit, and can be undone", () => {
+    let s = cut();
+    const legs = (give: string[], get: string[]) => [
+      { from: "Al", to: "Bo", players: give, picks: [], faab: 0 },
+      { from: "Bo", to: "Al", players: get, picks: [], faab: 0 },
+    ];
+    // Three for one: even with his quarterback benched on a bye, Al would have 8 to start.
+    expect(err(proposeTrade(s, "Al", { legs: legs([id("Al Rba", "DEN")], [id("Bo Rba", "PHI"), id("Bo Wra", "TB"), id("Bo Wrb", "LAR")]) }, CUT + 2, "t0"))).toMatch(/don't all fit/);
+    s = ok(proposeTrade(s, "Al", { legs: legs([id("Al Rba", "DEN")], [id("Bo Wra", "TB")]) }, CUT + 2, "t1"));
+    s = payMoves(ok(respondTrade(s, "Bo", "t1", "accept", {}, CUT + 3)));
+    expect(s.trades[0].status).toBe("completed");
+    expect(ownerOf(s, id("Bo Wra", "TB"))).toBe("Al");
+    // Offer $10 and trade $15 for Al; the trade for Bo.
+    expect([s.teams.Al.faab, s.teams.Bo.faab]).toEqual([125, 115]);
+    const done = s.log.find((l) => l.text.startsWith("Trade done"))!;
+    s = ok(undoMove(s, done.at, done.text, CUT + 4));
+    expect(ownerOf(s, id("Bo Wra", "TB"))).toBe("Bo");
+    expect(s.teams.Al.roster).toHaveLength(7);
+  });
+
+  test("bonuses are paid once, and a claim's only when it settles", () => {
+    let s = payAll(cut(), [["Al", "chat"], ["Al", "chat"]]);
+    s = payAll(s, [["Al", "chat"]]);
+    expect(s.teams.Al.faab).toBe(105);
+    s = payMoves(ok(setTradeBlock(s, "Al", [id("Al Te", "CIN")])));
+    expect(s.teams.Al.faab).toBe(110);
+    s = ok(addPlayer(s, "Al", { player: p("Bo Bench", "RB", "PHI"), dropId: id("Al Rba", "DEN"), bid: 12 }, CUT + 2, "c1"));
+    expect(s.claims).toHaveLength(1);
+    expect(s.teams.Al.faab).toBe(110);
+    s = advanceSecond(s, nightAfter(CUT, 2) + 1);
+    expect(ownerOf(s, id("Bo Bench", "PHI"))).toBe("Al");
+    expect(s.teams.Al.faab).toBe(108);
+    expect(s.teams.Al.roster).toHaveLength(7);
+  });
+});
+
+describe("the rounds", () => {
+  const afterWildCard = (extra: Record<string, number> = {}) => {
+    let s = cut();
+    s = ok(setLineup(s, "Al", s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Qb" ? "BN" : r.slot })), CUT + 2));
+    s = ok(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI") }, CUT + 3, "c"));
+    const pts = { [id("Al Rba", "DEN")]: 10.5, [id("New Qb", "PHI")]: 20, [id("Bo Rba", "PHI")]: 7, ...extra };
+    s = advanceSecond(s, WC_AT - DAY, round(1, WC, {}, "pre", WC_AT));
+    s = advanceSecond(s, WC_AT + HOUR, round(1, WC, pts, "in", WC_AT));
+    s = advanceSecond(s, WC_AT + 4 * HOUR, round(1, WC, pts, "post", WC_AT));
+    return { s, pts };
+  };
+
+  test("a started player is locked, and playoff games are what locks him", () => {
+    const s = cut();
+    const live = round(1, WC, {}, "in", WC_AT);
+    const now = advanceSecond(s, WC_AT + HOUR, live, undefined, null, { firstKickoff: WC_AT, lastKickoff: WC_AT });
+    expect(err(dropPlayer(now, "Al", id("Al Rba", "DEN"), WC_AT + HOUR, new Set(["DEN"])))).toMatch(/game has started/);
+    expect(now.weekly?.teams).toContain("DEN");
+  });
+
+  test("Wild Card closes, knocked-out teams are out, and the benched player steps in", () => {
+    const { s: open, pts } = afterWildCard();
+    expect(open.week).toBe(19);
+    const s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
+    expect(s.week).toBe(20);
+    expect(s.scores["19"]).toEqual({ Al: 30.5, Bo: 7 });
+    expect(s.ss!.out).toEqual(["CIN", "GB", "NE", "PIT", "SEA", "TB"]);
+    // Al's quarterback was on a bye and can only play QB, where New Qb is: nobody knocked out opens it,
+    // so he keeps both until the next kickoff.
+    expect(ownerOf(s, id("Al Qb", "BUF"))).toBe("Al");
+  });
+
+  test("a team over 7 once byes end can't add anyone, even with a drop, until it's back under", () => {
+    const { s: open, pts } = afterWildCard();
+    let s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
+    const later = WC_AT + 5 * DAY;
+    const add = () => addPlayer(s, "Al", { player: p("Fresh", "WR", "DEN"), dropId: id("Al Wra", "PIT") }, later, "c");
+    // Two quarterbacks for one spot: dropping knocked-out players wouldn't help, so nobody is dropped.
+    expect(s.teams.Al.roster).toHaveLength(8);
+    expect(add().ok).toBe(false);
+    s = ok(dropPlayer(s, "Al", id("Al Qb", "BUF"), later));
+    expect(s.teams.Al.roster.some((r) => r.slot === "BN")).toBe(false);
+    expect(add().ok).toBe(true);
+  });
+
+  test("a benched player takes a knocked-out player's spot by himself", () => {
+    let s = cut();
+    s = ok(addPlayer(s, "Al", { player: p("Bye Back", "WR", "SF") }, CUT + 2, "c"));
+    expect(s.teams.Al.roster).toHaveLength(8);
+    s = advanceSecond(s, WC_AT + 9 * HOUR, round(1, WC, {}, "post", WC_AT));
+    expect(s.teams.Al.roster).toHaveLength(7);
+    expect(s.teams.Al.roster.some((r) => r.slot === "BN")).toBe(false);
+    expect(ownerOf(s, id("Bye Back", "SF"))).toBe("Al");
+    expect(s.log.filter((l) => l.text.includes("a benched player took his spot"))).toHaveLength(1);
+  });
+
+  test("a team still over 7 is trimmed at the next kickoff", () => {
+    const { s: open, pts } = afterWildCard();
+    let s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
+    s = advanceSecond(s, DIV_AT + 1, round(2, DIV, {}, "in", DIV_AT), undefined, null, { firstKickoff: DIV_AT, lastKickoff: DIV_AT });
+    expect(s.teams.Al.roster.some((r) => r.slot === "BN")).toBe(false);
+    expect(fitLineup(s, s.teams.Al.roster)).toBeTruthy();
+    expect(s.teams.Al.roster.filter((r) => r.pos === "QB")).toHaveLength(1);
+  });
+
+  test("a stat correction after the round closes changes the score", () => {
+    const { s: open, pts } = afterWildCard();
+    let s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
+    s = advanceSecond(s, WC_AT + 3 * DAY, round(1, WC, { ...pts, [id("Bo Rba", "PHI")]: 8.5 }, "post", WC_AT));
+    expect(s.scores["19"].Bo).toBe(8.5);
+    expect(s.week).toBe(20);
+  });
+
+  test("it plays through the Pro Bowl week to the Super Bowl and stops, on total points", () => {
+    const { s: open, pts } = afterWildCard();
+    let s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
+    s = advanceSecond(s, DIV_AT + 9 * HOUR, round(2, DIV, { [id("Bo Rba", "PHI")]: 50 }, "post", DIV_AT));
+    expect(s.week).toBe(21);
+    const conf = Date.UTC(2027, 0, 31, 20);
+    s = advanceSecond(s, conf + 9 * HOUR, round(3, [["BUF", "DEN", 20, 10], ["SF", "PHI", 10, 20]], { [id("Bo Rba", "PHI")]: 5 }, "post", conf));
+    expect(s.week).toBe(LAST_ROUND);
+    s = advanceSecond(s, conf + 7 * DAY, round(4, [["AFC", "NFC", 20, 10]], {}, "post", conf + 6 * DAY));
+    expect(s.week).toBe(LAST_ROUND);
+    expect(s.scores["22"]).toBeUndefined();
+    const sb = Date.UTC(2027, 1, 14, 23);
+    const last = round(5, [["BUF", "PHI", 20, 10]], { [id("Bo Rba", "PHI")]: 9 }, "post", sb);
+    s = advanceSecond(s, sb + 9 * HOUR, last);
+    expect(s.ss!.done).toBe(true);
+    expect(s.week).toBe(LAST_ROUND);
+    expect(standings(s).map((r) => r.manager)[0]).toBe("Bo");
+    expect(standings(s)[0].pf).toBe(71);
+    // Nothing changes after that, however often it runs.
+    expect(advanceSecond(s, sb + DAY, last)).toBe(s);
+    expect(err(addPlayer(s, "Al", { player: p("Late", "WR", "BUF") }, sb + DAY, "c"))).toMatch(/over/);
+  });
+
+  test("a round ESPN moved past is closed with the points it had", () => {
+    const { s: open } = afterWildCard();
+    const s = advanceSecond(open, WC_AT + 5 * DAY, round(2, DIV, {}, "pre", DIV_AT));
+    expect(s.week).toBe(20);
+    expect(s.scores["19"].Al).toBe(30.5);
+  });
+});
+
+test("overBy counts who has to go", () => {
+  const s = cut();
+  const seven = s.teams.Al.roster;
+  expect(overBy(s, seven)).toBe(0);
+  expect(overBy(s, [...seven, p("X", "WR", "PHI")])).toBe(0); // the bye quarterback moves to the bench
+  expect(overBy(s, [...seven, p("X", "WR", "PHI"), p("Y", "WR", "PHI")])).toBeGreaterThan(0);
+});

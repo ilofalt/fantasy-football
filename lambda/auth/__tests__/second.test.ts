@@ -1,0 +1,146 @@
+/**
+ * @jest-environment node
+ *
+ * Second Season through the real request handler: its league and chat are its own, the beta is never
+ * touched, and it starts and runs by itself.
+ */
+import seed from "../../../public/beta/seed.json";
+import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
+import { currentMatchups } from "../../../src/content/matchups";
+import { MANAGER_NAMES } from "../core";
+import { newState } from "../../../src/lib/beta/engine";
+import { route } from "../handler";
+import { createMemoryStore } from "../memory";
+import { secondTick } from "../second";
+import type { AuthStore } from "../core";
+
+const mockStarted = jest.fn<Promise<Set<string>>, unknown[]>(async () => new Set());
+jest.mock("../beta-games", () => ({ startedTeams: (...a: unknown[]) => mockStarted(...a) }));
+jest.mock("../beta-live", () => ({ getLive: async () => null }));
+jest.mock("../beta-profile", () => ({ ...jest.requireActual("../beta-profile"), loadSeasonPoints: async () => null }));
+const mockSent: { to: string; title: string }[] = [];
+jest.mock("../notify", () => ({ ...jest.requireActual("../notify"), deliver: async (_: unknown, notes: { to: string; title: string }[]) => void mockSent.push(...notes) }));
+let mockSeeds: Record<string, number> | null = null;
+jest.mock("../beta-news", () => ({
+  ...jest.requireActual("../beta-news"),
+  cached: async (_: string, load: () => Promise<unknown>) => load(),
+  loadInjuries: async () => ({}),
+  getJson: async () => {
+    if (!mockSeeds) throw new Error("ESPN is down");
+    const entries = Object.entries(mockSeeds).map(([abbreviation, value]) => ({ team: { abbreviation }, stats: [{ name: "playoffSeed", value }] }));
+    return { children: [{ standings: { entries } }] };
+  },
+}));
+
+let store: AuthStore;
+const cookies: Record<string, string> = {};
+
+async function call(who: string | null, method: string, path: string, body?: unknown) {
+  const res = await route(store, {
+    rawPath: path,
+    headers: { "content-type": "application/json", ...(who ? { cookie: cookies[who] } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    requestContext: { http: { method } },
+  });
+  return { status: res.statusCode, body: JSON.parse(res.body), cookies: res.cookies };
+}
+const ssState = async () => (await store.getSecond())!.state;
+const OPEN = Date.UTC(2027, 0, 5, 20);
+
+beforeAll(() => jest.spyOn(console, "error").mockImplementation(() => {}));
+beforeEach(async () => {
+  store = createMemoryStore();
+  mockSent.length = 0;
+  mockSeeds = null;
+  mockStarted.mockClear();
+  await store.putBeta(newState(seed as unknown as BetaSeed, MANAGER_NAMES, 2027, Date.now()) as BetaState, 0);
+  for (const manager of ["Isaiah", "Chris"]) {
+    const r = await call(null, "POST", "/api/auth/signup", { email: `${manager.toLowerCase()}@example.com`, password: "a-long-test-pass", manager });
+    cookies[manager] = r.cookies![0].split(";")[0];
+  }
+});
+
+test("needs a login, and only the commissioner can start it", async () => {
+  expect((await call(null, "GET", "/api/ss/state")).status).toBe(401);
+  expect((await call("Chris", "GET", "/api/ss/state")).body.state).toBeNull();
+  expect((await call("Chris", "POST", "/api/ss/init", {})).status).toBe(403);
+  const r = await call("Isaiah", "POST", "/api/ss/init", {});
+  expect(r.status).toBe(200);
+  expect(Object.keys(r.body.state.teams)).toHaveLength(12);
+  expect((await call("Isaiah", "POST", "/api/ss/init", {})).status).toBe(400);
+});
+
+test("moves and chat stay out of the beta, and the first post pays $5", async () => {
+  const beta = JSON.stringify(await store.getBeta());
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const mine = (await ssState()).teams.Chris.roster[0];
+  const dropped = await call("Chris", "POST", "/api/ss/drop", { playerId: mine.id });
+  expect(dropped.status).toBe(200);
+  expect(dropped.body.state.teams.Chris.roster.some((r: { id: string }) => r.id === mine.id)).toBe(false);
+
+  await call("Chris", "POST", "/api/ss/chat", { text: "only here" });
+  await call("Chris", "POST", "/api/ss/chat", { text: "again" });
+  expect((await call("Chris", "GET", "/api/ss/chat")).body.messages).toHaveLength(2);
+  expect((await call("Chris", "GET", "/api/beta/chat")).body.messages).toHaveLength(0);
+  await call("Chris", "POST", "/api/beta/chat", { text: "beta" });
+  expect((await call("Chris", "GET", "/api/ss/chat")).body.messages).toHaveLength(2);
+  expect((await ssState()).teams.Chris.faab).toBe(105);
+  expect(JSON.stringify(await store.getBeta())).toBe(beta);
+  // Kickoffs come from the playoffs, not the regular season.
+  expect(mockStarted.mock.calls.every((c) => c[1] === 1 && c[3] === 3)).toBe(true);
+});
+
+test("a suggestion works with Second Season off, and pays once it's on", async () => {
+  expect((await call("Chris", "POST", "/api/suggestions", { text: "More roasts" })).status).toBeLessThan(300);
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  await call("Chris", "POST", "/api/suggestions", { text: "Even more roasts" });
+  expect((await ssState()).teams.Chris.faab).toBe(110);
+});
+
+test("tools that don't fit it are refused", async () => {
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  expect((await call("Isaiah", "POST", "/api/ss/next-season", {})).status).toBe(404);
+  expect((await call("Chris", "POST", "/api/ss/set-faab", { manager: "Chris", faab: 900 })).status).toBe(403);
+});
+
+describe("on its own", () => {
+  const file = { week: currentMatchups.week, status: currentMatchups.status };
+  afterEach(() => void Object.assign(currentMatchups, file));
+
+  test("nothing starts before Week 17 is final", async () => {
+    await secondTick(store, OPEN);
+    Object.assign(currentMatchups, { week: 17, status: "final" });
+    await secondTick(store, Date.UTC(2027, 0, 5, 1));
+    expect(await store.getSecond()).toBeNull();
+  });
+
+  test("it replaces a practice run once, tells everyone, cuts teams and sends one nudge", async () => {
+    await call("Isaiah", "POST", "/api/ss/init", {});
+    const practice = await ssState();
+    // The clock decides whether a start is practice; make sure this one is.
+    await store.putSecond({ ...practice, ss: { ...practice.ss!, practice: true } }, (await store.getSecond())!.version);
+    Object.assign(currentMatchups, { week: 17, status: "final" });
+    await secondTick(store, OPEN);
+    expect((await ssState()).ss!.practice).toBe(false);
+    expect(mockSent).toHaveLength(12);
+    await secondTick(store, OPEN + 60_000);
+    expect(mockSent).toHaveLength(12);
+
+    await secondTick(store, Date.UTC(2027, 0, 7, 8));
+    expect(Object.values((await ssState()).teams).every((t) => t.roster.length === 7)).toBe(true);
+
+    // The field isn't used until the regular season is over, then once, in the daytime.
+    mockSeeds = Object.fromEntries(["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"].map((t, i) => [t, i + 1]));
+    Object.assign(mockSeeds, Object.fromEntries(["SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"].map((t, i) => [t, i + 1])));
+    await secondTick(store, Date.UTC(2027, 0, 10, 20));
+    expect((await ssState()).ss!.field!.final).toBe(false);
+    await secondTick(store, Date.UTC(2027, 0, 11, 9)); // 2 AM Mountain
+    expect((await ssState()).ss!.field).toMatchObject({ final: true, byes: ["BUF", "SF"] });
+    expect(mockSent).toHaveLength(12);
+    await secondTick(store, Date.UTC(2027, 0, 11, 18));
+    const nudged = mockSent.length;
+    expect(nudged).toBeGreaterThan(12);
+    await secondTick(store, Date.UTC(2027, 0, 11, 19));
+    expect(mockSent).toHaveLength(nudged);
+  });
+});

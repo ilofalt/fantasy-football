@@ -32,7 +32,7 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, MatchupStrip } from "./Matchups";
-import { SecondNotes } from "./Second";
+import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
 
@@ -249,6 +249,8 @@ export default function TeamPanel() {
 
       <MatchupStrip manager={viewing} />
       {mine && state.ss && <SecondNotes />}
+      {/* On a phone the lineup comes first, so this goes under it. */}
+      {mine && state.ss && wide && <SecondBonuses />}
 
       {irBlock && onIr && (
         <Alert
@@ -635,6 +637,8 @@ export default function TeamPanel() {
           )}
         </Stack>
       )}
+
+      {mine && state.ss && !wide && <SecondBonuses />}
 
       {mine && fillSlot && (
         <FillSheet

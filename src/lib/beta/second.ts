@@ -160,26 +160,32 @@ function setField(state: BetaState, field: AdvanceInput["field"] | null, live: L
 
 /**
  * After the Wild Card round nobody is on a bye, so the bench goes. Benched players step into the spots of
- * players who were just knocked out. A team with too many good players left has until the next kickoff.
+ * players who were just knocked out. A team that still can't fit everyone (too many good players, or two
+ * quarterbacks) is left alone: its manager has until the next kickoff to drop someone.
  */
 function benchStepsUp(s: BetaState, now: number) {
   for (const team of Object.values(s.teams)) {
     if (!team.roster.some((r) => r.slot === "BN")) continue;
-    let fit = fitLineup(s, team.roster);
+    let left = team.roster;
+    const drops: RosterEntry[] = [];
+    let fit = fitLineup(s, left);
     while (!fit) {
-      const gone = team.roster.filter((r) => eliminated(s, r));
+      const gone = left.filter((r) => eliminated(s, r));
       if (!gone.length) break;
       // The knocked-out player whose spot lets everyone fit, or any of them.
-      const drop = gone.find((g) => fitLineup(s, team.roster.filter((r) => r !== g))) ?? gone[0];
-      removeFrom(team, drop.id);
-      log(s, "drop", `${team.manager} dropped ${drop.name} (${drop.pos} · ${drop.team}). His team is out, and a benched player took his spot.`, now);
-      fit = fitLineup(s, team.roster);
+      const drop = gone.find((g) => fitLineup(s, left.filter((r) => r !== g))) ?? gone[0];
+      drops.push(drop);
+      left = left.filter((r) => r !== drop);
+      fit = fitLineup(s, left);
     }
-    if (fit) team.roster = fit;
+    // Nobody is dropped unless it gets everyone else a spot.
+    if (!fit) continue;
+    team.roster = fit;
+    for (const d of drops) log(s, "drop", `${team.manager} dropped ${d.name} (${d.pos} · ${d.team}). His team is out, and a benched player took his spot.`, now);
   }
 }
 
-/** At a round's first kickoff, a team still over 7 loses whoever has scored the least this season. */
+/** At a round's first kickoff, a team still over 7 loses knocked-out players, then whoever has scored the least this season. */
 function lastCall(state: BetaState, season: SeasonPoints | null, firstKickoff: number | null | undefined, now: number): BetaState {
   if (!state.ss?.cut || state.week === FIRST_ROUND || !firstKickoff || now < firstKickoff) return state;
   if (!Object.values(state.teams).some((t) => t.roster.some((r) => r.slot === "BN"))) return state;
@@ -188,7 +194,7 @@ function lastCall(state: BetaState, season: SeasonPoints | null, firstKickoff: n
   for (const team of Object.values(s.teams)) {
     let fit = fitLineup(s, team.roster);
     while (!fit && team.roster.length) {
-      const byWorth = [...team.roster].sort((a, b) => worth(a) - worth(b));
+      const byWorth = [...team.roster].sort((a, b) => Number(eliminated(s, b)) - Number(eliminated(s, a)) || worth(a) - worth(b));
       const drop = byWorth.find((x) => fitLineup(s, team.roster.filter((r) => r !== x))) ?? byWorth[0];
       removeFrom(team, drop.id);
       putOnWaivers(s, drop, now);

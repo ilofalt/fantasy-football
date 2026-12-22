@@ -687,7 +687,8 @@ function Header() {
                 </Link>
                 {/* Switch to the Yahoo-replacement beta. It's for logged-in managers only, so the button is too. */}
                 {user && (
-                  <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }}>
+                  // Stacked on phones, where the league name already takes two lines and needs the width.
+                  <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: { xs: 0.375, sm: 1 } }}>
                     <SiteButton href="/beta.html" label="Beta" about="Try the Yahoo replacement beta" />
                     <SiteButton href="/ss.html" label="SS Beta" about="Second Season beta: the league's game over the NFL playoffs" />
                   </Stack>
