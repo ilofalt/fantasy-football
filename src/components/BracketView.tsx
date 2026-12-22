@@ -18,8 +18,9 @@ export type LiveScores = { week: number; teams: Record<string, { points: number;
 export type OpenGame = (week: number, a: string, b: string) => void;
 
 // The bracket drawn as a bracket: one column per week plus the winner's box, games joined by lines.
-// A round that feeds a round of the same size (Round 1 into the reseeded semifinals) is joined by
-// dashed lines, since who meets whom isn't fixed until the round is over. On a phone it's the same
+// A round that doesn't feed the next in pairs (Round 1 into the reseeded semifinals, or Second Season's
+// Wild Card round into the Divisional) is joined by dashed lines, since who meets whom isn't fixed until
+// the round is over. On a phone it's the same
 // drawing, scrolled sideways, with the placement games stacked under it. With `onOpen`, a game whose two teams are known is a button that opens
 // the matchup screen (only for weeks `canOpen` allows: ones with lineups to show). Placement games sit
 // under the bracket, each in its week's column.
@@ -214,6 +215,8 @@ function GameCard({
     const won = i === w;
     if (place)
       return { label: `Finishes ${ordinal(won ? place : place + 1)}`, color: won ? "success.main" : "text.secondary" };
+    // Lost, and went through on points. Short enough to fit beside the record and score.
+    if (game.saved === i) return { label: "Through", color: "success.main" };
     if (advances === "winner")
       return won ? { label: final ? "Champion" : "Advances", color: "success.main" } : undefined;
     if (won) return { label: final ? "Survived" : "Safe", color: "success.main" };
@@ -504,9 +507,9 @@ export default function BracketView({
         >
           {rounds.map((round, r) => {
             const next = rounds[r + 1];
-            // Into a smaller round, pairs of games meet at an elbow; into one the same size, straight across.
-            const merges = !!next && next.games.length < round.games.length;
-            const fromMerge = r > 0 && rounds[r - 1].games.length > round.games.length;
+            // Into a round half the size, pairs of games meet at an elbow; into any other, straight across.
+            const merges = !!next && next.games.length * 2 === round.games.length;
+            const fromMerge = r > 0 && rounds[r - 1].games.length === round.games.length * 2;
             const dashedOut = !!next && !merges;
             return (
               <Box

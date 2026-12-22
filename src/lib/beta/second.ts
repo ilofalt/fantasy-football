@@ -35,7 +35,9 @@ import {
   knockedOut,
   LAST_ROUND,
   liveNow,
+  losersThrough,
   ROUNDS,
+  seedOf,
   SS_SPOTS,
   weekName,
 } from "./rules";
@@ -44,7 +46,8 @@ import { FAAB_BUDGET, type BetaPlayer, type BetaState, type BetaTeam, type Roste
 // Second Season: the league's game over the real NFL playoffs, and a trial run of the app for next year.
 // Everyone starts with his Yahoo roster and keeps 7 players (his Week 17 starters unless he picks others);
 // the rest go to waivers. Only playoff games score. It's a guillotine bracket, drawn at random: lose your
-// matchup and you're out, and your whole team goes to waivers for whoever is left.
+// matchup and you're out, and your whole team goes to waivers for whoever is left. Everyone plays in the Wild
+// Card round, where the losers with the most points go through too (rules.ts has the bracket).
 // It runs on the beta's engine with its own rules (rules.ts) and its own saved state, chat included.
 // Everything here happens on its own: nobody has to open the page for their team to keep going.
 
@@ -76,10 +79,14 @@ function setDraw(s: BetaState, draw: string[], now: number) {
   log(
     s,
     "commish",
-    `The bracket was drawn at random.${byes.length ? ` First-round byes: ${byes.join(", ")}.` : ""}`,
+    `The bracket was drawn at random. ${weekName(s, FIRST_ROUND)}: ${gamesText(s, FIRST_ROUND)}.${byes.length ? ` Bye: ${byes.join(", ")}.` : ""}`,
     now,
   );
 }
+
+/** "Noah vs Ray, Bo vs Al". */
+const gamesText = (s: BetaState, week: number) =>
+  (s.matchups[String(week)] ?? []).map(([a, b]) => `${a} vs ${b}`).join(", ");
 
 /** `draw` is the bracket's order, random unless a test sets it. */
 export function newSecondSeason(
@@ -152,9 +159,20 @@ export function advanceSecond(
   return payMoves(processTrades(settleClaims(scored, now, locked), now, locked));
 }
 
-/** A league started before there was a bracket gets one, as long as no round has been played. */
+/**
+ * Until the first round is played its games follow the draw: a league started before there was a bracket
+ * gets one, and one drawn when the top of the draw had byes is paired again, so that everyone plays.
+ */
 function drawBracket(state: BetaState, now: number): BetaState {
-  if (!state.ss || state.ss.draw || state.week !== FIRST_ROUND || state.scores[String(FIRST_ROUND)]) return state;
+  if (!state.ss || state.week !== FIRST_ROUND || state.scores[String(FIRST_ROUND)]) return state;
+  if (state.ss.draw) {
+    const games = bracketGames(state, FIRST_ROUND);
+    if (JSON.stringify(games) === JSON.stringify(state.matchups[String(FIRST_ROUND)] ?? [])) return state;
+    const s = clone(state);
+    s.matchups[String(FIRST_ROUND)] = games;
+    log(s, "commish", `Everyone plays in the ${weekName(s, FIRST_ROUND)} round: ${gamesText(s, FIRST_ROUND)}.`, now);
+    return s;
+  }
   const s = clone(state);
   setDraw(s, shuffle(Object.keys(s.teams)), now);
   return s;
@@ -381,31 +399,75 @@ export const roundClosed = (state: BetaState, week: number): string | null =>
     ? `The ${weekName(state, week)} round is final, and its losers' players are already on waivers.`
     : null;
 
-/** Once a round's scores are in: its losers are out, and the next round's games are set. */
+/**
+ * Once a round's scores are in: its losers are out (in the Wild Card round, all but the ones with the most
+ * points), and the next round's games are set.
+ */
 function endRound(s: BetaState, week: number, now: number): BetaState {
   delete s.frozen?.[String(week)];
-  for (const [a, b] of s.matchups[String(week)] ?? []) {
+  const games = (s.matchups[String(week)] ?? []).map(([a, b]) => {
     const [x, y] = [weekScore(s, week, a) ?? 0, weekScore(s, week, b) ?? 0];
-    // A tie goes to the better draw.
-    const aWins = x !== y ? x > y : drawOf(s, a) < drawOf(s, b);
-    knockOut(
-      s,
-      aWins ? b : a,
-      aWins ? a : b,
-      week,
-      `${Math.max(x, y).toFixed(2)} to ${Math.min(x, y).toFixed(2)}`,
-      now,
-    );
-  }
+    // A tie goes to the better seed (in the Wild Card round, the better draw).
+    const aWins = x !== y ? x > y : seedOf(s, a) < seedOf(s, b);
+    return {
+      winner: aWins ? a : b,
+      loser: aWins ? b : a,
+      score: `${Math.max(x, y).toFixed(2)} to ${Math.min(x, y).toFixed(2)}`,
+    };
+  });
+  const saved = week === FIRST_ROUND ? reseed(s, games) : new Set<string>();
+  for (const g of games)
+    if (saved.has(g.loser))
+      log(
+        s,
+        "score",
+        `${g.winner} beat ${g.loser} ${g.score}, but that was ${saved.size === 1 ? "the best score" : `one of the ${saved.size} best scores`} among the losers, so ${g.loser} is through too.`,
+        now,
+      );
+    else knockOut(s, g.loser, g.winner, week, g.score, now);
   if (week >= LAST_ROUND) {
     s.ss!.done = true;
     return s;
   }
   s.week = week + 1;
   s.matchups[String(s.week)] = bracketGames(s, s.week);
+  if (week === FIRST_ROUND && s.matchups[String(s.week)].length)
+    log(
+      s,
+      "commish",
+      `Seeded by the ${weekName(s, week)} round. ${weekName(s, s.week)}: ${gamesText(s, s.week)}.`,
+      now,
+    );
   benchStepsUp(s, now);
   return s;
 }
+
+/**
+ * After the Wild Card round: everyone ranked by it, every winner ahead of every loser and each by points (a
+ * tie to the better draw). Returns the losers who go through: the best of them, enough to fill the bracket.
+ * Nobody meets the manager who just beat them: if one of them would, they trade places with each other.
+ */
+function reseed(s: BetaState, games: { winner: string; loser: string }[]): Set<string> {
+  const pts = (m: string) => weekScore(s, FIRST_ROUND, m) ?? 0;
+  const better = (a: string, b: string) => pts(b) - pts(a) || drawOf(s, a) - drawOf(s, b);
+  // With an odd number of managers, the one who sat out goes through with the winners.
+  const up = [...games.map((g) => g.winner), ...bracketByes(s, FIRST_ROUND)].sort(better);
+  const down = games.map((g) => g.loser).sort(better);
+  const through = down.slice(0, losersThrough(s));
+  const beat = new Map(games.map((g) => [g.loser, g.winner]));
+  const rematch = (order: string[]) => {
+    s.ss!.seeds = [...up, ...order, ...down.slice(through.length)];
+    return bracketGames(s, FIRST_ROUND + 1).some(([a, b]) => beat.get(a) === b || beat.get(b) === a);
+  };
+  // In order of points first, so they only move if they have to.
+  const order = orders(through).find((o) => !rematch(o)) ?? through;
+  s.ss!.seeds = [...up, ...order, ...down.slice(through.length)];
+  return new Set(through);
+}
+
+/** Every order of a short list, starting with the list as it is. */
+const orders = (list: string[]): string[][] =>
+  list.length <= 1 ? [list] : list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((o) => [x, ...o]));
 
 /** The guillotine: his whole team goes to waivers, and he has no more claims or trades. */
 function knockOut(s: BetaState, loser: string, winner: string, week: number, score: string, now: number) {

@@ -30,7 +30,17 @@ import type { PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { liveEntryOf, seedingOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
-import { lastWeekOf, liveNow, rulesOf, slotShort, weekName, weekShort } from "@/lib/beta/rules";
+import {
+  FIRST_ROUND,
+  lastWeekOf,
+  liveNow,
+  losersThrough,
+  rulesOf,
+  seedOf,
+  slotShort,
+  weekName,
+  weekShort,
+} from "@/lib/beta/rules";
 import type { BetaPlayer, Pos, RosterEntry } from "@/lib/beta/types";
 import type { NflGame } from "@/lib/beta/client";
 import { finalLine, liveLine, playerKey } from "@/lib/live/types";
@@ -813,7 +823,9 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
           {week === state.week ? (state.ss ? " (this round)" : " (this week)") : ""}.
         </strong>{" "}
         {state.ss
-          ? "Lose and your whole team goes to waivers. "
+          ? week === FIRST_ROUND && losersThrough(state)
+            ? `Win and you're through. So are the ${losersThrough(state)} losers with the most points; the rest are out, and their teams go to waivers. `
+            : "Lose and your whole team goes to waivers. "
           : sw.kind === "postseason"
             ? "Playoffs and Toilet Bowl. "
             : "Regular season. "}
@@ -848,6 +860,7 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
           />
         ))}
       </Box>
+      {state.ss && week === FIRST_ROUND && <BestLosers games={sw.games} week={week} />}
       {sw.byes.length > 0 && (
         <Box>
           <Typography
@@ -913,6 +926,68 @@ function ByeCard({ manager, week, mine }: { manager: string; week: number; mine:
         </Typography>
       </Stack>
     </Card>
+  );
+}
+
+/**
+ * Second Season's Wild Card round: everyone losing their game, by points. The best few go through, so a game
+ * that's lost is still worth chasing. Live while the round is on, and final once it's closed.
+ */
+function BestLosers({ games, week }: { games: ScheduleGame[]; week: number }) {
+  const { state, me } = useBeta();
+  const score = useTeamScore();
+  if (!state) return null;
+  const through = losersThrough(state);
+  const final = state.scores[String(week)] !== undefined;
+  const rows = games
+    .flatMap((g) => {
+      const [a, b] = g.sides.map((s) => s.manager);
+      if (!a || !b) return [];
+      const [x, y] = [score(week, a).points, score(week, b).points];
+      if (x === null && y === null) return [];
+      const [pa, pb] = [x ?? 0, y ?? 0];
+      // A tie goes to the better seed, as when the round is closed.
+      const aLoses = pa !== pb ? pa < pb : seedOf(state, a) > seedOf(state, b);
+      return [aLoses ? { manager: a, points: pa, to: b } : { manager: b, points: pb, to: a }];
+    })
+    .sort((p, q) => q.points - p.points || seedOf(state, p.manager) - seedOf(state, q.manager));
+  if (!through || !rows.length) return null;
+  const isThrough = (m: string, i: number) => (final ? state.ss?.gone?.[m] !== week : i < through);
+  return (
+    <Section
+      title="Best losers"
+      meta={final ? `The top ${through} went through` : `The top ${through} go through · as it stands`}
+    >
+      <DenseTable>
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ width: 32 }}>#</TableCell>
+            <TableCell>Manager</TableCell>
+            <TableCell>{final ? "Lost to" : "Losing to"}</TableCell>
+            <TableCell align="right">Points</TableCell>
+            <TableCell align="right" />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((r, i) => {
+            const ok = isThrough(r.manager, i);
+            return (
+              <TableRow key={r.manager} selected={r.manager === me} data-testid="best-loser">
+                <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
+                <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>{r.manager}</TableCell>
+                <TableCell sx={{ color: "text.secondary" }}>{r.to}</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  {fmt(r.points)}
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, color: ok ? "success.main" : "error.main" }}>
+                  {ok ? "Through" : "Out"}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </DenseTable>
+    </Section>
   );
 }
 

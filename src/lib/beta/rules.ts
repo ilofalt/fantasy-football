@@ -15,8 +15,9 @@ import type { LivePoints } from "../live/types";
 
 // What differs between the leagues the app can run. The beta (and the league site) use the league's own
 // settings. Second Season (/ss.html, `state.ss`) is the same app and the same engine over the real NFL
-// playoffs: a 12-man guillotine bracket (lose and your whole team goes to waivers) with 7 spots, no kickers
-// or defenses, no IR, and a bench only for players on a bye. Pages and the
+// playoffs: a 12-man guillotine bracket (lose and your whole team goes to waivers, though the Wild Card
+// round's best losers go through) with 7 spots, no kickers or defenses, no IR, and a bench only for players
+// on a bye. Pages and the
 // engine ask rulesOf(state) instead of reading the constants, so a change to one shows up in both.
 
 export interface Rules {
@@ -206,30 +207,60 @@ export const liveNow = (
 
 // --- The bracket ---------------------------------------------------------------
 
-/** Where each draw number sits in a 16-spot bracket. With 12 managers, the four empty spots are the top four's byes. */
-const SPOTS = [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11];
+// Everyone plays in the Wild Card round, paired from the random draw: 1 vs 12, 2 vs 11 and so on. Its
+// winners go through, and so do the losers who scored the most, enough to make 8 (with 12 managers, the
+// best 2 of the 6). The rest are out. The 8 are seeded by that round, every winner ahead of every loser,
+// and play a fixed bracket from there: 1 vs 8, 4 vs 5, 2 vs 7, 3 vs 6. The best losers trade places if one
+// would otherwise meet the manager who just beat them (second.ts, reseed).
+
+/** Managers left after the Wild Card round: one per spot in the bracket for the rounds after it. */
+export const SS_FIELD = 2 ** (ROUNDS.length - 1);
+
+/** Where each seed sits in that bracket of 8. */
+const SPOTS = [1, 8, 4, 5, 2, 7, 3, 6];
 
 export const KNOCKED_OUT = "You've been knocked out of Second Season, so your team is on waivers.";
 
 /** Second Season: he lost his matchup in some round. */
 export const knockedOut = (state: Pick<BetaState, "ss">, manager: string) => state.ss?.gone?.[manager] !== undefined;
 
-/** His number in the draw (1 is best), which also breaks ties. */
+/** His number in the draw (1 is best), which breaks ties in the Wild Card round. */
 export const drawOf = (state: Pick<BetaState, "ss">, manager: string) => (state.ss?.draw?.indexOf(manager) ?? -1) + 1;
+
+/**
+ * His place once the Wild Card round is over (everyone ranked by it, 1 is best), or until then his number in
+ * the draw. It's the number the bracket shows, and it breaks ties.
+ */
+export const seedOf = (state: Pick<BetaState, "ss">, manager: string) =>
+  state.ss?.seeds ? state.ss.seeds.indexOf(manager) + 1 : drawOf(state, manager);
+
+/** How many of the Wild Card round's losers go through: 2 with 12 managers. */
+export const losersThrough = (state: Pick<BetaState, "ss">) =>
+  Math.max(0, Math.min(SS_FIELD, state.ss?.draw?.length ?? 0) - Math.ceil((state.ss?.draw?.length ?? 0) / 2));
 
 /**
  * A round's spots, top to bottom. Each side lists who can still land there: one manager once it's settled,
  * more while earlier rounds are being played, and none for a bye.
  */
 export function bracketPairs(state: Pick<BetaState, "ss">, week: number): [string[], string[]][] {
-  const { draw, gone = {} } = state.ss ?? {};
+  const { draw, seeds, gone = {} } = state.ss ?? {};
   const round = ROUNDS.findIndex((r) => r.week === week);
   if (!draw || round < 0) return [];
-  const half = 2 ** round;
-  const side = (from: number) =>
-    SPOTS.slice(from, from + half)
-      .map((n) => draw[n - 1])
-      .filter((m) => m !== undefined && (gone[m] ?? Infinity) >= week);
+  // The Wild Card round, from the draw. With an odd number of managers, the one in the middle sits it out.
+  if (round === 0) {
+    const n = draw.length;
+    return Array.from({ length: Math.ceil(n / 2) }, (_, i) => [[draw[i]], n - 1 - i > i ? [draw[n - 1 - i]] : []]);
+  }
+  const alive = (m: string | undefined): m is string => m !== undefined && (gone[m] ?? Infinity) >= week;
+  // Until the Wild Card round is over, anyone still in could land in any spot that will be filled.
+  const anyone = draw.filter(alive);
+  const filled = Math.min(SS_FIELD, draw.length);
+  const half = 2 ** (round - 1);
+  const side = (from: number) => {
+    const spots = SPOTS.slice(from, from + half);
+    if (!seeds) return spots.some((n) => n <= filled) ? anyone : [];
+    return spots.map((n) => seeds[n - 1]).filter(alive);
+  };
   return Array.from({ length: SPOTS.length / (2 * half) }, (_, i) => [side(2 * half * i), side(2 * half * i + half)]);
 }
 

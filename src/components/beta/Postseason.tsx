@@ -31,9 +31,10 @@ const TOILET_RULES = [
 ];
 
 const SECOND_RULES = [
-  "The bracket was drawn at random. The top 4 have a bye in the Wild Card round.",
+  "The bracket was drawn at random. Everyone plays in the Wild Card round: 1 vs 12, 2 vs 11 and so on.",
   "Win and you move on. Lose and you're out, and your whole team goes to waivers for whoever is left.",
-  "A tie goes to the better draw.",
+  "In the Wild Card round, the 2 losers with the most points go through too. The 8 left are seeded by that round, winners first, and the bracket is set from there. Neither loser plays the manager who just beat them: if one would, the two swap places.",
+  "A tie goes to the better draw in the Wild Card round, and the better seed after it.",
 ];
 
 function Rules({ rules }: { rules: string[] }) {

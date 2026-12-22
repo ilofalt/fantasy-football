@@ -13,6 +13,7 @@ import {
   standings,
   undoMove,
 } from "../engine";
+import { secondBracket } from "../brackets";
 import { bracketByes, eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
 import { advanceSecond, finalizeRound, newSecondSeason, payAll, payMoves, type SecondSeed } from "../second";
 import { seasonSchedule } from "../schedule";
@@ -160,8 +161,11 @@ describe("the start and the cut to 7", () => {
       expect(t.roster.some((r) => r.slot === "BN")).toBe(false);
     }
     const weeks = seasonSchedule(s, [], { playoffs: { rounds: [] }, toiletbowl: { rounds: [] } } as never);
-    expect(weeks.map((w) => w.games.length)).toEqual([4, 4, 2, 1]);
-    expect(weeks[0].byes).toHaveLength(4);
+    expect(weeks.map((w) => w.games.length)).toEqual([6, 4, 2, 1]);
+    expect(weeks.flatMap((w) => w.byes)).toEqual([]);
+    // Everyone has a Wild Card game; who plays whom after it waits for its scores.
+    expect(weeks[0].games.every((g) => g.source === "beta")).toBe(true);
+    expect(weeks[1].games.every((g) => g.source === "tbd" && g.sides[0].label === "To be decided")).toBe(true);
   });
 });
 
@@ -428,15 +432,80 @@ describe("the guillotine", () => {
   const close = (s: BetaState, scores: Record<string, number>, now: number) =>
     ok(finalizeRound(s, s.week, Object.fromEntries(M.map((m) => [m, scores[m] ?? 0])), now));
 
-  test("the top four in the draw have a bye, and the rest are paired 5-12, 6-11, 7-10 and 8-9", () => {
+  test("everyone plays in the Wild Card round, paired 1-12, 2-11 and so on", () => {
     const s = twelve();
     expect(s.matchups["19"]).toEqual([
+      ["A", "L"],
+      ["B", "K"],
+      ["C", "J"],
+      ["D", "I"],
+      ["E", "H"],
+      ["F", "G"],
+    ]);
+    expect(bracketByes(s, 19)).toEqual([]);
+    expect(s.log.some((l) => /drawn at random\. Wild Card: A vs L, B vs K/.test(l.text))).toBe(true);
+  });
+
+  test("the 2 best losers go through, seeded behind every winner, and the bracket is set from there", () => {
+    // H loses to E but outscores four winners; G edges I for the last spot.
+    const s = close(
+      twelve(),
+      { A: 90, L: 0, B: 80, K: 0, C: 70, J: 5, D: 60, I: 10, E: 95, H: 85, F: 40, G: 30 },
+      WC_AT,
+    );
+    expect(Object.keys(s.ss!.gone!).sort()).toEqual(["I", "J", "K", "L"]);
+    expect(s.ss!.seeds).toEqual(["E", "A", "B", "C", "D", "F", "H", "G", "I", "J", "K", "L"]);
+    expect(s.teams.H.roster).toHaveLength(7);
+    expect(s.log.some((l) => l.text.startsWith("E beat H 95.00 to 85.00, but that was one of the 2 best"))).toBe(true);
+    // 1 vs 8, 4 vs 5, 2 vs 7, 3 vs 6.
+    expect(s.matchups["20"]).toEqual([
+      ["E", "G"],
+      ["C", "D"],
+      ["A", "H"],
+      ["B", "F"],
+    ]);
+    // The bracket shows everyone by that order now, and H as through.
+    const { bracket } = secondBracket(s);
+    const wc = bracket.rounds[0].games;
+    expect(wc).toHaveLength(6);
+    const eh = wc.find((g) => g.scores?.join() === "95,85")!;
+    expect(eh.slots).toEqual([{ seed: 1 }, { seed: 7 }]);
+    expect(eh.saved).toBe(1);
+    expect(wc.filter((g) => g.saved !== undefined)).toHaveLength(2);
+    const weeks = seasonSchedule(s, [], { playoffs: { rounds: [] }, toiletbowl: { rounds: [] } } as never);
+    expect(weeks[2].games.map((g) => g.sides.map((x) => x.label))).toEqual([
+      ["E or G", "C or D"],
+      ["A or H", "B or F"],
+    ]);
+  });
+
+  test("a best loser never meets the manager who just beat them: the two trade places", () => {
+    // K loses to B by a point and has the most of the losers, so by points alone he'd play B again (2 vs 7).
+    const s = close(
+      twelve(),
+      { A: 150, L: 50, B: 140, K: 139, C: 100, J: 40, D: 90, I: 30, E: 80, H: 70, F: 60, G: 20 },
+      WC_AT,
+    );
+    expect(s.ss!.seeds!.slice(0, 8)).toEqual(["A", "B", "C", "D", "E", "F", "H", "K"]);
+    expect(s.matchups["20"]).toEqual([
+      ["A", "K"],
+      ["D", "E"],
+      ["B", "H"],
+      ["C", "F"],
+    ]);
+  });
+
+  test("a first round drawn with byes is paired again so that everyone plays", () => {
+    const old = twelve();
+    old.matchups["19"] = [
       ["H", "I"],
       ["E", "L"],
       ["G", "J"],
       ["F", "K"],
-    ]);
-    expect(bracketByes(s, 19)).toEqual(["A", "D", "B", "C"]);
+    ];
+    const s = advanceSecond(old, CUT + 2);
+    expect(s.matchups["19"]).toHaveLength(6);
+    expect(advanceSecond(s, CUT + 3)).toBe(s);
   });
 
   test("a loser's whole team goes to waivers, with his claims and offers, and he can't do anything", () => {
@@ -456,8 +525,9 @@ describe("the guillotine", () => {
       ),
     );
     s = ok(addPlayer(s, "I", { player: p("A Bench", "RB", "DEN"), dropId: rb("I"), bid: 5 }, CUT + 3, "c"));
-    s = close(s, { H: 90, E: 80, G: 70, F: 60 }, WC_AT);
-    expect(s.ss!.gone).toEqual({ I: 19, L: 19, J: 19, K: 19 });
+    // The winners A-F, and of the losers, G and H have the most.
+    s = close(s, { A: 1, B: 1, C: 1, D: 1, E: 1, F: 1, G: 0.5, H: 0.5 }, WC_AT);
+    expect(s.ss!.gone).toEqual({ L: 19, K: 19, J: 19, I: 19 });
     expect(s.teams.I.roster).toHaveLength(0);
     expect(s.onWaivers[rb("I")].until).toBe(nightAfter(WC_AT, 2));
     expect(s.claims).toHaveLength(0);

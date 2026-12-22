@@ -36,7 +36,8 @@ const deadline = (ms: number) =>
   });
 const names = (list: { name: string }[]) => list.map((p) => p.name).join(", ");
 
-const WELCOME_KEY = "ss-guillotine-rules-seen";
+// A new key whenever the rules change, so everyone sees them again: v2 has no byes and the best losers.
+const WELCOME_KEY = "ss-guillotine-rules-seen-v2";
 
 const WELCOME: [string, string][] = [
   [
@@ -49,7 +50,7 @@ const WELCOME: [string, string][] = [
   ],
   [
     "Four rounds",
-    "Wild Card, Divisional, Conference Championships, Super Bowl. The top 4 in the draw skip the first round. Last one standing wins.",
+    "Wild Card, Divisional, Conference Championships, Super Bowl. Everyone plays the Wild Card round, and the 2 losers with the most points get a second life. Last one standing wins.",
   ],
   [
     "Your team",
@@ -312,8 +313,8 @@ export function SecondStandings({ state }: { state: BetaState }) {
         </TableBody>
       </DenseTable>
       <Note>
-        Points only set the order here: winning your matchup is what keeps you in. None of this goes in the
-        league&apos;s history.
+        Winning your matchup is what keeps you in, except in the Wild Card round, where the 2 losers with the most
+        points go through too. Otherwise points only set the order here. None of this goes in the league&apos;s history.
       </Note>
     </Section>
   );
@@ -322,7 +323,7 @@ export function SecondStandings({ state }: { state: BetaState }) {
 export const SECOND_RULES: [string, string][] = [
   [
     "The game",
-    "A guillotine bracket over the NFL playoffs. All 12 managers are drawn at random, and only NFL playoff games count. Win your matchup and you move on; lose and you're out. The last one standing after the Super Bowl wins. None of it counts in the league's history, records or all-time series.",
+    "A guillotine bracket over the NFL playoffs. All 12 managers are drawn at random, and only NFL playoff games count. Win your matchup and you move on; lose and you're out, unless it's the Wild Card round and you're one of the 2 losers with the most points. The last one standing after the Super Bowl wins. None of it counts in the league's history, records or all-time series.",
   ],
   [
     "Guillotine",
@@ -330,7 +331,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Bracket",
-    "12 managers, then 8, 4 and 2: Wild Card, Divisional, Conference Championships and Super Bowl. The top 4 in the draw have a bye in the Wild Card round. A tie goes to the better draw. A round is final when it closes, a few hours after its last game, so later stat corrections don't change it.",
+    "12 managers, then 8, 4 and 2: Wild Card, Divisional, Conference Championships and Super Bowl. Everyone plays in the Wild Card round, paired from the draw: 1 vs 12, 2 vs 11 and so on. The 6 winners go through, and so do the 2 losers with the most points. Those 8 are seeded by the Wild Card round, every winner ahead of every loser and then by points, and the bracket is set from there: 1 vs 8, 4 vs 5, 2 vs 7, 3 vs 6. If one of the 2 losers would play the manager who just beat them, the two swap places. A tie goes to the better draw in the Wild Card round and the better seed after it. A round is final when it closes, a few hours after its last game, so later stat corrections don't change it.",
   ],
   [
     "Your team",

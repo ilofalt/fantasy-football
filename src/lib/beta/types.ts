@@ -198,8 +198,14 @@ export interface SecondSeason {
   field?: { teams: string[]; byes: string[]; final: boolean };
   /** NFL teams knocked out so far. */
   out?: string[];
-  /** The bracket: managers in the order they were drawn. The first four have a bye in the Wild Card round. */
+  /** The bracket: managers in the order they were drawn. The Wild Card round pairs them 1 vs 12, 2 vs 11 and so on. */
   draw?: string[];
+  /**
+   * Everyone ranked by the Wild Card round once it's over: its winners, then its losers, each by points. The
+   * first 8 (the winners and the best losers) play on, seeded in this order. The best losers trade places if
+   * one would otherwise meet the manager who just beat them.
+   */
+  seeds?: string[];
   /** Managers who have lost, and the round (its week) they lost in. Their players went to waivers. */
   gone?: Record<string, number>;
   /** The FAAB bonuses each manager has been paid (BONUSES). */

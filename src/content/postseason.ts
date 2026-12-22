@@ -33,6 +33,8 @@ export interface BracketGame {
   slots: [Slot, Slot];
   /** Final scores in slot order, once the game is over. */
   scores?: [number, number];
+  /** Second Season: the slot that lost and went through anyway, as one of the Wild Card round's best losers. */
+  saved?: 0 | 1;
 }
 
 export interface BracketRound {

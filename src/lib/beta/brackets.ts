@@ -2,7 +2,7 @@ import { placeLabel, type BracketGame, type PostseasonBracket, type Slot } from 
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { fillBracket, type Results } from "@/lib/season/auto";
 import { standings, weekScore } from "./engine";
-import { bracketByes, bracketPairs, drawOf, ROUNDS } from "./rules";
+import { bracketByes, bracketPairs, ROUNDS, seedOf } from "./rules";
 import { openSpot } from "./schedule";
 import type { BetaState, Bracket, Game } from "./types";
 
@@ -62,14 +62,18 @@ export function betaBracket(
 
 const ROUND_NAMES = ["Round 1", "Quarterfinals", "Semifinals", "Championship"];
 
-/** Second Season's bracket, seeded by the draw. `done` is as in betaBracket. */
+/**
+ * Second Season's bracket: numbered by the draw until the Wild Card round is over, then by how everyone
+ * finished it. `done` is as in betaBracket.
+ */
 export function secondBracket(
   state: BetaState,
   done: Record<string, number> = {},
 ): { bracket: PostseasonBracket; seeded: SeededTeam[] } {
+  const gone = state.ss?.gone ?? {};
   const seeded = standings(state)
     .map((r) => ({
-      seed: drawOf(state, r.manager),
+      seed: seedOf(state, r.manager),
       manager: r.manager,
       wins: r.w,
       losses: r.l,
@@ -87,18 +91,24 @@ export function secondBracket(
       .filter(([a, b]) => a.length && b.length)
       .map((pair): BracketGame => {
         const slot = (side: string[]): Slot =>
-          side.length === 1 ? { seed: drawOf(state, side[0]) } : { label: openSpot(side) };
+          side.length === 1 ? { seed: seedOf(state, side[0]) } : { label: openSpot(side) };
         const score = (side: string[]) =>
           side.length === 1
             ? (weekScore(state, week, side[0]) ?? (week === state.week ? done[side[0]] : undefined))
             : undefined;
         const [x, y] = pair.map(score);
+        // A loser who wasn't knocked out (one of the Wild Card round's best losers), once the round is closed.
+        const worse = seedOf(state, pair[0][0]) > seedOf(state, pair[1][0]) ? 0 : 1;
+        const loser = x === undefined || y === undefined ? null : x !== y ? (x < y ? 0 : 1) : worse;
+        const saved =
+          loser !== null && state.scores[String(week)] && (gone[pair[loser][0]] ?? Infinity) > week ? loser : null;
         return {
           slots: [slot(pair[0]), slot(pair[1])],
           ...(x !== undefined && y !== undefined ? { scores: [x, y] } : {}),
+          ...(saved !== null ? { saved } : {}),
         };
       }),
-    byes: bracketByes(state, week).map((m) => drawOf(state, m)),
+    byes: bracketByes(state, week).map((m) => seedOf(state, m)),
   }));
   return { bracket: { advances: "winner", rounds }, seeded };
 }
