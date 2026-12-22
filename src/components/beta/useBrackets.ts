@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { LiveScores } from "@/components/BracketView";
 import { playoffBracket, toiletBowlBracket, type PostseasonBracket } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
-import { betaBracket } from "@/lib/beta/brackets";
+import { betaBracket, secondBracket } from "@/lib/beta/brackets";
 import { seedingOf } from "@/lib/beta/engine";
 import { useBeta } from "./BetaContext";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
@@ -38,8 +38,13 @@ export function useBetaBrackets(): BetaBracketData | null {
   const doneKey = JSON.stringify(done);
   const filled = useMemo(() => {
     if (!state) return null;
-    const seeded = seedingOf(state);
     const over = JSON.parse(doneKey) as Record<string, number>;
+    if (state.ss) {
+      // One bracket of its own, and no Toilet Bowl.
+      const { bracket, seeded } = secondBracket(state, over);
+      return { seeded, playoffs: bracket, toiletbowl: { advances: "loser" as const, rounds: [] } };
+    }
+    const seeded = seedingOf(state);
     return {
       seeded,
       playoffs: betaBracket(playoffBracket, "playoffs", state, seeded, over),

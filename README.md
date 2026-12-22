@@ -80,9 +80,9 @@ The old Yahoo API path (`scripts/yahoo-auth.mjs`, `lambda/scoreboard/yahoo.ts`, 
 
 ## Second Season
 
-The **SS Beta** button opens `/ss.html`: the league's game over the real NFL playoffs, and a trial run of the app for next year. It's the beta's pages and engine with `state.ss` set, so changes to the look or to a shared page apply to it too. `useBeta().second` is true there.
+The **SS Beta** button opens `/ss.html`: a 12-man guillotine bracket over the real NFL playoffs, and a trial run of the app for next year. The bracket is drawn at random (`ss.draw`, the top 4 get a bye). Lose your matchup and you're out (`ss.gone`): your whole team goes to waivers. A pop-up explains it the first time each browser opens the page (`SecondWelcome`). It's the beta's pages and engine with `state.ss` set, so changes to the look or to a shared page apply to it too. `useBeta().second` is true there.
 
-- [`src/lib/beta/rules.ts`](src/lib/beta/rules.ts): what differs per league. Use `rulesOf(state)`, `weekName` and `liveNow` instead of the constants in `types.ts`. [`src/lib/beta/second.ts`](src/lib/beta/second.ts): the cut to 7, scoring, eliminated teams, the bye bench and FAAB bonuses.
+- [`src/lib/beta/rules.ts`](src/lib/beta/rules.ts): what differs per league. Use `rulesOf(state)`, `weekName` and `liveNow` instead of the constants in `types.ts`. [`src/lib/beta/second.ts`](src/lib/beta/second.ts): the draw, the cut to 7, scoring, knocking out losers, eliminated NFL teams, the bye bench and FAAB bonuses. A round's result is final when it closes; later stat corrections don't change it, because the loser's players are already on waivers.
 - Its data is `SS#STATE` and `SS#CHAT`, served by `/api/ss/*` ([`lambda/auth/second.ts`](lambda/auth/second.ts)), which runs the beta's code on a store of its own. Weeks 19-22 are the four rounds; ESPN's week 4 is the Pro Bowl.
 - The lineup is a superflex, 2 RB, 2 WR, TE and FLEX. The superflex sits in the QB spot, is saved as the `QB` slot and takes any position.
 - **It never counts in the league's history.** Its results stay in `SS#STATE`: don't add them to `src/content/history`, the records, the all-time series, trading cards or recaps.

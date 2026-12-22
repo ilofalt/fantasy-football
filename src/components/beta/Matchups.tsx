@@ -583,7 +583,7 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
         ))}
       </Tabs>
       <Typography variant="body2" color="text.secondary" sx={{ order: { xs: 1, sm: 0 }, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
-        <strong>{weekName(state, week)}{week === state.week ? (state.ss ? " (this round)" : " (this week)") : ""}.</strong> {state.ss ? "Total points win Second Season; matchups are for bragging rights. " : sw.kind === "postseason" ? "Playoffs and Toilet Bowl. " : "Regular season. "}
+        <strong>{weekName(state, week)}{week === state.week ? (state.ss ? " (this round)" : " (this week)") : ""}.</strong> {state.ss ? "Lose and your whole team goes to waivers. " : sw.kind === "postseason" ? "Playoffs and Toilet Bowl. " : "Regular season. "}
         {sw.games[0]?.source === "yahoo"
           ? league
             ? "Yahoo's final scores. Tap a game to see both lineups."
@@ -604,7 +604,7 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
       {sw.byes.length > 0 && (
         <Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: { xs: 0.5, sm: 1 }, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
-            <strong>On a bye.</strong> Points still count toward the Most Points prize.
+            <strong>On a bye.</strong> {state.ss ? "Through to the next round, whatever they score." : "Points still count toward the Most Points prize."}
           </Typography>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: { xs: 0.75, sm: 1.5 } }}>
             {sw.byes.map((m) => (
@@ -772,6 +772,7 @@ export function BetaSchedule() {
     const g = gameFor(w, m);
     if (g) return { text: g.sides[1].manager ?? "TBD", game: g };
     if (w.byes.includes(m)) return { text: "Bye", game: null };
+    if ((state.ss?.gone?.[m] ?? Infinity) < w.week) return { text: "Out", game: null };
     if (w.games.some((x) => x.source === "tbd")) return { text: "TBD", game: null };
     return { text: "–", game: null };
   };
@@ -901,7 +902,9 @@ export function MatchupStrip({ manager }: { manager: string }) {
   if (!g) {
     return sw.byes.includes(manager) ? (
       <Typography variant="body2" color="text.secondary">
-        {manager} is on a bye in Week {state.week}. Points still count toward the Most Points prize.
+        {state.ss
+          ? `${manager} has a bye in the ${weekName(state, state.week)} round and is through to the next one.`
+          : `${manager} is on a bye in Week ${state.week}. Points still count toward the Most Points prize.`}
       </Typography>
     ) : null;
   }

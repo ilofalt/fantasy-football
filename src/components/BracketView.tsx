@@ -139,6 +139,7 @@ function GameCard({
   place,
   live,
   week,
+  weekLabel,
   byeSeed,
   onOpen,
 }: {
@@ -151,6 +152,7 @@ function GameCard({
   place?: number;
   live?: LiveScores;
   week: number;
+  weekLabel: (week: number) => string;
   byeSeed: (seed: number) => boolean;
   onOpen?: () => void;
 }) {
@@ -177,7 +179,7 @@ function GameCard({
     <Box
       data-testid="bracket-game"
       {...(onOpen
-        ? { component: ButtonBase, onClick: onOpen, "aria-label": `Open ${nameA} vs. ${nameB}, Week ${week}` }
+        ? { component: ButtonBase, onClick: onOpen, "aria-label": `Open ${nameA} vs. ${nameB}, ${weekLabel(week)}` }
         : {})}
       sx={{
         width: "100%",
@@ -227,7 +229,7 @@ function GameCard({
 }
 
 /** The box at the end: who won it all (or, in the Toilet Bowl, who lost it all). */
-function EndBox({ bracket, seeded }: { bracket: PostseasonBracket; seeded: SeededTeam[] }) {
+function EndBox({ bracket, seeded, weekLabel, championLabel }: { bracket: PostseasonBracket; seeded: SeededTeam[]; weekLabel: (week: number) => string; championLabel: string }) {
   const final = bracket.rounds[bracket.rounds.length - 1]?.games[0];
   const w = final ? winnerIndex(final) : null;
   const pick = w === null ? null : bracket.advances === "winner" ? w : ((1 - w) as 0 | 1);
@@ -252,7 +254,7 @@ function EndBox({ bracket, seeded }: { bracket: PostseasonBracket; seeded: Seede
       {playoffs ? <EmojiEventsIcon sx={{ color: "#b8860b", fontSize: 32 }} /> : <WcIcon sx={{ color: "error.main", fontSize: 32 }} />}
       <Typography sx={{ fontFamily: "var(--font-display), 'Oswald', sans-serif", fontWeight: 700, fontSize: "1.15rem", lineHeight: 1.2 }}>{who ?? "TBD"}</Typography>
       <Typography color="text.secondary" sx={{ fontSize: "0.72rem" }}>
-        {who ? (playoffs ? "League champion" : "Lost the Toilet Bowl") : `Decided Week ${bracket.rounds[bracket.rounds.length - 1]?.week}`}
+        {who ? (playoffs ? championLabel : "Lost the Toilet Bowl") : `Decided ${weekLabel(bracket.rounds[bracket.rounds.length - 1]?.week)}`}
       </Typography>
     </Stack>
   );
@@ -269,6 +271,8 @@ export default function BracketView({
   live,
   onOpen,
   canOpen = () => true,
+  weekLabel = (week) => `Week ${week}`,
+  championLabel = "League champion",
 }: {
   bracket: PostseasonBracket;
   seeded: SeededTeam[];
@@ -278,6 +282,9 @@ export default function BracketView({
   onOpen?: OpenGame;
   /** Whether a week's games can be opened (a week with lineups to show). */
   canOpen?: (week: number) => boolean;
+  /** What to call a week, where they aren't numbered (Second Season's rounds). */
+  weekLabel?: (week: number) => string;
+  championLabel?: string;
 }) {
   const phone = useMediaQuery((t: Theme) => t.breakpoints.down("sm"));
   const managerOf = (slot: Slot) => ("seed" in slot ? seeded.find((t) => t.seed === slot.seed)?.manager : undefined);
@@ -303,6 +310,7 @@ export default function BracketView({
       final={r === last}
       live={live}
       week={rounds[r].week}
+      weekLabel={weekLabel}
       byeSeed={byeSeed}
       onOpen={openerFor(g, rounds[r].week)}
     />
@@ -318,6 +326,7 @@ export default function BracketView({
       place={g.place}
       live={live}
       week={g.week}
+      weekLabel={weekLabel}
       byeSeed={byeSeed}
       onOpen={openerFor(g, g.week)}
     />
@@ -368,7 +377,7 @@ export default function BracketView({
                 sx={{ display: "grid", gridColumn: r + 1, gridRow: "1 / span 3", gridTemplateRows: "subgrid" }}
               >
                 <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}>
-                  Week {round.week} · {round.name}
+                  {weekLabel(round.week)} · {round.name}
                 </Typography>
                 <Box sx={{ display: "flex", flexDirection: "column", position: "relative" }}>
                   {round.games.map((g, i) => (
@@ -430,7 +439,7 @@ export default function BracketView({
               {bracket.advances === "winner" ? "Champion" : "Last place"}
             </Typography>
             <Box sx={{ display: "flex", alignItems: "center", py: 1 }}>
-              <EndBox bracket={bracket} seeded={seeded} />
+              <EndBox bracket={bracket} seeded={seeded} weekLabel={weekLabel} championLabel={championLabel} />
             </Box>
           </Box>
           {!phone && placement.length > 0 && (
@@ -456,7 +465,7 @@ export default function BracketView({
           {placement.map((g) => (
             <Box key={g.place} data-testid="placement-game">
               <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
-                Week {g.week} · {placeLabel(g.place)}
+                {weekLabel(g.week)} · {placeLabel(g.place)}
               </Typography>
               {placementCard(g)}
             </Box>

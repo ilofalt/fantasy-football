@@ -2,8 +2,8 @@ import { currentMatchups } from "@/content/matchups";
 import { teamsOf } from "@/lib/season/auto";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 import { addPlayer, dropPlayer, nightAfter, ownerOf, proposeTrade, respondTrade, setLineup, setTradeBlock, standings, undoMove } from "../engine";
-import { eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
-import { advanceSecond, newSecondSeason, payAll, payMoves, type SecondSeed } from "../second";
+import { bracketByes, eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
+import { advanceSecond, finalizeRound, newSecondSeason, payAll, payMoves, type SecondSeed } from "../second";
 import { seasonSchedule } from "../schedule";
 import type { BetaPlayer, BetaState, Pos, RosterEntry } from "../types";
 
@@ -98,7 +98,8 @@ describe("the start and the cut to 7", () => {
       expect(t.roster.some((r) => r.slot === "BN")).toBe(false);
     }
     const weeks = seasonSchedule(s, [], { playoffs: { rounds: [] }, toiletbowl: { rounds: [] } } as never);
-    expect(weeks.map((w) => w.games.length)).toEqual([6, 6, 6, 6]);
+    expect(weeks.map((w) => w.games.length)).toEqual([4, 4, 2, 1]);
+    expect(weeks[0].byes).toHaveLength(4);
   });
 });
 
@@ -242,15 +243,14 @@ describe("the rounds", () => {
     expect(s.teams.Al.roster.filter((r) => r.pos === "QB")).toHaveLength(1);
   });
 
-  test("a stat correction after the round closes changes the score", () => {
+  test("a stat correction after the round closes changes nothing: the losers are already gone", () => {
     const { s: open, pts } = afterWildCard();
-    let s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
-    s = advanceSecond(s, WC_AT + 3 * DAY, round(1, WC, { ...pts, [id("Bo Rba", "PHI")]: 8.5 }, "post", WC_AT));
-    expect(s.scores["19"].Bo).toBe(8.5);
-    expect(s.week).toBe(20);
+    const s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
+    const later = advanceSecond(s, WC_AT + 3 * DAY, round(1, WC, { ...pts, [id("Bo Rba", "PHI")]: 8.5 }, "post", WC_AT));
+    expect(later.scores["19"].Bo).toBe(7);
   });
 
-  test("it plays through the Pro Bowl week to the Super Bowl and stops, on total points", () => {
+  test("it plays through the Pro Bowl week to the Super Bowl and stops, with a winner", () => {
     const { s: open, pts } = afterWildCard();
     let s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
     s = advanceSecond(s, DIV_AT + 9 * HOUR, round(2, DIV, { [id("Bo Rba", "PHI")]: 50 }, "post", DIV_AT));
@@ -268,6 +268,7 @@ describe("the rounds", () => {
     expect(s.week).toBe(LAST_ROUND);
     expect(standings(s).map((r) => r.manager)[0]).toBe("Bo");
     expect(standings(s)[0].pf).toBe(71);
+    expect(s.ss!.gone).toEqual({ Al: 22 });
     // Nothing changes after that, however often it runs.
     expect(advanceSecond(s, sb + DAY, last)).toBe(s);
     expect(err(addPlayer(s, "Al", { player: p("Late", "WR", "BUF") }, sb + DAY, "c"))).toMatch(/over/);
@@ -278,6 +279,55 @@ describe("the rounds", () => {
     const s = advanceSecond(open, WC_AT + 5 * DAY, round(2, DIV, {}, "pre", DIV_AT));
     expect(s.week).toBe(20);
     expect(s.scores["19"].Al).toBe(30.5);
+  });
+});
+
+describe("the guillotine", () => {
+  const M = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
+  // Everyone's players are on Denver, which wins every round, under names of their own.
+  const twelve = () => advanceSecond(newSecondSeason(seedOf(Object.fromEntries(M.map((m) => [m, roster(m, Array(7).fill("DEN"))]))), 2026, START, false, M), CUT + 1, null, undefined, null, { field: FIELD });
+  const rb = (m: string) => id(`${m} Rba`, "DEN");
+  /** Closes the round being played with these scores (0 for anyone left out). */
+  const close = (s: BetaState, scores: Record<string, number>, now: number) => ok(finalizeRound(s, s.week, Object.fromEntries(M.map((m) => [m, scores[m] ?? 0])), now));
+
+  test("the top four in the draw have a bye, and the rest are paired 5-12, 6-11, 7-10 and 8-9", () => {
+    const s = twelve();
+    expect(s.matchups["19"]).toEqual([["H", "I"], ["E", "L"], ["G", "J"], ["F", "K"]]);
+    expect(bracketByes(s, 19)).toEqual(["A", "D", "B", "C"]);
+  });
+
+  test("a loser's whole team goes to waivers, with his claims and offers, and he can't do anything", () => {
+    let s = twelve();
+    s = ok(proposeTrade(s, "I", { legs: [{ from: "I", to: "A", players: [rb("I")], picks: [], faab: 0 }, { from: "A", to: "I", players: [rb("A")], picks: [], faab: 0 }] }, CUT + 2, "t"));
+    s = ok(addPlayer(s, "I", { player: p("A Bench", "RB", "DEN"), dropId: rb("I"), bid: 5 }, CUT + 3, "c"));
+    s = close(s, { H: 90, E: 80, G: 70, F: 60 }, WC_AT);
+    expect(s.ss!.gone).toEqual({ I: 19, L: 19, J: 19, K: 19 });
+    expect(s.teams.I.roster).toHaveLength(0);
+    expect(s.onWaivers[rb("I")].until).toBe(nightAfter(WC_AT, 2));
+    expect(s.claims).toHaveLength(0);
+    expect(s.trades[0].status).toBe("cancelled");
+    expect(s.waiverPriority).toHaveLength(8);
+    expect(s.week).toBe(20);
+    expect(s.matchups["20"]).toEqual([["A", "H"], ["D", "E"], ["B", "G"], ["C", "F"]]);
+    expect(err(addPlayer(s, "I", { player: p("Free", "WR", "DEN") }, WC_AT + 1, "c2"))).toMatch(/knocked out/);
+    expect(err(proposeTrade(s, "A", { legs: [{ from: "I", to: "A", players: [], picks: [], faab: 50 }] }, WC_AT + 1, "t2"))).toMatch(/knocked out/);
+    // Anyone still in can claim his players.
+    s = ok(addPlayer(s, "A", { player: p("I Rba", "RB", "DEN"), dropId: rb("A"), bid: 9 }, WC_AT + 1, "c3"));
+    s = advanceSecond(s, nightAfter(WC_AT, 2) + 1);
+    expect(ownerOf(s, rb("I"))).toBe("A");
+  });
+
+  test("a tie goes to the better draw, and it ends with one manager", () => {
+    let s = close(twelve(), {}, WC_AT);
+    expect(Object.keys(s.ss!.gone!).sort()).toEqual(["I", "J", "K", "L"]);
+    s = close(s, {}, DIV_AT);
+    expect(s.matchups["21"]).toEqual([["A", "D"], ["B", "C"]]);
+    s = close(s, { D: 10 }, DIV_AT + 7 * DAY);
+    expect(s.matchups["22"]).toEqual([["D", "B"]]);
+    s = close(s, { B: 10 }, DIV_AT + 21 * DAY);
+    expect(s.ss!.done).toBe(true);
+    expect(standings(s).map((r) => r.manager).slice(0, 2)).toEqual(["B", "D"]);
+    expect(finalizeRound(s, 22, {}, DIV_AT + 22 * DAY).ok).toBe(false);
   });
 });
 

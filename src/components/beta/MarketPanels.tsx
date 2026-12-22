@@ -59,7 +59,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   // His game just started: he's on waivers as of now, before the league has caught up.
   const onWaivers = until !== null || lockedOf(player);
   const full = !roomFor(state, team, player);
-  const closed = addsClosed(state);
+  const closed = addsClosed(state, me);
   const blocked = closed ?? (injuriesLoaded ? irProblem(team, (p) => staysOnIr(injuryOf(p)?.status), dropId) : null);
   // A starter who has played can't be dropped. A bench or IR player can.
   const stuck = (r: { slot: string; team: string } & BetaPlayer) => !onWaivers && lockedOf(r) && r.slot !== "BN" && r.slot !== "IR";

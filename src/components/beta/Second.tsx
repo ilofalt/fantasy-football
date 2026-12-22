@@ -1,9 +1,13 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -13,8 +17,9 @@ import Typography from "@mui/material/Typography";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import { standings } from "@/lib/beta/engine";
-import { BONUSES, eliminated, onBye, SS_SPOTS, weekName } from "@/lib/beta/rules";
+import { BONUSES, eliminated, knockedOut, onBye, SS_SPOTS, weekName, weekShort } from "@/lib/beta/rules";
 import type { BetaState } from "@/lib/beta/types";
+import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { useBeta } from "./BetaContext";
 import { useTeamScore } from "./LeaguePanel";
 import { bodyText, DenseTable, Note, Section } from "./ui";
@@ -24,12 +29,83 @@ import { bodyText, DenseTable, Note, Section } from "./ui";
 const deadline = (ms: number) => new Date(ms).toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const names = (list: { name: string }[]) => list.map((p) => p.name).join(", ");
 
+const WELCOME_KEY = "ss-guillotine-rules-seen";
+
+const WELCOME: [string, string][] = [
+  ["Win or lose your head", "All 12 of us are in one bracket, drawn at random. You play one manager each round of the NFL playoffs. Lose and you're out."],
+  ["The guillotine", "When you lose, your entire team is dropped to waivers. Everyone still alive can bid on your players, so the teams that are left keep getting better."],
+  ["Four rounds", "Wild Card, Divisional, Conference Championships, Super Bowl. The top 4 in the draw skip the first round. Last one standing wins."],
+  ["Your team", "You keep 7 players: a superflex (any position), 2 RB, 2 WR, TE and FLEX. No kickers or defenses. No bench either, except up to 2 players on a bye."],
+  ["Stay alive", "When a player's NFL team loses, he stops scoring. Replace him through waivers and trades. You start with $100 FAAB and earn more by using the app."],
+];
+
+/** Greets everyone who opens Second Season with what a guillotine league is, until they've closed it once. `children` waits its turn. */
+export function SecondWelcome({ children }: { children: ReactNode }) {
+  // Null until this browser's storage has been read.
+  const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = localStorage.getItem(WELCOME_KEY) !== null;
+    } catch {
+      // Storage can be unavailable (private mode): show it.
+    }
+    const timer = setTimeout(() => setOpen(!seen), 0);
+    return () => clearTimeout(timer);
+  }, []);
+  const close = () => {
+    setOpen(false);
+    try {
+      localStorage.setItem(WELCOME_KEY, "1");
+    } catch {
+      // ignore
+    }
+  };
+  return (
+    <>
+      <ResponsiveDialog open={!!open} onClose={close} fullWidth maxWidth="sm" aria-labelledby="ss-welcome">
+        <DialogTitle id="ss-welcome" sx={{ pb: 0.5 }}>
+          Welcome to the guillotine
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.25}>
+            {WELCOME.map(([title, text]) => (
+              <Box key={title}>
+                <Typography sx={{ fontWeight: 700, fontSize: "0.95rem" }}>{title}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {text}
+                </Typography>
+              </Box>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button color="inherit" href="#rules" onClick={close}>
+            All the rules
+          </Button>
+          <Button variant="contained" onClick={close}>
+            Got it
+          </Button>
+        </DialogActions>
+      </ResponsiveDialog>
+      {open === false && children}
+    </>
+  );
+}
+
 /** My Team: what needs doing now. */
 export function SecondNotes() {
   const { me, state } = useBeta();
   const ss = state?.ss;
   const team = me ? state?.teams[me] : undefined;
-  if (!state || !ss || !team) return null;
+  if (!state || !ss || !team || !me) return null;
+  const lostIn = ss.gone?.[me];
+  if (lostIn !== undefined)
+    return (
+      <Alert severity="error">
+        <strong>You&apos;re out.</strong> You lost in the {weekName(state, lostIn)} round{ss.done ? "." : ", and your whole team went to waivers. You can still talk trash in the chat."}
+      </Alert>
+    );
   const out = team.roster.filter((r) => eliminated(state, r));
   const byes = team.roster.filter((r) => r.slot !== "BN" && onBye(state, r));
   const leftover = team.roster.filter((r) => r.slot === "BN" && !onBye(state, r));
@@ -73,7 +149,7 @@ export function SecondNotes() {
 export function SecondBonuses() {
   const { me, state } = useBeta();
   const ss = state?.ss;
-  if (!me || !ss || ss.done) return null;
+  if (!me || !ss || ss.done || knockedOut(state, me)) return null;
   const left = BONUSES.filter((b) => !ss.earned[me]?.includes(b.id));
   if (!left.length) return null;
   return (
@@ -99,7 +175,7 @@ export function SecondBonuses() {
   );
 }
 
-/** The leaderboard: total points win, and the round being played counts as it goes. */
+/** Who's still in, then everyone else by how far they got. Points only break ties here. */
 export function SecondStandings({ state }: { state: BetaState }) {
   const { me } = useBeta();
   const score = useTeamScore();
@@ -107,11 +183,12 @@ export function SecondStandings({ state }: { state: BetaState }) {
     .map((r) => {
       const now = score(state.week, r.manager);
       const alive = state.teams[r.manager].roster.filter((p) => !eliminated(state, p)).length;
-      return { ...r, round: now.points, total: r.pf + (now.final ? 0 : (now.points ?? 0)), alive };
+      const out = state.ss?.gone?.[r.manager];
+      return { ...r, out, round: out !== undefined && out < state.week ? null : now.points, total: r.pf + (now.final ? 0 : (now.points ?? 0)), alive };
     })
-    .sort((a, b) => b.total - a.total);
+    .sort((a, b) => (b.out ?? Infinity) === (a.out ?? Infinity) ? b.total - a.total : (b.out ?? Infinity) > (a.out ?? Infinity) ? 1 : -1);
   return (
-    <Section title="Standings" meta="Most total points wins">
+    <Section title="Standings" meta="Last one standing wins">
       <DenseTable>
         <TableHead>
           <TableRow>
@@ -128,11 +205,12 @@ export function SecondStandings({ state }: { state: BetaState }) {
         </TableHead>
         <TableBody>
           {rows.map((r, i) => (
-            <TableRow key={r.manager} selected={r.manager === me}>
+            <TableRow key={r.manager} selected={r.manager === me} sx={r.out !== undefined ? { opacity: 0.6 } : undefined}>
               <TableCell sx={{ color: "text.secondary", fontWeight: 700 }}>{i + 1}</TableCell>
               <TableCell sx={{ fontWeight: r.manager === me ? 700 : 500 }}>
                 {r.manager}
                 {state.ss?.done && i === 0 && <Chip size="small" color="success" label="Champion" sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }} />}
+                {r.out !== undefined && <Chip size="small" label={`Out · ${weekShort(state, r.out)}`} sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }} />}
               </TableCell>
               <TableCell align="right" sx={{ fontWeight: 700 }}>
                 {r.total.toFixed(2)}
@@ -148,13 +226,15 @@ export function SecondStandings({ state }: { state: BetaState }) {
           ))}
         </TableBody>
       </DenseTable>
-      <Note>Points from every round, Wild Card through the Super Bowl. Weekly matchups are for bragging rights only, and none of this goes in the league&apos;s history.</Note>
+      <Note>Points only set the order here: winning your matchup is what keeps you in. None of this goes in the league&apos;s history.</Note>
     </Section>
   );
 }
 
 export const SECOND_RULES: [string, string][] = [
-  ["The game", "Only NFL playoff games count. The most total points from the Wild Card round through the Super Bowl wins, and nobody is eliminated. Each round also has a head-to-head matchup, just for bragging rights. None of it counts in the league's history, records or all-time series."],
+  ["The game", "A guillotine bracket over the NFL playoffs. All 12 managers are drawn at random, and only NFL playoff games count. Win your matchup and you move on; lose and you're out. The last one standing after the Super Bowl wins. None of it counts in the league's history, records or all-time series."],
+  ["Guillotine", "When you lose, your entire team is dropped to waivers and everyone still in can claim your players. Your open claims and trades are cancelled."],
+  ["Bracket", "12 managers, then 8, 4 and 2: Wild Card, Divisional, Conference Championships and Super Bowl. The top 4 in the draw have a bye in the Wild Card round. A tie goes to the better draw. A round is final when it closes, a few hours after its last game, so later stat corrections don't change it."],
   ["Your team", "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (your Week 17 starters unless you change them). Everyone else goes to waivers."],
   ["Roster", "A superflex, 2 RB, 2 WR, TE and FLEX. The superflex holds any position and is the only spot for a quarterback, so you can start one at most. No kickers, defenses or IR."],
   ["Bench", "Only for players on a bye, up to 2, so only in the Wild Card round. After it, benched players step in for anyone who was knocked out. If you still have more than 7, drop down before the next kickoff or the app drops your lowest scorers."],

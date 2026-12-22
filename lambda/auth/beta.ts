@@ -32,7 +32,7 @@ import {
   type Result,
 } from "../../src/lib/beta/engine";
 import { liveNow, roundOf } from "../../src/lib/beta/rules";
-import { advanceSecond, payMoves, settleClaims } from "../../src/lib/beta/second";
+import { advanceSecond, finalizeRound, payMoves, roundClosed, settleClaims } from "../../src/lib/beta/second";
 import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
 import type { LivePoints } from "../../src/lib/live/types";
 import { history } from "../../src/content/history";
@@ -326,23 +326,27 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       return change(store, manager, (s, t) => startNextSeason(s, t));
     case "finalize-week":
       return change(store, manager, (s, t) =>
-        finalizeWeek(s, Number(body.week), (body.scores ?? {}) as Record<string, number>, t)
+        (s.ss ? finalizeRound : finalizeWeek)(s, Number(body.week), (body.scores ?? {}) as Record<string, number>, t)
       );
     case "set-matchups":
       return change(store, manager, (s, t) => setMatchups(s, Number(body.week), body.games, t));
     case "generate-schedule":
       return change(store, manager, (s, t) => generateSchedule(s, shuffled(Object.keys(s.teams)), body.replace === true, t));
     case "adjust-points":
-      return change(store, manager, (s, t) =>
-        adjustPoints(s, { week: Number(body.week), manager: str(body.manager), delta: num(body.delta), note: str(body.note) }, t)
-      );
+      return change(store, manager, (s, t) => {
+        // Second Season's finished rounds have already knocked their losers out.
+        const closed = s.ss ? roundClosed(s, Number(body.week)) : null;
+        if (closed) return { ok: false, error: closed };
+        return adjustPoints(s, { week: Number(body.week), manager: str(body.manager), delta: num(body.delta), note: str(body.note) }, t);
+      });
     case "settings":
       return change(store, manager, (s) => {
         const next = JSON.parse(JSON.stringify(s)) as BetaState;
         if (typeof body.lineupsLocked === "boolean") next.settings.lineupsLocked = body.lineupsLocked;
         if (Number.isInteger(body.tradeReviewHours) && (body.tradeReviewHours as number) >= 0 && (body.tradeReviewHours as number) <= 168)
           next.settings.tradeReviewHours = body.tradeReviewHours as number;
-        if (Number.isInteger(body.week) && (body.week as number) >= 1 && (body.week as number) <= 30) next.week = body.week as number;
+        // Second Season's rounds follow its bracket.
+        if (!s.ss && Number.isInteger(body.week) && (body.week as number) >= 1 && (body.week as number) <= 30) next.week = body.week as number;
         return { ok: true, state: next };
       });
     case "set-faab":

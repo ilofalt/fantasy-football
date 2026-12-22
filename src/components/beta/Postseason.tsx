@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import BracketView from "@/components/BracketView";
 import { winPct } from "@/lib/playoffs/seed";
 import { standings, weekScore } from "@/lib/beta/engine";
+import { weekName } from "@/lib/beta/rules";
 import type { BetaState } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { DenseTable, Note, Section, SectionTitle } from "./ui";
@@ -27,6 +28,12 @@ const TOILET_RULES = [
   "Week 15: 7 plays 10 and 8 plays 9. Seeds 11 and 12 have a bye.",
   "Week 16: the two Week 15 losers play seeds 11 and 12. Week 17: the two Week 16 losers play, and the loser takes it.",
   "Teams that get out play for their final place: the Week 15 winners for 7th in Week 16, and the Week 16 winners for 9th in Week 17.",
+];
+
+const SECOND_RULES = [
+  "The bracket was drawn at random. The top 4 have a bye in the Wild Card round.",
+  "Win and you move on. Lose and you're out, and your whole team goes to waivers for whoever is left.",
+  "A tie goes to the better draw.",
 ];
 
 function Rules({ rules }: { rules: string[] }) {
@@ -49,6 +56,25 @@ export function BetaBrackets({ state }: { state: BetaState }) {
   const canOpen = (week: number) => week <= state.week;
   if (!brackets) return null;
   const { seeded, live, playoffs, toiletbowl } = brackets;
+  if (state.ss)
+    return (
+      <Box>
+        <SectionTitle title="Guillotine bracket" meta="Lose and your team goes to waivers" />
+        <BracketView
+          bracket={playoffs}
+          seeded={seeded}
+          live={live}
+          onOpen={openMatchup}
+          canOpen={canOpen}
+          label="Second Season bracket"
+          weekLabel={(week) => weekName(state, week)}
+          championLabel="Second Season champion"
+        />
+        <Box sx={{ mt: 1.5 }}>
+          <Rules rules={SECOND_RULES} />
+        </Box>
+      </Box>
+    );
   return (
     <Stack spacing={3}>
       <Box>

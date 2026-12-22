@@ -21,7 +21,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { activeCount, legsOf, overAfter, partiesOf, sentBy, waitingOn } from "@/lib/beta/engine";
-import { overBy, rulesOf } from "@/lib/beta/rules";
+import { knockedOut, overBy, rulesOf } from "@/lib/beta/rules";
 import type { BetaState, BetaTeam, BetaTrade, TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
@@ -281,7 +281,7 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
     if (await run("trade", { legs, fromDrops: drops, note, counterOf: initial?.counterOf })) onClose();
   };
 
-  const others = Object.keys(state.teams).filter((m) => m !== me);
+  const others = Object.keys(state.teams).filter((m) => m !== me && !knockedOut(state, m));
   return (
     // Three teams side by side need the extra width.
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth={three ? "lg" : "md"}>

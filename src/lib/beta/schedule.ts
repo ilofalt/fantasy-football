@@ -1,7 +1,7 @@
 import type { BracketGame, PostseasonBracket } from "@/content/postseason";
 import type { HistoryGame } from "@/lib/history/types";
 import { seedingOf, weekScore } from "./engine";
-import { ROUNDS } from "./rules";
+import { bracketByes, bracketPairs, ROUNDS } from "./rules";
 import { LAST_WEEK, REGULAR_SEASON_WEEKS, type BetaState, type Bracket } from "./types";
 
 // The whole season's schedule, Week 1 through 17, in one place. Weeks the beta has games for come from the
@@ -35,6 +35,9 @@ export interface ScheduleWeek {
   byes: string[];
 }
 
+/** Second Season: a spot nobody has won yet, "Noah or Ray" while it's down to two. */
+export const openSpot = (side: readonly string[]) => (side.length === 2 ? side.join(" or ") : "To be decided");
+
 const BRACKET_OF: Record<HistoryGame["type"], Bracket | undefined> = { regular: undefined, playoff: "playoffs", consolation: "toiletbowl" };
 
 export function seasonSchedule(
@@ -43,14 +46,17 @@ export function seasonSchedule(
   brackets: { playoffs: PostseasonBracket; toiletbowl: PostseasonBracket }
 ): ScheduleWeek[] {
   const managers = Object.keys(state.teams);
-  // Second Season: just its four rounds.
+  // Second Season: its four rounds, from its bracket.
   if (state.ss)
     return ROUNDS.map(({ week }) => {
-      const games = (state.matchups[String(week)] ?? []).map(
-        ([a, b]): ScheduleGame => ({ week, source: "beta", sides: [a, b].map((m) => ({ manager: m, label: m, score: weekScore(state, week, m) })) as [ScheduleSide, ScheduleSide] }),
-      );
-      const playing = new Set(games.flatMap((g) => g.sides.map((s) => s.manager)));
-      return { week, kind: "regular", games, byes: games.length ? managers.filter((m) => !playing.has(m)) : [] };
+      const games = bracketPairs(state, week)
+        .filter(([a, b]) => a.length && b.length)
+        .map((pair): ScheduleGame => {
+          const known = pair.every((side) => side.length === 1);
+          const sides = pair.map((side) => (side.length === 1 ? { manager: side[0], label: side[0], score: weekScore(state, week, side[0]) } : { manager: null, label: openSpot(side), score: null }));
+          return { week, source: known ? "beta" : "tbd", sides: sides as [ScheduleSide, ScheduleSide] };
+        });
+      return { week, kind: "regular", games, byes: bracketByes(state, week) };
     });
   const seeded = seedingOf(state);
   // Seeds only mean something once the regular season is over.

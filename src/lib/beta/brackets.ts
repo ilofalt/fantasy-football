@@ -1,7 +1,9 @@
 import { placeLabel, type BracketGame, type PostseasonBracket, type Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { fillBracket, type Results } from "@/lib/season/auto";
-import { weekScore } from "./engine";
+import { standings, weekScore } from "./engine";
+import { bracketByes, bracketPairs, drawOf, ROUNDS } from "./rules";
+import { openSpot } from "./schedule";
 import type { BetaState, Bracket, Game } from "./types";
 
 // The league site's brackets (src/content/postseason.ts) filled in from the beta's own games and scores.
@@ -46,4 +48,30 @@ export function betaBracket(template: PostseasonBracket, key: Bracket, state: Be
     results[String(week)] = { week, scores, players: {}, official: true, corrected: false };
   }
   return fillBracket(set, seeded, results);
+}
+
+// --- Second Season ---------------------------------------------------------------
+
+const ROUND_NAMES = ["Round 1", "Quarterfinals", "Semifinals", "Championship"];
+
+/** Second Season's bracket, seeded by the draw. `done` is as in betaBracket. */
+export function secondBracket(state: BetaState, done: Record<string, number> = {}): { bracket: PostseasonBracket; seeded: SeededTeam[] } {
+  const seeded = standings(state)
+    .map((r) => ({ seed: drawOf(state, r.manager), manager: r.manager, wins: r.w, losses: r.l, ties: r.t, pointsFor: r.pf, pointsAgainst: 0, streak: "" }))
+    .filter((t) => t.seed > 0)
+    .sort((a, b) => a.seed - b.seed);
+  const rounds = ROUNDS.map(({ week }, i) => ({
+    week,
+    name: ROUND_NAMES[i],
+    games: bracketPairs(state, week)
+      .filter(([a, b]) => a.length && b.length)
+      .map((pair): BracketGame => {
+        const slot = (side: string[]): Slot => (side.length === 1 ? { seed: drawOf(state, side[0]) } : { label: openSpot(side) });
+        const score = (side: string[]) => (side.length === 1 ? (weekScore(state, week, side[0]) ?? (week === state.week ? done[side[0]] : undefined)) : undefined);
+        const [x, y] = pair.map(score);
+        return { slots: [slot(pair[0]), slot(pair[1])], ...(x !== undefined && y !== undefined ? { scores: [x, y] } : {}) };
+      }),
+    byes: bracketByes(state, week).map((m) => drawOf(state, m)),
+  }));
+  return { bracket: { advances: "winner", rounds }, seeded };
 }

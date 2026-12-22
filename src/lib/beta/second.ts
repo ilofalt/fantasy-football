@@ -6,6 +6,7 @@ import {
   asPlayer,
   boxScores,
   clone,
+  finalizeWeek,
   livePointsOf,
   liveEntryOf,
   log,
@@ -16,16 +17,18 @@ import {
   processWaivers,
   putOnWaivers,
   removeFrom,
+  type Result,
   round2,
-  roundRobin,
   startedFromLive,
+  weekScore,
 } from "./engine";
-import { BONUSES, type BonusId, eliminated, FIRST_ROUND, fitLineup, LAST_ROUND, liveNow, ROUNDS, SS_SPOTS, weekName } from "./rules";
+import { BONUSES, type BonusId, bracketByes, bracketGames, drawOf, eliminated, FIRST_ROUND, fitLineup, knockedOut, LAST_ROUND, liveNow, ROUNDS, SS_SPOTS, weekName } from "./rules";
 import { FAAB_BUDGET, type BetaPlayer, type BetaState, type BetaTeam, type RosterEntry } from "./types";
 
 // Second Season: the league's game over the real NFL playoffs, and a trial run of the app for next year.
 // Everyone starts with his Yahoo roster and keeps 7 players (his Week 17 starters unless he picks others);
-// the rest go to waivers. Only playoff games score, and the most total points through the Super Bowl wins.
+// the rest go to waivers. Only playoff games score. It's a guillotine bracket, drawn at random: lose your
+// matchup and you're out, and your whole team goes to waivers for whoever is left.
 // It runs on the beta's engine with its own rules (rules.ts) and its own saved state, chat included.
 // Everything here happens on its own: nobody has to open the page for their team to keep going.
 
@@ -39,7 +42,26 @@ export interface SecondSeed {
 /** 11:59 PM Mountain on Wednesday, Jan 6, 2027: when the real game's teams are cut to 7. */
 const KEEP_DEADLINE = nightAfter(Date.UTC(2027, 0, 6, 19), 0);
 
-export function newSecondSeason(seed: SecondSeed[], season: number, now: number, practice: boolean): BetaState {
+/** The managers in a random order. */
+function shuffle(managers: string[]): string[] {
+  const out = [...managers];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Sets the bracket and its first round. */
+function setDraw(s: BetaState, draw: string[], now: number) {
+  s.ss!.draw = draw;
+  s.matchups = { [String(FIRST_ROUND)]: bracketGames(s, FIRST_ROUND) };
+  const byes = bracketByes(s, FIRST_ROUND);
+  log(s, "commish", `The bracket was drawn at random.${byes.length ? ` First-round byes: ${byes.join(", ")}.` : ""}`, now);
+}
+
+/** `draw` is the bracket's order, random unless a test sets it. */
+export function newSecondSeason(seed: SecondSeed[], season: number, now: number, practice: boolean, draw?: string[]): BetaState {
   const teams: Record<string, BetaTeam> = {};
   for (const t of seed) {
     const roster = t.roster
@@ -49,7 +71,6 @@ export function newSecondSeason(seed: SecondSeed[], season: number, now: number,
     teams[t.manager] = { manager: t.manager, faab: FAAB_BUDGET, roster, picks: [], base: { w: 0, l: 0, t: 0 } };
   }
   const managers = seed.map((t) => t.manager);
-  const games = roundRobin(managers, ROUNDS.length);
   const s: BetaState = {
     ss: { practice, keepUntil: practice ? nightAfter(now, 2) : Math.max(KEEP_DEADLINE, nightAfter(now, 1)), cut: false, earned: {} },
     season,
@@ -62,12 +83,13 @@ export function newSecondSeason(seed: SecondSeed[], season: number, now: number,
     // The regular season's worst team picks first.
     waiverPriority: [...seed].sort((a, b) => a.wins - b.wins).map((t) => t.manager),
     trades: [],
-    matchups: Object.fromEntries(ROUNDS.map((r, i) => [String(r.week), games[i]])),
+    matchups: {},
     scores: {},
     adjustments: [],
     log: [],
   };
   log(s, "commish", practice ? "A practice run of Second Season started from the current Yahoo rosters." : "Second Season started from everyone's final Yahoo roster.", now);
+  setDraw(s, draw ?? shuffle(managers), now);
   return s;
 }
 
@@ -81,7 +103,7 @@ export function advanceSecond(
   input: AdvanceInput = {},
 ): BetaState {
   started = new Set([...started, ...startedFromLive(state, live)]);
-  let s = cutTeams(state, season ?? null, now);
+  let s = cutTeams(drawBracket(state, now), season ?? null, now);
   s = setField(s, input.field ?? null, live ?? null);
   s = lastCall(s, season ?? null, input.firstKickoff, now);
   s = openWeeklyWaivers(s, started, input.lastKickoff, now);
@@ -89,6 +111,14 @@ export function advanceSecond(
   // If the round just closed, its games don't lock anyone in the next one.
   const locked = scored.week === s.week ? started : new Set<string>();
   return payMoves(processTrades(settleClaims(scored, now, locked), now, locked));
+}
+
+/** A league started before there was a bracket gets one, as long as no round has been played. */
+function drawBracket(state: BetaState, now: number): BetaState {
+  if (!state.ss || state.ss.draw || state.week !== FIRST_ROUND || state.scores[String(FIRST_ROUND)]) return state;
+  const s = clone(state);
+  setDraw(s, shuffle(Object.keys(s.teams)), now);
+  return s;
 }
 
 /** Settles the claims that are due, and pays everyone who had one for using waivers. */
@@ -216,14 +246,12 @@ function scoreRound(state: BetaState, live: LivePoints | null, now: number): Bet
   if (!state.ss?.cut || !live || live.seasonType !== 3 || live.season !== state.season) return state;
   const at = liveWeek(live);
   if (!at) return state;
-  let s = clone(state);
-  let changed = correct(s, live, at, now);
-  if (s.ss!.done || at < s.week) return changed ? s : state;
-  if (at > s.week) {
-    // ESPN moved on before this round was closed: close it with the points locked in so far.
-    s = closeRound(s, null, now);
-    return s;
-  }
+  // A closed round stays as it was, stat corrections included: the loser's players are already on waivers.
+  if (state.ss.done || at < state.week) return state;
+  const s = clone(state);
+  let changed = false;
+  // ESPN moved on before this round was closed: close it with the points locked in so far.
+  if (at > s.week) return closeRound(s, null, now);
   const wk = String(s.week);
   const frozen = ((s.frozen ??= {})[wk] ??= {});
   for (const t of Object.values(s.teams)) {
@@ -249,52 +277,75 @@ function closeRound(s: BetaState, live: LivePoints | null, now: number): BetaSta
   const wk = String(s.week);
   const frozen = s.frozen?.[wk] ?? {};
   s.scores[wk] = Object.fromEntries(
-    Object.values(s.teams).map((t) => [t.manager, round2(t.roster.filter((r) => r.slot !== "BN").reduce((n, r) => n + (frozen[t.manager]?.[r.id] ?? 0), 0))]),
+    Object.values(s.teams)
+      .filter((t) => !knockedOut(s, t.manager))
+      .map((t) => [t.manager, round2(t.roster.filter((r) => r.slot !== "BN").reduce((n, r) => n + (frozen[t.manager]?.[r.id] ?? 0), 0))]),
   );
   (s.boxes ??= {})[wk] = boxScores(s, frozen, live);
-  delete s.frozen?.[wk];
   log(s, "score", `${weekName(s, s.week)} is final.`, now);
-  if (s.week >= LAST_ROUND) {
+  return endRound(s, s.week, now);
+}
+
+/** Commissioner: closes the round being played with these scores. */
+export function finalizeRound(state: BetaState, week: number, scores: Record<string, number>, now: number): Result {
+  if (!state.ss?.cut) return { ok: false, error: "Teams haven't been cut to 7 yet." };
+  if (state.ss.done || week !== state.week) return { ok: false, error: roundClosed(state, week) ?? "That round hasn't started." };
+  const r = finalizeWeek(state, week, scores, now);
+  return r.ok ? { ok: true, state: endRound(r.state, week, now) } : r;
+}
+
+/** Why a finished round's points can't be changed, or null if it isn't finished. */
+export const roundClosed = (state: BetaState, week: number): string | null =>
+  state.scores[String(week)] ? `The ${weekName(state, week)} round is final, and its losers' players are already on waivers.` : null;
+
+/** Once a round's scores are in: its losers are out, and the next round's games are set. */
+function endRound(s: BetaState, week: number, now: number): BetaState {
+  delete s.frozen?.[String(week)];
+  for (const [a, b] of s.matchups[String(week)] ?? []) {
+    const [x, y] = [weekScore(s, week, a) ?? 0, weekScore(s, week, b) ?? 0];
+    // A tie goes to the better draw.
+    const aWins = x !== y ? x > y : drawOf(s, a) < drawOf(s, b);
+    knockOut(s, aWins ? b : a, aWins ? a : b, week, `${Math.max(x, y).toFixed(2)} to ${Math.min(x, y).toFixed(2)}`, now);
+  }
+  if (week >= LAST_ROUND) {
     s.ss!.done = true;
     return s;
   }
-  s.week += 1;
+  s.week = week + 1;
+  s.matchups[String(s.week)] = bracketGames(s, s.week);
   benchStepsUp(s, now);
   return s;
 }
 
-/** Stat corrections: while ESPN is still on a round that's closed, its scores follow ESPN's. */
-function correct(s: BetaState, live: LivePoints, at: number, now: number): boolean {
-  const wk = String(at);
-  const boxes = s.boxes?.[wk];
-  if (!boxes || !s.scores[wk]) return false;
-  let changed = false;
-  for (const [manager, entries] of Object.entries(boxes)) {
-    let moved = 0;
-    for (const e of entries) {
-      const entry = liveEntryOf(live, e);
-      if (e.slot === "BN" || !entry || live.games[e.team]?.state !== "post") continue;
-      const next = round2(entry.points);
-      const diff = round2(next - (e.points ?? 0));
-      if (!diff) continue;
-      moved = round2(moved + diff);
-      e.points = next;
-      e.line = entry.line;
-      changed = true;
-    }
-    if (!moved) continue;
-    const before = s.scores[wk][manager];
-    s.scores[wk][manager] = round2(before + moved);
-    log(s, "score", `Stat correction: ${manager}'s ${weekName(s, at)} score is now ${s.scores[wk][manager].toFixed(2)} (was ${before.toFixed(2)}).`, now);
+/** The guillotine: his whole team goes to waivers, and he has no more claims or trades. */
+function knockOut(s: BetaState, loser: string, winner: string, week: number, score: string, now: number) {
+  (s.ss!.gone ??= {})[loser] = week;
+  if (week >= LAST_ROUND) {
+    log(s, "score", `${winner} beat ${loser} ${score} and won Second Season.`, now);
+    return;
   }
-  return changed;
+  const team = s.teams[loser];
+  const roster = team.roster;
+  team.roster = [];
+  for (const r of roster) putOnWaivers(s, r, now);
+  const wanted = roster.filter((r) => !eliminated(s, r)).map((r) => r.name);
+  s.claims = s.claims.filter((c) => c.manager !== loser);
+  s.waiverPriority = s.waiverPriority.filter((m) => m !== loser);
+  delete s.block?.[loser];
+  for (const t of s.trades)
+    if ((t.status === "proposed" || t.status === "review") && partiesOf(t).includes(loser)) {
+      t.status = "cancelled";
+      t.reason = `${loser} was knocked out.`;
+      t.resolvedAt = now;
+    }
+  log(s, "score", `${winner} beat ${loser} ${score}. ${loser} is out.${wanted.length ? ` On waivers: ${wanted.join(", ")}.` : ""}`, now);
 }
 
 // --- FAAB for using the app -----------------------------------------------------
 
 /** Pays each bonus once. Not logged: a payment for a claim would give away that there was one. */
 export function payAll(state: BetaState, earned: (readonly [manager: string, id: BonusId])[]): BetaState {
-  const due = earned.filter(([m, id]) => state.ss && state.teams[m] && !state.ss.earned[m]?.includes(id));
+  const due = earned.filter(([m, id]) => state.ss && state.teams[m] && !knockedOut(state, m) && !state.ss.earned[m]?.includes(id));
   if (!due.length) return state;
   const s = clone(state);
   for (const [m, id] of due) {

@@ -180,8 +180,12 @@ export interface SecondSeason {
   cut: boolean;
   /** The NFL's 14 playoff teams and the two with a first-round bye. Not `final` until its regular season ends. */
   field?: { teams: string[]; byes: string[]; final: boolean };
-  /** Teams knocked out so far. */
+  /** NFL teams knocked out so far. */
   out?: string[];
+  /** The bracket: managers in the order they were drawn. The first four have a bye in the Wild Card round. */
+  draw?: string[];
+  /** Managers who have lost, and the round (its week) they lost in. Their players went to waivers. */
+  gone?: Record<string, number>;
   /** The FAAB bonuses each manager has been paid (BONUSES). */
   earned: Record<string, string[]>;
   /** The last round managers were told about their eliminated players. */

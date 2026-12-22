@@ -57,6 +57,7 @@ import CommissionerPanel from "./CommissionerPanel";
 import { weekName } from "@/lib/beta/rules";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
 import LeagueSource from "./LeagueSource";
+import { SecondWelcome } from "./Second";
 import MatchupProvider, { BetaMatchups, BetaSchedule, useOpenMatchup } from "./Matchups";
 import MarketPanels from "./MarketPanels";
 import PlayerCardProvider from "./PlayerCard";
@@ -103,9 +104,10 @@ const SECOND_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
   team: ["My Team", "Your 7 players for the NFL playoffs, or look at any team in the league."],
   waivers: ["Waivers", "The highest FAAB bid wins, with a rolling priority list for ties. A dropped player gets at least 2 days; players whose teams have played clear Wednesday night."],
   trades: ["Trades", "Players and FAAB can be traded. A trade goes through as soon as it's accepted."],
-  matchups: ["Matchups", "Each round's games, Wild Card through the Super Bowl, scored live. Total points decide the winner."],
+  matchups: ["Matchups", "Each round's games, Wild Card through the Super Bowl, scored live. Win or your team goes to waivers."],
   schedule: ["Schedule", "All four rounds for every team."],
-  standings: ["Standings", "Total points across the NFL playoffs. The most after the Super Bowl wins."],
+  standings: ["Standings", "Who's still in, and how far everyone else got."],
+  bracket: ["Bracket", "All 12 managers, drawn at random. Lose and your whole team goes to waivers."],
   activity: ["Activity", "Every add, drop, settled waiver and trade in Second Season. Claims stay private until they settle."],
   rules: ["Rules", "How Second Season works."],
   commissioner: ["Commissioner", "Run Second Season: rosters, waivers, points and settings."],
@@ -186,7 +188,7 @@ const sectionsFor = (commish: boolean, second: boolean): readonly NavItem[] => [
   { id: "team", label: "My Team", tabs: ["team"] },
   // Every move you can make: adds, waiver claims and trades.
   { id: "players", label: "Players", tabs: ["players", "waivers", "trades"] },
-  { id: "matchups", label: "Matchups", tabs: second ? ["matchups", "schedule", "standings"] : ["matchups", "schedule", "standings", "bracket"] },
+  { id: "matchups", label: "Matchups", tabs: second ? ["matchups", "bracket", "schedule", "standings"] : ["matchups", "schedule", "standings", "bracket"] },
   // The league site's writing: the stories, the weekly report, and the write-ups on Yahoo's trades and pickups.
   { id: "news", label: "News", tabs: ["news", "report", "tradetracker", "waiverwire", "superlatives"] },
   {
@@ -306,7 +308,7 @@ function Body({ header }: { header?: ReactNode }) {
   // Before the commissioner starts the beta, the only thing to open is the start button.
   const nav = state ? sectionsFor(commissioner && COMMISSIONER_TAB, second) : commissioner ? [COMMISH_NAV] : [];
   // A #commissioner link while the tab is off lands on My Team.
-  const current: TabId = state ? (tab === "commissioner" && !COMMISSIONER_TAB ? "team" : second && tab === "bracket" ? "standings" : tab) : "commissioner";
+  const current: TabId = state ? (tab === "commissioner" && !COMMISSIONER_TAB ? "team" : tab) : "commissioner";
   const navOf = (id: TabId) => nav.find((n) => n.tabs.includes(id));
   const section = navOf(current);
   // The strip of chips: a section's pages, or on a League page the way back to the tiles.
@@ -486,7 +488,7 @@ function Body({ header }: { header?: ReactNode }) {
                   // The red count sits inside the chip, so the strip's edge never cuts it off.
                   label={
                     <>
-                      {CHIP_LABELS[id] ?? labelOf(id)}
+                      {second && id === "bracket" ? "Bracket" : (CHIP_LABELS[id] ?? labelOf(id))}
                       {(badges[id] ?? 0) > 0 && (
                         <Box
                           component="span"
@@ -537,7 +539,7 @@ function Body({ header }: { header?: ReactNode }) {
               <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
                 {second ? (
                   <>
-                    <strong>Second Season{state?.ss?.practice ? " (practice run)" : ""}.</strong> The league&apos;s game over the NFL playoffs.{" "}
+                    <strong>Second Season{state?.ss?.practice ? " (practice run)" : ""}.</strong> A 12-man guillotine bracket over the NFL playoffs.{" "}
                     {state?.ss?.practice ? "Try anything: the real one replaces this after Week 17. " : ""}Nothing you do here changes Yahoo, the league site or the beta.
                   </>
                 ) : (
@@ -618,7 +620,13 @@ function Body({ header }: { header?: ReactNode }) {
         </Box>
       </Box>
 
-      <NotificationPrompt />
+      {second ? (
+        <SecondWelcome>
+          <NotificationPrompt />
+        </SecondWelcome>
+      ) : (
+        <NotificationPrompt />
+      )}
       <RecapReactions />
 
       {signedIn && nav.length > 0 && (

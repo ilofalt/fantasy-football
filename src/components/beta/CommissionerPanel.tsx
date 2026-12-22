@@ -12,6 +12,7 @@ import Typography from "@mui/material/Typography";
 import { loadSeed } from "@/lib/beta/client";
 import type { BetaSeed, Game } from "@/lib/beta/types";
 import UsageReport from "@/components/UsageReport";
+import { knockedOut } from "@/lib/beta/rules";
 import { useBeta } from "./BetaContext";
 import { SecondStart } from "./Second";
 import { NextSeason, RosterEditor, UndoMoves } from "./CommissionerTools";
@@ -89,6 +90,8 @@ function Start() {
 export default function CommissionerPanel() {
   const { state, run, busy, pointsOf, second } = useBeta();
   const managers = state ? Object.keys(state.teams) : [];
+  /** Second Season's losers don't score any more. */
+  const playing = state ? managers.filter((m) => !knockedOut(state, m)) : [];
 
   const [review, setReview] = useState("48");
   const [week, setWeek] = useState("");
@@ -238,17 +241,18 @@ export default function CommissionerPanel() {
         <Typography variant="body2" color="text.secondary">
           Locks in each team&apos;s score (starters&apos; points). For the current week it starts from the live ESPN points; check them against
           Yahoo, then close the week.
+          {second && " Rounds are weeks 19 to 22 and close on their own. Closing one knocks out its losers and puts their players on waivers, and that can't be undone."}
         </Typography>
         <TextField size="small" label="Week" type="number" value={fWeek} onChange={(e) => setFWeek(e.target.value)} sx={{ width: 100 }} />
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 1, width: "100%" }}>
-          {managers.map((m) => (
+          {playing.map((m) => (
             <TextField key={m} size="small" label={m} type="number" value={scores[m] ?? ""} onChange={(e) => setScores((s) => ({ ...s, [m]: e.target.value }))} />
           ))}
         </Box>
         <Button
           variant="contained"
           disabled={busy}
-          onClick={() => run("finalize-week", { week: Number(fWeek), scores: Object.fromEntries(managers.map((m) => [m, Number(scores[m])])) })}
+          onClick={() => run("finalize-week", { week: Number(fWeek), scores: Object.fromEntries(playing.map((m) => [m, Number(scores[m])])) })}
         >
           Close week
         </Button>

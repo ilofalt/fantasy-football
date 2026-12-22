@@ -26,7 +26,7 @@ import {
   REGULAR_SEASON_WEEKS,
   TRADE_EXPIRY_MS,
 } from "./types";
-import { addsClosed, canBench, eliminated, fitLineup, LAST_ROUND, liveNow, overBy, rulesOf, slotName, weekName } from "./rules";
+import { addsClosed, canBench, eliminated, fitLineup, knockedOut, LAST_ROUND, liveNow, overBy, rulesOf, slotName, weekName } from "./rules";
 
 // The league's rules as pure functions over BetaState. The Lambda runs these
 // against the stored state; the page imports the same helpers to show who can
@@ -346,7 +346,7 @@ export function addPlayer(
   const player = asPlayer(input.player);
   const dropId = input.dropId || null;
   const toIr = !!input.toIr;
-  const closed = addsClosed(s);
+  const closed = addsClosed(s, manager);
   if (closed) return fail(closed);
   if (!rulesOf(s).positions.includes(player.pos)) return fail("Second Season has no kickers or defenses.");
   if (toIr && s.ss) return fail("There's no IR spot in Second Season.");
@@ -649,6 +649,8 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
   const parties = [manager, ...new Set(legs.flatMap((l) => [l.from, l.to]).filter((m) => m !== manager))];
   if (!legs.some((l) => l.from === manager || l.to === manager)) return fail("You have to be one of the teams in the trade.");
   if (parties.length > 3) return fail("A trade can have at most three teams.");
+  const gone = parties.find((m) => knockedOut(s, m));
+  if (gone) return fail(`${gone === manager ? "You've" : `${gone} has`} been knocked out of Second Season, so there's nobody to trade.`);
   const problem = legsProblem(s, { legs, parties });
   if (problem) return fail(problem);
   const fromDrops = Array.isArray(input.fromDrops) ? input.fromDrops.filter((x) => typeof x === "string") : [];
@@ -1189,6 +1191,7 @@ export function finalizeWeek(state: BetaState, week: number, scores: Record<stri
   if (!games?.length) return fail(`Week ${week} has no games set up.`);
   const clean: Record<string, number> = {};
   for (const m of Object.keys(s.teams)) {
+    if (knockedOut(s, m)) continue;
     const v = scores[m];
     if (typeof v !== "number" || !Number.isFinite(v)) return fail(`Missing a score for ${m}.`);
     clean[m] = round2(v);
@@ -1320,8 +1323,9 @@ export function standings(state: BetaState): StandingRow[] {
       }
     }
   }
-  // Second Season is won on total points; the head-to-head games are for show.
-  if (state.ss) return Object.values(rows).sort((x, y) => y.pf - x.pf || y.w - x.w);
+  // Second Season is a knockout: whoever is still in, then whoever lasted longest, then points.
+  const lasted = (m: string) => state.ss?.gone?.[m] ?? LAST_ROUND + 1;
+  if (state.ss) return Object.values(rows).sort((x, y) => lasted(y.manager) - lasted(x.manager) || y.pf - x.pf || y.w - x.w);
   return Object.values(rows).sort((x, y) => y.w - x.w || x.l - y.l || y.pf - x.pf);
 }
 
@@ -1335,6 +1339,7 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
   const s = clone(state);
   const team = s.teams[manager];
   if (!team) return fail("Pick a manager.");
+  if (knockedOut(s, manager)) return fail(`${manager} has been knocked out of Second Season.`);
   if (!Array.isArray(entries)) return fail("That roster isn't valid.");
   const rules = rulesOf(s);
   let roster: RosterEntry[] = [];
@@ -1378,6 +1383,8 @@ export function undoMove(state: BetaState, at: number, text: string, now: number
   const entry = s.log.find((l) => l.at === at && l.text === text);
   const u = entry?.undo;
   if (!entry || !u || entry.undone) return fail("That move can't be undone.");
+  const gone = u.players.flatMap((x) => [x.from, x.to]).find((m) => m && knockedOut(s, m));
+  if (gone) return fail(`${gone} has been knocked out of Second Season since, so this can't be undone.`);
   for (const x of u.players) if (ownerOf(s, x.player.id) !== x.to) return fail(`${x.player.name} has moved again since, so this can't be undone.`);
   for (const x of u.picks) if (!s.teams[x.to]?.picks.includes(x.pick)) return fail(`${x.pick} has moved again since, so this can't be undone.`);
   for (const [m, d] of Object.entries(u.faab)) if (!s.teams[m] || s.teams[m].faab - d < 0) return fail(`${m} has already spent that FAAB.`);

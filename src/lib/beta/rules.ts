@@ -15,7 +15,8 @@ import type { LivePoints } from "../live/types";
 
 // What differs between the leagues the app can run. The beta (and the league site) use the league's own
 // settings. Second Season (/ss.html, `state.ss`) is the same app and the same engine over the real NFL
-// playoffs: 7 spots, no kickers or defenses, no IR, and a bench only for players on a bye. Pages and the
+// playoffs: a 12-man guillotine bracket (lose and your whole team goes to waivers) with 7 spots, no kickers
+// or defenses, no IR, and a bench only for players on a bye. Pages and the
 // engine ask rulesOf(state) instead of reading the constants, so a change to one shows up in both.
 
 export interface Rules {
@@ -99,10 +100,11 @@ export const eliminated = (state: Ss, p: { team: string }) =>
 /** Whether he can be moved to the bench. In Second Season only a player on a bye can. */
 export const canBench = (state: Ss, p: { team: string }) => !state.ss?.cut || onBye(state, p);
 
-/** Why nobody can be added right now, or null. */
-export function addsClosed(state: Ss): string | null {
+/** Why nobody can be added right now (by this manager), or null. */
+export function addsClosed(state: Ss, manager?: string | null): string | null {
   if (!state.ss) return null;
   if (state.ss.done) return "Second Season is over.";
+  if (manager && knockedOut(state, manager)) return KNOCKED_OUT;
   return state.ss.cut ? null : "Pickups open once every team is down to its 7 players.";
 }
 
@@ -160,6 +162,43 @@ export const lastWeekOf = (state: Pick<BetaState, "ss">) => (state.ss ? LAST_ROU
 /** Whether the live file is on the week the league is playing. */
 export const liveNow = (state: Pick<BetaState, "ss" | "week"> | null | undefined, live: LivePoints | null | undefined): boolean =>
   !!state && !!live && (state.ss ? live.seasonType === 3 && roundOf(state.week)?.espn === live.week : live.seasonType === 2 && live.week === state.week);
+
+// --- The bracket ---------------------------------------------------------------
+
+/** Where each draw number sits in a 16-spot bracket. With 12 managers, the four empty spots are the top four's byes. */
+const SPOTS = [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11];
+
+export const KNOCKED_OUT = "You've been knocked out of Second Season, so your team is on waivers.";
+
+/** Second Season: he lost his matchup in some round. */
+export const knockedOut = (state: Pick<BetaState, "ss">, manager: string) => state.ss?.gone?.[manager] !== undefined;
+
+/** His number in the draw (1 is best), which also breaks ties. */
+export const drawOf = (state: Pick<BetaState, "ss">, manager: string) => (state.ss?.draw?.indexOf(manager) ?? -1) + 1;
+
+/**
+ * A round's spots, top to bottom. Each side lists who can still land there: one manager once it's settled,
+ * more while earlier rounds are being played, and none for a bye.
+ */
+export function bracketPairs(state: Pick<BetaState, "ss">, week: number): [string[], string[]][] {
+  const { draw, gone = {} } = state.ss ?? {};
+  const round = ROUNDS.findIndex((r) => r.week === week);
+  if (!draw || round < 0) return [];
+  const half = 2 ** round;
+  const side = (from: number) =>
+    SPOTS.slice(from, from + half)
+      .map((n) => draw[n - 1])
+      .filter((m) => m !== undefined && (gone[m] ?? Infinity) >= week);
+  return Array.from({ length: SPOTS.length / (2 * half) }, (_, i) => [side(2 * half * i), side(2 * half * i + half)]);
+}
+
+/** The games of a round that have both managers. */
+export const bracketGames = (state: Pick<BetaState, "ss">, week: number): [string, string][] =>
+  bracketPairs(state, week).flatMap(([a, b]) => (a.length === 1 && b.length === 1 ? [[a[0], b[0]] as [string, string]] : []));
+
+/** Managers who sit a round out and move on. */
+export const bracketByes = (state: Pick<BetaState, "ss">, week: number): string[] =>
+  bracketPairs(state, week).flatMap(([a, b]) => (a.length === 1 && !b.length ? a : b.length === 1 && !a.length ? b : []));
 
 // --- Earning FAAB --------------------------------------------------------------
 

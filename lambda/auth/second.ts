@@ -45,7 +45,7 @@ const seed = (): SecondSeed[] =>
 export const getSecond = (store: AuthStore, manager: string) => getBeta(secondStore(store), manager);
 
 /** The beta's tools that make no sense for four rounds. */
-const NOT_HERE = new Set(["reset-rosters", "keepers", "keeper-rules", "next-season", "generate-schedule"]);
+const NOT_HERE = new Set(["reset-rosters", "keepers", "keeper-rules", "next-season", "generate-schedule", "set-matchups"]);
 
 export async function secondAction(store: AuthStore, manager: string, action: string, body: Record<string, unknown>): Promise<AuthResult> {
   const ss = secondStore(store);
@@ -97,7 +97,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
         Object.keys(state.teams).map((to) => ({
           to,
           title: "Second Season is on 🏈",
-          body: "Pick the 7 players you're keeping for the NFL playoffs. Do nothing and your Week 17 starters stay.",
+          body: "It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping, or your Week 17 starters stay.",
           url: "/ss.html#team",
         })),
       );
