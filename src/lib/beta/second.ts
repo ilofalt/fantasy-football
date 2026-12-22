@@ -1,6 +1,7 @@
 import type { SeasonPoints } from "../live/season";
 import { POST_GAME_MS, type SeasonGame } from "../live/season";
 import { nameKey, type LivePoints } from "../live/types";
+import { SECOND_SEASON } from "../season/config";
 import {
   type AdvanceInput,
   asPlayer,
@@ -39,8 +40,8 @@ export interface SecondSeed {
   roster: RosterEntry[];
 }
 
-/** 11:59 PM Mountain on Wednesday, Jan 6, 2027: when the real game's teams are cut to 7. */
-const KEEP_DEADLINE = nightAfter(Date.UTC(2027, 0, 6, 19), 0);
+/** 11:59 PM Mountain on keep-7 day (src/lib/season/config.ts): when the real game's teams are cut to 7. */
+const KEEP_DEADLINE = nightAfter(SECOND_SEASON.keepDay, 0);
 
 /** The managers in a random order. */
 function shuffle(managers: string[]): string[] {

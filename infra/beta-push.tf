@@ -42,24 +42,5 @@ resource "aws_lambda_permission" "beta_ws" {
   source_arn    = "${aws_apigatewayv2_api.beta_ws.execution_arn}/*"
 }
 
-# Things that come due with no request to trigger them: waivers clearing, trade reviews ending, a
-# new injury designation, live scores. Once a minute the Lambda checks; it does nothing while no
-# beta page is open, and sends a note only when something changed.
-resource "aws_cloudwatch_event_rule" "beta_tick" {
-  name                = "fantasy-football-beta-tick"
-  schedule_expression = "rate(1 minute)"
-}
-
-resource "aws_cloudwatch_event_target" "beta_tick" {
-  rule  = aws_cloudwatch_event_rule.beta_tick.name
-  arn   = aws_lambda_function.auth.arn
-  input = jsonencode({ beta = "tick" })
-}
-
-resource "aws_lambda_permission" "beta_tick" {
-  statement_id  = "AllowBetaTick"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.auth.function_name
-  principal     = "events.amazonaws.com"
-  source_arn    = aws_cloudwatch_event_rule.beta_tick.arn
-}
+# The every-minute check (waivers clearing, trade reviews ending, weeks closing, notes to open pages)
+# runs in its own function: infra/tick.tf.

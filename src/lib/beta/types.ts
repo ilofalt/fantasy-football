@@ -97,6 +97,20 @@ export interface BetaTrade {
   drops?: Record<string, string[]>;
   /** The offer this one counters (that offer was turned down when this was sent). */
   counterOf?: string;
+  /**
+   * The trade's private thread, oldest first: only its teams see it. The offer's note starts it, a
+   * counter carries it on with the counter's comment, and a "no" can say why. Older trades have only `note`
+   * (read a thread through threadOf in engine.ts).
+   */
+  messages?: TradeMessage[];
+}
+
+export interface TradeMessage {
+  at: number;
+  manager: string;
+  text: string;
+  /** The offer was countered or turned down at this point (the text is the comment that went with it). */
+  kind?: "counter" | "reject";
 }
 
 export interface LogEntry {
@@ -107,6 +121,8 @@ export interface LogEntry {
   undo?: MoveUndo;
   /** The commissioner undid this move. */
   undone?: true;
+  /** A waiver win: the managers whose claims on the same player lost to it (for their inboxes). */
+  losers?: string[];
 }
 
 export interface MoveUndo {
@@ -250,9 +266,8 @@ export interface BoxEntry extends RosterEntry {
   line?: string;
 }
 
-/** Weeks 1-14 are the regular season; 15-17 the playoffs and Toilet Bowl. */
-export const REGULAR_SEASON_WEEKS = 14;
-export const LAST_WEEK = 17;
+/** Weeks 1-14 are the regular season; 15-17 the playoffs and Toilet Bowl (src/lib/season/config.ts). */
+export { LAST_WEEK, REGULAR_SEASON_WEEKS } from "@/lib/season/config";
 
 /** The most players a team can have: 14 active (9 starters and 5 bench) plus one on IR. */
 export const ROSTER_SIZE = 15;

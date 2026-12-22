@@ -1,26 +1,57 @@
-import type { StandingRow } from "@/lib/playoffs/seed";
+import { history } from "@/content/history";
+import { winPct, type StandingRow } from "@/lib/playoffs/seed";
+import { REGULAR_SEASON_WEEKS, SEASON } from "@/lib/season/config";
 
-// Regular-season standings, hand-updated after each week's games are final.
-// Seeds on the Playoffs and Toilet Bowl tabs are computed from this; the
-// brackets themselves live in postseason.ts.
+// Regular-season standings, worked out from this season's games in history.json (the weekly update
+// appends each week's six games there). Seeds on the Playoffs and Toilet Bowl tabs are computed from
+// this; the brackets themselves live in postseason.ts.
 
-export const STANDINGS_THROUGH_WEEK = 14;
-export const REGULAR_SEASON_WEEKS = 14;
+export { REGULAR_SEASON_WEEKS };
 
-export const standings: StandingRow[] = [
-  { manager: "Matthew", wins: 12, losses: 2, ties: 0, pointsFor: 1683.82, pointsAgainst: 1495.96, streak: "L1" },
-  { manager: "Ethan", wins: 9, losses: 5, ties: 0, pointsFor: 1760.08, pointsAgainst: 1526.74, streak: "W1" },
-  { manager: "Jonathan", wins: 8, losses: 6, ties: 0, pointsFor: 1565.58, pointsAgainst: 1459.9, streak: "L2" },
-  { manager: "Zachary", wins: 8, losses: 6, ties: 0, pointsFor: 1553.14, pointsAgainst: 1503.38, streak: "W2" },
-  { manager: "lanny", wins: 8, losses: 6, ties: 0, pointsFor: 1491.54, pointsAgainst: 1627.9, streak: "W1" },
-  { manager: "Nicholas", wins: 8, losses: 6, ties: 0, pointsFor: 1435.24, pointsAgainst: 1397.74, streak: "W1" },
-  { manager: "Isaiah", wins: 6, losses: 8, ties: 0, pointsFor: 1546.5, pointsAgainst: 1533.4, streak: "W2" },
-  { manager: "Chris", wins: 6, losses: 8, ties: 0, pointsFor: 1451.5, pointsAgainst: 1503.9, streak: "W3" },
-  { manager: "Raymond", wins: 5, losses: 9, ties: 0, pointsFor: 1562.88, pointsAgainst: 1637, streak: "L3" },
-  { manager: "Daniel", wins: 5, losses: 9, ties: 0, pointsFor: 1390.8, pointsAgainst: 1521.08, streak: "L1" },
-  { manager: "Andrew", wins: 5, losses: 9, ties: 0, pointsFor: 1313.32, pointsAgainst: 1399.76, streak: "L3" },
-  { manager: "Noah", wins: 4, losses: 10, ties: 0, pointsFor: 1342.58, pointsAgainst: 1490.22, streak: "L1" },
-];
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Rows from a season's regular-season games, sorted by record, then points for (Yahoo's tiebreak). */
+export function standingsFrom(games: typeof history.games, season: number): { rows: StandingRow[]; throughWeek: number } {
+  const played = games
+    .filter((g) => g.year === season && g.type === "regular" && g.week <= REGULAR_SEASON_WEEKS)
+    .sort((a, b) => a.week - b.week);
+  const rows = new Map<string, StandingRow & { results: ("W" | "L" | "T")[] }>();
+  const row = (manager: string) => {
+    let r = rows.get(manager);
+    if (!r) rows.set(manager, (r = { manager, wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0, streak: "", results: [] }));
+    return r;
+  };
+  for (const g of played) {
+    for (const [me, pf, pa] of [
+      [g.a, g.aScore, g.bScore],
+      [g.b, g.bScore, g.aScore],
+    ] as const) {
+      const r = row(me);
+      r.pointsFor += pf;
+      r.pointsAgainst += pa;
+      const result = pf > pa ? "W" : pf < pa ? "L" : "T";
+      if (result === "W") r.wins++;
+      else if (result === "L") r.losses++;
+      else r.ties++;
+      r.results.push(result);
+    }
+  }
+  const out = [...rows.values()].map(({ results, ...r }): StandingRow => {
+    const last = results[results.length - 1];
+    let n = 0;
+    for (let i = results.length - 1; i >= 0 && results[i] === last; i--) n++;
+    return { ...r, pointsFor: round2(r.pointsFor), pointsAgainst: round2(r.pointsAgainst), streak: last ? `${last}${n}` : "" };
+  });
+  out.sort((a, b) => winPct(b) - winPct(a) || b.pointsFor - a.pointsFor);
+  return { rows: out, throughWeek: played.reduce((w, g) => Math.max(w, g.week), 0) };
+}
+
+const current = standingsFrom(history.games, SEASON);
+
+/** The last regular-season week in the standings. */
+export const STANDINGS_THROUGH_WEEK = current.throughWeek;
+
+export const standings: StandingRow[] = current.rows;
 
 /** Shown above both brackets until the regular season is final. */
 export function seedingNote(): string {

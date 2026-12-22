@@ -6,38 +6,25 @@ import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import type { Notice } from "@/lib/beta/types";
-import { useNow } from "./BetaContext";
+import { usePrefs } from "@/components/PrefsProvider";
+import { useBeta, useNow } from "./BetaContext";
 
 const SHOW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * League-wide alerts, such as the NFL's stat corrections to a finished week: shown on every tab until
- * the manager closes them (remembered in this browser) or for a week.
+ * the manager closes them (saved with their settings, so on every device) or for a week.
  */
 export default function Notices({ notices, me }: { notices: Notice[] | undefined; me: string | null }) {
   const now = useNow();
-  const key = `beta-notices-closed-${me ?? ""}`;
-  const [closed, setClosed] = useState<string[]>([]);
+  const { second } = useBeta();
+  // What you closed is saved with your settings, so it stays closed on your other devices.
+  const { prefs, save } = usePrefs();
+  const league = second ? "ss" : "beta";
+  const closed = me ? (prefs.notices?.[league] ?? []) : [];
   // On a phone each alert is one line until tapped, so My Team's starters still fit on the first screen.
   const [shown, setShown] = useState<string[]>([]);
-  // Load what this manager closed when the manager changes (while rendering, not in an effect).
-  const [closedFor, setClosedFor] = useState<string | null>(null);
-  if (closedFor !== key) {
-    setClosedFor(key);
-    let saved: string[] = [];
-    try {
-      saved = JSON.parse(localStorage.getItem(key) ?? "[]");
-    } catch {}
-    setClosed(saved);
-  }
-  const close = (id: string) =>
-    setClosed((c) => {
-      const next = [...c, id].slice(-30);
-      try {
-        localStorage.setItem(key, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+  const close = (id: string) => save({ notices: { [league]: [...closed, id].slice(-30) } });
 
   const open = (notices ?? []).filter((n) => !closed.includes(n.id) && (!now || now - n.at < SHOW_FOR_MS));
   if (!open.length) return null;

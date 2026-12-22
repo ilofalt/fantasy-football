@@ -1,12 +1,13 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { MANAGERS_BY_TEAM } from "../../src/content/managers";
+import { COMMISSIONER, MANAGERS_BY_TEAM } from "../../src/content/managers";
 import type { Bet } from "../../src/lib/bets/types";
 import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Results } from "../../src/lib/season/auto";
 import type { Picks } from "../../src/lib/superlatives/types";
+import type { Prefs } from "../../src/lib/prefs/types";
 import type { Site } from "../../src/lib/usage/types";
 
 // Accounts for the league's managers: email + password, one account per
@@ -35,6 +36,8 @@ export interface Session {
 export interface AuthStore {
   createUser(user: User): Promise<"ok" | "email-taken" | "manager-taken">;
   getUser(email: string): Promise<User | null>;
+  /** The email a manager signed up with, or null if they haven't. */
+  emailOf(manager: string): Promise<string | null>;
   putSession(tokenHash: string, session: Session): Promise<void>;
   getSession(tokenHash: string): Promise<Session | null>;
   deleteSession(tokenHash: string): Promise<void>;
@@ -61,8 +64,9 @@ export interface AuthStore {
   /** Second Season's league and chat (lambda/auth/second.ts), apart from the beta's. */
   getSecond(): Promise<{ state: BetaState; version: number } | null>;
   putSecond(state: BetaState, expectedVersion: number): Promise<boolean>;
-  getSecondChat(): Promise<{ messages: ChatMessage[]; version: number }>;
-  putSecondChat(messages: ChatMessage[], expectedVersion: number): Promise<boolean>;
+  getSecondChat(): Promise<StoredChat>;
+  putSecondChat(messages: ChatMessage[], expectedVersion: number, archive?: ChatMessage[]): Promise<boolean>;
+  getSecondChatArchive(season: number): Promise<ChatMessage[]>;
   /** Set on the store secondStore makes, where getBeta and getChat are Second Season's. */
   site?: "ss";
   /** Finished weeks' scores for the league site (LEAGUE#RESULTS). */
@@ -72,9 +76,14 @@ export interface AuthStore {
   getPush(): Promise<PushState>;
   putPush(push: PushState): Promise<void>;
   /** The beta's league chat (its own item), with a `version` for safe saves (0 = no messages yet). */
-  getChat(): Promise<{ messages: ChatMessage[]; version: number }>;
-  /** Saves only if the stored version is still `expectedVersion`. False if someone posted first. */
-  putChat(messages: ChatMessage[], expectedVersion: number): Promise<boolean>;
+  getChat(): Promise<StoredChat>;
+  /**
+   * Saves only if the stored version is still `expectedVersion`. False if someone posted first.
+   * `archive`: older messages leaving the chat, kept in their season's archive (seasonOf their time).
+   */
+  putChat(messages: ChatMessage[], expectedVersion: number, archive?: ChatMessage[]): Promise<boolean>;
+  /** A season's archived chat messages, oldest first. */
+  getChatArchive(season: number): Promise<ChatMessage[]>;
   /** Open beta pages (WebSocket connections that get "something changed" messages). */
   addSocket(socket: Socket): Promise<void>;
   removeSocket(id: string): Promise<void>;
@@ -89,6 +98,31 @@ export interface AuthStore {
   listAccounts(): Promise<{ email: string; manager: string }[]>;
   /** Every login session (expired ones may still be there until DynamoDB clears them). */
   listSessions(): Promise<Session[]>;
+  /** Logs an account out everywhere. */
+  deleteSessionsFor(email: string): Promise<void>;
+  setPassword(email: string, passwordHash: string): Promise<void>;
+  /** One-time password reset links, by the hash of their token. */
+  putReset(tokenHash: string, reset: Reset): Promise<void>;
+  getReset(tokenHash: string): Promise<Reset | null>;
+  deleteReset(tokenHash: string): Promise<void>;
+  /** A manager's settings that follow them between devices (src/lib/prefs/types.ts). */
+  getPrefs(manager: string): Promise<Prefs>;
+  /** Replaces the given top-level settings, leaving the rest. */
+  putPrefs(manager: string, patch: Prefs): Promise<void>;
+}
+
+export interface StoredChat {
+  messages: ChatMessage[];
+  version: number;
+  /** How many messages each season has in its archive, by season. */
+  archived?: Record<string, number>;
+}
+
+export interface Reset {
+  email: string;
+  manager: string;
+  /** Epoch seconds. */
+  expiresAt: number;
 }
 
 export interface PushState {
@@ -199,6 +233,45 @@ export async function currentUser(store: AuthStore, token: string | undefined) {
   const session = token ? await store.getSession(hashToken(token)) : null;
   if (!session || session.expiresAt <= Date.now() / 1000) return null;
   return { email: session.email, manager: session.manager };
+}
+
+// --- Password reset links ---------------------------------------------------------
+// There's no email sending, so the commissioner makes a one-time link for a manager who forgot their
+// password and sends it to them. Opening it lets them set a new password; that logs them out everywhere
+// else and in on this device. Links last two days and work once.
+
+export const RESET_HOURS = 48;
+
+/** Commissioner only: a one-time link for `manager` to set a new password. */
+export async function resetLink(store: AuthStore, caller: string, manager: unknown): Promise<AuthResult> {
+  if (caller !== COMMISSIONER) return fail(403, "Only the commissioner can make reset links.");
+  if (typeof manager !== "string" || !MANAGER_NAMES.includes(manager)) return fail(400, "Pick a manager.");
+  const email = await store.emailOf(manager);
+  if (!email) return fail(404, `${manager} hasn't made an account yet, so there's no password to reset.`);
+  const token = randomBytes(24).toString("base64url");
+  const expiresAt = Math.floor(Date.now() / 1000) + RESET_HOURS * 3600;
+  await store.putReset(hashToken(token), { email, manager, expiresAt });
+  return { status: 200, body: { manager, path: `/?reset=${token}`, expiresAt } };
+}
+
+/** Who a reset link is for, so the page can say whose password it's setting. */
+export async function checkReset(store: AuthStore, token: unknown): Promise<AuthResult> {
+  const reset = typeof token === "string" && token ? await store.getReset(hashToken(token)) : null;
+  if (!reset || reset.expiresAt <= Date.now() / 1000) return fail(410, "This link has expired or was already used. Ask the commissioner for a new one.");
+  return { status: 200, body: { manager: reset.manager } };
+}
+
+/** Sets a new password from a reset link, ends every other session, and logs in here. */
+export async function resetPassword(store: AuthStore, input: { token?: unknown; password?: unknown }): Promise<AuthResult> {
+  const hash = typeof input.token === "string" && input.token ? hashToken(input.token) : "";
+  const reset = hash ? await store.getReset(hash) : null;
+  if (!reset || reset.expiresAt <= Date.now() / 1000) return fail(410, "This link has expired or was already used. Ask the commissioner for a new one.");
+  const { password } = input;
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) return fail(400, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+  await store.deleteReset(hash);
+  await store.setPassword(reset.email, await hashPassword(password));
+  await store.deleteSessionsFor(reset.email);
+  return startSession(store, reset);
 }
 
 export async function logout(store: AuthStore, token: string | undefined): Promise<AuthResult> {

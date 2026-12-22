@@ -17,6 +17,16 @@ resource "aws_dynamodb_table" "auth" {
     attribute_name = "ttl"
     enabled        = true
   }
+
+  # The table holds the beta league, Second Season, bets, chat and finished weeks' scores. If a bad write
+  # or a reset wipes something, it can be restored to any second in the last 35 days (AWS console:
+  # DynamoDB > Tables > fantasy-football-auth > Backups > Restore to point in time, into a new table).
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  # Nobody (Terraform included) can delete the table without turning this off first.
+  deletion_protection_enabled = true
 }
 
 # Built by `npm run build:lambda` (esbuild bundles lambda/auth/handler.ts).
@@ -63,10 +73,11 @@ data "aws_iam_policy_document" "auth" {
     resources = ["${aws_apigatewayv2_api.beta_ws.execution_arn}/${aws_apigatewayv2_stage.beta_ws.name}/POST/@connections/*"]
   }
 
+  # The auth function and the every-minute tick (infra/tick.tf) share this role.
   statement {
     effect    = "Allow"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-    resources = ["${aws_cloudwatch_log_group.auth.arn}:*"]
+    resources = ["${aws_cloudwatch_log_group.auth.arn}:*", "${aws_cloudwatch_log_group.tick.arn}:*"]
   }
 }
 

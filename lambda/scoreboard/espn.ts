@@ -158,6 +158,11 @@ export async function buildLivePoints(
 
   const kept = keepLast(last, live) ?? live;
   // A started game with nothing from ESPN now or before: its zeros aren't real, so no week closes on them.
-  for (const team of unread) if (kept.games[team] && !kept.defenses[team]) kept.games[team] = { ...kept.games[team], unscored: true };
+  // One with points from before says when they're from, so the page can say ESPN is behind on it.
+  for (const team of unread) {
+    if (!kept.games[team]) continue;
+    if (!kept.defenses[team]) kept.games[team] = { ...kept.games[team], unscored: true };
+    else if (last) kept.games[team] = { ...kept.games[team], pointsAt: last.games[team]?.pointsAt ?? last.updatedAt };
+  }
   return kept;
 }

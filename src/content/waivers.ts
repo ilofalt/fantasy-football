@@ -1,4 +1,8 @@
-// Best waiver-wire and free-agent pickups, hand-updated each week.
+import { weeklyData } from "@/content/weekly";
+import { stintPoints, type Stint } from "@/lib/waivers/points";
+
+// Best waiver-wire and free-agent pickups, hand-updated each week. The season leaderboard's points and
+// weeks count themselves from the weekly files (see SeasonPickupSource).
 //
 // A pickup's points are the fantasy points the player scored while on the
 // roster of the team that added him, counting each week he was on that roster
@@ -29,6 +33,13 @@ export interface Pickup {
   blurb: string;
 }
 
+/**
+ * A season pickup as it's written here: his points and weeks on the roster are counted from the weekly
+ * files (src/lib/waivers/points.ts), so the weekly update doesn't add them by hand. Set `toWeek` when he
+ * leaves the team.
+ */
+export type SeasonPickupSource = Omit<Pickup, "points" | "weeksOnRoster"> & Omit<Stint, "player" | "position" | "manager">;
+
 export interface ManagerWaiverRecord {
   manager: string;
   points: number;
@@ -49,20 +60,25 @@ export const weekPickups: Pickup[] = [
   { player: "Jason Sanders", position: "K · NYJ", manager: "Nicholas", added: "Dec 16", cost: 0, method: "Waiver", points: 8.4, weeksOnRoster: 1, blurb: "Nicholas's fourth kicker in two weeks scored 8.40. Matt Gay, the one he dropped, scored 13.60." },
 ];
 
-export const seasonPickups: Pickup[] = [
-  { player: "Bryce Young", position: "QB · CAR", manager: "lanny", added: "Sep 23", cost: 10, method: "Waiver", points: 221.66, weeksOnRoster: 13, blurb: "31.00 on lanny's bench in Week 15, more than Jordan Love scored as the starter, in a playoff loss. The best pickup of the season, and he's spent half of it in the binder." },
-  { player: "C.J. Stroud", position: "QB · HOU", manager: "Andrew", added: "Oct 8", cost: 0, method: "Free agent", points: 209.72, weeksOnRoster: 11, blurb: "11.40 on a bye in Week 15. Still the best find by the manager who makes the fewest pickups. Andrew let it ride and it paid." },
-  { player: "Emmett Johnson", position: "RB · KC", manager: "Matthew", added: "Aug 26", cost: 0, method: "Waiver", points: 162.82, weeksOnRoster: 15, blurb: "6.12 on Matthew's bench on Monday night of Week 15. A $0 claim from August, headed to the semifinals with the 1 seed." },
-  { player: "Braelon Allen", position: "RB · NYJ", manager: "Isaiah", added: "Sep 30", cost: 41, method: "Waiver", points: 145.1, weeksOnRoster: 12, blurb: "19.60 on Isaiah's bench in Week 15, in a win. Isaiah keeps winning without him, which is very on brand for a man who travels light." },
-  { player: "Travis Kelce", position: "TE · KC", manager: "lanny", added: "Aug 26", cost: 1, method: "Waiver", points: 142.9, weeksOnRoster: 15, blurb: "7.70 on Monday night of Week 15, when lanny needed 14.98 from him to stay alive. Claimed for a dollar, which is less than one booster pack." },
-  { player: "Will Reichard", position: "K · MIN", manager: "Zachary", added: "Aug 26", cost: 1, method: "Waiver", points: 141.3, weeksOnRoster: 15, blurb: "7.90 in Zachary's playoff win over lanny. A $1 kicker in the semifinals." },
-  { player: "Vikings", position: "D/ST · MIN", manager: "Ethan", added: "Sep 23", cost: 1, method: "Waiver", points: 136.5, weeksOnRoster: 13, blurb: "0.50 on Ethan's bye in Week 15. Still a $1 defense on the shiniest team in the league." },
-  { player: "Jonah Coleman", position: "RB · DEN", manager: "Noah", added: "Sep 23", cost: 23, method: "Waiver", points: 134.6, weeksOnRoster: 13, blurb: "16.70 for Noah on a bye in Week 15. A rookie, so the dynasty team is thrilled." },
-  { player: "Isaiah Likely", position: "TE · NYG", manager: "Raymond", added: "Oct 4", cost: 0, method: "Free agent", points: 124.4, weeksOnRoster: 12, blurb: "2.50 in Week 15, in the best score of the week, for 7th place. Isaiah dropped him in September." },
-  { player: "Tyler Shough", position: "QB · NO", manager: "Raymond", added: "Aug 28", cost: 0, method: "Free agent", points: 93.16, weeksOnRoster: 5, status: "Dropped Oct 14", blurb: "Four 16-plus-point games for a free agent before Ray let him go. Still on the board." },
-  { player: "Spencer Shrader", position: "K · IND", manager: "Nicholas", added: "Sep 30", cost: 12, method: "Waiver", points: 76.1, weeksOnRoster: 8, status: "Dropped Nov 25", blurb: "Nicholas dropped him for Jason Sanders on Nov 25. Chris claimed him in Week 14 and still starts him." },
-  { player: "Woody Marks", position: "RB · HOU", manager: "Daniel", added: "Sep 16", cost: 65, method: "Waiver", points: 72.08, weeksOnRoster: 9, status: "Dropped Nov 18", blurb: "The biggest FAAB bid of the season, cut in November. He scored 2.10 for Andrew in Week 15. Danny says he'll get it back on the peptides." },
+const seasonPickupSources: SeasonPickupSource[] = [
+  { player: "Bryce Young", position: "QB · CAR", manager: "lanny", added: "Sep 23", cost: 10, method: "Waiver", fromWeek: 3, earlier: { points: 36.6, weeks: 3 }, blurb: "31.00 on lanny's bench in Week 15, more than Jordan Love scored as the starter, in a playoff loss. The best pickup of the season, and he's spent half of it in the binder." },
+  { player: "C.J. Stroud", position: "QB · HOU", manager: "Andrew", added: "Oct 8", cost: 0, method: "Free agent", fromWeek: 5, earlier: { points: 22.44, weeks: 1 }, blurb: "11.40 on a bye in Week 15. Still the best find by the manager who makes the fewest pickups. Andrew let it ride and it paid." },
+  { player: "Emmett Johnson", position: "RB · KC", manager: "Matthew", added: "Aug 26", cost: 0, method: "Waiver", fromWeek: 1, earlier: { points: 20.56, weeks: 5 }, blurb: "6.12 on Matthew's bench on Monday night of Week 15. A $0 claim from August, headed to the semifinals with the 1 seed." },
+  { player: "Braelon Allen", position: "RB · NYJ", manager: "Isaiah", added: "Sep 30", cost: 41, method: "Waiver", fromWeek: 4, earlier: { points: 28.8, weeks: 2 }, blurb: "19.60 on Isaiah's bench in Week 15, in a win. Isaiah keeps winning without him, which is very on brand for a man who travels light." },
+  { player: "Travis Kelce", position: "TE · KC", manager: "lanny", added: "Aug 26", cost: 1, method: "Waiver", fromWeek: 1, earlier: { points: 42.6, weeks: 5 }, blurb: "7.70 on Monday night of Week 15, when lanny needed 14.98 from him to stay alive. Claimed for a dollar, which is less than one booster pack." },
+  { player: "Will Reichard", position: "K · MIN", manager: "Zachary", added: "Aug 26", cost: 1, method: "Waiver", fromWeek: 1, earlier: { points: 75.3, weeks: 5 }, blurb: "7.90 in Zachary's playoff win over lanny. A $1 kicker in the semifinals." },
+  { player: "Vikings", position: "D/ST · MIN", manager: "Ethan", added: "Sep 23", cost: 1, method: "Waiver", fromWeek: 3, earlier: { points: 49.5, weeks: 3 }, blurb: "0.50 on Ethan's bye in Week 15. Still a $1 defense on the shiniest team in the league." },
+  { player: "Jonah Coleman", position: "RB · DEN", manager: "Noah", added: "Sep 23", cost: 23, method: "Waiver", fromWeek: 3, earlier: { points: 0, weeks: 3 }, blurb: "16.70 for Noah on a bye in Week 15. A rookie, so the dynasty team is thrilled." },
+  { player: "Isaiah Likely", position: "TE · NYG", manager: "Raymond", added: "Oct 4", cost: 0, method: "Free agent", fromWeek: 4, earlier: { points: 32.5, weeks: 2 }, blurb: "2.50 in Week 15, in the best score of the week, for 7th place. Isaiah dropped him in September." },
+  { player: "Tyler Shough", position: "QB · NO", manager: "Raymond", added: "Aug 28", cost: 0, method: "Free agent", fromWeek: 1, toWeek: 5, earlier: { points: 93.16, weeks: 5 }, status: "Dropped Oct 14", blurb: "Four 16-plus-point games for a free agent before Ray let him go. Still on the board." },
+  { player: "Spencer Shrader", position: "K · IND", manager: "Nicholas", added: "Sep 30", cost: 12, method: "Waiver", fromWeek: 4, toWeek: 11, earlier: { points: 38.7, weeks: 2 }, status: "Dropped Nov 25", blurb: "Nicholas dropped him for Jason Sanders on Nov 25. Chris claimed him in Week 14 and still starts him." },
+  { player: "Woody Marks", position: "RB · HOU", manager: "Daniel", added: "Sep 16", cost: 65, method: "Waiver", fromWeek: 2, toWeek: 10, earlier: { points: 36.98, weeks: 4 }, status: "Dropped Nov 18", blurb: "The biggest FAAB bid of the season, cut in November. He scored 2.10 for Andrew in Week 15. Danny says he'll get it back on the peptides." },
 ];
+
+/** The season's best pickups, by points for the team that added them. */
+export const seasonPickups: Pickup[] = seasonPickupSources
+  .map(({ fromWeek, toWeek, earlier, ...p }) => ({ ...p, ...stintPoints({ ...p, fromWeek, toWeek, earlier }, weeklyData) }))
+  .sort((a, b) => b.points - a.points);
 
 export const managerWaiverRecords: ManagerWaiverRecord[] = [
   { manager: "lanny", points: 822.84, pickups: 22, faabSpent: 75 },

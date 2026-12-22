@@ -13,7 +13,8 @@ import { finishWeek, teamsOf, type Results } from "@/lib/season/auto";
 // points over the week in progress. It is read-only: lineups, adds and trades are made on Yahoo, and the
 // week's final scores are Yahoo's (a file marked "final", pointsRace.ts) as soon as they're entered.
 
-export const SEASON = 2026;
+export { SEASON } from "@/lib/season/config";
+import { SEASON } from "@/lib/season/config";
 
 const idOf = (p: RosterPlayer) => playerKey(p.name, p.nflTeam);
 const entryOf = (p: RosterPlayer): RosterEntry => ({ id: idOf(p), name: p.name, pos: p.position as Pos, team: p.nflTeam, slot: p.slot });

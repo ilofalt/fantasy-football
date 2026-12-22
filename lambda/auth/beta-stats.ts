@@ -1,5 +1,6 @@
 import { defenseTotals, seasonLines } from "../../src/lib/live/season";
 import { nameKey } from "../../src/lib/live/types";
+import { vsPosition, type VsPositionTable } from "../../src/lib/players/vsPosition";
 import pool from "../../public/beta/players.json";
 import type { AuthResult } from "./core";
 import { getLive } from "./beta-live";
@@ -110,4 +111,13 @@ export async function getSeasonStats(): Promise<AuthResult> {
   for (const p of pool as { name: string; espn?: string }[]) if (p.espn && !players[p.espn] && totals.has(nameKey(p.name))) put(p.espn, nameKey(p.name), {});
   const stats: SeasonStats = { season: rows.season || sp.season, columns: STAT_COLUMNS, players, defenses: defenseTotals(sp, live) };
   return { status: 200, body: { ...stats } };
+}
+
+/** Each defense's rank against each position this season (src/lib/players/vsPosition.ts), worked out once per season file. */
+let vsCache: { at: string; table: VsPositionTable } | null = null;
+export async function getVsPosition(): Promise<AuthResult> {
+  const sp = await loadSeasonPoints();
+  if (!sp) return { status: 200, body: { teams: {} } };
+  if (vsCache?.at !== sp.updatedAt) vsCache = { at: sp.updatedAt, table: vsPosition(sp, pool as { name: string; pos: string; team: string }[]) };
+  return { status: 200, body: { season: sp.season, teams: vsCache.table } };
 }

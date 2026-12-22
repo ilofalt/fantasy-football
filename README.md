@@ -33,12 +33,17 @@ Hosting is AWS: S3 (private bucket) behind CloudFront (CDN + HTTPS), with Route 
 This stack does **not** own the `isaiahofalt.com` Route 53 hosted zone or the account's GitHub OIDC provider — both belong to the isaiahofalt-website stack and are looked up here as data sources. This stack only adds the `ff` records, its own certificate, bucket, distribution, and deploy role.
 
 ```bash
-npm run build:lambda   # bundles the scoreboard Lambda into infra/build/
+npm run build:lambda   # bundles the Lambdas into infra/build/
 cd infra
 terraform init
 terraform plan
 terraform apply
 ```
+
+- **Lambdas:** `fantasy-football-auth` answers the API, `fantasy-football-tick` runs the beta's every-minute check (settling waivers, trades and weeks, and watching live points) with a 60-second limit, and `fantasy-football-scoreboard` scores live games. Auth and tick share one bundle.
+- **Database:** one DynamoDB table (`fantasy-football-auth`) with point-in-time recovery (restore to any second in the last 35 days) and deletion protection. Each league's box scores are saved one item per week (`BETA#BOXES#<week>`), so a season never nears DynamoDB's 400 KB item limit.
+- **Alarms** ([`infra/alerts.tf`](infra/alerts.tf)): any Lambda error, the tick failing two minutes in three, and live points more than 5 minutes old while a game is on. They go to the `fantasy-football-alerts` SNS topic; to get them by email, put `alert_email = "you@example.com"` in `infra/terraform.tfvars` (not committed) and apply, then confirm the email AWS sends.
+- **Season settings** (the year, regular-season length, Second Season's dates) are in [`src/lib/season/config.ts`](src/lib/season/config.ts).
 
 ## The league site and the beta
 
@@ -96,7 +101,11 @@ The **Beta** button in the header opens `/beta.html`, a separate trial of a leag
 - Rules live in [`src/lib/beta/engine.ts`](src/lib/beta/engine.ts); the pages are in [`src/components/beta/`](src/components/beta/).
 - `npm run beta:seed` copies rosters, records and FAAB from the site's own Week data into `public/beta/seed.json`. The commissioner presses **Start the beta** on the Commissioner tab to load it.
 - `npm run beta:players` builds `public/beta/players.json` (all NFL players) from ESPN, for the Players tab. Run it on your own computer.
-- League Chat (League → League Chat, or the chat button in the header) lives in its own item, `BETA#CHAT` ([`lambda/auth/beta-chat.ts`](lambda/auth/beta-chat.ts)). Anyone can React (😂 😡 🔥 🤡 💀 👀 🗑️, plus a comment) to a trade, a pickup, drop or waiver win, or a player in another team's lineup on the matchup page. That posts a line like "Daniel laughed at Nicholas starting Justin Tucker" to the chat. The server writes that line from the league state ([`src/lib/beta/chat.ts`](src/lib/beta/chat.ts)).
+- League Chat (League → League Chat, or the chat button in the header) lives in its own item, `BETA#CHAT` ([`lambda/auth/beta-chat.ts`](lambda/auth/beta-chat.ts)). It keeps the newest 500 messages; older ones move to their season's archive 100 at a time, and "Earlier messages" at the top of the chat loads them a season at a time.
+- Trades have a private thread for the teams in them: the offer's note, a comment sent with a counter, why it was turned down, and messages back and forth. Nobody else gets it from the server.
+- The bell in the header is the inbox: trade offers waiting on you, answers to yours, trade messages, waiver results, and on the league site your SportsBook bets. Watch lists, what you've read and closed, and when you last opened the inbox are saved per manager on the server (`/api/prefs`), so they follow you between devices.
+- My Team shows how each opponent ranks against the player's position this season, like Yahoo (`31st` = gives up the 2nd-most points, a good matchup), from `data/season-points.json` ([`src/lib/players/vsPosition.ts`](src/lib/players/vsPosition.ts)).
+- A manager who forgot their password: the commissioner makes a one-time reset link on the league site's Commissioner page and sends it to them. It lasts two days. Anyone can React (😂 😡 🔥 🤡 💀 👀 🗑️, plus a comment) to a trade, a pickup, drop or waiver win, or a player in another team's lineup on the matchup page. That posts a line like "Daniel laughed at Nicholas starting Justin Tucker" to the chat. The server writes that line from the league state ([`src/lib/beta/chat.ts`](src/lib/beta/chat.ts)).
 - Scores use the same ESPN live points as the Matchups tab. Weeks close on their own about 8 hours after the last kickoff. The auth Lambda's every-minute check settles waivers, trades and weeks whether or not anyone has the beta open.
 - Waivers settle at 11:59 PM Mountain. Everyone whose NFL team has kicked off is on waivers until Wednesday night (`state.weekly`); a dropped player also gets at least 2 days. Claims are private until they settle.
 - The commissioner can edit any roster, undo a single move, open keeper picks and start the next season (Commissioner tab).
@@ -112,7 +121,7 @@ For the lineups and the write-ups, follow [`WEEKLY_UPDATE.md`](WEEKLY_UPDATE.md)
 
 ## Deployment
 
-Pushing to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): build → sync `out/` to S3 → invalidate the CloudFront cache → build both Lambdas (`npm run build:lambda`) and update the code of any that changed. It can also be run by hand from the Actions tab. Authentication to AWS uses OIDC federation (GitHub issues a short-lived signed token, AWS trades it for temporary credentials scoped to a single least-privilege deploy role) — no AWS keys are stored in GitHub.
+Pushing to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): tests and lint → build → sync `out/` to S3 → invalidate the CloudFront cache → build both Lambdas (`npm run build:lambda`) and update the code of any that changed. It can also be run by hand from the Actions tab. Authentication to AWS uses OIDC federation (GitHub issues a short-lived signed token, AWS trades it for temporary credentials scoped to a single least-privilege deploy role) — no AWS keys are stored in GitHub.
 
 **Branch workflow:** all changes are committed to `dev` first. Nothing goes live until `dev` is merged into `main` and pushed.
 

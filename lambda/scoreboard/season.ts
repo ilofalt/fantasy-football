@@ -15,7 +15,7 @@ import { getScoreboard, scoreEvent, seasonStarted, type EspnScoreboard, type Sco
 // can't give in full yet goes in with its last live points until it can.
 
 const MAX_GAMES_PER_RUN = 16;
-const REGULAR_SEASON_WEEKS = 18;
+import { NFL_REGULAR_SEASON_WEEKS } from "../../src/lib/season/config";
 /** The fewest games a week can have, with six teams on bye. Fewer is only part of a scoreboard. */
 const FEWEST_GAMES = 13;
 /** How long a check waits for a full reading before taking one that's only a little short of the last. */
@@ -76,10 +76,10 @@ export async function updateSeasonPoints(s3: S3Client, bucket: string, key: stri
     sp = { ...sp, weeksDone: [], version: SEASON_VERSION };
     changed = true;
   }
-  const current = board.season.type === 2 ? board.week.number : REGULAR_SEASON_WEEKS;
+  const current = board.season.type === 2 ? board.week.number : NFL_REGULAR_SEASON_WEEKS;
   let budget = MAX_GAMES_PER_RUN;
 
-  for (let week = 1; week <= Math.min(current, REGULAR_SEASON_WEEKS); week++) {
+  for (let week = 1; week <= Math.min(current, NFL_REGULAR_SEASON_WEEKS); week++) {
     if (sp.weeksDone.includes(week)) continue;
     let wb = board;
     if (week !== board.week.number || board.season.type !== 2) {

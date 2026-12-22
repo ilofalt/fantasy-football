@@ -36,6 +36,8 @@ export interface Bet {
   auto?: true;
   /** Epoch milliseconds. */
   createdAt: number;
+  /** When it was last accepted, countered, withdrawn or settled (bets since Dec 2026), for the inbox. */
+  changedAt?: number;
 }
 
 /** The team the taker is backing: whichever one the bettor didn't pick. */

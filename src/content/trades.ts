@@ -1,25 +1,31 @@
+import { isBye } from "@/content/nflSchedule";
+import { weeklyData } from "@/content/weekly";
+import { withPoints, type TradeSource } from "@/lib/trades/points";
 import type { Trade } from "@/lib/trades/types";
 
 // Every trade in the 2026 league, newest first. Points are Yahoo fantasy
-// points in league scoring, per NFL week, counted from the first week each
-// player could score for his new team.
+// points in league scoring, per NFL week, counted from `fromWeek` (the first
+// week each player could score for his new team) through the newest weekly
+// file. They come from the weekly files by themselves (src/lib/trades/points.ts);
+// a player's `points` are only the weeks those can't give: before Week 6, or a
+// week he wasn't on anyone's roster.
 //
 // Last updated: Week 15 final, including Monday night (Dec 21, 2026).
 export const TRADES_UPDATED = "Week 15 final · Mon Dec 21, 2026";
 
-export const trades: Trade[] = [
+export const tradeSources: TradeSource[] = [
   {
     id: "daniel-chris-nov-24",
     date: "2026-11-24",
-    weeksCounted: [12, 13, 14, 15],
+    fromWeek: 12,
     sides: [
       {
         manager: "Chris",
-        received: [{ name: "DJ Moore", position: "WR · BUF", weeklyPointsSinceTrade: [1.5, 4.0, 16.5, 26.3] }],
+        received: [{ name: "DJ Moore", position: "WR · BUF" }],
       },
       {
         manager: "Daniel",
-        received: [{ name: "Zach Charbonnet", position: "RB · SEA", weeklyPointsSinceTrade: [8.0, 28.0, 16.9, 8.2] }],
+        received: [{ name: "Zach Charbonnet", position: "RB · SEA" }],
       },
     ],
     verdict: "Daniel",
@@ -33,19 +39,19 @@ export const trades: Trade[] = [
   {
     id: "chris-raymond-nov-24",
     date: "2026-11-24",
-    weeksCounted: [12, 13, 14, 15],
+    fromWeek: 12,
     sides: [
       {
         manager: "Chris",
         received: [
-          { name: "Caleb Williams", position: "QB · CHI", weeklyPointsSinceTrade: [25.8, 21.16, 18.88, 33.54] },
-          { name: "Blake Corum", position: "RB · LAR", weeklyPointsSinceTrade: [31.0, 13.0, 12.6, 26.9] },
-          { name: "Ollie Gordon II", position: "RB · MIA", weeklyPointsSinceTrade: [13.8, 4.1, 0, 0] },
+          { name: "Caleb Williams", position: "QB · CHI" },
+          { name: "Blake Corum", position: "RB · LAR" },
+          { name: "Ollie Gordon II", position: "RB · MIA" },
         ],
       },
       {
         manager: "Raymond",
-        received: [{ name: "Josh Allen", position: "QB · BUF", weeklyPointsSinceTrade: [7.54, 25.18, 37.64, 35.04] }],
+        received: [{ name: "Josh Allen", position: "QB · BUF" }],
       },
     ],
     verdict: "Chris",
@@ -59,15 +65,15 @@ export const trades: Trade[] = [
   {
     id: "nicholas-chris-oct-28",
     date: "2026-10-28",
-    weeksCounted: [8, 9, 10, 11, 12, 13, 14, 15],
+    fromWeek: 8,
     sides: [
       {
         manager: "Nicholas",
-        received: [{ name: "DeMario Douglas", position: "WR · NE", weeklyPointsSinceTrade: [15.1, 11.7, 0.4, null, 2.5, 9.6, 6.6, 3.5], note: "Since dropped" }],
+        received: [{ name: "DeMario Douglas", position: "WR · NE", points: { 8: 15.1, 13: 9.6, 14: 6.6, 15: 3.5 }, note: "Since dropped" }],
       },
       {
         manager: "Chris",
-        received: [{ name: "Josh Downs", position: "WR · IND", weeklyPointsSinceTrade: [9.6, 2.9, 13.2, 7.4, 2.24, 13.02, 1.7, 0.96] }],
+        received: [{ name: "Josh Downs", position: "WR · IND" }],
       },
     ],
     verdict: "Chris",
@@ -81,22 +87,22 @@ export const trades: Trade[] = [
   {
     id: "ray-lanny-oct-14",
     date: "2026-10-14",
-    weeksCounted: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    fromWeek: 6,
     sides: [
       {
         manager: "Raymond",
         received: [
-          { name: "Amon-Ra St. Brown", position: "WR · DET", weeklyPointsSinceTrade: [null, 19.2, 7.6, 10.6, 22.8, 10.2, 18.1, 8.1, 19.2, 3.9], note: "Bye in Week 6" },
-          { name: "Javonte Williams", position: "RB · DAL", weeklyPointsSinceTrade: [13.0, 25.5, 7.7, 20.9, 8.7, 23.6, 33.3, 5.1, null, 9.3] },
-          { name: "Blake Corum", position: "RB · LAR", weeklyPointsSinceTrade: [14.0, 19.6, 14.8, 13.8, 21.9, null, 31.0, 13.0, 12.6, 26.9], note: "Traded to Chris on Nov 24" },
+          { name: "Amon-Ra St. Brown", position: "WR · DET", note: "Bye in Week 6" },
+          { name: "Javonte Williams", position: "RB · DAL" },
+          { name: "Blake Corum", position: "RB · LAR", note: "Traded to Chris on Nov 24" },
         ],
       },
       {
         manager: "lanny",
         received: [
-          { name: "Bijan Robinson", position: "RB · ATL", weeklyPointsSinceTrade: [5.8, 15.7, 8.6, 25.2, 15.7, null, 28.8, 11.2, 12.4, 11.5] },
-          { name: "Chase Brown", position: "RB · CIN", weeklyPointsSinceTrade: [null, 7.3, 9.1, 9.5, 23.8, 4.1, 3.0, 8.3, 20.5, 11.6], note: "Bye in Week 6" },
-          { name: "Jameson Williams", position: "WR · DET", weeklyPointsSinceTrade: [null, 23.1, 14.5, 4.5, 6, 16.8, 9.5, 2.9, 28, 9.3], note: "Bye in Week 6" },
+          { name: "Bijan Robinson", position: "RB · ATL" },
+          { name: "Chase Brown", position: "RB · CIN", note: "Bye in Week 6" },
+          { name: "Jameson Williams", position: "WR · DET", note: "Bye in Week 6" },
         ],
       },
     ],
@@ -111,16 +117,16 @@ export const trades: Trade[] = [
   {
     id: "isaiah-daniel-oct-13",
     date: "2026-10-13",
-    weeksCounted: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    fromWeek: 6,
     sides: [
       {
         manager: "Isaiah",
-        received: [{ name: "Bhayshul Tuten", position: "RB · JAX", weeklyPointsSinceTrade: [23.2, null, 30.4, 9.4, 19.8, 6.3, 0, 0, 15.4, 14.4], note: "Didn't play in Week 12" }],
+        received: [{ name: "Bhayshul Tuten", position: "RB · JAX", note: "Didn't play in Week 12" }],
       },
       {
         manager: "Daniel",
         received: [
-          { name: "George Pickens", position: "WR · DAL", weeklyPointsSinceTrade: [9.8, 13.2, 5.8, 0, 36, 19.3, 8.2, 2.8, null, 11.0], note: "Out in Week 9, 36 in Week 10" },
+          { name: "George Pickens", position: "WR · DAL", note: "Out in Week 9, 36 in Week 10" },
         ],
       },
     ],
@@ -135,20 +141,20 @@ export const trades: Trade[] = [
   {
     id: "andrew-nicholas-oct-6",
     date: "2026-10-06",
-    weeksCounted: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    fromWeek: 5,
     sides: [
       {
         manager: "Andrew",
         received: [
-          { name: "Mike Evans", position: "WR · SF", weeklyPointsSinceTrade: [22.3, 10.9, 0, null, 0, 0, 19.9, 4.4, 7.4, 2.3, 13.1], note: "Scoreless in Weeks 9 and 10" },
-          { name: "Jeremiyah Love", position: "RB · ARI", weeklyPointsSinceTrade: [2.2, 0, 0, 2.8, 0, 0, 0, 0, 0, null, 0], note: "On IR" },
+          { name: "Mike Evans", position: "WR · SF", points: { 5: 22.3 }, note: "Scoreless in Weeks 9 and 10" },
+          { name: "Jeremiyah Love", position: "RB · ARI", points: { 5: 2.2 }, note: "On IR" },
         ],
       },
       {
         manager: "Nicholas",
         received: [
-          { name: "Garrett Wilson", position: "WR · NYJ", weeklyPointsSinceTrade: [18.4, 5.9, 3.1, 11.3, 0, 10.6, 4.9, 8.9, null, 6.1, 15.2] },
-          { name: "Quinshon Judkins", position: "RB · CLE", weeklyPointsSinceTrade: [6.0, 0, 25.9, 5.9, 5.5, 15.1, null, 8.6, 9.9, 0, 0] },
+          { name: "Garrett Wilson", position: "WR · NYJ", points: { 5: 18.4 } },
+          { name: "Quinshon Judkins", position: "RB · CLE", points: { 5: 6 } },
         ],
       },
     ],
@@ -163,19 +169,19 @@ export const trades: Trade[] = [
   {
     id: "andrew-chris-oct-6",
     date: "2026-10-06",
-    weeksCounted: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    fromWeek: 5,
     sides: [
       {
         manager: "Andrew",
         received: [
-          { name: "Denzel Boston", position: "WR · CLE", weeklyPointsSinceTrade: [12.12, 2.0, 3.7, 5.2, 11.3, 3.82, null, 0, 2.4, 1.7, 2.1] },
-          { name: "Adonai Mitchell", position: "WR · NYJ", weeklyPointsSinceTrade: [0, 0, 0, 23.2, 0, 7.4, 3.5, 13, null, 6.6, 5.9], note: "Now on Isaiah's roster" },
+          { name: "Denzel Boston", position: "WR · CLE", points: { 5: 12.12 } },
+          { name: "Adonai Mitchell", position: "WR · NYJ", points: { 5: 0, 6: 0, 7: 0, 8: 23.2 }, note: "Now on Isaiah's roster" },
         ],
       },
       {
         manager: "Chris",
         received: [
-          { name: "Zach Charbonnet", position: "RB · SEA", weeklyPointsSinceTrade: [0, 0, 0, 3.4, 10.6, 11.9, null, 8.0, 28.0, 16.9, 8.2], note: "Traded to Daniel on Nov 24" },
+          { name: "Zach Charbonnet", position: "RB · SEA", points: { 5: 0 }, note: "Traded to Daniel on Nov 24" },
         ],
       },
     ],
@@ -190,20 +196,20 @@ export const trades: Trade[] = [
   {
     id: "ray-nicholas-oct-2",
     date: "2026-10-02",
-    weeksCounted: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    fromWeek: 4,
     sides: [
       {
         manager: "Raymond",
         received: [
-          { name: "Ollie Gordon II", position: "RB · MIA", weeklyPointsSinceTrade: [17.5, 17.8, null, 19.8, 8.9, 7.4, 13.5, 8.2, 13.8, 4.1, 0, 0], note: "Traded to Chris on Nov 24" },
-          { name: "Kenyon Sadiq", position: "TE · NYJ", weeklyPointsSinceTrade: [0, 0, 1.7, 0.6, 2.7, 5.9, 0.3, 4, 0.9, null, 2.4, 12.3], note: "Since dropped" },
+          { name: "Ollie Gordon II", position: "RB · MIA", points: { 4: 17.5, 5: 17.8 }, note: "Traded to Chris on Nov 24" },
+          { name: "Kenyon Sadiq", position: "TE · NYJ", points: { 4: 0, 5: 0, 6: 1.7, 7: 0.6, 8: 2.7, 9: 5.9, 10: 0.3, 11: 4, 12: 0.9, 14: 2.4, 15: 12.3 }, note: "Since dropped" },
         ],
       },
       {
         manager: "Nicholas",
         received: [
-          { name: "Stefon Diggs", position: "WR · WAS", weeklyPointsSinceTrade: [4.0, 0, 11.9, null, 11.3, 5.6, 15.3, 5.5, 8.1, 4.0, 5.3, 8.9], note: "Bye in Week 7" },
-          { name: "Noah Fant", position: "TE · NO", weeklyPointsSinceTrade: [0, 0.7, 0, 1.1, null, 1.7, 0, 2.4, 0.9, 9.0, 0, 0.7], note: "Since dropped" },
+          { name: "Stefon Diggs", position: "WR · WAS", points: { 4: 4, 5: 0 }, note: "Bye in Week 7" },
+          { name: "Noah Fant", position: "TE · NO", points: { 4: 0, 5: 0.7, 6: 0, 7: 1.1, 9: 1.7, 10: 0, 11: 2.4, 12: 0.9, 13: 9, 14: 0, 15: 0.7 }, note: "Since dropped" },
         ],
       },
     ],
@@ -216,3 +222,5 @@ export const trades: Trade[] = [
     ],
   },
 ];
+
+export const trades: Trade[] = tradeSources.map((t) => withPoints(t, weeklyData, isBye));

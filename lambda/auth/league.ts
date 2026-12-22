@@ -25,7 +25,7 @@ import { deliver, type Note } from "./notify";
 // the week's games are over, the week's final scores are worked out and saved, and finished side bets
 // are settled. The page reads both from /api/league.
 
-const SEASON = 2026;
+import { REGULAR_SEASON_WEEKS, SEASON } from "../../src/lib/season/config";
 const seeded = seedTeams(standings);
 const espnIds = new Map((pool as { id: string; espn?: string }[]).map((p) => [p.id, p.espn]));
 
@@ -73,7 +73,7 @@ async function settleFinished(store: AuthStore, results: Results): Promise<void>
     const side = decided(r, bet.teams[0], bet.teams[1]);
     if (side !== 0 && side !== 1) continue;
     const winner = bet.teams[side] === bet.pick ? bet.bettor : bet.taker;
-    await store.updateBet(bet.id, "matched", { status: "settled", winner, auto: true });
+    await store.updateBet(bet.id, "matched", { status: "settled", winner, auto: true, changedAt: Date.now() });
   }
 }
 
@@ -111,7 +111,6 @@ async function newRecap(store: AuthStore, bracket: PostseasonBracket, seen: Reco
   });
 }
 const RECAP_SEEN = "alert-recap";
-const REGULAR_SEASON_WEEKS = 14;
 
 async function newTouchdowns(store: AuthStore, bracket: PostseasonBracket, results: Results, live: LivePoints | null, seen: Record<string, string>, now: number): Promise<Note[]> {
   if (!live || live.season !== SEASON || live.seasonType !== 2 || !Object.values(live.games).some((g) => g.state !== "pre")) return [];

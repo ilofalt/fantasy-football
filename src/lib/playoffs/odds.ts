@@ -1,3 +1,4 @@
+import { SEASON } from "@/lib/season/config";
 import { PLAYOFF_TEAMS, type StandingRow } from "./seed";
 
 // Monte Carlo playoff odds. Each remaining game is simulated by drawing both
@@ -65,7 +66,7 @@ export function teamModel(scores: Record<string, number[]>, shrink = 4) {
   return { leagueMean, means, sd: df ? Math.sqrt(ss / df) : 20 };
 }
 
-export function playoffOdds({ standings, scores, schedule, sims = 10000, seed = 2026, shrink = 4 }: OddsInput): TeamOdds[] {
+export function playoffOdds({ standings, scores, schedule, sims = 10000, seed = SEASON, shrink = 4 }: OddsInput): TeamOdds[] {
   const rand = mulberry32(seed);
   const { means, sd, leagueMean } = teamModel(scores, shrink);
   const names = standings.map((s) => s.manager);

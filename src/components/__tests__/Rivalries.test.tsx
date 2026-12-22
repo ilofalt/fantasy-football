@@ -1,6 +1,7 @@
 import { fireEvent, renderWithTheme, screen, within } from "@/test-utils";
 import Rivalries, { pairFromId, pairId } from "../Rivalries";
 import { history } from "@/content/history";
+import { currentMatchups } from "@/content/matchups";
 import { headToHead, recordText } from "@/lib/history/stats";
 
 beforeEach(() => {
@@ -43,7 +44,8 @@ describe("Rivalries", () => {
 
   it("shows this week's games and the league's best rivalries", () => {
     renderWithTheme(<Rivalries />);
-    expect(screen.getByRole("heading", { name: /Week 16's history/ })).toBeInTheDocument();
+    // This week's card is there until the week's file is marked final.
+    if (currentMatchups.status !== "final") expect(screen.getByRole("heading", { name: `Week ${currentMatchups.week}'s history` })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Most played: Jonathan vs\. Matthew/ })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^\w+ vs\. \w+: / })).toHaveLength(12 * 11);
   });

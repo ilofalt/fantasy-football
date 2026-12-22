@@ -1,12 +1,13 @@
 import { betaAction, getBeta, tick } from "./beta";
-import { deleteChat, getChat, postChat, reactChat } from "./beta-chat";
+import { getPrefs, savePrefs } from "./prefs";
+import { deleteChat, getChat, getChatArchive, postChat, reactChat } from "./beta-chat";
 import { getProjections } from "./beta-projections";
 import { getInjuries, getPlayerNews } from "./beta-news";
 import { getPlayerProfile } from "./beta-profile";
-import { getSeasonStats } from "./beta-stats";
+import { getSeasonStats, getVsPosition } from "./beta-stats";
 import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from "./bets";
 import { COMMISSIONER } from "../../src/content/managers";
-import { type AuthResult, type AuthStore, SESSION_SECONDS, currentUser, login, logout, me, signup } from "./core";
+import { type AuthResult, type AuthStore, SESSION_SECONDS, checkReset, currentUser, login, logout, me, resetLink, resetPassword, signup } from "./core";
 import { createDynamoStore } from "./dynamo";
 import { deleteSuggestion, listSuggestions, submitSuggestion } from "./suggestions";
 import { betProblem, getLeague, leagueAlerts, leagueTick } from "./league";
@@ -14,6 +15,7 @@ import { pushKey, subscribe } from "./notify";
 import { getSuperlatives, reveal, vote } from "./superlatives";
 import { getSecond, getSecondProjections, reward, secondAction, secondStore, secondTick } from "./second";
 import { getUsage, pingUsage } from "./usage";
+import { watchLive } from "./watch";
 
 // Lambda Function URL handler (payload format v2) behind CloudFront at /api/auth/*.
 // Same origin as the site, so the session cookie is a plain first-party cookie.
@@ -95,8 +97,10 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/beta/state") return respond(await getBeta(store, user.manager));
     if (method === "GET" && path === "/api/beta/projections") return respond(await getProjections(store));
     if (method === "GET" && path === "/api/beta/chat") return respond(await getChat(store));
+    if (method === "GET" && path.startsWith("/api/beta/chat/archive/")) return respond(await getChatArchive(store, path.slice("/api/beta/chat/archive/".length)));
     if (method === "GET" && path === "/api/beta/injuries") return respond(await getInjuries());
     if (method === "GET" && path === "/api/beta/stats") return respond(await getSeasonStats());
+    if (method === "GET" && path === "/api/beta/vs-position") return respond(await getVsPosition());
     if (method === "GET" && path.startsWith("/api/beta/player/")) return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
     if (method === "GET" && path.startsWith("/api/beta/news/")) return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
   }
@@ -108,6 +112,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/ss/state") return respond(await getSecond(store, user.manager));
     if (method === "GET" && path === "/api/ss/projections") return respond(await getSecondProjections(store));
     if (method === "GET" && path === "/api/ss/chat") return respond(await getChat(secondStore(store)));
+    if (method === "GET" && path.startsWith("/api/ss/chat/archive/")) return respond(await getChatArchive(secondStore(store), path.slice("/api/ss/chat/archive/".length)));
   }
 
   if (path.startsWith("/api/push/")) {
@@ -128,6 +133,13 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/superlatives") return respond(await getSuperlatives(store, user.manager));
   }
 
+  // Settings that follow a manager between devices (watch lists, what they've read).
+  if (path === "/api/prefs") {
+    const user = await currentUser(store, token);
+    if (!user) return json(401, { error: "Log in to save your settings." });
+    if (method === "GET") return respond(await getPrefs(store, user.manager));
+  }
+
   // Usage: any page can count itself (logged in or not); only the commissioner reads the report.
   if (method === "GET" && path === "/api/usage") {
     const user = await currentUser(store, token);
@@ -145,6 +157,14 @@ export async function route(store: AuthStore, event: HttpEvent) {
 
     if (path === "/api/auth/signup") return respond(await signup(store, body));
     if (path === "/api/auth/login") return respond(await login(store, body));
+    // Password reset links: the commissioner makes one; whoever has it can check it and set a new password.
+    if (path === "/api/auth/reset/check") return respond(await checkReset(store, body.token));
+    if (path === "/api/auth/reset") return respond(await resetPassword(store, body));
+    if (path === "/api/auth/reset-link") {
+      const user = await currentUser(store, token);
+      if (!user) return json(401, { error: "Log in first." });
+      return respond(await resetLink(store, user.manager, body.manager));
+    }
     if (path === "/api/auth/logout") return respond(await logout(store, token));
     if (path === "/api/usage") return respond(await pingUsage(store, (await currentUser(store, token))?.manager ?? null, body));
 
@@ -181,6 +201,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     }
 
     if (path === "/api/push/subscribe") return respond(await subscribe(store, (await currentUser(store, token))!.manager, body));
+    if (path === "/api/prefs") return respond(await savePrefs(store, (await currentUser(store, token))!.manager, body)); // checked above
 
     if (path.startsWith("/api/suggestions")) {
       const user = (await currentUser(store, token))!; // checked above
@@ -234,7 +255,7 @@ export const handler = (event: HttpEvent | SocketEvent | TickEvent) => {
   // Each part runs even if another fails.
   if ("beta" in event) {
     const s = store;
-    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s), secondTick(s)]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
+    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s), secondTick(s), watchLive()]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
   }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
   return route(store, event as HttpEvent);

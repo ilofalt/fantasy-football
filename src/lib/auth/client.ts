@@ -30,3 +30,19 @@ export const logIn = (email: string, password: string) => post("login", { email,
 export const signUp = (email: string, password: string, manager: string) =>
   post("signup", { email, password, manager });
 export const logOut = () => post("logout", {});
+/** Sets a new password from a commissioner's reset link, and logs in. */
+export const resetPassword = (token: string, password: string) => post("reset", { token, password });
+
+async function call<T>(path: string, body: unknown): Promise<T | { error: string }> {
+  try {
+    const res = await fetch(`/api/auth/${path}`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json();
+    return res.ok ? (data as T) : { error: typeof data?.error === "string" ? data.error : UNAVAILABLE };
+  } catch {
+    return { error: UNAVAILABLE };
+  }
+}
+/** Whose password a reset link sets (or why it can't be used). */
+export const checkResetLink = (token: string) => call<{ manager: string }>("reset/check", { token });
+/** Commissioner: a one-time link for a manager to set a new password. */
+export const makeResetLink = (manager: string) => call<{ manager: string; path: string; expiresAt: number }>("reset-link", { manager });

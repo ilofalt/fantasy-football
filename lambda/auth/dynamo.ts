@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DeleteCommand,
@@ -12,9 +13,11 @@ import type { Bet } from "../../src/lib/bets/types";
 import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Results } from "../../src/lib/season/auto";
+import { seasonOf } from "../../src/lib/season/config";
+import { PREF_KEYS, type Prefs } from "../../src/lib/prefs/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, PushState, Session, Socket, UsageDay, User } from "./core";
+import type { AuthStore, PushState, Session, Socket, StoredChat, UsageDay, User } from "./core";
 
 /** A stored bet item back to a Bet (drops the key). */
 function toBet(item: Record<string, unknown>): Bet {
@@ -38,11 +41,17 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   SUGGESTION#<id>   a suggestion-box entry (also few enough to scan)
 //   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
-//   BETA#STATE        the Yahoo-replacement beta's whole league state (JSON in `state`) and a `version` for safe saves
+//   BETA#STATE        the Yahoo-replacement beta's league state (JSON in `state`, without its box scores) and a `version`
+//                     for safe saves; `boxRevs` = week → fingerprint of that week's box scores item
+//   BETA#BOXES#<week> one finished week's box scores (JSON in `boxes`, and its `rev`), apart so the state stays small
 //   LEAGUE#RESULTS   finished weeks' scores for the league site (JSON in `results`)
 //   PUSH#STATE        notification keys and subscriptions (JSON in `push`)
-//   BETA#CHAT         the beta's league chat (JSON list in `messages`, newest last, capped) and a `version`
-//   SS#STATE, SS#CHAT  the same two for Second Season (/ss.html)
+//   BETA#CHAT         the league chat (JSON list in `messages`, newest last, capped) and a `version`; `archive` = season →
+//                     { pages, count } of the messages that moved out to:
+//   BETA#CHAT#ARCHIVE#<season>#<page>  older messages, one season's, oldest first (JSON in `messages`)
+//   SS#STATE, SS#BOXES#<week>, SS#CHAT, SS#CHAT#ARCHIVE#...  the same for Second Season (/ss.html)
+//   PREFS#<manager>   settings that follow a manager between devices: one attribute per key in src/lib/prefs/types.ts
+//   RESET#<hash>      a one-time password reset link (email, manager, `ttl`)
 //   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
 //   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
 export function createDynamoStore(table: string, client = DynamoDBDocumentClient.from(new DynamoDBClient({}))): AuthStore {
@@ -63,6 +72,16 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
     } while (key);
     return items;
   }
+
+  // What this Lambda last read, kept between requests (see getLeague and getChat below).
+  /** Box scores this Lambda has read or saved: `<prefix>#<week>` → its fingerprint and JSON. */
+  const boxCache = new Map<string, { rev: string; json: string }>();
+  /** The version and fingerprints of the state each league last had here, so a save knows what changed. */
+  const lastRead = new Map<string, { version: number; revs: Record<string, string> }>();
+  const fingerprint = (json: string) => createHash("sha256").update(json).digest("base64url").slice(0, 16);
+  type ArchiveIndex = Record<string, { pages: number; count: number }>;
+  /** The archive index this Lambda last read for each chat, with the chat's version then. */
+  const chatRead = new Map<string, { version: number; archive: ArchiveIndex }>();
 
   return {
     async createUser(user) {
@@ -94,6 +113,11 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
         if (reasons?.[1]?.Code === "ConditionalCheckFailed") return "manager-taken";
         throw err;
       }
+    },
+
+    async emailOf(manager) {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `MANAGER#${manager}` } }));
+      return typeof Item?.email === "string" ? Item.email : null;
     },
 
     async getUser(email) {
@@ -194,49 +218,10 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
       await client.send(new PutCommand({ TableName: table, Item: { pk: "CONFIG#superlatives", revealed } }));
     },
 
-    async getBeta() {
-      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "BETA#STATE" } }));
-      return Item ? { state: JSON.parse(Item.state as string) as BetaState, version: Item.version as number } : null;
-    },
-
-    async putBeta(state, expectedVersion) {
-      try {
-        await client.send(
-          new PutCommand({
-            TableName: table,
-            Item: { pk: "BETA#STATE", version: expectedVersion + 1, state: JSON.stringify(state) },
-            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
-            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
-          })
-        );
-        return true;
-      } catch (err) {
-        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
-        throw err;
-      }
-    },
-
-    async getSecond() {
-      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "SS#STATE" } }));
-      return Item ? { state: JSON.parse(Item.state as string) as BetaState, version: Item.version as number } : null;
-    },
-
-    async putSecond(state, expectedVersion) {
-      try {
-        await client.send(
-          new PutCommand({
-            TableName: table,
-            Item: { pk: "SS#STATE", version: expectedVersion + 1, state: JSON.stringify(state) },
-            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
-            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
-          })
-        );
-        return true;
-      } catch (err) {
-        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
-        throw err;
-      }
-    },
+    getBeta: () => getLeague("BETA"),
+    putBeta: (state, expectedVersion) => putLeague("BETA", state, expectedVersion),
+    getSecond: () => getLeague("SS"),
+    putSecond: (state, expectedVersion) => putLeague("SS", state, expectedVersion),
 
     async getResults() {
       const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "LEAGUE#RESULTS" } }));
@@ -256,49 +241,12 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
       await client.send(new PutCommand({ TableName: table, Item: { pk: "PUSH#STATE", push: JSON.stringify(push) } }));
     },
 
-    async getChat() {
-      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "BETA#CHAT" } }));
-      return Item ? { messages: JSON.parse(Item.messages as string) as ChatMessage[], version: Item.version as number } : { messages: [], version: 0 };
-    },
-
-    async putChat(messages, expectedVersion) {
-      try {
-        await client.send(
-          new PutCommand({
-            TableName: table,
-            Item: { pk: "BETA#CHAT", version: expectedVersion + 1, messages: JSON.stringify(messages) },
-            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
-            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
-          })
-        );
-        return true;
-      } catch (err) {
-        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
-        throw err;
-      }
-    },
-
-    async getSecondChat() {
-      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "SS#CHAT" } }));
-      return Item ? { messages: JSON.parse(Item.messages as string) as ChatMessage[], version: Item.version as number } : { messages: [], version: 0 };
-    },
-
-    async putSecondChat(messages, expectedVersion) {
-      try {
-        await client.send(
-          new PutCommand({
-            TableName: table,
-            Item: { pk: "SS#CHAT", version: expectedVersion + 1, messages: JSON.stringify(messages) },
-            ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
-            ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
-          })
-        );
-        return true;
-      } catch (err) {
-        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
-        throw err;
-      }
-    },
+    getChat: () => getChat("BETA#CHAT"),
+    putChat: (messages, expectedVersion, archive) => putChat("BETA#CHAT", messages, expectedVersion, archive),
+    getChatArchive: (season) => getChatArchive("BETA#CHAT", season),
+    getSecondChat: () => getChat("SS#CHAT"),
+    putSecondChat: (messages, expectedVersion, archive) => putChat("SS#CHAT", messages, expectedVersion, archive),
+    getSecondChatArchive: (season) => getChatArchive("SS#CHAT", season),
 
     async addSocket({ id, manager, at }) {
       await ensureSockets();
@@ -362,6 +310,57 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
       return (await scan("SESSION#")).map((i): Session => ({ email: i.email as string, manager: i.manager as string, expiresAt: Number(i.expiresAt) }));
     },
 
+    async deleteSessionsFor(email) {
+      const mine = (await scan("SESSION#")).filter((i) => i.email === email);
+      for (const i of mine) await client.send(new DeleteCommand({ TableName: table, Key: { pk: i.pk as string } }));
+    },
+
+    async setPassword(email, passwordHash) {
+      await client.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: { pk: `USER#${email}` },
+          UpdateExpression: "SET passwordHash = :h",
+          ConditionExpression: "attribute_exists(pk)",
+          ExpressionAttributeValues: { ":h": passwordHash },
+        })
+      );
+    },
+
+    async putReset(tokenHash, reset) {
+      await client.send(new PutCommand({ TableName: table, Item: { pk: `RESET#${tokenHash}`, ...reset, ttl: reset.expiresAt } }));
+    },
+
+    async getReset(tokenHash) {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `RESET#${tokenHash}` } }));
+      return Item ? { email: Item.email as string, manager: Item.manager as string, expiresAt: Number(Item.expiresAt) } : null;
+    },
+
+    async deleteReset(tokenHash) {
+      await client.send(new DeleteCommand({ TableName: table, Key: { pk: `RESET#${tokenHash}` } }));
+    },
+
+    async getPrefs(manager) {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `PREFS#${manager}` } }));
+      const prefs: Prefs = {};
+      for (const k of PREF_KEYS) if (typeof Item?.[k] === "string") (prefs as Record<string, unknown>)[k] = JSON.parse(Item[k] as string);
+      return prefs;
+    },
+
+    async putPrefs(manager, patch) {
+      const keys = PREF_KEYS.filter((k) => patch[k] !== undefined);
+      if (!keys.length) return;
+      await client.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: { pk: `PREFS#${manager}` },
+          UpdateExpression: `SET ${keys.map((_, i) => `#k${i} = :v${i}`).join(", ")}`,
+          ExpressionAttributeNames: Object.fromEntries(keys.map((k, i) => [`#k${i}`, k])),
+          ExpressionAttributeValues: Object.fromEntries(keys.map((k, i) => [`:v${i}`, JSON.stringify(patch[k])])),
+        })
+      );
+    },
+
     async setSeen(key, value) {
       await ensureSockets();
       await client.send(
@@ -375,6 +374,156 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
       );
     },
   };
+
+  // --- League state (the beta's and Second Season's) -------------------------------------------------
+  // A season of box scores is about 17 KB a week, so they'd take a whole league state past DynamoDB's
+  // 400 KB item limit. Each finished week's box scores get an item of their own; the state item lists
+  // their fingerprints, so a read loads only weeks this Lambda doesn't already have, and a save writes
+  // only weeks that changed. The state and any changed weeks are saved together in one transaction.
+
+
+  async function getLeague(prefix: string): Promise<{ state: BetaState; version: number } | null> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `${prefix}#STATE` }, ConsistentRead: true }));
+      if (!Item) return null;
+      const state = JSON.parse(Item.state as string) as BetaState;
+      const version = Item.version as number;
+      const revs = Item.boxRevs as Record<string, string> | undefined;
+      // Saved before box scores had items of their own: they're still inside the state.
+      if (!revs) {
+        lastRead.set(prefix, { version, revs: {} });
+        return { state, version };
+      }
+      const need = Object.entries(revs).filter(([week, rev]) => boxCache.get(`${prefix}#${week}`)?.rev !== rev);
+      const items = await Promise.all(
+        need.map(([week]) => client.send(new GetCommand({ TableName: table, Key: { pk: `${prefix}#BOXES#${week}` }, ConsistentRead: true })))
+      );
+      // A save landed between reading the state and its weeks: read it all again.
+      if (items.some(({ Item: box }, i) => !box || box.rev !== need[i][1])) continue;
+      items.forEach(({ Item: box }, i) => boxCache.set(`${prefix}#${need[i][0]}`, { rev: need[i][1], json: box!.boxes as string }));
+      if (Object.keys(revs).length) state.boxes = Object.fromEntries(Object.keys(revs).map((week) => [week, JSON.parse(boxCache.get(`${prefix}#${week}`)!.json)]));
+      lastRead.set(prefix, { version, revs });
+      return { state, version };
+    }
+    throw new Error(`${prefix}: the box scores kept changing while they were read`);
+  }
+
+  async function putLeague(prefix: string, state: BetaState, expectedVersion: number): Promise<boolean> {
+    const { boxes = {}, ...rest } = state;
+    const read = lastRead.get(prefix);
+    // What's stored now, if this Lambda read this very version; otherwise every week is written.
+    const known = read?.version === expectedVersion ? read.revs : null;
+    const revs: Record<string, string> = {};
+    const json: Record<string, string> = {};
+    for (const [week, b] of Object.entries(boxes)) {
+      json[week] = JSON.stringify(b);
+      revs[week] = fingerprint(json[week]);
+    }
+    const changed = Object.keys(revs).filter((week) => known?.[week] !== revs[week]);
+    const removed = known ? Object.keys(known).filter((week) => !(week in revs)) : [];
+    const put = {
+      TableName: table,
+      Item: { pk: `${prefix}#STATE`, version: expectedVersion + 1, state: JSON.stringify(rest), boxRevs: revs },
+      ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
+      ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
+    };
+    try {
+      if (!changed.length && !removed.length) await client.send(new PutCommand(put));
+      else
+        await client.send(
+          new TransactWriteCommand({
+            TransactItems: [
+              { Put: put },
+              ...changed.map((week) => ({ Put: { TableName: table, Item: { pk: `${prefix}#BOXES#${week}`, rev: revs[week], boxes: json[week] } } })),
+              ...removed.map((week) => ({ Delete: { TableName: table, Key: { pk: `${prefix}#BOXES#${week}` } } })),
+            ],
+          })
+        );
+    } catch (err) {
+      if (conditionFailed(err)) return false;
+      throw err;
+    }
+    lastRead.set(prefix, { version: expectedVersion + 1, revs });
+    for (const week of Object.keys(revs)) boxCache.set(`${prefix}#${week}`, { rev: revs[week], json: json[week] });
+    return true;
+  }
+
+  // --- Chat --------------------------------------------------------------------------------------------
+  // The chat item keeps the newest messages. Older ones move out in batches to archive items, one
+  // season's at a time, which only grow by new pages: `<pk>#ARCHIVE#<season>#<page>`.
+
+
+  async function getChat(pk: string): Promise<StoredChat> {
+    const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk }, ConsistentRead: true }));
+    if (!Item) {
+      chatRead.set(pk, { version: 0, archive: {} });
+      return { messages: [], version: 0 };
+    }
+    const archive = (Item.archive ?? {}) as ArchiveIndex;
+    chatRead.set(pk, { version: Item.version as number, archive });
+    const archived = Object.fromEntries(Object.entries(archive).map(([season, a]) => [season, a.count]));
+    return { messages: JSON.parse(Item.messages as string) as ChatMessage[], version: Item.version as number, ...(Object.keys(archived).length ? { archived } : {}) };
+  }
+
+  async function putChat(pk: string, messages: ChatMessage[], expectedVersion: number, archive: ChatMessage[] = []): Promise<boolean> {
+    // The archive index goes back with the messages, so it has to be this version's.
+    let index = chatRead.get(pk);
+    if (index?.version !== expectedVersion) {
+      await getChat(pk);
+      index = chatRead.get(pk);
+      if (index?.version !== expectedVersion) return false;
+    }
+    const next: ArchiveIndex = { ...(index?.archive ?? {}) };
+    const pages: { season: string; page: number; messages: ChatMessage[] }[] = [];
+    const bySeason = new Map<string, ChatMessage[]>();
+    for (const m of archive) {
+      const season = String(seasonOf(m.at));
+      bySeason.set(season, [...(bySeason.get(season) ?? []), m]);
+    }
+    for (const [season, list] of bySeason) {
+      const was = next[season] ?? { pages: 0, count: 0 };
+      next[season] = { pages: was.pages + 1, count: was.count + list.length };
+      pages.push({ season, page: was.pages + 1, messages: list });
+    }
+    const put = {
+      TableName: table,
+      Item: { pk, version: expectedVersion + 1, messages: JSON.stringify(messages), ...(Object.keys(next).length ? { archive: next } : {}) },
+      ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
+      ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
+    };
+    try {
+      if (!pages.length) await client.send(new PutCommand(put));
+      else
+        await client.send(
+          new TransactWriteCommand({
+            TransactItems: [
+              { Put: put },
+              ...pages.map((p) => ({
+                Put: {
+                  TableName: table,
+                  Item: { pk: `${pk}#ARCHIVE#${p.season}#${p.page}`, messages: JSON.stringify(p.messages) },
+                  ConditionExpression: "attribute_not_exists(pk)",
+                },
+              })),
+            ],
+          })
+        );
+    } catch (err) {
+      if (conditionFailed(err)) return false;
+      throw err;
+    }
+    chatRead.set(pk, { version: expectedVersion + 1, archive: next });
+    return true;
+  }
+
+  async function getChatArchive(pk: string, season: number): Promise<ChatMessage[]> {
+    const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk } }));
+    const pages = ((Item?.archive ?? {}) as ArchiveIndex)[String(season)]?.pages ?? 0;
+    const items = await Promise.all(
+      Array.from({ length: pages }, (_, i) => client.send(new GetCommand({ TableName: table, Key: { pk: `${pk}#ARCHIVE#${season}#${i + 1}` } })))
+    );
+    return items.flatMap(({ Item: page }) => (page ? (JSON.parse(page.messages as string) as ChatMessage[]) : []));
+  }
 
   /** The sockets item needs its two maps before a nested SET or REMOVE can work on them. */
   async function ensureSockets() {
@@ -390,3 +539,10 @@ export function createDynamoStore(table: string, client = DynamoDBDocumentClient
 }
 
 const SOCKETS = { pk: "BETA#SOCKETS" };
+
+/** A conditional write that lost to another save: on its own, or as part of a transaction. */
+function conditionFailed(err: unknown): boolean {
+  const e = err as { name?: string; CancellationReasons?: { Code?: string }[] };
+  if (e.name === "ConditionalCheckFailedException") return true;
+  return e.name === "TransactionCanceledException" && !!e.CancellationReasons?.some((r) => r.Code === "ConditionalCheckFailed");
+}

@@ -1,5 +1,6 @@
 import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/waivers";
 import { trades } from "@/content/trades";
+import { SEASON } from "@/lib/season/config";
 import type { LogEntry } from "./types";
 
 // The season's adds, drops and trades from before the beta, taken from the league site's own pages
@@ -15,7 +16,7 @@ function parseDay(label: string, year: number): number {
   return m < 0 ? 0 : Date.UTC(year, m, Number(day), 19);
 }
 
-export function yahooActivity(year = 2026): LogEntry[] {
+export function yahooActivity(year = SEASON): LogEntry[] {
   const out: LogEntry[] = [];
   const seen = new Set<string>();
   for (const p of [...weekPickups, ...seasonPickups]) {

@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { act, fetchBeta, loadChat, removeChat, reactToChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, loadEspnProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
+import { usePrefs } from "@/components/PrefsProvider";
+import { act, fetchBeta, loadChat, loadChatArchive, removeChat, reactToChat, sendChat, loadInjuries, loadLive, loadNflSchedule, loadPhotos, loadPool, loadProjections, loadEspnProjections, nameKey, type Injury, type NflGame, type PoolPlayer } from "@/lib/beta/client";
 import { eliminated, liveNow, onBye, rulesOf } from "@/lib/beta/rules";
 import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
@@ -64,6 +65,10 @@ interface BetaContextValue {
   /** The league chat, oldest first (reactions to trades, moves and lineups are messages too). */
   chat: ChatMessage[];
   chatLoaded: boolean;
+  /** How many older messages each season's archive holds ({ "2026": 140 }). */
+  chatArchived: Record<string, number>;
+  /** One season's archived messages, oldest first (null if they couldn't load). */
+  loadChatArchive: (season: number) => Promise<ChatMessage[] | null>;
   /** Posts a message or a reaction. Returns an error to show, or null when it posted. */
   postChat: (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => Promise<string | null>;
   deleteChat: (id: string) => Promise<string | null>;
@@ -124,20 +129,10 @@ export default function BetaProvider({ children, league = null, second = false }
   const [nfl, setNfl] = useState<Awaited<ReturnType<typeof loadNflSchedule>>>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [chatLoaded, setChatLoaded] = useState(false);
-  // When you last had the chat open, kept in this browser per manager.
-  const [chatReadAt, setChatReadAt] = useState(0);
-  const chatReadKey = user ? `ff-${api}-chat-read:${user.manager}` : null;
-  useEffect(() => {
-    if (!chatReadKey) return;
-    let stored = 0;
-    try {
-      stored = Number(localStorage.getItem(chatReadKey)) || 0;
-    } catch {
-      // Storage blocked: everything counts as unread until the chat is opened.
-    }
-    // Applied after this render, so the page doesn't render twice in a row.
-    Promise.resolve().then(() => setChatReadAt(stored));
-  }, [chatReadKey]);
+  const [chatArchived, setChatArchived] = useState<Record<string, number>>({});
+  // When you last had the chat open, saved with your settings so it follows you between devices.
+  const { prefs, save: savePrefs } = usePrefs();
+  const chatReadAt = prefs.chatRead?.[api] ?? 0;
 
   // The newest league version this page has shown. Responses can arrive out of order (a background
   // check that started before your own change finishes after it), so an older one is ignored.
@@ -168,7 +163,10 @@ export default function BetaProvider({ children, league = null, second = false }
     const loadScores = () => yahoo ? Promise.resolve() : loadLive().then((l) => setLive((old) => keepIfSame(old, keepLast(old, l))));
     const loadMessages = () =>
       loadChat(api).then((res) => {
-        if (res.messages) setChat((old) => keepIfSame(old, res.messages));
+        if (res.messages) {
+          setChat((old) => keepIfSame(old, res.messages));
+          setChatArchived((old) => keepIfSame(old, res.archived));
+        }
         setChatLoaded(true);
       });
     const catchUp = () => Promise.all([loadLeague(), loadInj(), loadScores(), loadMessages()]);
@@ -295,6 +293,7 @@ export default function BetaProvider({ children, league = null, second = false }
     const res = await sendChat(body, api);
     if (res.error !== undefined) return res.error;
     setChat(res.messages);
+    setChatArchived((old) => keepIfSame(old, res.archived));
     return null;
   }, [api]);
   const deleteChat = useCallback(async (id: string) => {
@@ -309,6 +308,7 @@ export default function BetaProvider({ children, league = null, second = false }
     setChat(res.messages);
     return null;
   }, [api]);
+  const loadArchive = useCallback((season: number) => loadChatArchive(season, api), [api]);
   const me = user?.manager ?? null;
   // Your own posts and reactions are never new to you, and neither is anything from before them: you'd
   // seen the chat by then, even if it was on another device.
@@ -319,13 +319,8 @@ export default function BetaProvider({ children, league = null, second = false }
   const lastChatAt = chat.length ? chat[chat.length - 1].at : 0;
   const markChatRead = useCallback(() => {
     if (!lastChatAt || lastChatAt <= chatReadAt) return;
-    setChatReadAt(lastChatAt);
-    try {
-      if (chatReadKey) localStorage.setItem(chatReadKey, String(lastChatAt));
-    } catch {
-      // Storage blocked: it's read for this visit only.
-    }
-  }, [lastChatAt, chatReadAt, chatReadKey]);
+    savePrefs({ chatRead: { [api]: lastChatAt } });
+  }, [lastChatAt, chatReadAt, savePrefs, api]);
 
   const players = useMemo(() => {
     const byId = new Map<string, PoolPlayer>();
@@ -448,6 +443,8 @@ export default function BetaProvider({ children, league = null, second = false }
     pointsOf,
     chat,
     chatLoaded,
+    chatArchived,
+    loadChatArchive: loadArchive,
     postChat,
     deleteChat,
     reactChat,

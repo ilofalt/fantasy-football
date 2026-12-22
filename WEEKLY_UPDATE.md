@@ -51,7 +51,7 @@ During the week the Matchups tab shows live ESPN points over these lineups; sett
 
 | File | What to change |
 | --- | --- |
-| `src/content/standings.ts` | Set `STANDINGS_THROUGH_WEEK = N`. Rebuild the standings rows (W-L, points for and against, streak), sorted by wins, then points for. |
+| `src/content/standings.ts` | Nothing: the rows (W-L, points for and against, streak) and `STANDINGS_THROUGH_WEEK` are worked out from `history.json` (step 1). Check the Standings tab reads right. |
 | `src/content/standings.ts` (`bubbleNotes`) | Rewrite the playoff race notes: who's clinched, who's on the bubble, who's eliminated, and what each team needs. Use the scenario numbers (step 6). |
 | `src/content/schedule.ts` | Remove week N from `REMAINING_SCHEDULE`. |
 
@@ -62,8 +62,8 @@ schedule. Nothing to edit, but read the new numbers for the news (step 6).
 ## 3. Trades (`src/content/trades.ts`)
 
 - Update `TRADES_UPDATED` and the "Last updated" comment.
-- Add `N` to every trade's `weeksCounted`.
-- Add week N's points to every traded player's `weeklyPointsSinceTrade`: `null` for a bye, `0` if he didn't play. Players who were dropped still count.
+- Points since the trade are worked out from the weekly files (step 1) for every week from the trade's `fromWeek`, with byes from the NFL schedule. Only a week the weekly files can't answer needs typing in, in that player's `points` (`{ 15: 7.2 }`): one he spent on nobody's roster (dropped, a free agent), or one from before the weekly files started. `npm test` fails and names the player and week if one is missing.
+- A new trade: add it with `fromWeek` (its first full week) and the players each side got.
 - Keep each trade's `writeUp` short (two or three paragraphs). Don't add a paragraph per week: update the running totals and only mention the big moments (an injury, a benching, a huge game, a re-trade). Refresh the `headline` if the story changed.
 - "Record since trade" on the Trades tab updates on its own from history.
 
@@ -71,7 +71,7 @@ schedule. Nothing to edit, but read the new numbers for the news (step 6).
 
 - Update `WAIVERS_UPDATED`, `CURRENT_WEEK`, and the "Last updated" comment.
 - `weekPickups`: the top pickups of week N, by points for the team that added them.
-- `seasonPickups`: the season leaderboard, adding week N's points.
+- `seasonPickups`: nothing to add each week: each pickup's points come from the weekly files from its `fromWeek` (to its `toWeek` if he was dropped). A new pickup gets an entry with `fromWeek`; `earlier` holds points from weeks before the weekly files started.
 - `managerWaiverRecords`: season pickup points, pickup counts, and FAAB spent for each manager.
 - `waiverNotes`: refresh the callouts (leader, best week, best value, most active).
 - `weekDrops`, `seasonDrops`, `managerDropRecords`: points scored by players after they were dropped, with where each one is now.
@@ -151,9 +151,10 @@ yards (-2 instead of -1) because "Field Goals Missed 50+" overlapped "50-59" and
 "60+", and Isaiah added +1 per miss by hand. He fixed Yahoo's scoring settings
 on Dec 20, 2026, so every miss now costs -1 on Yahoo too.
 
-## 10. Tests that name the week
+## 10. Check it
 
-| File | What to change |
-| --- | --- |
-| `src/components/__tests__/Rivalries.test.tsx` | The "Week N+1's history" heading. |
-| `e2e/site.spec.ts` | The deep-link test that opens `#news/week-(N+1)-preview`. |
+Run `npm test`. Besides the usual tests, it checks every weekly file (12 managers, each once; starters
+adding up to the team's score; the week number matching the file name), that every rostered player in
+the newest week is on ESPN's player list (`npm run beta:players` refreshes it), and that every traded
+player has points for every week since his trade. The tests that used to name the week read the newest
+files now, so there's nothing to edit in them.

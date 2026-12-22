@@ -15,8 +15,8 @@ export default function WinBar({ a, b, chance, me }: { a: string; b: string; cha
   const left = colorOf(a, b);
   const right = colorOf(b, a);
   return (
-    <Box sx={{ mb: 2 }}>
-      <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.5 }}>
+    <Box sx={{ mb: { xs: 1, sm: 2 } }}>
+      <Stack direction="row" sx={{ justifyContent: "space-between", mb: { xs: 0.25, sm: 0.5 } }}>
         <Typography variant="caption" sx={{ fontWeight: 700, color: left ?? undefined }}>
           {pct}%
         </Typography>

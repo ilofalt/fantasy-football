@@ -37,6 +37,7 @@ import { InjuryTag } from "./PlayerNews";
 import PlayerGrid, { useStatValue, type SortDir } from "./PlayerGrid";
 import { BetaCompare, CompareBar, useCompareList } from "./BetaCompare";
 import YahooLock from "./YahooLock";
+import { usePrefs } from "@/components/PrefsProvider";
 import { LeagueWaivers } from "./LeagueMoves";
 import { DenseTable, DialogError, Empty, Note, Section } from "./ui";
 
@@ -159,7 +160,7 @@ function PlayerRow({ p, lead, tag, action }: { p: BetaPlayer; lead?: React.React
 const fits = (p: BetaPlayer, want: Pos | "ALL" | "FLEX") => want === "ALL" || (want === "FLEX" ? p.pos === "RB" || p.pos === "WR" || p.pos === "TE" : p.pos === want);
 
 export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) {
-  const { league, me, state, players, poolLoaded, run, busy, lockedOf } = useBeta();
+  const { league, second, me, state, players, poolLoaded, run, busy, lockedOf } = useBeta();
   const now = useNow();
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<Pos | "ALL" | "FLEX">("ALL");
@@ -180,27 +181,11 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
       setDir(id === "name" ? "asc" : "desc");
     }
   };
-  // Watch list: kept in this browser, per manager.
-  const watchKey = `beta-watch-${me ?? ""}`;
-  const [watch, setWatch] = useState<string[]>([]);
-  // Load the list when the manager changes (while rendering, not in an effect).
-  const [watchFor, setWatchFor] = useState<string | null>(null);
-  if (watchFor !== watchKey) {
-    setWatchFor(watchKey);
-    let saved: string[] = [];
-    try {
-      saved = JSON.parse(localStorage.getItem(watchKey) ?? "[]");
-    } catch {}
-    setWatch(saved);
-  }
-  const toggleWatch = (id: string) =>
-    setWatch((w) => {
-      const next = w.includes(id) ? w.filter((x) => x !== id) : [...w, id];
-      try {
-        localStorage.setItem(watchKey, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+  // Watch list: saved with your settings (one per league), so it's the same on your phone and laptop.
+  const { prefs, save: savePrefs } = usePrefs();
+  const watchIn = second ? "ss" : "beta";
+  const watch = useMemo(() => prefs.watch?.[watchIn] ?? [], [prefs.watch, watchIn]);
+  const toggleWatch = (id: string) => savePrefs({ watch: { [watchIn]: watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id] } });
 
   const available = useMemo(() => {
     if (!state) return [];

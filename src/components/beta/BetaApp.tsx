@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import dynamic from "next/dynamic";
 import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
 import Badge from "@mui/material/Badge";
@@ -36,24 +37,13 @@ import Notices from "./Notices";
 import ColorModeToggle from "@/components/ColorModeToggle";
 import FootballIcon from "@/components/FootballIcon";
 import LeagueName from "@/components/LeagueName";
-import News from "@/components/News";
-import WeeklyReport from "@/components/WeeklyReport";
-import Trades from "@/components/Trades";
-import Waivers from "@/components/Waivers";
-import Superlatives from "@/components/Superlatives";
-import SportsBook from "@/components/SportsBook";
-import Managers from "@/components/Managers";
-import Rivalries from "@/components/Rivalries";
-import TradingCards from "@/components/TradingCards";
-import HistoryCorner from "@/components/HistoryCorner";
-import SuggestionBox from "@/components/SuggestionBox";
 import { parseHash } from "@/lib/permalink";
 import SitePage from "./SitePage";
 import LeagueHub, { type HubTile } from "./LeagueHub";
+import { reactionLine } from "@/lib/beta/chat";
+import Inbox from "./Inbox";
 import BetaProvider, { useBeta } from "./BetaContext";
 import BetaChat from "./Chat";
-import Commissioner from "@/components/Commissioner";
-import CommissionerPanel from "./CommissionerPanel";
 import { weekName } from "@/lib/beta/rules";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
 import LeagueSource from "./LeagueSource";
@@ -64,6 +54,23 @@ import PlayerCardProvider from "./PlayerCard";
 import { BetaBrackets, BetaPower } from "./Postseason";
 import TeamPanel from "./TeamPanel";
 import TradesPanel from "./TradesPanel";
+
+// The league site's own pages and the commissioner's tools load when they're first opened, not with the
+// app: they carry every weekly write-up and all the league's history, which My Team and Matchups don't need.
+const loading = () => <LinearProgress sx={{ my: 2 }} />;
+const News = dynamic(() => import("@/components/News"), { loading });
+const WeeklyReport = dynamic(() => import("@/components/WeeklyReport"), { loading });
+const Trades = dynamic(() => import("@/components/Trades"), { loading });
+const Waivers = dynamic(() => import("@/components/Waivers"), { loading });
+const Superlatives = dynamic(() => import("@/components/Superlatives"), { loading });
+const SportsBook = dynamic(() => import("@/components/SportsBook"), { loading });
+const Managers = dynamic(() => import("@/components/Managers"), { loading });
+const Rivalries = dynamic(() => import("@/components/Rivalries"), { loading });
+const TradingCards = dynamic(() => import("@/components/TradingCards"), { loading });
+const HistoryCorner = dynamic(() => import("@/components/HistoryCorner"), { loading });
+const SuggestionBox = dynamic(() => import("@/components/SuggestionBox"), { loading });
+const Commissioner = dynamic(() => import("@/components/Commissioner"), { loading });
+const CommissionerPanel = dynamic(() => import("./CommissionerPanel"), { loading });
 
 // Five sections, the same on a desktop (tabs along the top) and a phone (the bottom bar, no More).
 // A section's own pages sit in a strip of chips under the header; phones swipe between them.
@@ -181,7 +188,7 @@ const SECOND_OFFICE: readonly HubTile[] = [
   { id: "activity", label: "Activity", blurb: "Every move in Second Season" },
   { id: "rules", label: "Rules", blurb: "How it works" },
 ];
-const LEAGUE_COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Who uses the sites" };
+const LEAGUE_COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Usage and password resets" };
 const COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Run the beta" };
 
 const sectionsFor = (commish: boolean, second: boolean): readonly NavItem[] => [
@@ -225,8 +232,22 @@ function inHorizontalScroller(target: EventTarget | null, stop: Element | null):
   return false;
 }
 
+/** What's happening behind the League page's tiles: the chat's newest message, the newest move, trades to review. */
+function useHubLive(): Partial<Record<string, string>> {
+  const { state, chat, league, commissioner } = useBeta();
+  const last = chat[chat.length - 1];
+  const move = league ? undefined : state?.log.find((l) => !l.undone && l.kind !== "lineup" && l.kind !== "score");
+  const inReview = commissioner && !league ? (state?.trades.filter((t) => t.status === "review").length ?? 0) : 0;
+  return {
+    chat: last ? `${last.manager}: ${last.text || (last.target ? reactionLine(last.manager, last.reaction, last.target.label).replace(`${last.manager} `, "") : "")}` : undefined,
+    activity: move?.text,
+    commissioner: inReview ? `${inReview} trade${inReview === 1 ? "" : "s"} in review` : undefined,
+  };
+}
+
 function Panel({ tab, landing, showAbout, onOpen }: { tab: TabId; landing: boolean; showAbout: boolean; onOpen: (id: TabId) => void }) {
   const { state, commissioner, unreadChat, league, second } = useBeta();
+  const hubLive = useHubLive();
   if (isSitePage(tab)) return <SitePage showAbout={showAbout}>{SITE_PAGES[tab][1]}</SitePage>;
   if (tab === "commissioner")
     return league ? (
@@ -247,6 +268,7 @@ function Panel({ tab, landing, showAbout, onOpen }: { tab: TabId; landing: boole
         ]}
         onOpen={(id) => onOpen(id as TabId)}
         badges={{ chat: unreadChat }}
+        live={hubLive}
       />
     );
   }
@@ -392,11 +414,13 @@ function Body({ header }: { header?: ReactNode }) {
 
   const sitePage = isSitePage(current);
   const [title, description] = sitePage ? [SITE_PAGES[current][0], ""] : ((league && LEAGUE_TITLES[current]) || (second && SECOND_TITLES[current]) || TITLES[current]);
-  // Red counts on the nav: trades waiting on your answer.
+  // Red counts: trades waiting on your answer on the Trades page's button. They add up in the header's
+  // inbox, not on the Players section. Unread chat shows on League too, unless the chat is what's open.
   const tradesWaiting = state && me ? state.trades.filter((t) => waitingOn(t).includes(me)).length : 0;
-  // Unread chat shows on League too, unless the chat is what's open.
-  const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting, chat: current === "chat" ? 0 : unreadChat };
-  const badgeOf = (n: NavItem) => n.tabs.reduce((sum, id) => sum + (badges[id] ?? 0), 0);
+  const unreadShown = current === "chat" ? 0 : unreadChat;
+  const badges: Partial<Record<TabId, number>> = { trades: tradesWaiting, chat: unreadShown };
+  const sectionBadges: Partial<Record<TabId, number>> = { chat: unreadShown };
+  const badgeOf = (n: NavItem) => n.tabs.reduce((sum, id) => sum + (sectionBadges[id] ?? 0), 0);
   // Who gets the pages: logged-in managers, and on the league site anyone.
   const signedIn = ready && loaded && (!!me || !!league);
   const needsLogin = !me && (!league || NEEDS_LOGIN.includes(current));
@@ -636,6 +660,7 @@ function Body({ header }: { header?: ReactNode }) {
             current={current}
             icons={ICONS}
             badges={badges}
+            sectionBadges={sectionBadges}
             labelOf={(id) => labelOf(id as TabId)}
             onSection={(id) => {
               openSection(id);
@@ -719,6 +744,7 @@ function Header() {
                 ←<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> League site</Box>
               </Link>
             )}
+            {user && (state || league) && <Inbox />}
             {user && state && (
               <Tooltip title="League chat">
                 <IconButton

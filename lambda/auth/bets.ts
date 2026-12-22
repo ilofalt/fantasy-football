@@ -94,7 +94,7 @@ export async function acceptBet(store: AuthStore, manager: string, id: string, s
   if (seen !== bet.amount) return fail(409, CHANGED);
   const over = await closed(bet);
   if (over) return fail(400, over);
-  const patch = bet.status === "open" ? { status: "matched" as const, taker: manager } : { status: "matched" as const };
+  const patch = bet.status === "open" ? { status: "matched" as const, taker: manager, changedAt: Date.now() } : { status: "matched" as const, changedAt: Date.now() };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
   return ok(store);
 }
@@ -122,7 +122,7 @@ export async function counterBet(
   if (seen !== bet.amount) return fail(409, CHANGED);
   const over = await closed(bet);
   if (over) return fail(400, over);
-  const patch = { status: "countered" as const, amount: amount as number, offeredBy: manager, taker: bet.taker ?? manager };
+  const patch = { status: "countered" as const, amount: amount as number, offeredBy: manager, taker: bet.taker ?? manager, changedAt: Date.now() };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
   return ok(store);
 }
@@ -141,7 +141,7 @@ export async function cancelBet(store: AuthStore, manager: string, id: string): 
   if ((bet.status === "open" || bet.status === "countered") && !inBet && !isCommissioner) {
     return fail(403, "That isn't your bet.");
   }
-  if (!(await store.updateBet(id, bet.status, { status: "cancelled" }))) return fail(409, CHANGED);
+  if (!(await store.updateBet(id, bet.status, { status: "cancelled", changedAt: Date.now() }))) return fail(409, CHANGED);
   return ok(store);
 }
 
@@ -152,7 +152,7 @@ export async function settleBet(store: AuthStore, manager: string, id: string, w
   if (bet.status !== "matched" || !bet.taker) return fail(409, "Only a matched bet can be settled.");
   if (typeof winnerTeam !== "string" || !bet.teams.includes(winnerTeam)) return fail(400, "Pick which team won.");
   const winner = winnerTeam === bet.pick ? bet.bettor : bet.taker;
-  if (!(await store.updateBet(id, "matched", { status: "settled", winner }))) {
+  if (!(await store.updateBet(id, "matched", { status: "settled", winner, changedAt: Date.now() }))) {
     return fail(409, "That bet just changed. Refresh and try again.");
   }
   return ok(store);

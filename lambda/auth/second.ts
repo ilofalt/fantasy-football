@@ -9,6 +9,7 @@ import type { WeekProjections } from "../../src/lib/live/projections";
 import { nameKey, playerKey, yahooTeam } from "../../src/lib/live/types";
 import { SS_NOTIFICATIONS } from "../../src/lib/notify/config";
 import { teamsOf } from "../../src/lib/season/auto";
+import { LAST_WEEK, SEASON, SECOND_SEASON } from "../../src/lib/season/config";
 import { betaAction, getBeta, settle } from "./beta";
 import { cached, getJson, type Loose } from "./beta-news";
 import { loadSeasonPoints } from "./beta-profile";
@@ -20,10 +21,9 @@ import { deliver, type Note } from "./notify";
 // league and chat: secondStore hands the beta's functions a store whose league and chat are these, so
 // nothing done here can touch the beta.
 
-const SEASON = 2026;
-const LAST_YAHOO_WEEK = 17;
-/** Tuesday, Jan 5, 2027, midnight Mountain: the real game can start from here. */
-const OPENS = Date.UTC(2027, 0, 5, 7);
+const LAST_YAHOO_WEEK = LAST_WEEK;
+/** Tuesday after Week 17, midnight Mountain: the real game can start from here. */
+const OPENS = SECOND_SEASON.opens;
 
 export const secondStore = (store: AuthStore): AuthStore => ({
   ...store,
@@ -32,6 +32,7 @@ export const secondStore = (store: AuthStore): AuthStore => ({
   putBeta: store.putSecond,
   getChat: store.getSecondChat,
   putChat: store.putSecondChat,
+  getChatArchive: store.getSecondChatArchive,
 });
 
 /** Everyone's roster on Yahoo, from the league site's current week file. */
@@ -135,8 +136,8 @@ function outNotes(state: BetaState, now: number): Note[] | null {
 
 // --- What it needs from ESPN -----------------------------------------------------
 
-/** 3 AM Eastern on Monday, Jan 11, 2027: the regular season's last game (Sunday night) is over and in the seeds. */
-const FIELD_SET = Date.UTC(2027, 0, 11, 8);
+/** 3 AM Eastern on the Monday after the NFL's regular season: its last game (Sunday night) is over and in the seeds. */
+const FIELD_SET = SECOND_SEASON.fieldSet;
 
 /** The NFL's playoff teams by seed (as things stand until its regular season is over). Null if ESPN won't say. */
 export async function playoffField(now: number): Promise<{ teams: string[]; byes: string[]; final: boolean } | null> {

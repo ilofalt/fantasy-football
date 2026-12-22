@@ -6,8 +6,7 @@ import { REGULAR_SEASON_WEEKS, standings, STANDINGS_THROUGH_WEEK } from "./stand
 import { playoffOdds, teamModel } from "@/lib/playoffs/odds";
 import { postseasonOutlook } from "@/lib/playoffs/postseason";
 import { seedTeams } from "@/lib/playoffs/seed";
-
-const SEASON = 2026;
+import { SEASON } from "@/lib/season/config";
 
 /** Every score posted this season through the last final week. */
 export const seasonScores: Record<string, number[]> = {};

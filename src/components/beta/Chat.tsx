@@ -1,11 +1,13 @@
 "use client";
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import ButtonBase from "@mui/material/ButtonBase";
+import Divider from "@mui/material/Divider";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -25,7 +27,8 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { useRecap } from "@/components/WeeklyRecap";
 import { legsOf, partiesOf } from "@/lib/beta/engine";
 import type { BetaTrade } from "@/lib/beta/types";
-import { describeTarget, MAX_CHAT, MAX_CHAT_TEXT, REACTIONS, reactionLine, reactionOf, type ChatMessage, type ChatTarget, type ChatTargetInput } from "@/lib/beta/chat";
+import { seasonOf } from "@/lib/season/config";
+import { describeTarget, MAX_CHAT_TEXT, REACTIONS, reactionLine, reactionOf, type ChatMessage, type ChatTarget, type ChatTargetInput } from "@/lib/beta/chat";
 import { useBeta } from "./BetaContext";
 import { useOpenMatchup } from "./Matchups";
 import { and, Gets, STATUS } from "./TradeSummary";
@@ -43,7 +46,7 @@ function dayLabel(t: number): string {
   yesterday.setDate(today.getDate() - 1);
   if (d.toDateString() === today.toDateString()) return "Today";
   if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) });
 }
 
 /** Everyone's reactions and comments on one thing, oldest first. */
@@ -348,11 +351,12 @@ function ReactionChip({
 }
 
 /** The emoji under a message ("🔥 2 😂 1"), each tappable to add or take back yours, and the picker to add one. */
-function MessageReactions({ m, picker, onClosePicker }: { m: ChatMessage; picker: HTMLElement | null; onClosePicker: () => void }) {
+function MessageReactions({ m, picker, onClosePicker, archived }: { m: ChatMessage; picker: HTMLElement | null; onClosePicker: () => void; archived?: boolean }) {
   const { me, reactChat } = useBeta();
   const toggle = (id: string) => {
     onClosePicker();
-    reactChat(m.id, id).then((err) => err && window.alert(err));
+    // An archived message keeps the reactions it had; they can't change any more.
+    if (!archived) reactChat(m.id, id).then((err) => err && window.alert(err));
   };
   const groups = REACTIONS.map((r) => ({ r, who: Object.entries(m.reactions ?? {}).filter(([, x]) => x === r.id).map(([w]) => w) })).filter((g) => g.who.length);
   // Press and hold a reaction to see who left each one; a tap still adds or takes back yours.
@@ -420,7 +424,7 @@ function MessageReactions({ m, picker, onClosePicker }: { m: ChatMessage; picker
   );
 }
 
-function Message({ m, mine, canDelete, first, offer }: { m: ChatMessage; mine: boolean; canDelete: boolean; first: boolean; offer?: BetaTrade }) {
+function Message({ m, mine, canDelete, first, offer, archived }: { m: ChatMessage; mine: boolean; canDelete: boolean; first: boolean; offer?: BetaTrade; archived?: boolean }) {
   const { me, deleteChat } = useBeta();
   const [picker, setPicker] = useState<HTMLElement | null>(null);
   const r = reactionOf(m.reaction);
@@ -473,9 +477,9 @@ function Message({ m, mine, canDelete, first, offer }: { m: ChatMessage; mine: b
             {m.text}
           </Typography>
         )}
-        <MessageReactions m={m} picker={picker} onClosePicker={() => setPicker(null)} />
+        <MessageReactions m={m} picker={picker} onClosePicker={() => setPicker(null)} archived={archived} />
       </Box>
-      {me && (
+      {me && !archived && (
         <Tooltip title="React">
           <IconButton
             className="chat-tool"
@@ -488,7 +492,7 @@ function Message({ m, mine, canDelete, first, offer }: { m: ChatMessage; mine: b
           </IconButton>
         </Tooltip>
       )}
-      {canDelete && (
+      {canDelete && !archived && (
         <IconButton
           className="chat-tool"
           size="small"
@@ -560,22 +564,47 @@ function TradeDone({ t, at }: { t: BetaTrade; at: number }) {
   );
 }
 
-type Entry = { kind: "message"; at: number; who: string; m: ChatMessage } | { kind: "trade"; at: number; who: string; t: BetaTrade };
+type Entry = { kind: "message"; at: number; who: string; m: ChatMessage; archived?: boolean } | { kind: "trade"; at: number; who: string; t: BetaTrade };
 
 /** Same sender within 5 minutes reads as one block (no repeated name and avatar). */
 const GROUP_MS = 5 * 60_000;
 
 export default function BetaChat() {
-  const { me, commissioner, chat, chatLoaded, postChat, markChatRead, state } = useBeta();
-  // Messages and finished trades, in the order they happened. Once old messages start falling off the
-  // top, older trades stay off too. Offers aren't posted on their own: one only shows up when someone
-  // reacts to it, inside the first reaction about it (see `offers`).
+  const { me, commissioner, chat, chatLoaded, chatArchived, loadChatArchive, postChat, markChatRead, state } = useBeta();
+  // Older messages move to their season's archive once the chat fills up. "Earlier messages" loads them
+  // a season at a time, newest season first, above the chat.
+  const [earlier, setEarlier] = useState<{ season: number; messages: ChatMessage[] }[]>([]);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const nextSeason = Object.keys(chatArchived)
+    .map(Number)
+    .filter((y) => chatArchived[y] > 0 && !earlier.some((e) => e.season === y))
+    .sort((a, b) => b - a)[0];
+  async function showEarlier() {
+    if (nextSeason === undefined) return;
+    setLoadingEarlier(true);
+    const messages = await loadChatArchive(nextSeason);
+    setLoadingEarlier(false);
+    if (!messages) return setError("Couldn't load the earlier messages. Try again.");
+    // Keep the spot on screen: the page grows above what you're reading.
+    const before = document.documentElement.scrollHeight;
+    flushSync(() => setEarlier((old) => [...old, { season: nextSeason, messages }]));
+    window.scrollBy(0, document.documentElement.scrollHeight - before);
+  }
+  // Messages and finished trades, in the order they happened. Trades older than the oldest message
+  // shown stay off. Offers aren't posted on their own: one only shows up when someone reacts to it,
+  // inside the first reaction about it (see `offers`).
   const entries = useMemo(() => {
-    const since = chat.length >= MAX_CHAT ? chat[0].at : 0;
+    const old = earlier.flatMap((e) => e.messages);
+    const anyArchived = Object.values(chatArchived).some((n) => n > 0);
+    const since = old.length ? Math.min(...old.map((m) => m.at)) : anyArchived && chat.length ? chat[0].at : 0;
     const done = (state?.trades ?? []).filter((t) => t.status === "completed" && (t.resolvedAt ?? t.createdAt) >= since);
-    const list: Entry[] = [...chat.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m })), ...done.map((t): Entry => ({ kind: "trade", at: t.resolvedAt ?? t.createdAt, who: "", t }))];
+    const list: Entry[] = [
+      ...old.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m, archived: true })),
+      ...chat.map((m): Entry => ({ kind: "message", at: m.at, who: m.manager, m })),
+      ...done.map((t): Entry => ({ kind: "trade", at: t.resolvedAt ?? t.createdAt, who: "", t })),
+    ];
     return list.sort((a, b) => a.at - b.at);
-  }, [chat, state?.trades]);
+  }, [chat, earlier, chatArchived, state?.trades]);
   // The offer card each reaction carries: the first reaction to an offer, made before it went through.
   const offers = useMemo(() => {
     const byId = new Map((state?.trades ?? []).map((t) => [`trade:${t.id}`, t]));
@@ -594,15 +623,20 @@ export default function BetaChat() {
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef(0);
+  const lastSeen = useRef("");
 
   // Open at the newest message; follow new ones if you're already near the bottom (or just posted).
   useLayoutEffect(() => {
     // Wait for the league too, so the trade offers are in before the first scroll to the bottom.
     if (!chatLoaded || !state || !entries.length) return;
     const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
-    const mineLast = entries[entries.length - 1].who === me;
-    if (seen.current === 0 || nearBottom || mineLast) end.current?.scrollIntoView({ block: "end" });
+    const last = entries[entries.length - 1];
+    const lastKey = last.kind === "message" ? last.m.id : `trade:${last.t.id}`;
+    // Your own new message brings you down; earlier messages loading in above don't.
+    const mineNew = lastKey !== lastSeen.current && last.who === me;
+    if (seen.current === 0 || nearBottom || mineNew) end.current?.scrollIntoView({ block: "end" });
     seen.current = entries.length;
+    lastSeen.current = lastKey;
   }, [entries, chatLoaded, state, me]);
 
   // Reading it here clears the badge.
@@ -638,14 +672,30 @@ export default function BetaChat() {
         <Empty>No messages yet. Say something, or hit React on a trade, a pickup or someone&apos;s lineup.</Empty>
       ) : (
         <Box role="log" aria-label="League chat" aria-live="polite">
+          {nextSeason !== undefined && (
+            <Box sx={{ textAlign: "center", my: 1 }}>
+              <Button size="small" variant="outlined" onClick={showEarlier} disabled={loadingEarlier} sx={{ borderRadius: 4, textTransform: "none" }}>
+                {loadingEarlier ? "Loading…" : `Earlier messages · ${nextSeason} season (${chatArchived[nextSeason]})`}
+              </Button>
+            </Box>
+          )}
           {entries.map((e, i) => {
             const prev = entries[i - 1];
             const newDay = !prev || new Date(prev.at).toDateString() !== new Date(e.at).toDateString();
+            // Where one season's chat ends and the next begins (only once there's more than one on screen).
+            const newSeason = prev ? seasonOf(prev.at) !== seasonOf(e.at) : earlier.length > 0;
             // A trade offer always starts its own block, and so does whatever comes after one.
             const plain = (x: Entry) => (x.kind === "message" ? (x.m.target ? "target" : "text") : "trade");
             const first = newDay || !prev || prev.who !== e.who || e.at - prev.at > GROUP_MS || plain(prev) !== plain(e) || e.kind === "trade";
             return (
               <Fragment key={e.kind === "message" ? e.m.id : `trade:${e.t.id}`}>
+                {newSeason && (
+                  <Divider sx={{ my: 2, "&::before, &::after": { borderColor: "secondary.main" } }}>
+                    <Typography sx={{ fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.06em", textTransform: "uppercase", color: "secondary.main" }}>
+                      {seasonOf(e.at)} season
+                    </Typography>
+                  </Divider>
+                )}
                 {newDay && (
                   <Typography
                     variant="caption"
@@ -658,7 +708,7 @@ export default function BetaChat() {
                 {e.kind === "trade" ? (
                   <TradeDone t={e.t} at={e.at} />
                 ) : (
-                  <Message m={e.m} mine={e.m.manager === me} canDelete={e.m.manager === me || commissioner} first={first} offer={offers.get(e.m.id)} />
+                  <Message m={e.m} mine={e.m.manager === me} canDelete={e.m.manager === me || commissioner} first={first} offer={e.archived ? undefined : offers.get(e.m.id)} archived={e.archived} />
                 )}
               </Fragment>
             );

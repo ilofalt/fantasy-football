@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Oswald, Roboto } from "next/font/google";
 import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import AuthProvider from "@/components/AuthProvider";
+import PrefsProvider from "@/components/PrefsProvider";
+import PasswordReset from "@/components/PasswordReset";
 import InstallPrompt from "@/components/InstallPrompt";
 import ThemeRegistry from "@/components/ThemeRegistry";
 import RecapProvider from "@/components/WeeklyRecap";
@@ -71,8 +73,11 @@ export default function RootLayout({
         <InitColorSchemeScript />
         <ThemeRegistry>
           <AuthProvider>
-            <RecapProvider>{children}</RecapProvider>
+            <PrefsProvider>
+              <RecapProvider>{children}</RecapProvider>
+            </PrefsProvider>
             <InstallPrompt />
+            <PasswordReset />
           </AuthProvider>
         </ThemeRegistry>
       </body>

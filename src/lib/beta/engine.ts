@@ -9,6 +9,7 @@ import {
   type BetaState,
   type BetaTeam,
   type BetaTrade,
+  type TradeMessage,
   type Claim,
   type Game,
   type LogEntry,
@@ -486,12 +487,15 @@ export function processWaivers(state: BetaState, now: number, force = false, sta
     if (dropped) putOnWaivers(s, dropped, now);
     s.waiverPriority = [...s.waiverPriority.filter((m) => m !== c.manager), c.manager];
     const n = total[player.id] ?? 1;
-    log(
+    const won = log(
       s,
       "waiver",
       `${c.manager} won ${player.name} (${player.pos} · ${player.team}) for $${c.bid}${dropped ? `, dropping ${dropped.name}` : ""}. ${n} claim${n === 1 ? "" : "s"}.`,
       now
-    ).undo = diffMove(before, s.teams);
+    );
+    won.undo = diffMove(before, s.teams);
+    const losers = [...new Set(queue.filter((x) => x.player.id === player.id && x.manager !== c.manager).map((x) => x.manager))];
+    if (losers.length) won.losers = losers;
     // Everyone else's claim on him lost.
     queue = queue.filter((x) => x.player.id !== player.id);
   }
@@ -667,7 +671,7 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
     get: { players: [], picks: [], faab: 0 },
     fromDrops,
     toDrops: [],
-    note: typeof input.note === "string" ? input.note.slice(0, 280) : "",
+    note: cleanMessage(input.note),
     status: "proposed",
     createdAt: now,
     names,
@@ -680,8 +684,14 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
   t.get = sentTo(t, manager);
   const room = roomProblem(s, t, manager, fromDrops);
   if (room) return fail(room);
+  // The note starts the trade's private thread.
+  t.messages = t.note ? [{ at: now, manager, text: t.note }] : [];
   if (original) {
-    // A counter turns the original down and takes its place.
+    // A counter turns the original down and takes its place. The talk so far carries on with it, unless
+    // the counter brings in a team that wasn't in it.
+    const same = parties.every((m) => partiesOf(original).includes(m));
+    t.messages = [...(same ? threadOf(original) : []), { at: now, manager, text: t.note, kind: "counter" as const }].slice(-MAX_TRADE_MESSAGES);
+    original.messages = [...threadOf(original), { at: now, manager, text: t.note, kind: "counter" as const }].slice(-MAX_TRADE_MESSAGES);
     t.counterOf = original.id;
     original.status = "rejected";
     original.reason = `Countered by ${manager}.`;
@@ -690,6 +700,35 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
   s.trades.unshift(t);
   const what = parties.length === 2 ? `a trade to ${parties[1]}` : `a three-way trade with ${and(parties.slice(1))}`;
   log(s, "trade", original ? `${manager} countered ${original.from}'s offer with ${what}.` : `${manager} proposed ${what}.`, now);
+  return { ok: true, state: s };
+}
+
+// --- Trade threads ------------------------------------------------------------
+
+/** The longest message in a trade's thread. */
+export const MAX_TRADE_MESSAGE = 500;
+/** The most messages a trade's thread keeps. */
+const MAX_TRADE_MESSAGES = 100;
+/** How long after a trade is settled its teams can still write in its thread. */
+export const TRADE_TALK_MS = 3 * 86_400_000;
+
+/** A trade's private thread, oldest first: its note, then what was said on it (and on the offers it countered). */
+export const threadOf = (t: BetaTrade): TradeMessage[] => t.messages ?? (t.note ? [{ at: t.createdAt, manager: t.from, text: t.note }] : []);
+
+/** Whether a trade's teams can still write in its thread: while it's open, and for a few days after. */
+export const canTalk = (t: BetaTrade, now: number) => t.status === "proposed" || t.status === "review" || now - (t.resolvedAt ?? t.createdAt) < TRADE_TALK_MS;
+
+const cleanMessage = (text: unknown) => (typeof text === "string" ? text.trim().slice(0, MAX_TRADE_MESSAGE) : "");
+
+/** One of a trade's teams writes in its private thread. */
+export function tradeMessage(state: BetaState, manager: string, id: string, text: unknown, now: number): Result {
+  const s = clone(state);
+  const t = s.trades.find((x) => x.id === id);
+  if (!t || !partiesOf(t).includes(manager)) return fail("Only the teams in a trade can write about it.");
+  if (!canTalk(t, now)) return fail("This trade's thread is closed.");
+  const body = cleanMessage(text);
+  if (!body) return fail("Write something first.");
+  t.messages = [...threadOf(t), { at: now, manager, text: body }].slice(-MAX_TRADE_MESSAGES);
   return { ok: true, state: s };
 }
 
@@ -766,7 +805,7 @@ export function respondTrade(
   manager: string,
   id: string,
   action: "accept" | "reject" | "cancel",
-  opts: { drops?: string[] },
+  opts: { drops?: string[]; reason?: unknown },
   now: number,
   started: ReadonlySet<string> = NO_GAMES
 ): Result {
@@ -786,6 +825,8 @@ export function respondTrade(
   if (action === "reject") {
     t.status = "rejected";
     t.resolvedAt = now;
+    // Why, if they said: it goes in the trade's private thread, not the league's log.
+    t.messages = [...threadOf(t), { at: now, manager, text: cleanMessage(opts.reason), kind: "reject" as const }].slice(-MAX_TRADE_MESSAGES);
     log(s, "trade", parties.length === 2 ? `${manager} turned down ${t.from}'s trade offer.` : `${manager} turned down ${t.from}'s three-way trade.`, now);
     return { ok: true, state: s };
   }
@@ -1569,5 +1610,11 @@ export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Res
  * player has a claim on him, not even the commissioner. (Claims used to be logged, so old lines are left out.)
  */
 export function viewFor(state: BetaState, manager: string): BetaState {
-  return { ...state, claims: state.claims.filter((c) => c.manager === manager), log: state.log.filter((l) => l.kind !== "claim") };
+  return {
+    ...state,
+    claims: state.claims.filter((c) => c.manager === manager),
+    log: state.log.filter((l) => l.kind !== "claim"),
+    // A trade's thread is between its teams (the commissioner included only when in it).
+    trades: state.trades.map((t) => (partiesOf(t).includes(manager) || (!t.messages && !t.note) ? t : { ...t, note: "", messages: [] })),
+  };
 }

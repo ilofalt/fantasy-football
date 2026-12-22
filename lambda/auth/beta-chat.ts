@@ -1,28 +1,43 @@
 import { randomBytes } from "node:crypto";
-import { describeTarget, MAX_CHAT, MAX_CHAT_TEXT, reactionOf, type ChatMessage } from "../../src/lib/beta/chat";
+import { ARCHIVE_BATCH, describeTarget, MAX_CHAT, MAX_CHAT_TEXT, reactionOf, type ChatMessage } from "../../src/lib/beta/chat";
+import { seasonOf } from "../../src/lib/season/config";
 import { broadcast } from "./beta-push";
 import type { AuthResult, AuthStore } from "./core";
 
 // The beta's league chat. Messages live in their own item (BETA#CHAT), apart from the league state,
 // so a busy chat never makes a trade or a claim retry. Reactions to trades, pickups and lineups are
 // chat messages too: the server writes their "Isaiah laughed at ..." line from the league itself.
+// The chat keeps its newest messages; older ones move to their season's archive in batches, and the page
+// can load a season's archive (GET .../chat/archive/<season>).
 
 const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
 
 export async function getChat(store: AuthStore): Promise<AuthResult> {
-  const { messages } = await store.getChat();
-  return { status: 200, body: { messages } };
+  const { messages, archived } = await store.getChat();
+  return { status: 200, body: { messages, archived: archived ?? {} } };
+}
+
+/** One season's archived messages, oldest first. */
+export async function getChatArchive(store: AuthStore, season: string): Promise<AuthResult> {
+  const year = Number(season);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) return fail(404, "No such season.");
+  return { status: 200, body: { season: year, messages: await store.getChatArchive(year) } };
 }
 
 /** Saves one change to the chat, retrying if someone else posted at the same moment, and tells open pages. */
 async function save(store: AuthStore, change: (messages: ChatMessage[]) => ChatMessage[] | string, now: number): Promise<AuthResult> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { messages, version } = await store.getChat();
+    const { messages, version, archived } = await store.getChat();
     const next = change(messages);
     if (typeof next === "string") return fail(400, next);
-    if (await store.putChat(next.slice(-MAX_CHAT), version)) {
+    // Once the chat is a batch over its size, the oldest messages move to the archive together.
+    const moving = next.length > MAX_CHAT + ARCHIVE_BATCH ? next.slice(0, next.length - MAX_CHAT) : [];
+    const kept = moving.length ? next.slice(moving.length) : next;
+    if (await store.putChat(kept, version, moving)) {
       await broadcast(store, { type: store.site ? "ss-chat" : "chat" }, now);
-      return { status: 200, body: { messages: next.slice(-MAX_CHAT) } };
+      const counts = { ...archived };
+      for (const m of moving) counts[String(seasonOf(m.at))] = (counts[String(seasonOf(m.at))] ?? 0) + 1;
+      return { status: 200, body: { messages: kept, archived: counts } };
     }
   }
   return fail(409, "Lots of messages at once. Try again.");

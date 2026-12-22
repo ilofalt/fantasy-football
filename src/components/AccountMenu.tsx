@@ -7,7 +7,6 @@ import ResponsiveDialog from "./ResponsiveDialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
@@ -18,6 +17,8 @@ import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
+import ManagerAvatar from "./ManagerAvatar";
 import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useAuth } from "./AuthProvider";
 import NotificationSwitch, { NotificationMenuItem } from "./NotificationSwitch";
@@ -26,9 +27,9 @@ import { useRecap } from "./WeeklyRecap";
 type Mode = "login" | "signup";
 
 /**
- * `compact`: on phones, everything folds into one round account button with a menu, so the header
- * fits on one line. `links` are extra pages listed in that menu (e.g. back to the league site).
- * `notifications` shows the switch for them.
+ * `compact`: everything folds into one round account button (your picture) with a menu, so the header
+ * stays one tidy line on every screen. `links` are extra pages listed in that menu (e.g. back to the
+ * league site). `notifications` shows the switch for them.
  */
 export default function AccountMenu({ compact = false, notifications = false, links = [] }: { compact?: boolean; notifications?: boolean; links?: { label: string; href: string }[] }) {
   const { user, ready, login, signup, logout, loginOpen: open, openLogin, closeLogin } = useAuth();
@@ -45,7 +46,7 @@ export default function AccountMenu({ compact = false, notifications = false, li
 
   if (user) {
     const full = (
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: compact ? { xs: "none", sm: "flex" } : "flex" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <span data-testid="greeting" style={{ whiteSpace: "nowrap" }}>
           Hi, {user.manager}
         </span>
@@ -64,13 +65,15 @@ export default function AccountMenu({ compact = false, notifications = false, li
     const close = () => setAnchor(null);
     return (
       <>
-        {full}
-        <Box sx={{ display: { xs: "block", sm: "none" } }}>
-          <IconButton size="small" aria-label={`Account menu for ${user.manager}`} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
-            <Avatar sx={{ width: 30, height: 30, fontSize: "0.9rem", fontWeight: 700, bgcolor: "primary.main" }}>{user.manager.slice(0, 1).toUpperCase()}</Avatar>
-          </IconButton>
+        <Box>
+          <Tooltip title={`Signed in as ${user.manager}`}>
+            <IconButton size="small" aria-label={`Account menu for ${user.manager}`} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
+              <ManagerAvatar name={user.manager} size={32} sx={{ width: { xs: 30, sm: 32 }, height: { xs: 30, sm: 32 } }} />
+            </IconButton>
+          </Tooltip>
           <Menu anchorEl={anchor} open={!!anchor} onClose={close} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
-            <MenuItem disabled sx={{ "&.Mui-disabled": { opacity: 1 } }}>
+            <MenuItem disabled sx={{ "&.Mui-disabled": { opacity: 1 }, gap: 1.25 }}>
+              <ManagerAvatar name={user.manager} size={28} />
               <ListItemText primary={`Hi, ${user.manager}`} slotProps={{ primary: { sx: { fontWeight: 700 } } }} />
             </MenuItem>
             <Divider />

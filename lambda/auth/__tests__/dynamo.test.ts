@@ -1,0 +1,201 @@
+/**
+ * @jest-environment node
+ */
+import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import type { ChatMessage } from "../../../src/lib/beta/chat";
+import type { BetaState, BoxEntry } from "../../../src/lib/beta/types";
+import { createDynamoStore } from "../dynamo";
+
+// The DynamoDB store against a stand-in for DynamoDB that understands the few calls and conditions the
+// store makes: enough to check the league state's box scores and the chat archive are saved apart.
+
+type Item = Record<string, unknown>;
+type Input = {
+  Key?: { pk: string };
+  Item?: Item;
+  ConditionExpression?: string;
+  ExpressionAttributeValues?: Record<string, unknown>;
+  UpdateExpression?: string;
+  ExpressionAttributeNames?: Record<string, string>;
+  TransactItems?: { Put?: Input; Delete?: Input }[];
+};
+
+class FakeDynamo {
+  items = new Map<string, Item>();
+  writes: string[] = [];
+
+  private passes(input: Input): boolean {
+    const cur = this.items.get((input.Item ?? input.Key)!.pk as string);
+    if (input.ConditionExpression === "attribute_not_exists(pk)") return !cur;
+    if (input.ConditionExpression === "version = :v") return cur?.version === input.ExpressionAttributeValues![":v"];
+    return true;
+  }
+
+  private apply(kind: "Put" | "Delete", input: Input) {
+    if (kind === "Put") this.items.set(input.Item!.pk as string, JSON.parse(JSON.stringify(input.Item)));
+    else this.items.delete(input.Key!.pk);
+    this.writes.push(`${kind} ${(input.Item ?? input.Key)!.pk}`);
+  }
+
+  async send(cmd: { constructor: { name: string }; input: Input }) {
+    const { input } = cmd;
+    switch (cmd.constructor.name) {
+      case "GetCommand": {
+        const item = this.items.get(input.Key!.pk);
+        return { Item: item && JSON.parse(JSON.stringify(item)) };
+      }
+      case "PutCommand":
+        if (!this.passes(input)) throw Object.assign(new Error("condition"), { name: "ConditionalCheckFailedException" });
+        this.apply("Put", input);
+        return {};
+      case "DeleteCommand":
+        this.apply("Delete", input);
+        return {};
+      case "TransactWriteCommand": {
+        const ops = input.TransactItems!;
+        const reasons = ops.map((op) => ({ Code: this.passes((op.Put ?? op.Delete)!) ? "None" : "ConditionalCheckFailed" }));
+        if (reasons.some((r) => r.Code !== "None")) throw Object.assign(new Error("cancelled"), { name: "TransactionCanceledException", CancellationReasons: reasons });
+        for (const op of ops) this.apply(op.Put ? "Put" : "Delete", (op.Put ?? op.Delete)!);
+        return {};
+      }
+    }
+    throw new Error(`Not faked: ${cmd.constructor.name}`);
+  }
+}
+
+const storeOn = (db: FakeDynamo) => createDynamoStore("t", db as unknown as DynamoDBDocumentClient);
+
+const box = (week: number, points: number): Record<string, BoxEntry[]> => ({
+  Isaiah: Array.from({ length: 14 }, (_, i) => ({ id: `p${week}-${i}|DAL`, name: `Player ${i} with a long name`, pos: "WR", team: "DAL", slot: i < 9 ? "WR" : "BN", points: points + i, line: "100 Rec Yds, 1 Rec TD" })),
+});
+
+const state = (boxes: BetaState["boxes"], week = 16): BetaState =>
+  ({ season: 2026, week, settings: {}, teams: {}, onWaivers: {}, claims: [], waiverPriority: [], trades: [], matchups: {}, scores: {}, adjustments: [], log: [], ...(boxes ? { boxes } : {}) }) as unknown as BetaState;
+
+describe("league state with box scores", () => {
+  it("saves each week's box scores in an item of its own and reads them back together", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    const s = state({ "14": box(14, 1), "15": box(15, 2) });
+    expect(await store.putBeta(s, 0)).toBe(true);
+    expect(JSON.parse(db.items.get("BETA#STATE")!.state as string).boxes).toBeUndefined();
+    expect([...db.items.keys()].sort()).toEqual(["BETA#BOXES#14", "BETA#BOXES#15", "BETA#STATE"]);
+    // A cold Lambda (a new store) reads everything back.
+    expect(await storeOn(db).getBeta()).toEqual({ state: s, version: 1 });
+  });
+
+  it("writes only the weeks that changed, and nothing but the state when none did", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    await store.putBeta(state({ "14": box(14, 1), "15": box(15, 2) }), 0);
+    const read = (await store.getBeta())!;
+    db.writes = [];
+    expect(await store.putBeta({ ...read.state, week: 17 }, read.version)).toBe(true);
+    expect(db.writes).toEqual(["Put BETA#STATE"]);
+
+    const again = (await store.getBeta())!;
+    db.writes = [];
+    await store.putBeta({ ...again.state, boxes: { ...again.state.boxes, "15": box(15, 9) } }, again.version);
+    expect(db.writes).toEqual(["Put BETA#STATE", "Put BETA#BOXES#15"]);
+    expect((await storeOn(db).getBeta())!.state.boxes!["15"]).toEqual(box(15, 9));
+  });
+
+  it("deletes a week's item when the state no longer has it (a new season)", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    await store.putBeta(state({ "14": box(14, 1) }), 0);
+    const read = (await store.getBeta())!;
+    await store.putBeta(state({}), read.version);
+    expect(db.items.has("BETA#BOXES#14")).toBe(false);
+    expect((await storeOn(db).getBeta())!.state.boxes).toBeUndefined();
+  });
+
+  it("reads a state saved before box scores had their own items, and moves them out on the next save", async () => {
+    const db = new FakeDynamo();
+    const old = state({ "15": box(15, 3) });
+    db.items.set("BETA#STATE", { pk: "BETA#STATE", version: 7, state: JSON.stringify(old) });
+    const store = storeOn(db);
+    const read = (await store.getBeta())!;
+    expect(read).toEqual({ state: old, version: 7 });
+    await store.putBeta(read.state, 7);
+    expect(db.items.has("BETA#BOXES#15")).toBe(true);
+    expect(JSON.parse(db.items.get("BETA#STATE")!.state as string).boxes).toBeUndefined();
+  });
+
+  it("refuses a save over a newer version, with or without box scores", async () => {
+    const db = new FakeDynamo();
+    const a = storeOn(db);
+    const b = storeOn(db);
+    await a.putBeta(state({ "14": box(14, 1) }), 0);
+    const readA = (await a.getBeta())!;
+    const readB = (await b.getBeta())!;
+    expect(await b.putBeta({ ...readB.state, week: 17 }, readB.version)).toBe(true);
+    expect(await a.putBeta({ ...readA.state, week: 18 }, readA.version)).toBe(false);
+    expect(await a.putBeta({ ...readA.state, boxes: { "14": box(14, 5) } }, readA.version)).toBe(false);
+    expect((await storeOn(db).getBeta())!.state.week).toBe(17);
+  });
+
+  it("keeps Second Season's league apart", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    await store.putSecond(state({ "19": box(19, 1) }, 19), 0);
+    expect(db.items.has("SS#BOXES#19")).toBe(true);
+    expect(await store.getBeta()).toBeNull();
+    expect((await store.getSecond())!.state.boxes!["19"]).toEqual(box(19, 1));
+  });
+
+  it("stays well under DynamoDB's 400 KB item limit over a whole season", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    const boxes = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [String(i + 1), { ...box(i + 1, i), ...Object.fromEntries(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"].map((m) => [m, box(i + 1, i).Isaiah])) }]));
+    await store.putBeta(state(boxes), 0);
+    for (const [, item] of db.items) expect(JSON.stringify(item).length).toBeLessThan(100_000);
+  });
+});
+
+describe("chat archive", () => {
+  const msg = (n: number, at: number): ChatMessage => ({ id: `m${n}`, at, manager: "Isaiah", text: `message ${n}` });
+  const DEC_2026 = Date.UTC(2026, 11, 1);
+  const SEP_2027 = Date.UTC(2027, 8, 10);
+
+  it("moves older messages to their season's archive and counts them", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    await store.putChat([msg(1, DEC_2026)], 0);
+    const first = await store.getChat();
+    expect(await store.putChat([msg(3, SEP_2027)], first.version, [msg(1, DEC_2026), msg(2, SEP_2027)])).toBe(true);
+    const chat = await storeOn(db).getChat();
+    expect(chat.messages).toEqual([msg(3, SEP_2027)]);
+    expect(chat.archived).toEqual({ "2026": 1, "2027": 1 });
+    expect(await store.getChatArchive(2026)).toEqual([msg(1, DEC_2026)]);
+    expect(await store.getChatArchive(2027)).toEqual([msg(2, SEP_2027)]);
+  });
+
+  it("adds later batches as new pages, oldest first", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    await store.putChat([], 0, [msg(1, DEC_2026)]);
+    const read = await store.getChat();
+    await store.putChat([], read.version, [msg(2, DEC_2026 + 1)]);
+    expect(await storeOn(db).getChatArchive(2026)).toEqual([msg(1, DEC_2026), msg(2, DEC_2026 + 1)]);
+    expect((await store.getChat()).archived).toEqual({ "2026": 2 });
+  });
+
+  it("refuses a save over a newer chat without archiving anything", async () => {
+    const db = new FakeDynamo();
+    const a = storeOn(db);
+    await a.putChat([msg(1, DEC_2026)], 0);
+    const read = await a.getChat();
+    expect(await storeOn(db).putChat([msg(1, DEC_2026), msg(2, DEC_2026)], read.version)).toBe(true);
+    expect(await a.putChat([], read.version, [msg(1, DEC_2026)])).toBe(false);
+    expect(await a.getChatArchive(2026)).toEqual([]);
+  });
+
+  it("keeps Second Season's chat and archive apart", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    await store.putSecondChat([], 0, [msg(1, DEC_2026)]);
+    expect(await store.getChatArchive(2026)).toEqual([]);
+    expect(await store.getSecondChatArchive(2026)).toEqual([msg(1, DEC_2026)]);
+  });
+});

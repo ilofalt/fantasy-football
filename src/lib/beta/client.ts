@@ -173,14 +173,15 @@ export async function loadProfile(espnId: string, open = false): Promise<Profile
   }
 }
 
-export type ChatResponse = { messages: ChatMessage[]; error?: undefined } | { messages?: undefined; error: string };
+/** `archived`: how many messages each season's archive holds ({ "2026": 140 }), oldest seasons first. */
+export type ChatResponse = { messages: ChatMessage[]; archived: Record<string, number>; error?: undefined } | { messages?: undefined; archived?: undefined; error: string };
 
 async function chatRequest(api: Api, path: string, init?: RequestInit): Promise<ChatResponse> {
   try {
     const res = await fetch(`/api/${api}/${path}`, { credentials: "same-origin", ...init, headers: init?.body ? { "content-type": "application/json" } : undefined });
     const data = await res.json();
     if (!res.ok) return { error: typeof data?.error === "string" ? data.error : "The chat isn't available right now." };
-    return { messages: (data.messages ?? []) as ChatMessage[] };
+    return { messages: (data.messages ?? []) as ChatMessage[], archived: (data.archived ?? {}) as Record<string, number> };
   } catch {
     return { error: "The chat isn't available right now." };
   }
@@ -192,4 +193,14 @@ export const loadChat = (api: Api = "beta") => chatRequest(api, "chat");
 export const sendChat = (body: { text?: string; reaction?: string; target?: ChatTargetInput }, api: Api = "beta") =>
   chatRequest(api, "chat", { method: "POST", body: JSON.stringify(body) });
 export const reactToChat = (id: string, reaction: string, api: Api = "beta") => chatRequest(api, "chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
+/** One season's archived messages, oldest first: what moved out of the chat once it filled up. */
+export async function loadChatArchive(season: number, api: Api = "beta"): Promise<ChatMessage[] | null> {
+  try {
+    const res = await fetch(`/api/${api}/chat/archive/${season}`, { credentials: "same-origin" });
+    if (!res.ok) return null;
+    return ((await res.json()).messages ?? []) as ChatMessage[];
+  } catch {
+    return null;
+  }
+}
 export const removeChat = (id: string, api: Api = "beta") => chatRequest(api, "chat/delete", { method: "POST", body: JSON.stringify({ id }) });

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
 test("opens on this week's matchups for a visitor", async ({ page }) => {
@@ -93,8 +94,10 @@ test("Weekly Report tab shows Sleeper-style awards", async ({ page }) => {
 });
 
 test("deep links open the right tab and scroll to the item", async ({ page }) => {
-  await page.goto("/#news/week-16-preview");
-  const story = page.locator("#week-16-preview");
+  // This week's preview, whichever week that is (the first one in src/content/news.ts).
+  const preview = /id: "(week-\d+-preview)"/.exec(readFileSync("src/content/news.ts", "utf8"))![1];
+  await page.goto(`/#news/${preview}`);
+  const story = page.locator(`#${preview}`);
   await expect(story).toBeInViewport();
 
   await page.goto("/#trades/ray-lanny-oct-14");

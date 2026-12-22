@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { type AuthResponse, type AuthUser, fetchMe, logIn, logOut, signUp } from "@/lib/auth/client";
+import { type AuthResponse, type AuthUser, fetchMe, logIn, logOut, resetPassword, signUp } from "@/lib/auth/client";
 import { pingUsage } from "@/lib/usage/client";
 
 interface AuthContextValue {
@@ -13,6 +13,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<string | null>;
   signup: (email: string, password: string, manager: string) => Promise<string | null>;
   logout: () => Promise<void>;
+  /** Sets a new password from a reset link and logs in. Returns an error message, or null. */
+  reset: (token: string, password: string) => Promise<string | null>;
   /** The log in / sign up dialog lives in the header; any page can open it. */
   loginOpen: boolean;
   openLogin: () => void;
@@ -28,6 +30,7 @@ const AuthContext = createContext<AuthContextValue>({
   login: async () => "Login isn't available right now.",
   signup: async () => "Login isn't available right now.",
   logout: async () => {},
+  reset: async () => "Login isn't available right now.",
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -82,6 +85,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       closeLogin: () => setLoginOpen(false),
       login: async (email, password) => finish(await logIn(email, password)),
       signup: async (email, password, manager) => finish(await signUp(email, password, manager)),
+      reset: async (token, password) => finish(await resetPassword(token, password)),
       logout: async () => {
         await logOut();
         setUser(null);

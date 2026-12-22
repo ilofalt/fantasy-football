@@ -95,7 +95,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "lambda:GetFunctionConfiguration",
       "lambda:UpdateFunctionCode",
     ]
-    resources = [aws_lambda_function.auth.arn, aws_lambda_function.scoreboard.arn]
+    resources = [aws_lambda_function.auth.arn, aws_lambda_function.tick.arn, aws_lambda_function.scoreboard.arn]
   }
 }
 

@@ -26,6 +26,7 @@ import { recapPopUpEnds } from "@/lib/weekly/recapWindow";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useAuth } from "./AuthProvider";
+import { usePrefs } from "./PrefsProvider";
 import ManagerAvatar from "./ManagerAvatar";
 
 // Personalized recap of the week's games. It pops up once per week for the
@@ -35,7 +36,6 @@ import ManagerAvatar from "./ManagerAvatar";
 // kickoff, if sooner; src/lib/weekly/recapWindow.ts). Anyone can reopen it from
 // the header or from the week's news recap, and pick any manager's recap.
 
-const DISMISS_KEY = "ff:recap-dismissed";
 
 const MISTAKE_COLORS: Record<MistakeKind, "warning" | "error" | "secondary" | "info" | "default"> = {
   Bench: "warning",
@@ -48,24 +48,6 @@ const recapWeek = weeklyData.find((w) => w.week === RECAP_WEEK) ?? null;
 const POP_UP_ENDS = recapPopUpEnds(nflSchedule, RECAP_WEEK);
 /** Whether the recap still pops up by itself (read only after the login check, on the client). */
 const stillPopsUp = () => POP_UP_ENDS === null || Date.now() < POP_UP_ENDS;
-
-function dismissedWeek(manager: string): number | null {
-  try {
-    const all = JSON.parse(localStorage.getItem(DISMISS_KEY) ?? "{}");
-    return typeof all[manager] === "number" ? all[manager] : null;
-  } catch {
-    return null;
-  }
-}
-
-function rememberDismissed(manager: string) {
-  try {
-    const all = JSON.parse(localStorage.getItem(DISMISS_KEY) ?? "{}");
-    localStorage.setItem(DISMISS_KEY, JSON.stringify({ ...all, [manager]: RECAP_WEEK }));
-  } catch {
-    // Storage blocked: the recap just shows again next visit.
-  }
-}
 
 /** Whose recap a shared link is for ("/?recap=15&for=isaiah"). Null for a link to your own. */
 const linkedManager = () => {
@@ -103,10 +85,12 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
   const [closedBy, setClosedBy] = useState<string | null>(null);
 
   const me = user?.manager ?? null;
+  // Which recap you last closed follows you between devices (saved with your settings).
+  const { prefs, loaded: prefsLoaded, save } = usePrefs();
 
   // Pop up for the logged-in manager, once per week. `ready` only turns true
   // after the client-side login check, so this never runs during the static render.
-  const autoOpen = !!(ready && me && recapWeek && recapStories[me] && closedBy !== me && dismissedWeek(me) !== RECAP_WEEK && stillPopsUp());
+  const autoOpen = !!(ready && prefsLoaded && me && recapWeek && recapStories[me] && closedBy !== me && prefs.recapSeen !== RECAP_WEEK && stillPopsUp());
   // A notification's link ("/?recap=15") opens it too, even if it was closed before. Read once logged in or not is known.
   const [linkDone, setLinkDone] = useState(false);
   const linked = ready && !linkDone && new URLSearchParams(window.location.search).has("recap");
@@ -122,9 +106,9 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
     if (me) {
       setClosedBy(me);
       // Someone else's, from a link they shared: yours still pops up next time.
-      if (!sharedFor || sharedFor === me) rememberDismissed(me);
+      if (!sharedFor || sharedFor === me) save({ recapSeen: RECAP_WEEK });
     }
-  }, [me, sharedFor]);
+  }, [me, sharedFor, save]);
 
   const openRecap = useCallback(() => {
     setManual({ viewing: me && recapStories[me] ? me : null });

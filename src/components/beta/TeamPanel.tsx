@@ -34,6 +34,7 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, MatchupStrip } from "./Matchups";
+import VsRank from "./VsRank";
 import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
@@ -288,17 +289,34 @@ export default function TeamPanel() {
       {problems.length > 0 && <ProblemBar problems={problems} onFix={() => setShowBest(true)} />}
 
       {hurt.length > 0 && (
-        // Phones skip this line: each row already carries its injury tag, and the lineup has to fit.
-        <Typography variant="body2" color="warning.main" sx={{ display: { xs: "none", md: "block" } }}>
-          {mine ? "Check your lineup: " : `${viewing} has `}
+        // Phones skip this: each row already carries its injury tag, and the lineup has to fit.
+        <Alert
+          severity="warning"
+          variant="outlined"
+          data-testid="hurt-starters"
+          sx={{ display: { xs: "none", md: "flex" }, alignItems: "center", py: 0.25, bgcolor: "background.paper" }}
+          action={
+            mine && canOptimize ? (
+              <YahooLock>
+                <Button color="warning" size="small" variant="contained" disableElevation startIcon={<AutoFixHighIcon />} onClick={() => setShowBest(true)}>
+                  Fix my lineup
+                </Button>
+              </YahooLock>
+            ) : undefined
+          }
+        >
+          <Box component="span" sx={{ fontWeight: 700 }}>
+            {mine ? "Hurt starter" : `${viewing} has a hurt starter`}
+            {hurt.length > 1 ? "s" : ""}:
+          </Box>{" "}
           {hurt.map((r, i) => (
             <span key={r.id}>
               {i > 0 ? ", " : ""}
               <PlayerName p={r} /> ({injuryLabel(r, injuryOf)})
             </span>
           ))}
-          {mine ? " in your starting lineup." : " hurt in the starting lineup."}
-        </Typography>
+.
+        </Alert>
       )}
 
       {!mine && (
@@ -318,7 +336,7 @@ export default function TeamPanel() {
             <TableRow>
               <TableCell sx={{ fontWeight: 700, width: 56 }}>Slot</TableCell>
               <TableCell sx={{ fontWeight: 700, minWidth: 200 }}>Player</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Game</TableCell>
+              <TableCell sx={{ fontWeight: 700 }} title="The opponent. The number after it is how that defense ranks against the position this season: 32nd gives up the most (a good matchup), 1st the fewest.">Game</TableCell>
               <TableCell align="right" sx={{ fontWeight: 700 }} title="Projected points this week">
                 Proj
               </TableCell>
@@ -421,6 +439,7 @@ export default function TeamPanel() {
                           </TableCell>
                           <TableCell sx={{ color: "text.secondary" }}>
                             <Typography variant="caption">{r ? gameLabel(gameOf(r.team)) : ""}</Typography>
+                            {r && <VsRank team={r.team} pos={r.pos} />}
                           </TableCell>
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
                             {cell(projOf(r))}
@@ -596,6 +615,7 @@ export default function TeamPanel() {
                       <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}>
                         {r.pos} · {r.team}
                         {status ? ` · ${status}` : ""}
+                        <VsRank team={r.team} pos={r.pos} />
                       </Typography>
                     </Box>
                     {/* Season points get their own column, so a long game line can't cut them off. */}

@@ -6,9 +6,10 @@ import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import { COMMISSIONER } from "@/content/managers";
 import { useAuth } from "./AuthProvider";
+import ResetLinks from "./ResetLinks";
 import UsageReport from "./UsageReport";
 
-/** The league site's Commissioner tab (in the League menu for the commissioner only): who uses the sites. */
+/** The league site's Commissioner tab (in the League menu for the commissioner only): who uses the sites, and password reset links. */
 export default function Commissioner() {
   const { user, ready } = useAuth();
   return (
@@ -26,6 +27,12 @@ export default function Commissioner() {
             </Typography>
             <Card variant="outlined" sx={{ p: { xs: 1.5, md: 3 } }}>
               <UsageReport />
+            </Card>
+            <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mt: 4, mb: 1 }}>
+              Password reset links
+            </Typography>
+            <Card variant="outlined" sx={{ p: { xs: 1.5, md: 3 } }}>
+              <ResetLinks />
             </Card>
           </>
         )}

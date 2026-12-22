@@ -19,6 +19,8 @@ export interface LiveGame {
   oppScore?: number;
   /** The game has started but ESPN hasn't given usable stats for it yet: its zeros aren't real. */
   unscored?: true;
+  /** ESPN didn't answer for this game the last time: its points are the ones read at this time. */
+  pointsAt?: string;
 }
 
 /**

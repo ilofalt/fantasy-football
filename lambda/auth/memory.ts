@@ -4,7 +4,9 @@ import type { BetaState } from "../../src/lib/beta/types";
 import type { Results } from "../../src/lib/season/auto";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, PushState, Session, Socket, UsageDay, User } from "./core";
+import { seasonOf } from "../../src/lib/season/config";
+import type { Prefs } from "../../src/lib/prefs/types";
+import type { AuthStore, PushState, Reset, Session, Socket, UsageDay, User } from "./core";
 
 export interface MemoryData {
   users: Record<string, User>;
@@ -22,12 +24,18 @@ export interface MemoryData {
   sockets?: Record<string, Socket>;
   seen?: Record<string, string>;
   usage?: Record<string, UsageDay>;
+  /** Archived chat messages, by chat ("chat", "secondChat"), then season. */
+  chatArchive?: Record<string, Record<string, ChatMessage[]>>;
+  resets?: Record<string, Reset>;
+  prefs?: Record<string, Prefs>;
 }
 
 /**
  * An in-memory AuthStore for tests and the local dev server (which passes its
  * saved data in and persists it from `onChange`).
  */
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+
 export function createMemoryStore(
   data: MemoryData = { users: {}, sessions: {}, bets: {}, suggestions: {}, ballots: {} },
   onChange: (data: MemoryData) => void = () => {}
@@ -46,6 +54,9 @@ export function createMemoryStore(
     },
     async getUser(email) {
       return data.users[email] ?? null;
+    },
+    async emailOf(manager) {
+      return Object.values(data.users).find((u) => u.manager === manager)?.email ?? null;
     },
     async putSession(hash, session) {
       data.sessions[hash] = session;
@@ -136,24 +147,12 @@ export function createMemoryStore(
       data.push = JSON.parse(JSON.stringify(push));
       changed();
     },
-    async getChat() {
-      return data.chat ? JSON.parse(JSON.stringify(data.chat)) : { messages: [], version: 0 };
-    },
-    async putChat(messages, expectedVersion) {
-      if ((data.chat?.version ?? 0) !== expectedVersion) return false;
-      data.chat = { messages: JSON.parse(JSON.stringify(messages)), version: expectedVersion + 1 };
-      changed();
-      return true;
-    },
-    async getSecondChat() {
-      return data.secondChat ? JSON.parse(JSON.stringify(data.secondChat)) : { messages: [], version: 0 };
-    },
-    async putSecondChat(messages, expectedVersion) {
-      if ((data.secondChat?.version ?? 0) !== expectedVersion) return false;
-      data.secondChat = { messages: JSON.parse(JSON.stringify(messages)), version: expectedVersion + 1 };
-      changed();
-      return true;
-    },
+    getChat: () => getChat("chat"),
+    putChat: (messages, expectedVersion, archive) => putChat("chat", messages, expectedVersion, archive),
+    getChatArchive: async (season) => clone(data.chatArchive?.chat?.[String(season)] ?? []),
+    getSecondChat: () => getChat("secondChat"),
+    putSecondChat: (messages, expectedVersion, archive) => putChat("secondChat", messages, expectedVersion, archive),
+    getSecondChatArchive: async (season) => clone(data.chatArchive?.secondChat?.[String(season)] ?? []),
     async addSocket(socket) {
       (data.sockets ??= {})[socket.id] = { ...socket };
     },
@@ -183,5 +182,48 @@ export function createMemoryStore(
     async listSessions() {
       return Object.values(data.sessions).map((s) => ({ ...s }));
     },
+    async deleteSessionsFor(email) {
+      for (const [hash, session] of Object.entries(data.sessions)) if (session.email === email) delete data.sessions[hash];
+      changed();
+    },
+    async setPassword(email, passwordHash) {
+      if (!data.users[email]) throw new Error("No such account");
+      data.users[email] = { ...data.users[email], passwordHash };
+      changed();
+    },
+    async putReset(hash, reset) {
+      (data.resets ??= {})[hash] = { ...reset };
+      changed();
+    },
+    async getReset(hash) {
+      return data.resets?.[hash] ? { ...data.resets[hash] } : null;
+    },
+    async deleteReset(hash) {
+      delete data.resets?.[hash];
+      changed();
+    },
+    async getPrefs(manager) {
+      return clone(data.prefs?.[manager] ?? {});
+    },
+    async putPrefs(manager, patch) {
+      const prefs = ((data.prefs ??= {})[manager] ??= {});
+      for (const [k, v] of Object.entries(patch)) if (v !== undefined) (prefs as Record<string, unknown>)[k] = clone(v);
+      changed();
+    },
   };
+
+  async function getChat(which: "chat" | "secondChat") {
+    const chat = data[which];
+    if (!chat) return { messages: [], version: 0 };
+    const seasons = Object.entries(data.chatArchive?.[which] ?? {});
+    return { ...clone(chat), ...(seasons.length ? { archived: Object.fromEntries(seasons.map(([season, list]) => [season, list.length])) } : {}) };
+  }
+
+  async function putChat(which: "chat" | "secondChat", messages: ChatMessage[], expectedVersion: number, archive: ChatMessage[] = []) {
+    if ((data[which]?.version ?? 0) !== expectedVersion) return false;
+    data[which] = { messages: clone(messages), version: expectedVersion + 1 };
+    for (const m of archive) (((data.chatArchive ??= {})[which] ??= {})[String(seasonOf(m.at))] ??= []).push(clone(m));
+    changed();
+    return true;
+  }
 }

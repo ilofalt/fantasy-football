@@ -8,7 +8,8 @@ import seed from "../../../public/beta/seed.json";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
 import { moveTarget, reactionLine } from "../../../src/lib/beta/chat";
 import { betaAction } from "../beta";
-import { deleteChat, getChat, postChat } from "../beta-chat";
+import { deleteChat, getChat, getChatArchive, postChat } from "../beta-chat";
+import { ARCHIVE_BATCH, MAX_CHAT } from "../../../src/lib/beta/chat";
 import { setSender } from "../beta-push";
 import type { AuthStore } from "../core";
 import { createMemoryStore } from "../memory";
@@ -124,4 +125,22 @@ describe("quick reactions to a message", () => {
     expect(m.reaction).toBe("trash");
     expect(m.target?.label).toBe("Nicholas's trade offer to Raymond");
   });
+});
+
+test("once the chat is a batch over its size, the oldest messages move to their season's archive", async () => {
+  // A full chat from last season, then this season's messages on top.
+  const last = Date.UTC(2026, 11, 20);
+  const filler = Array.from({ length: MAX_CHAT + ARCHIVE_BATCH }, (_, i) => ({ id: `old${i}`, at: last + i, manager: "Isaiah", text: `old ${i}` }));
+  expect(await store.putChat(filler, 0)).toBe(true);
+  const r = await postChat(store, "Daniel", { text: "new season" }, Date.UTC(2027, 8, 1));
+  expect(r.status).toBe(200);
+  const chat = await getChat(store);
+  const kept = chat.body.messages as { text: string }[];
+  expect(kept).toHaveLength(MAX_CHAT);
+  expect(kept.at(-1)!.text).toBe("new season");
+  expect(chat.body.archived).toEqual({ "2026": ARCHIVE_BATCH + 1 });
+  const archive = await getChatArchive(store, "2026");
+  expect((archive.body.messages as { text: string }[]).map((m) => m.text)).toEqual(filler.slice(0, ARCHIVE_BATCH + 1).map((m) => m.text));
+  expect((await getChatArchive(store, "2027")).body.messages).toEqual([]);
+  expect((await getChatArchive(store, "nope")).status).toBe(404);
 });

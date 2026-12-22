@@ -79,6 +79,10 @@ export function BetaStandings({ state }: { state: BetaState }) {
               <TableCell sx={{ width: 32 }}>#</TableCell>
               <TableCell>Manager</TableCell>
               <TableCell align="right">W-L-T</TableCell>
+              {/* Points For breaks ties in the standings, so it's on every screen. */}
+              <TableCell align="right">
+                <abbr title="Points For" style={{ textDecoration: "none" }}>PF</abbr>
+              </TableCell>
               <TableCell align="right">FAAB</TableCell>
             </TableRow>
           </TableHead>
@@ -91,12 +95,13 @@ export function BetaStandings({ state }: { state: BetaState }) {
                   {r.w}-{r.l}
                   {r.t ? `-${r.t}` : ""}
                 </TableCell>
+                <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>{fmt(r.pf)}</TableCell>
                 <TableCell align="right">${state.teams[r.manager].faab}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </DenseTable>
-        <Note>The top 6 make the playoffs (the line under 6th); the bottom 6 play the Toilet Bowl.</Note>
+        <Note>The top 6 make the playoffs (the line under 6th); the bottom 6 play the Toilet Bowl. Points For (PF) breaks ties.</Note>
       </Section>
       <Section title="Most Points race" meta="Weeks 1–17, byes included">
         <DenseTable>

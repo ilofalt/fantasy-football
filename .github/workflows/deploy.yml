@@ -23,6 +23,11 @@ jobs:
 
       - run: npm ci
 
+      # Nothing goes live unless the tests and lint pass.
+      - run: npm test -- --ci
+
+      - run: npm run lint
+
       - run: npm run build
 
       - uses: aws-actions/configure-aws-credentials@v6
@@ -67,7 +72,11 @@ jobs:
             (cd "$dir" && zip -X -q "../$2.zip" index.mjs)
             local new old
             new=$(openssl dgst -sha256 -binary "$dir.zip" | base64)
-            old=$(aws lambda get-function-configuration --function-name "$fn" --query CodeSha256 --output text)
+            # A function Terraform hasn't made yet (terraform apply comes first) is skipped, not an error.
+            if ! old=$(aws lambda get-function-configuration --function-name "$fn" --query CodeSha256 --output text 2>/dev/null); then
+              echo "$fn: doesn't exist yet (run terraform apply), skipped"
+              return
+            fi
             if [ "$new" = "$old" ]; then
               echo "$fn: no change"
               return
@@ -77,4 +86,6 @@ jobs:
             echo "$fn: deployed"
           }
           deploy fantasy-football-auth auth
+          # The every-minute job runs the same code as the auth function, in its own function (infra/tick.tf).
+          deploy fantasy-football-tick auth
           deploy fantasy-football-scoreboard scoreboard

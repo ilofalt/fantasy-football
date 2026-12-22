@@ -1,0 +1,60 @@
+# Things that come due with no request to trigger them: waivers clearing, trade reviews ending, weeks
+# closing, the league site's results and notifications, a new injury designation, live scores for open
+# beta pages. Once a minute this function runs them.
+#
+# It's the auth function's own code (the same zip, deployed by .github/workflows/deploy.yml), in a
+# function of its own so it gets a minute to finish when ESPN is slow, while page requests keep the
+# auth function's short timeout. The handler tells the two apart by the event: { beta = "tick" }.
+
+locals {
+  tick_function_name = "fantasy-football-tick"
+}
+
+resource "aws_cloudwatch_log_group" "tick" {
+  name              = "/aws/lambda/${local.tick_function_name}"
+  retention_in_days = 14
+}
+
+resource "aws_lambda_function" "tick" {
+  function_name    = local.tick_function_name
+  role             = aws_iam_role.auth.arn
+  runtime          = "nodejs24.x"
+  handler          = "index.handler"
+  filename         = data.archive_file.auth.output_path
+  source_code_hash = data.archive_file.auth.output_base64sha256
+  timeout          = 60
+  memory_size      = 512
+
+  environment {
+    variables = {
+      TABLE       = aws_dynamodb_table.auth.name
+      WS_ENDPOINT = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
+    }
+  }
+
+  # Deployed by GitHub Actions with the auth function's code; see aws_lambda_function.auth.
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
+
+  depends_on = [aws_cloudwatch_log_group.tick]
+}
+
+resource "aws_cloudwatch_event_rule" "beta_tick" {
+  name                = "fantasy-football-beta-tick"
+  schedule_expression = "rate(1 minute)"
+}
+
+resource "aws_cloudwatch_event_target" "beta_tick" {
+  rule  = aws_cloudwatch_event_rule.beta_tick.name
+  arn   = aws_lambda_function.tick.arn
+  input = jsonencode({ beta = "tick" })
+}
+
+resource "aws_lambda_permission" "beta_tick" {
+  statement_id  = "AllowBetaTick"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.tick.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.beta_tick.arn
+}

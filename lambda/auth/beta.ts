@@ -14,6 +14,7 @@ import {
   newState,
   proposeTrade,
   respondTrade,
+  tradeMessage,
   resetRosters,
   reviewTrade,
   setLineup,
@@ -299,9 +300,12 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       const act = str(body.action);
       if (act !== "accept" && act !== "reject" && act !== "cancel") return fail(400, "Unknown answer.");
       return change(store, manager, (s, t, started) =>
-        respondTrade(s, manager, str(body.tradeId), act, { drops: body.drops as string[] | undefined }, t, started)
+        respondTrade(s, manager, str(body.tradeId), act, { drops: body.drops as string[] | undefined, reason: body.reason }, t, started)
       );
     }
+    case "trade-message":
+      // A note in a trade's private thread, seen only by the teams in it.
+      return change(store, manager, (s, t) => tradeMessage(s, manager, str(body.tradeId), body.text, t));
   }
 
   // Everything below is the commissioner's.

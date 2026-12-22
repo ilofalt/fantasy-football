@@ -19,8 +19,10 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloseIcon from "@mui/icons-material/Close";
 import ScheduleIcon from "@mui/icons-material/Schedule";
+import SendIcon from "@mui/icons-material/Send";
+import ManagerAvatar from "@/components/ManagerAvatar";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { activeCount, legsOf, overAfter, partiesOf, sentBy, waitingOn } from "@/lib/beta/engine";
+import { activeCount, canTalk, legsOf, MAX_TRADE_MESSAGE, overAfter, partiesOf, sentBy, threadOf, waitingOn } from "@/lib/beta/engine";
 import { knockedOut, overBy, rulesOf } from "@/lib/beta/rules";
 import type { BetaState, BetaTeam, BetaTrade, TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
@@ -367,7 +369,16 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
             />
           )}
           {chosen.length > 0 && <TradeAnalyzer me={me} parties={teams} legs={legs} />}
-          <TextField size="small" label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { maxLength: 280 } }} />
+          <TextField
+            size="small"
+            multiline
+            maxRows={4}
+            label={initial?.counterOf ? "Comment on your counter (optional)" : "Message (optional)"}
+            helperText="Only the teams in the trade see it."
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            slotProps={{ htmlInput: { maxLength: MAX_TRADE_MESSAGE } }}
+          />
           <Typography variant="body2" color="text.secondary">
             {initial?.counterOf ? "Sending this turns down the offer you're countering. " : ""}
             {three ? "Both other teams have to accept. " : ""}
@@ -454,6 +465,130 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
   );
 }
 
+/**
+ * A trade's private thread: the offer's note, comments sent with counters, why it was turned down, and
+ * anything its teams said to each other. Only the teams in the trade get it from the server.
+ */
+function TradeThread({ t, me }: { t: BetaTrade; me: string }) {
+  const { run, busy } = useBeta();
+  const thread = threadOf(t);
+  const [text, setText] = useState("");
+  const [all, setAll] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const open = t.status === "proposed" || t.status === "review";
+  // When the card opened: close enough for whether the thread is still open (it stays open for days).
+  const [now] = useState(() => Date.now());
+  const talk = partiesOf(t).includes(me) && canTalk(t, now);
+  if (!thread.length && !talk) return null;
+  const shown = all ? thread : thread.slice(-3);
+  async function send() {
+    const body = text.trim();
+    if (!body) return;
+    if (await run("trade-message", { tradeId: t.id, text: body })) {
+      setText("");
+      setWriting(false);
+    }
+  }
+  const others = and(partiesOf(t).filter((m) => m !== me));
+  return (
+    <Box sx={{ mt: 0.75, pl: 1.25, borderLeft: 2, borderColor: "divider" }}>
+      {thread.length > shown.length && (
+        <Button size="small" onClick={() => setAll(true)} sx={{ textTransform: "none", px: 0.5, minWidth: 0 }}>
+          Show all {thread.length} messages
+        </Button>
+      )}
+      <Stack spacing={0.5} component="ul" aria-label="Messages about this trade" sx={{ listStyle: "none", p: 0, m: 0 }}>
+        {shown.map((m, i) => (
+          <Stack component="li" key={`${m.at}-${i}`} direction="row" spacing={0.75} sx={{ alignItems: "flex-start" }}>
+            <ManagerAvatar name={m.manager} size={20} sx={{ width: 20, height: 20, fontSize: 10, mt: 0.25 }} />
+            <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
+              <strong>{youOr(m.manager, me)}</strong>
+              {m.kind === "counter" ? " countered" : m.kind === "reject" ? " turned it down" : ""}
+              {m.text ? `${m.kind ? ": " : " "}${m.text}` : m.kind ? "." : ""}
+              <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+                {when(m.at)}
+              </Typography>
+            </Typography>
+          </Stack>
+        ))}
+      </Stack>
+      {talk &&
+        (writing || (open && thread.length > 0) ? (
+          <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, alignItems: "flex-end" }}>
+            <TextField
+              size="small"
+              fullWidth
+              multiline
+              maxRows={4}
+              autoFocus={writing}
+              placeholder={`Message ${others}`}
+              aria-label={`Message ${others} about this trade`}
+              value={text}
+              onChange={(e) => setText(e.target.value.slice(0, MAX_TRADE_MESSAGE))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+              sx={{ "& .MuiInputBase-root": { borderRadius: 3, fontSize: bodyText } }}
+            />
+            <IconButton size="small" color="primary" aria-label="Send message" disabled={busy || !text.trim()} onClick={send}>
+              <SendIcon fontSize="small" />
+            </IconButton>
+          </Stack>
+        ) : (
+          <Button size="small" onClick={() => setWriting(true)} sx={{ textTransform: "none", px: 0.5, minWidth: 0, mt: thread.length ? 0.25 : 0 }}>
+            Message {others}
+          </Button>
+        ))}
+    </Box>
+  );
+}
+
+/** Turning a trade down (or backing out of one you'd accepted), with a reason if you want to give one. */
+function RejectDialog({ trade, backOut, onClose }: { trade: BetaTrade; backOut: boolean; onClose: () => void }) {
+  const { run, busy } = useBeta();
+  const [reason, setReason] = useState("");
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
+      <DialogTitle>{backOut ? "Back out of this trade?" : `Turn down ${trade.from}'s ${partiesOf(trade).length > 2 ? "three-way trade" : "offer"}?`}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={1.5} sx={{ pt: 1 }}>
+          {backOut && (
+            <Typography variant="body2" color="text.secondary">
+              It&apos;s turned down for everyone.
+            </Typography>
+          )}
+          <TextField
+            size="small"
+            multiline
+            minRows={2}
+            maxRows={5}
+            autoFocus
+            label="Why? (optional)"
+            helperText="Only the teams in the trade see it."
+            value={reason}
+            onChange={(e) => setReason(e.target.value.slice(0, MAX_TRADE_MESSAGE))}
+          />
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
+        <DialogError />
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="contained"
+          color="error"
+          disabled={busy}
+          onClick={async () => (await run("trade-respond", { tradeId: trade.id, action: "reject", reason: reason.trim() })) && onClose()}
+        >
+          {backOut ? "Back out" : "Turn it down"}
+        </Button>
+      </DialogActions>
+    </ResponsiveDialog>
+  );
+}
+
 /** Each other team in an open trade, and whether they've said yes. */
 function Replies({ t, me }: { t: BetaTrade; me: string }) {
   const waiting = waitingOn(t);
@@ -482,6 +617,7 @@ export default function TradesPanel() {
   const { league, me, state, commissioner, run, busy } = useBeta();
   const [proposing, setProposing] = useState<ProposeInitial | boolean>(false);
   const [accepting, setAccepting] = useState<BetaTrade | null>(null);
+  const [rejecting, setRejecting] = useState<{ trade: BetaTrade; backOut: boolean } | null>(null);
   if (!state || !me) return null;
   if (league) return <LeagueTrades />;
 
@@ -521,12 +657,7 @@ export default function TradesPanel() {
           ))}
         </Stack>
         {t.status === "proposed" && <Replies t={t} me={me} />}
-        {t.note && (
-          <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic", mt: 0.5 }}>
-            “{t.note}” — {t.from}
-          </Typography>
-        )}
-        {t.reason && (
+        {t.reason && !(t.status === "rejected" && t.reason.startsWith("Countered")) && (
           <Typography variant="body2" color="text.secondary">
             {t.reason}
           </Typography>
@@ -536,6 +667,7 @@ export default function TradesPanel() {
             Goes through {when(t.reviewUntil)} unless the commissioner rejects it.
           </Typography>
         )}
+        <TradeThread t={t} me={me} />
         <Stack direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5, alignItems: "center", "&:empty": { display: "none" } }}>
           {needsMe && (
             <>
@@ -545,13 +677,13 @@ export default function TradesPanel() {
               <Button size="small" disabled={busy} onClick={() => counter(t)}>
                 Counter
               </Button>
-              <Button size="small" disabled={busy} onClick={() => run("trade-respond", { tradeId: t.id, action: "reject" })}>
+              <Button size="small" disabled={busy} onClick={() => setRejecting({ trade: t, backOut: false })}>
                 Reject
               </Button>
             </>
           )}
           {iAccepted && (
-            <Button size="small" disabled={busy} onClick={() => window.confirm("Back out of this trade? It's turned down for everyone.") && run("trade-respond", { tradeId: t.id, action: "reject" })}>
+            <Button size="small" disabled={busy} onClick={() => setRejecting({ trade: t, backOut: true })}>
               Back out
             </Button>
           )}
@@ -607,6 +739,7 @@ export default function TradesPanel() {
         <TradeBlock state={state} me={me} onOffer={(owner, id) => setProposing({ to: owner, getPlayers: [id] })} />
       </Box>
       {proposing && <ProposeDialog onClose={() => setProposing(false)} initial={typeof proposing === "object" ? proposing : undefined} />}
+      {rejecting && <RejectDialog trade={rejecting.trade} backOut={rejecting.backOut} onClose={() => setRejecting(null)} />}
       {accepting && (
         <AcceptDialog
           trade={accepting}

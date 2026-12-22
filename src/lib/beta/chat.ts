@@ -23,8 +23,10 @@ export type ReactionId = (typeof REACTIONS)[number]["id"];
 export const reactionOf = (id: string | undefined) => REACTIONS.find((r) => r.id === id);
 
 export const MAX_CHAT_TEXT = 500;
-/** Messages kept; older ones fall off the top. */
+/** Messages kept in the chat itself. Older ones move to their season's archive, which the chat can load. */
 export const MAX_CHAT = 500;
+/** How many messages over MAX_CHAT the chat holds before the oldest move to the archive together. */
+export const ARCHIVE_BATCH = 100;
 
 /** What a reaction is about, as the page sends it. */
 export type ChatTargetInput =

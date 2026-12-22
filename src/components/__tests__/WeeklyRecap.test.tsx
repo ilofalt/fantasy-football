@@ -1,5 +1,6 @@
 import { fireEvent, renderWithTheme, screen, waitFor, waitForElementToBeRemoved, within } from "@/test-utils";
 import AuthProvider from "../AuthProvider";
+import PrefsProvider from "../PrefsProvider";
 import AccountMenu from "../AccountMenu";
 import RecapProvider, { RecapLink } from "../WeeklyRecap";
 import { RECAP_WEEK, recapStories } from "@/content/recaps";
@@ -20,18 +21,29 @@ const mockFetchMe = fetchMe as jest.MockedFunction<typeof fetchMe>;
 function renderSite() {
   return renderWithTheme(
     <AuthProvider>
-      <RecapProvider>
-        <AccountMenu />
-        <RecapLink week={RECAP_WEEK} />
-      </RecapProvider>
+      <PrefsProvider>
+        <RecapProvider>
+          <AccountMenu />
+          <RecapLink week={RECAP_WEEK} />
+        </RecapProvider>
+      </PrefsProvider>
     </AuthProvider>
   );
 }
 
 const POP_UP_ENDS = recapPopUpEnds(nflSchedule, RECAP_WEEK)!;
 
+// The settings server (/api/prefs): which recap was closed follows the manager between visits and devices.
+let savedPrefs: Record<string, unknown> = {};
+const prefsServer = jest.fn(async (_url: unknown, init?: RequestInit) => {
+  if (init?.method === "POST") savedPrefs = { ...savedPrefs, ...JSON.parse(String(init.body)) };
+  return { ok: true, json: async () => ({ prefs: savedPrefs }) } as Response;
+});
+
 beforeEach(() => {
   localStorage.clear();
+  savedPrefs = {};
+  global.fetch = prefsServer as unknown as typeof fetch;
   mockFetchMe.mockReset();
   // The day after the recap's week, while it still pops up.
   jest.spyOn(Date, "now").mockReturnValue(POP_UP_ENDS - 3 * 24 * 3_600_000);
