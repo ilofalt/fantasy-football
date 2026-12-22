@@ -64,8 +64,9 @@ schedule. Nothing to edit, but read the new numbers for the news (step 6).
 - Update `TRADES_UPDATED` and the "Last updated" comment.
 - Points since the trade are worked out from the weekly files (step 1) for every week from the trade's `fromWeek`, with byes from the NFL schedule. Only a week the weekly files can't answer needs typing in, in that player's `points` (`{ 15: 7.2 }`): one he spent on nobody's roster (dropped, a free agent), or one from before the weekly files started. `npm test` fails and names the player and week if one is missing.
 - A new trade: add it with `fromWeek` (its first full week) and the players each side got.
-- Keep each trade's `writeUp` short (two or three paragraphs). Don't add a paragraph per week: update the running totals and only mention the big moments (an injury, a benching, a huge game, a re-trade). Refresh the `headline` if the story changed.
+- Keep each trade's `writeUp` short (two or three paragraphs, plus the "If it never happened" one). Don't add a paragraph per week: update the running totals and only mention the big moments (an injury, a benching, a huge game, a re-trade). Refresh the `headline` if the story changed.
 - "Record since trade" on the Trades tab updates on its own from history.
+- "If this trade never happened" under each trade also updates on its own: each side's lineup rebuilt from the weekly files without the trade (`src/lib/trades/whatIf.ts`), the games it decided, and the record and seed without it. Each write-up has an "If it never happened" paragraph; if a new week flips a game or changes the story, update it to match the panel.
 
 ## 4. Waiver Wire (`src/content/waivers.ts`)
 

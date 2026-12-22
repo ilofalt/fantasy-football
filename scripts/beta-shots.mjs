@@ -287,7 +287,9 @@ async function main() {
         // "site:<tab>" is one of the main league site's tabs, like site:playoffs.
         const id = tab.slice(5);
         await page.goto(`${WEB}/#${id}`, { timeout: 180_000 });
-        await page.locator(`section#${id}`).waitFor({ timeout: 120_000 });
+        await page
+          .locator(`section#${{ tradetracker: "trades", waiverwire: "waivers" }[id] ?? id}`)
+          .waitFor({ timeout: 120_000 });
         await page.waitForTimeout(2000);
         await page.keyboard.press("Escape");
       } else {
@@ -405,6 +407,41 @@ async function main() {
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/matchup-${device}.png` });
         shots.push(`${OUT}/matchup-${device}.png`);
+        if (device === "desktop") {
+          // A player in the matchup opens in the side panel, on top, with the window moved left out from under it.
+          await sheet.locator('button[aria-label^="Open "]').first().click();
+          const close = page.getByRole("button", { name: "Close player" });
+          await close.waitFor({ timeout: 5000 }).catch(() => {});
+          await page.waitForTimeout(700);
+          const layout = await page.evaluate(() => {
+            const btn = document.querySelector('[aria-label="Close player"]');
+            const panel = btn?.closest(".MuiDrawer-paper");
+            const win = document.querySelector('.MuiDialog-paper[role="dialog"]');
+            if (!panel || !win) return null;
+            const p = panel.getBoundingClientRect();
+            const w = win.getBoundingClientRect();
+            const top = document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2);
+            return { onTop: panel.contains(top), clear: w.right <= p.left + 1 };
+          });
+          check(
+            !!layout,
+            layout ? "a player in the matchup opens in the side panel" : "no side panel over the matchup",
+          );
+          if (layout) {
+            check(
+              layout.onTop,
+              layout.onTop ? "the panel is on top of the matchup" : "the panel is behind the matchup",
+            );
+            check(
+              layout.clear,
+              layout.clear ? "the matchup moves left, clear of the panel" : "the panel covers the matchup",
+            );
+          }
+          await page.screenshot({ path: `${OUT}/matchup-card-${device}.png` });
+          shots.push(`${OUT}/matchup-card-${device}.png`);
+          if (await close.isVisible().catch(() => false)) await close.click();
+          await page.waitForTimeout(300);
+        }
         if (device === "phone") {
           // A finger dragging the sheet's top edge down 400px, as touch events (Playwright has no touch drag).
           await page.evaluate(async () => {
@@ -483,6 +520,18 @@ async function main() {
         shots.push(`${OUT}/compare-${device}.png`);
         await page.keyboard.press("Escape");
         await page.waitForTimeout(400);
+      }
+      // Track Trades: every trade has "If this trade never happened", and its week list opens.
+      if (tab === "site:tradetracker") {
+        const cards = await page.locator("section#trades article").count();
+        const panels = await page.getByRole("region", { name: "If this trade never happened" }).count();
+        check(cards > 0 && panels === cards, `${panels} of ${cards} trades show what would have happened without them`);
+        const panel = page.getByRole("region", { name: "If this trade never happened" }).first();
+        await panel.locator("summary").first().click();
+        await panel.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+        await panel.screenshot({ path: `${OUT}/site-trade-whatif-${device}.png` });
+        shots.push(`${OUT}/site-trade-whatif-${device}.png`);
       }
       // The league site's Matchups: the matchup window ("what you need", the all-time record), then a
       // player's card and the comparison from it.

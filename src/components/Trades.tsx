@@ -6,14 +6,23 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { trades, TRADES_UPDATED } from "@/content/trades";
 import { history } from "@/content/history";
+import { weeklyData } from "@/content/weekly";
 import { formatPoints, formatRecord, playerTotal, recordSinceTrade, sideTotal } from "@/lib/trades/score";
 import type { Trade, TradeSide } from "@/lib/trades/types";
+import { whatIf, type WhatIfSide } from "@/lib/trades/whatIf";
 import { formatDate } from "./News";
 import Permalink from "./Permalink";
+import TradeWhatIf from "./TradeWhatIf";
 
-/** Net points per manager across all trades: points received minus points given up. */
-export function tradeLedger(list: Trade[]): { manager: string; net: number; trades: number }[] {
-  const byManager = new Map<string, { net: number; trades: number }>();
+/**
+ * Net points per manager across all trades: points received minus points given up. With `whatIfs`, also
+ * the games his trades won him minus the games they cost him (each trade judged on its own).
+ */
+export function tradeLedger(
+  list: Trade[],
+  whatIfs?: ReadonlyMap<string, [WhatIfSide, WhatIfSide]>,
+): { manager: string; net: number; trades: number; wins?: number }[] {
+  const byManager = new Map<string, { net: number; trades: number; wins?: number }>();
   for (const trade of list) {
     const [a, b] = trade.sides;
     for (const [side, other] of [
@@ -23,11 +32,21 @@ export function tradeLedger(list: Trade[]): { manager: string; net: number; trad
       const entry = byManager.get(side.manager) ?? { net: 0, trades: 0 };
       entry.net += sideTotal(side) - sideTotal(other);
       entry.trades += 1;
+      const w = whatIfs?.get(trade.id)?.find((s) => s.manager === side.manager);
+      if (whatIfs) entry.wins = (entry.wins ?? 0) + (w?.winsGained ?? 0);
       byManager.set(side.manager, entry);
     }
   }
-  return [...byManager.entries()].map(([manager, v]) => ({ manager, ...v })).sort((x, y) => y.net - x.net);
+  // Rounded, so a manager who broke even isn't a hair below zero (and shown in red).
+  return [...byManager.entries()]
+    .map(([manager, v]) => ({ manager, ...v, net: Math.round(v.net * 100) / 100 }))
+    .sort((x, y) => y.net - x.net);
 }
+
+/** Every trade's "if it never happened", by trade id. */
+const whatIfs = new Map(
+  trades.map((t) => [t.id, whatIf(t, trades, weeklyData, history.games, Number(t.date.slice(0, 4)))] as const),
+);
 
 function weeksLabel(weeks: number[]): string {
   return weeks.length === 1 ? `Week ${weeks[0]}` : `Weeks ${weeks[0]}–${weeks[weeks.length - 1]}`;
@@ -123,13 +142,14 @@ function TradeCard({ trade }: { trade: Trade }) {
             {p}
           </Typography>
         ))}
+        {whatIfs.get(trade.id) && <TradeWhatIf sides={whatIfs.get(trade.id)!} fromWeek={trade.weeksCounted[0]} />}
       </Stack>
     </Card>
   );
 }
 
 export default function Trades() {
-  const ledger = tradeLedger(trades);
+  const ledger = tradeLedger(trades, whatIfs);
   return (
     <Box component="section" id="trades" sx={{ pb: { xs: 8, md: 12 } }}>
       <Container maxWidth="md">
@@ -147,7 +167,10 @@ export default function Trades() {
         </Stack>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
           Every trade this season, scored by the fantasy points each side&apos;s players have put up since the deal.
-          Byes and games not yet played count as zero.
+          Byes and games not yet played count as zero. Under each one: if it never happened, each team&apos;s lineup
+          rebuilt week by week without it. The players he gave up are back and start where Yahoo projected them higher;
+          everything else he did stays. That shows whether it won or cost him games, and what it did to his record and
+          seed.
         </Typography>
 
         {trades.length === 0 ? (
@@ -162,7 +185,8 @@ export default function Trades() {
                 <Permalink tab="trades" anchor="trade-leaderboard" label="the trade leaderboard" />
               </Stack>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Net points across all of a manager&apos;s trades: points received minus points given up.
+                Net points across all of a manager&apos;s trades: points received minus points given up. Under it, the
+                regular-season games his trades won him minus the ones they cost him.
               </Typography>
               <Box component="ol" aria-label="Trade leaderboard" sx={{ listStyle: "none", p: 0, m: 0 }}>
                 {ledger.map((row) => (
@@ -184,16 +208,33 @@ export default function Trades() {
                         · {row.trades} {row.trades === 1 ? "trade" : "trades"}
                       </Typography>
                     </Typography>
-                    <Typography
-                      sx={{
-                        fontVariantNumeric: "tabular-nums",
-                        fontWeight: 600,
-                        color: row.net > 0 ? "success.main" : row.net < 0 ? "error.main" : "text.secondary",
-                      }}
-                    >
-                      {row.net > 0 ? "+" : ""}
-                      {formatPoints(row.net)}
-                    </Typography>
+                    <Box sx={{ textAlign: "right" }}>
+                      <Typography
+                        sx={{
+                          fontVariantNumeric: "tabular-nums",
+                          fontWeight: 600,
+                          color: row.net > 0 ? "success.main" : row.net < 0 ? "error.main" : "text.secondary",
+                        }}
+                      >
+                        {row.net > 0 ? "+" : ""}
+                        {formatPoints(row.net)}
+                      </Typography>
+                      {row.wins !== undefined && (
+                        <Typography
+                          variant="caption"
+                          component="p"
+                          data-testid="ledger-wins"
+                          sx={{
+                            fontVariantNumeric: "tabular-nums",
+                            color: row.wins > 0 ? "success.main" : row.wins < 0 ? "error.main" : "text.secondary",
+                          }}
+                        >
+                          {row.wins === 0
+                            ? "No net wins"
+                            : `${row.wins > 0 ? "+" : "−"}${Math.abs(row.wins)} ${Math.abs(row.wins) === 1 ? "win" : "wins"}`}
+                        </Typography>
+                      )}
+                    </Box>
                   </Box>
                 ))}
               </Box>

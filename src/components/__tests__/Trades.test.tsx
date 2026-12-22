@@ -63,6 +63,26 @@ describe("Trades", () => {
     for (const r of records) expect(r.textContent).toMatch(/^Record since trade: /);
   });
 
+  it("shows, under every trade, both sides if it never happened", () => {
+    renderWithTheme(<Trades />);
+    const cards = screen.getAllByRole("article");
+    cards.forEach((card, i) => {
+      const panel = within(card).getByRole("region", { name: "If this trade never happened" });
+      const sides = within(panel).getAllByTestId("what-if-side");
+      expect(sides.map((s) => within(s).getAllByText(/./)[0].textContent)).toEqual(
+        trades[i].sides.map((s) => s.manager),
+      );
+      for (const s of sides) expect(within(s).getByText("Record")).toBeInTheDocument();
+    });
+  });
+
+  it("adds each manager's games won or lost by trades to the leaderboard", () => {
+    renderWithTheme(<Trades />);
+    const wins = screen.getAllByTestId("ledger-wins");
+    expect(wins).toHaveLength(screen.getAllByRole("listitem").filter((li) => li.closest("ol[aria-label]")).length);
+    for (const w of wins) expect(w.textContent).toMatch(/^(No net wins|[+−]\d+(\.5)? wins?)$/);
+  });
+
   it("shows every traded player", () => {
     renderWithTheme(<Trades />);
     for (const trade of trades) {
