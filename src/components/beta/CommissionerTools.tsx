@@ -12,7 +12,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { activeCount, ownerOf } from "@/lib/beta/engine";
-import { overBy, rulesOf, slotShort } from "@/lib/beta/rules";
+import { overBy, posTeam, rulesOf, slotShort } from "@/lib/beta/rules";
 import { ACTIVE_SIZE, LAST_WEEK, type BetaPlayer, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { Section, SectionBody } from "./ui";
@@ -96,7 +96,7 @@ export function RosterEditor() {
                   <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.875rem" }}>
                     {r.name}{" "}
                     <Box component="span" sx={{ color: "text.secondary" }}>
-                      {r.pos} · {r.team}
+                      {posTeam(state, r)}
                     </Box>
                   </Typography>
                   <Button size="small" color="error" onClick={() => setDraft(roster.filter((x) => x.id !== r.id))}>

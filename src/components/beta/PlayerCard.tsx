@@ -22,7 +22,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog, { SideRoom } from "@/components/ResponsiveDialog";
 import { clearDay, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
-import { liveNow } from "@/lib/beta/rules";
+import { liveNow, posTeam } from "@/lib/beta/rules";
 import LiveGameBox from "@/components/LiveGameBox";
 import PlayerStatTable from "@/components/PlayerStatTable";
 import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile } from "@/lib/beta/client";
@@ -404,9 +404,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           <Typography variant="h6" component="h2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
             {p.name}
           </Typography>
-          <Typography color="text.secondary">
-            {p.pos} · {p.team}
-          </Typography>
+          <Typography color="text.secondary">{posTeam(state, p)}</Typography>
           <Stack direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: "wrap", rowGap: 0.5 }}>
             <Chip
               size="small"
@@ -492,6 +490,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                           : undefined
                   }
                   projected={proj}
+                  eliminated={!!g && g !== "bye" && g !== "out" && !!g.out}
                 />
               );
             })()}

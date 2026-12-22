@@ -369,6 +369,38 @@ describe("the rounds", () => {
     expect(s.teams.Al.roster.filter((r) => r.pos === "QB")).toHaveLength(1);
   });
 
+  test("a player whose team loses comes off waivers, and a claim on him fails right away", () => {
+    let s = cut();
+    const at = WC_AT - DAY;
+    s = ok(dropPlayer(s, "Bo", id("Bo Wra", "TB"), at));
+    s = ok(addPlayer(s, "Al", { player: p("Bo Wra", "WR", "TB"), dropId: id("Al Wrb", "KC"), bid: 5 }, at + 1, "c"));
+    expect(s.claims).toHaveLength(1);
+    // TB loses its Wild Card game; the claim wasn't due for another day.
+    s = advanceSecond(s, WC_AT + 4 * HOUR, round(1, WC, {}, "post", WC_AT));
+    expect(s.ss!.out).toContain("TB");
+    expect(s.onWaivers[id("Bo Wra", "TB")]).toBeUndefined();
+    expect(s.claims).toHaveLength(0);
+    expect(s.log.some((l) => l.text === "Al's claim for Bo Wra failed: his team is out of the playoffs.")).toBe(true);
+    // No FAAB spent and nobody dropped, but the claim bonus is paid.
+    expect(ownerOf(s, id("Al Wrb", "KC"))).toBe("Al");
+    expect(s.teams.Al.faab).toBe(110);
+  });
+
+  test("a claim that comes due on a player whose team is out fails, and he doesn't become a free agent", () => {
+    let s = cut();
+    s = ok(dropPlayer(s, "Bo", id("Bo Wra", "TB"), CUT + HOUR));
+    s = ok(
+      addPlayer(s, "Al", { player: p("Bo Wra", "WR", "TB"), dropId: id("Al Wrb", "KC"), bid: 5 }, CUT + 2 * HOUR, "c"),
+    );
+    // Out without the usual cleanup (a league from before it, say).
+    s = { ...s, ss: { ...s.ss!, out: ["TB"] } };
+    s = advanceSecond(s, nightAfter(CUT + HOUR, 2) + 1);
+    expect(ownerOf(s, id("Bo Wra", "TB"))).toBeNull();
+    expect(s.teams.Al.faab).toBe(110);
+    expect(s.log.some((l) => l.text === "Al's claim for Bo Wra failed: his team is out of the playoffs.")).toBe(true);
+    expect(s.log.some((l) => l.text.startsWith("Bo Wra cleared waivers"))).toBe(false);
+  });
+
   test("a stat correction after the round closes changes nothing: the losers are already gone", () => {
     const { s: open, pts } = afterWildCard();
     const s = advanceSecond(open, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));

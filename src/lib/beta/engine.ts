@@ -538,6 +538,11 @@ export function processWaivers(
     const team = s.teams[c.manager];
     if (!team || ownerOf(s, player.id)) continue;
     const failed = (why: string) => log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: ${why}`, now);
+    // Second Season: his team lost before the claim settled.
+    if (eliminated(s, player)) {
+      failed("his team is out of the playoffs.");
+      continue;
+    }
     if (c.bid > team.faab) {
       failed("not enough FAAB.");
       continue;
@@ -581,7 +586,7 @@ export function processWaivers(
   }
 
   for (const { player } of dueDrops)
-    if (!ownerOf(s, player.id) && waiverUntil(s, player, now) === null)
+    if (!ownerOf(s, player.id) && waiverUntil(s, player, now) === null && !eliminated(s, player))
       log(s, "waiver", `${player.name} cleared waivers and is a free agent.`, now);
   s.claims = s.claims.filter((c) => !dueIds.has(c.player.id));
   return s;

@@ -31,6 +31,7 @@ import type { SeededTeam } from "@/lib/playoffs/seed";
 import { liveEntryOf, seedingOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
 import {
+  eliminated,
   FIRST_ROUND,
   lastWeekOf,
   liveNow,
@@ -89,6 +90,8 @@ export function gameLabel(g: NflGame | "bye" | "out" | null, short = false): str
   if (!g) return "";
   if (g === "bye") return "Bye";
   if (g === "out") return "Eliminated";
+  // Second Season, the game that knocked his team out: "Eliminated · L 17-24 vs KC".
+  if (g.out) return `Eliminated · ${finalLine(g)?.replace(/^Final(\/\w+)? /, "") ?? ""}`.replace(/ · $/, "");
   const final = finalLine(g);
   if (final) return final;
   // On now: "14-7 vs KC · Q3 4:12".
@@ -319,7 +322,17 @@ function useSides(
         p: r,
         points: pointsOf(r),
         proj: projOf(r),
-        status: g ? gameStatus(g) : state.ss ? gameLabel(gameOf(r.team)) : thisWeek ? "Bye" : "",
+        // Second Season: a player whose team is out says so, even on the day it lost.
+        status:
+          state.ss && eliminated(state, r)
+            ? gameLabel(gameOf(r.team))
+            : g
+              ? gameStatus(g)
+              : state.ss
+                ? gameLabel(gameOf(r.team))
+                : thisWeek
+                  ? "Bye"
+                  : "",
         // The box score at a glance ("4 tgt, 3 rec, 56 yds, 1 TD"); a defense's scoring line.
         line: started
           ? (() => {

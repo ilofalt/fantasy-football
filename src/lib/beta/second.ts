@@ -150,7 +150,7 @@ export function advanceSecond(
 ): BetaState {
   started = new Set([...started, ...startedFromLive(state, live)]);
   let s = cutTeams(drawBracket(state, now), season ?? null, now);
-  s = setField(s, input.field ?? null, live ?? null);
+  s = setField(s, input.field ?? null, live ?? null, now);
   s = lastCall(s, season ?? null, input.firstKickoff, now);
   s = openWeeklyWaivers(s, started, input.lastKickoff, now);
   const scored = scoreRound(s, live ?? null, now);
@@ -237,7 +237,12 @@ function cutTeams(state: BetaState, season: SeasonPoints | null, now: number): B
 // --- Who's still playing --------------------------------------------------------
 
 /** The NFL's playoff teams once its regular season ends, and who has been knocked out since. */
-function setField(state: BetaState, field: AdvanceInput["field"] | null, live: LivePoints | null): BetaState {
+function setField(
+  state: BetaState,
+  field: AdvanceInput["field"] | null,
+  live: LivePoints | null,
+  now: number,
+): BetaState {
   if (!state.ss) return state;
   const old = state.ss.field;
   const next = !old?.final && field && JSON.stringify(field) !== JSON.stringify(old) ? field : null;
@@ -252,7 +257,24 @@ function setField(state: BetaState, field: AdvanceInput["field"] | null, live: L
   const s = clone(state);
   if (next) s.ss!.field = next;
   if (out.length) s.ss!.out = out;
-  return s;
+  return offTheMarket(s, now);
+}
+
+/**
+ * Players whose team is out aren't free agents or on waivers: they come off waivers, and claims on them fail
+ * now rather than when they would have settled, so nobody pays for a player who won't score again. A claim
+ * that fails this way still earns its bonus, as one that fails when it settles does.
+ */
+function offTheMarket(s: BetaState, now: number): BetaState {
+  for (const [id, w] of Object.entries(s.onWaivers)) if (eliminated(s, w.player)) delete s.onWaivers[id];
+  const dead = s.claims.filter((c) => eliminated(s, c.player));
+  for (const c of dead)
+    log(s, "waiver", `${c.manager}'s claim for ${c.player.name} failed: his team is out of the playoffs.`, now);
+  s.claims = s.claims.filter((c) => !eliminated(s, c.player));
+  return payAll(
+    s,
+    dead.map((c) => [c.manager, "claim"] as const),
+  );
 }
 
 /**

@@ -376,15 +376,22 @@ export default function BetaProvider({
 
   const players = useMemo(() => {
     const byId = new Map<string, PoolPlayer>();
+    const rostered = new Set<string>();
     for (const p of pool) byId.set(p.id, p);
     if (state) {
       for (const t of Object.values(state.teams))
-        for (const r of t.roster as RosterEntry[]) byId.set(r.id, { id: r.id, name: r.name, pos: r.pos, team: r.team });
+        for (const r of t.roster as RosterEntry[]) {
+          byId.set(r.id, { id: r.id, name: r.name, pos: r.pos, team: r.team });
+          rostered.add(r.id);
+        }
       for (const w of Object.values(state.onWaivers)) byId.set(w.player.id, w.player);
     }
-    // Second Season has no kickers or defenses, and nobody whose team is out.
+    // Second Season has no kickers or defenses, and nobody whose team is out unless he's on a team (where he
+    // shows as eliminated): never a free agent or on waivers.
     if (state?.ss)
-      return [...byId.values()].filter((p) => rulesOf(state).positions.includes(p.pos) && !eliminated(state, p));
+      return [...byId.values()].filter(
+        (p) => rulesOf(state).positions.includes(p.pos) && (!eliminated(state, p) || rostered.has(p.id)),
+      );
     return [...byId.values()];
   }, [pool, state]);
 
@@ -468,6 +475,8 @@ export default function BetaProvider({
             start: g.start,
             score: g.score,
             oppScore: g.oppScore,
+            // Lost this round: still his game, but he won't score again.
+            ...(g.state === "post" && eliminated(state, { team }) ? { out: true as const } : {}),
           };
         return eliminated(state, { team }) ? "out" : onBye(state, { team }) ? "bye" : null;
       }

@@ -27,7 +27,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { clearDay, irProblem, isOutStatus, ownerOf, roomFor, staysOnIr, waiverUntil } from "@/lib/beta/engine";
-import { addsClosed, eliminated, rulesOf, weekName } from "@/lib/beta/rules";
+import { addsClosed, eliminated, posTeam, rulesOf, weekName } from "@/lib/beta/rules";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
 import { TransactionList } from "./LeaguePanel";
@@ -123,7 +123,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
             <MenuItem value="">{needDrop ? "Pick a player" : "No one"}</MenuItem>
             {team.roster.map((r) => (
               <MenuItem key={r.id} value={r.id} disabled={stuck(r) || (needDrop && r.slot === "IR")}>
-                {r.name} ({r.pos} · {r.team}){stuck(r) ? " · game started" : r.slot === "IR" ? " · on IR" : ""}
+                {r.name} ({posTeam(state, r)}){stuck(r) ? " · game started" : r.slot === "IR" ? " · on IR" : ""}
               </MenuItem>
             ))}
           </TextField>
@@ -385,7 +385,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           status={(p) => {
             const until = waiverUntil(state, p, now);
             const owner = ownerOf(state, p.id);
-            if (owner) return owner === me ? "Your team" : owner;
+            const who = owner === me ? "Your team" : owner;
+            if (owner) return eliminated(state, p) ? `${who} · Eliminated` : (who ?? "");
             return until !== null ? `Waivers · ${fmtUntil(until, now)}` : lockedOf(p) && !league ? "Waivers" : "FA";
           }}
           actions={(p) => {

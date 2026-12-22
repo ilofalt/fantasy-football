@@ -15,6 +15,7 @@ export default function LiveGameBox({
   entry,
   opponent,
   projected,
+  eliminated = false,
 }: {
   /** The game from ESPN's live file, if his team plays this week. */
   game?: LiveGame | null;
@@ -22,6 +23,8 @@ export default function LiveGameBox({
   /** "@ KC", "vs Den", or a status line when the live file doesn't have the game yet. */
   opponent?: string;
   projected?: number | null;
+  /** Second Season: the game knocked his team out of the playoffs. */
+  eliminated?: boolean;
 }) {
   const started = !!game && game.state !== "pre";
   // A finished game reads like Yahoo's: "Final W 28-7 vs MIA" (opponent included).
@@ -50,7 +53,12 @@ export default function LiveGameBox({
           </Typography>
         </Box>
         {game?.state === "in" && <Chip size="small" color="error" label="Live" />}
-        {game?.state === "post" && <Chip size="small" variant="outlined" label="Final" />}
+        {game?.state === "post" &&
+          (eliminated ? (
+            <Chip size="small" color="error" variant="outlined" label="Eliminated" />
+          ) : (
+            <Chip size="small" variant="outlined" label="Final" />
+          ))}
       </Stack>
       {started ? (
         <>

@@ -8,6 +8,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { bestLineup } from "@/lib/beta/lineup";
+import { posTeam } from "@/lib/beta/rules";
 import type { BetaState } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { bodyText, Empty, Section, SectionBody } from "./ui";
@@ -97,7 +98,7 @@ export function TradeBlock({
   const { run, busy } = useBeta();
   const mine = state.teams[me];
   const mineIds = (state.block?.[me] ?? []).filter((id) => mine.roster.some((r) => r.id === id));
-  const options = mine.roster.map((r) => ({ id: r.id, label: `${r.name} (${r.pos} · ${r.team})` }));
+  const options = mine.roster.map((r) => ({ id: r.id, label: `${r.name} (${posTeam(state, r)})` }));
   const others = Object.entries(state.block ?? {})
     .filter(([m]) => m !== me && state.teams[m])
     .map(([m, ids]) => [m, ids.filter((id) => state.teams[m].roster.some((r) => r.id === id))] as const)
@@ -135,7 +136,7 @@ export function TradeBlock({
                   sx={{ alignItems: "center", px: { xs: 1.5, sm: 2 }, py: { xs: 0.25, sm: 0.5 } }}
                 >
                   <Typography sx={{ flex: 1, fontSize: bodyText }}>
-                    <PlayerById id={id} name={r.name} /> ({r.pos} · {r.team})
+                    <PlayerById id={id} name={r.name} /> ({posTeam(state, r)})
                   </Typography>
                   <Button
                     size="small"

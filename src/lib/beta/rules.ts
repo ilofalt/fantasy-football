@@ -120,6 +120,10 @@ export const eliminated = (state: Ss, p: { team: string }) =>
   !!state.ss &&
   ((!!state.ss.field?.final && !state.ss.field.teams.includes(p.team)) || !!state.ss.out?.includes(p.team));
 
+/** "WR · KC", and in Second Season "WR · KC · Eliminated" once his team is out. */
+export const posTeam = (state: Ss, p: { pos: string; team: string }) =>
+  `${p.pos} · ${p.team}${eliminated(state, p) ? " · Eliminated" : ""}`;
+
 /** Whether he can be moved to the bench. In Second Season only a player on a bye can. */
 export const canBench = (state: Ss, p: { team: string }) => !state.ss?.cut || onBye(state, p);
 

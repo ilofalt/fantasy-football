@@ -33,7 +33,7 @@ import {
   threadOf,
   waitingOn,
 } from "@/lib/beta/engine";
-import { knockedOut, overBy, rulesOf } from "@/lib/beta/rules";
+import { knockedOut, overBy, posTeam, rulesOf } from "@/lib/beta/rules";
 import type { BetaState, BetaTeam, BetaTrade, TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
@@ -128,7 +128,7 @@ function SendsBox({
     ...team.roster.map((r) => ({
       kind: "player" as const,
       id: r.id,
-      label: `${r.name} (${r.pos} · ${r.team})`,
+      label: `${r.name} (${posTeam(state, r)})`,
       group: "Players",
       pos: r.pos,
     })),
@@ -137,7 +137,7 @@ function SendsBox({
   const labelOf = (it: Item) => {
     if (it.kind === "pick") return { name: it.id, pos: undefined, meta: "Draft pick" };
     const r = team.roster.find((x) => x.id === it.id);
-    return { name: r?.name ?? it.id.split("|")[0], pos: r?.pos, meta: r ? `${r.pos} · ${r.team}` : "" };
+    return { name: r?.name ?? it.id.split("|")[0], pos: r?.pos, meta: r ? posTeam(state, r) : "" };
   };
   const faabOut = others.reduce((n, o) => n + (faab[faabKey(m, o)] ?? 0), 0);
   return (
@@ -433,7 +433,7 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
               multiple
               size="small"
               options={state.teams[me].roster.filter((r) => !outgoing.has(r.id))}
-              getOptionLabel={(r) => `${r.name} (${r.pos} · ${r.team})`}
+              getOptionLabel={(r) => `${r.name} (${posTeam(state, r)})`}
               value={state.teams[me].roster.filter((r) => drops.includes(r.id))}
               onChange={(_, v) => setDrops(v.map((r) => r.id))}
               renderInput={(params) => <TextField {...params} label={`Drop ${needDrops} to make room`} />}
@@ -504,7 +504,7 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
               multiple
               size="small"
               options={mine.roster.filter((r) => !out.players.includes(r.id))}
-              getOptionLabel={(r) => `${r.name} (${r.pos} · ${r.team})`}
+              getOptionLabel={(r) => `${r.name} (${posTeam(state, r)})`}
               value={mine.roster.filter((r) => drops.includes(r.id))}
               onChange={(_, v) => setDrops(v.map((r) => r.id))}
               renderInput={(params) => <TextField {...params} label={`Drop ${need} to make room`} />}

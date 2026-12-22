@@ -79,6 +79,8 @@ export interface NflGame {
   /** Both scores, from the live file once the game has started. */
   score?: number;
   oppScore?: number;
+  /** Second Season: this game knocked his team out of the playoffs. */
+  out?: true;
 }
 
 /**
