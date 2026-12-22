@@ -82,11 +82,16 @@ interface RecapContextValue {
   week: number;
   /** Opens the recap: the logged-in manager's, or a manager picker. */
   openRecap: () => void;
+  /** Opens one manager's recap. */
+  openRecapOf: (manager: string) => void;
   /** Whether the recap dialog is showing right now. */
   isOpen: boolean;
+  /** Whose recap is showing, and the spot in it where the league's reactions go (beta/RecapReactions fills it). */
+  showing: string | null;
+  slot: HTMLElement | null;
 }
 
-const RecapContext = createContext<RecapContextValue>({ available: false, week: RECAP_WEEK, openRecap: () => {}, isOpen: false });
+const RecapContext = createContext<RecapContextValue>({ available: false, week: RECAP_WEEK, openRecap: () => {}, openRecapOf: () => {}, isOpen: false, showing: null, slot: null });
 
 export const useRecap = () => useContext(RecapContext);
 
@@ -126,9 +131,13 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
   }, [me]);
 
   const isOpen = !!recapWeek && open;
-  const value = useMemo(() => ({ available: !!recapWeek, week: RECAP_WEEK, openRecap, isOpen }), [openRecap, isOpen]);
-
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const recap = viewing && recapWeek ? managerRecap(recapWeek, viewing) : null;
+  const showing = isOpen ? (recap?.manager ?? null) : null;
+  const value = useMemo(
+    () => ({ available: !!recapWeek, week: RECAP_WEEK, openRecap, openRecapOf: setViewing, isOpen, showing, slot }),
+    [openRecap, setViewing, isOpen, showing, slot]
+  );
 
   return (
     <RecapContext.Provider value={value}>
@@ -151,7 +160,7 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
           </IconButton>
           {recap && <CopyRecapLink key={recap.manager} manager={recap.manager} />}
           {recap ? (
-            <RecapBody recap={recap} isMe={viewing === me} onPickAnother={() => setViewing(null)} onDone={close} />
+            <RecapBody recap={recap} isMe={viewing === me} slotRef={setSlot} onPickAnother={() => setViewing(null)} onDone={close} />
           ) : (
             <ManagerPicker onPick={setViewing} />
           )}
@@ -252,11 +261,13 @@ function StoryGif({ link }: { link: string }) {
 function RecapBody({
   recap,
   isMe,
+  slotRef,
   onPickAnother,
   onDone,
 }: {
   recap: ManagerRecap;
   isMe: boolean;
+  slotRef: (el: HTMLElement | null) => void;
   onPickAnother: () => void;
   onDone: () => void;
 }) {
@@ -324,6 +335,7 @@ function RecapBody({
               <Typography sx={{ lineHeight: 1.7 }}>{story.story}</Typography>
             </>
           )}
+          <Box ref={slotRef} sx={{ "&:empty": { display: "none" } }} />
           <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
             {stats.map((s) => (
               <Chip key={s} label={s} size="small" variant="outlined" />

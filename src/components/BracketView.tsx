@@ -19,8 +19,8 @@ export type OpenGame = (week: number, a: string, b: string) => void;
 
 // The bracket drawn as a bracket: one column per week plus the winner's box, games joined by lines.
 // A round that feeds a round of the same size (Round 1 into the reseeded semifinals) is joined by
-// dashed lines, since who meets whom isn't fixed until the round is over. On a phone the rounds
-// stack top to bottom instead. With `onOpen`, a game whose two teams are known is a button that opens
+// dashed lines, since who meets whom isn't fixed until the round is over. On a phone it's the same
+// drawing, scrolled sideways, with the placement games stacked under it. With `onOpen`, a game whose two teams are known is a button that opens
 // the matchup screen (only for weeks `canOpen` allows: ones with lineups to show). Placement games sit
 // under the bracket, each in its week's column.
 
@@ -104,7 +104,7 @@ function TeamRow({
           </Typography>
         )}
         {team && (
-          <Typography component="span" color="text.secondary" sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums", mr: 0.75 }}>
+          <Typography component="span" color="text.secondary" sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", mr: 0.75 }}>
             {record(team)}
           </Typography>
         )}
@@ -342,45 +342,10 @@ export default function BracketView({
     </Stack>
   );
 
-  // Phones: the rounds stack top to bottom, so every round is in view without scrolling sideways.
-  if (phone)
-    return (
-      <Box component="section" aria-label={label}>
-        <Stack spacing={2}>
-          {rounds.map((round, r) => (
-            <Box key={round.week} data-testid="bracket-round">
-              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
-                Week {round.week} · {round.name}
-              </Typography>
-              <Stack spacing={1}>
-                {round.games.map((g, i) => (
-                  <Box key={i}>{cardFor(g, r, i)}</Box>
-                ))}
-              </Stack>
-              {round.byes && round.byes.length > 0 && byeList(round.byes)}
-            </Box>
-          ))}
-          <Box>
-            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
-              {bracket.advances === "winner" ? "Champion" : "Last place"}
-            </Typography>
-            <EndBox bracket={bracket} seeded={seeded} />
-          </Box>
-          {placement.map((g) => (
-            <Box key={g.place} data-testid="placement-game">
-              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
-                Week {g.week} · {placeLabel(g.place)}
-              </Typography>
-              {placementCard(g)}
-            </Box>
-          ))}
-        </Stack>
-      </Box>
-    );
-
   return (
     <Box component="section" aria-label={label}>
-      <Box sx={{ overflowX: "auto", pb: 1, mx: { xs: -0.5, sm: 0 }, px: { xs: 0.5, sm: 0 } }}>
+      {/* On a phone it runs to the screen's edges, so a cut-off round shows there's more to scroll to. */}
+      <Box data-testid="bracket-scroll" sx={{ overflowX: "auto", overscrollBehaviorX: "contain", pb: 1, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 } }}>
         <Box
           sx={{
             display: "grid",
@@ -468,7 +433,7 @@ export default function BracketView({
               <EndBox bracket={bracket} seeded={seeded} />
             </Box>
           </Box>
-          {placement.length > 0 && (
+          {!phone && placement.length > 0 && (
             <Typography
               variant="overline"
               color="text.secondary"
@@ -478,13 +443,26 @@ export default function BracketView({
             </Typography>
           )}
           {/* Each one under the week it's played in. */}
+          {!phone &&
+            placement.map((g) => (
+              <Box key={g.place} data-testid="placement-game" sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5 }}>
+                {placementCard(g)}
+              </Box>
+            ))}
+        </Box>
+      </Box>
+      {phone && placement.length > 0 && (
+        <Stack spacing={2} sx={{ mt: 1 }}>
           {placement.map((g) => (
-            <Box key={g.place} data-testid="placement-game" sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5 }}>
+            <Box key={g.place} data-testid="placement-game">
+              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}>
+                Week {g.week} · {placeLabel(g.place)}
+              </Typography>
               {placementCard(g)}
             </Box>
           ))}
-        </Box>
-      </Box>
+        </Stack>
+      )}
     </Box>
   );
 }

@@ -22,6 +22,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import SendIcon from "@mui/icons-material/Send";
 import ManagerAvatar from "@/components/ManagerAvatar";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
+import { useRecap } from "@/components/WeeklyRecap";
 import { legsOf, partiesOf } from "@/lib/beta/engine";
 import type { BetaTrade } from "@/lib/beta/types";
 import { describeTarget, MAX_CHAT, MAX_CHAT_TEXT, REACTIONS, reactionLine, reactionOf, type ChatMessage, type ChatTarget, type ChatTargetInput } from "@/lib/beta/chat";
@@ -60,9 +61,10 @@ function tally(messages: ChatMessage[]) {
 
 /**
  * The React button: what the league has said so far (emoji counts and comment count), and a tap to add
- * your own reaction and comment. `compact` is the icon-only version for tight rows (matchup lineups).
+ * your own reaction and comment. `compact` is the icon-only version for tight rows (matchup lineups);
+ * `outlined` stands out more, where it's on its own (the weekly recap).
  */
-export function ReactButton({ target, compact }: { target: ChatTargetInput; compact?: boolean }) {
+export function ReactButton({ target, compact, outlined }: { target: ChatTargetInput; compact?: boolean; outlined?: boolean }) {
   const { state, me } = useBeta();
   const [open, setOpen] = useState(false);
   const described = state ? describeTarget(state, target) : null;
@@ -90,7 +92,7 @@ export function ReactButton({ target, compact }: { target: ChatTargetInput; comp
       ) : (
         <Button
           size="small"
-          variant="text"
+          variant={outlined ? "outlined" : "text"}
           color="inherit"
           aria-label={aria}
           startIcon={summary ? undefined : <AddReactionOutlinedIcon sx={{ fontSize: 18 }} />}
@@ -224,8 +226,18 @@ function ReactDialog({ target, described, said, onClose }: { target: ChatTargetI
 
 /** Where a reaction's subject lives: the Trades page, the Activity page, or the matchup it was in. */
 function TargetLink({ target, children }: { target: ChatTarget; children: ReactNode }) {
+  const { week: recapWeek, openRecapOf } = useRecap();
   const { state } = useBeta();
   const openMatchup = useOpenMatchup();
+  if (target.kind === "recap") {
+    // Only the latest week's recaps are kept.
+    if (target.week !== recapWeek || !target.manager) return <>{children}</>;
+    return (
+      <Link component="button" color="inherit" underline="hover" onClick={() => openRecapOf(target.manager!)} sx={{ font: "inherit", textAlign: "left", verticalAlign: "baseline" }}>
+        {children}
+      </Link>
+    );
+  }
   if (target.kind === "lineup") {
     const game = target.week && target.manager ? state?.matchups[String(target.week)]?.find((g) => g[0] === target.manager || g[1] === target.manager) : undefined;
     if (!game) return <>{children}</>;

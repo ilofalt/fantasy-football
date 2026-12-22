@@ -2,8 +2,8 @@
 // Lambda (lambda/auth/beta-chat.ts), so the "Isaiah laughed at Raymond and Matthew's trade" line the
 // reaction window previews is exactly the line the server posts.
 //
-// A reaction points at something in the league (a trade, an add/drop/waiver win from the log, or a
-// player in someone's lineup). The server builds the line itself from the league state, so nobody
+// A reaction points at something in the league (a trade, an add/drop/waiver win from the log, a
+// player in someone's lineup, or someone's weekly recap). The server builds the line itself from the league state, so nobody
 // can post a reaction to a move that didn't happen.
 
 import { partiesOf } from "./engine";
@@ -30,6 +30,7 @@ export const MAX_CHAT = 500;
 export type ChatTargetInput =
   | { kind: "trade"; id: string }
   | { kind: "move"; at: number; text: string }
+  | { kind: "recap"; week: number; manager: string }
   /** A player in a lineup. `name` and `slot` are only used for weeks played on Yahoo, which the server can't look up. */
   | { kind: "lineup"; week: number; manager: string; playerId: string; name?: string; slot?: string; /** A lineup on the league site: Yahoo's, which the beta doesn't have. */ yahoo?: true };
 
@@ -39,9 +40,9 @@ export interface ChatTarget {
   key: string;
   /** "Raymond and Matthew's trade", "Nicholas starting Justin Tucker" */
   label: string;
-  /** The week, for lineup reactions (so the chat can open that matchup). */
+  /** The week, for lineup and recap reactions (so the chat can open that matchup or recap). */
   week?: number;
-  /** The team, for lineup reactions. */
+  /** The team, for lineup and recap reactions. */
   manager?: string;
 }
 
@@ -128,6 +129,12 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
     const label = moveLabel(l);
     return label ? { kind: "move", key: `move:${l.at}:${hash(l.text)}`, label } : null;
   }
+  if (t.kind === "recap") {
+    const week = Number(t.week);
+    const manager = clean(t.manager, 40);
+    if (!Number.isInteger(week) || week < 1 || week > state.week || !state.teams[manager]) return null;
+    return { kind: "recap", key: `recap:${week}:${manager}`, label: `${manager}'s Week ${week} recap`, week, manager };
+  }
   if (t.kind === "lineup") {
     const week = Number(t.week);
     const manager = clean(t.manager, 40);
@@ -149,5 +156,7 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
 /** The headline chat shows for a reaction or comment on something: "Daniel laughed at Nicholas starting Justin Tucker". */
 export function reactionLine(manager: string, reaction: string | undefined, label: string): string {
   const r = reactionOf(reaction);
-  return r ? `${manager} ${r.line(label)}` : `${manager} commented on ${label}`;
+  // Your own recap: "Isaiah laughed at their own Week 15 recap".
+  const about = label.startsWith(`${manager}'s Week `) && label.endsWith(" recap") ? label.replace(`${manager}'s`, "their own") : label;
+  return r ? `${manager} ${r.line(about)}` : `${manager} commented on ${about}`;
 }

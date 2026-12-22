@@ -6,7 +6,7 @@
  */
 import seed from "../../../public/beta/seed.json";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
-import { moveTarget } from "../../../src/lib/beta/chat";
+import { moveTarget, reactionLine } from "../../../src/lib/beta/chat";
 import { betaAction } from "../beta";
 import { deleteChat, getChat, postChat } from "../beta-chat";
 import { setSender } from "../beta-push";
@@ -65,6 +65,17 @@ test("a reaction to a pickup from the log", async () => {
   expect(target).toMatchObject({ kind: "move" });
   await postChat(store, "Isaiah", { reaction: "clown", target });
   expect((await messages())[0].target?.label).toBe(`Raymond dropping ${drop.name}`);
+});
+
+test("a reaction to someone's weekly recap", async () => {
+  const { week } = await league();
+  await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "recap", week, manager: "Daniel" } });
+  const [m] = await messages();
+  expect(m.target).toMatchObject({ label: `Daniel's Week ${week} recap`, key: `recap:${week}:Daniel` });
+  expect(reactionLine("Isaiah", m.reaction, m.target!.label)).toBe(`Isaiah laughed at Daniel's Week ${week} recap`);
+  expect(reactionLine("Daniel", m.reaction, m.target!.label)).toBe(`Daniel laughed at their own Week ${week} recap`);
+  expect((await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "recap", week: week + 1, manager: "Daniel" } })).status).toBe(400);
+  expect((await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "recap", week, manager: "Nobody" } })).status).toBe(400);
 });
 
 test("reactions need something real to point at", async () => {

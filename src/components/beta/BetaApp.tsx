@@ -28,6 +28,7 @@ import NewspaperIcon from "@mui/icons-material/Newspaper";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import AccountMenu from "@/components/AccountMenu";
 import NotificationPrompt from "@/components/NotificationPrompt";
+import RecapReactions from "./RecapReactions";
 import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
@@ -618,6 +619,7 @@ function Body({ header }: { header?: ReactNode }) {
       </Box>
 
       <NotificationPrompt />
+      <RecapReactions />
 
       {signedIn && nav.length > 0 && (
         <Box sx={{ display: { xs: "block", sm: "none" } }}>
