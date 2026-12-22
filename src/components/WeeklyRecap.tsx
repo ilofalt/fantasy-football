@@ -10,14 +10,18 @@ import DialogContent from "@mui/material/DialogContent";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
+import LinkIcon from "@mui/icons-material/Link";
 import { RECAP_WEEK, recapStories, type MistakeKind } from "@/content/recaps";
 import { standings } from "@/content/standings";
 import { currentMatchups } from "@/content/matchups";
 import { weeklyData } from "@/content/weekly";
 import { managerRecap, ordinal, type ManagerRecap } from "@/lib/weekly/recap";
 import { recapGif } from "@/lib/weekly/gif";
+import { slug } from "@/lib/history/stats";
 import { recapPopUpEnds } from "@/lib/weekly/recapWindow";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
 import { FIRST_DOWN_YELLOW } from "@/theme";
@@ -63,6 +67,15 @@ function rememberDismissed(manager: string) {
   }
 }
 
+/** Whose recap a shared link is for ("/?recap=15&for=isaiah"). Null for a link to your own. */
+const linkedManager = () => {
+  const who = new URLSearchParams(window.location.search).get("for");
+  return Object.keys(recapStories).find((m) => slug(m) === who) ?? null;
+};
+
+/** Always the league site, which anyone can open without logging in. */
+const recapLink = (manager: string) => `${window.location.origin}/?recap=${RECAP_WEEK}&for=${slug(manager)}`;
+
 interface RecapContextValue {
   /** Whether there's a recap to show at all. */
   available: boolean;
@@ -93,7 +106,8 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
   const [linkDone, setLinkDone] = useState(false);
   const linked = ready && !linkDone && new URLSearchParams(window.location.search).has("recap");
   const open = manual !== null || autoOpen || linked;
-  const viewing = manual ? manual.viewing : me && recapStories[me] ? me : null;
+  const sharedFor = linked ? linkedManager() : null;
+  const viewing = manual ? manual.viewing : (sharedFor ?? (me && recapStories[me] ? me : null));
   const setViewing = useCallback((v: string | null) => setManual({ viewing: v }), []);
 
   const close = useCallback(() => {
@@ -102,9 +116,10 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
     if (new URLSearchParams(window.location.search).has("recap")) window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
     if (me) {
       setClosedBy(me);
-      rememberDismissed(me);
+      // Someone else's, from a link they shared: yours still pops up next time.
+      if (!sharedFor || sharedFor === me) rememberDismissed(me);
     }
-  }, [me]);
+  }, [me, sharedFor]);
 
   const openRecap = useCallback(() => {
     setManual({ viewing: me && recapStories[me] ? me : null });
@@ -134,6 +149,7 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
           >
             <CloseIcon />
           </IconButton>
+          {recap && <CopyRecapLink key={recap.manager} manager={recap.manager} />}
           {recap ? (
             <RecapBody recap={recap} isMe={viewing === me} onPickAnother={() => setViewing(null)} onDone={close} />
           ) : (
@@ -142,6 +158,32 @@ export default function RecapProvider({ children }: { children: React.ReactNode 
         </ResponsiveDialog>
       )}
     </RecapContext.Provider>
+  );
+}
+
+/** Copies a link to this manager's recap, like the link buttons on news and trades. */
+function CopyRecapLink({ manager }: { manager: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(recapLink(manager));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard can be blocked: put the link in the address bar instead.
+      window.history.replaceState(null, "", recapLink(manager));
+    }
+  };
+  return (
+    <Tooltip title={copied ? "Link copied" : "Copy link"}>
+      <IconButton
+        aria-label={`Copy link to ${manager}'s recap`}
+        onClick={copy}
+        sx={{ position: "absolute", top: 8, right: 56, zIndex: 1, color: copied ? FIRST_DOWN_YELLOW : "#fff", bgcolor: "rgba(0,0,0,0.25)", "&:hover": { bgcolor: "rgba(0,0,0,0.4)" } }}
+      >
+        {copied ? <CheckIcon /> : <LinkIcon />}
+      </IconButton>
+    </Tooltip>
   );
 }
 

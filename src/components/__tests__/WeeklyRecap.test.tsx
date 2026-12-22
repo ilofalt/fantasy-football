@@ -49,6 +49,29 @@ describe("WeeklyRecap", () => {
     }
   });
 
+  it("copies a link that opens that manager's recap for anyone", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    mockFetchMe.mockResolvedValue({ user: { email: "i@example.com", manager: "Isaiah" } });
+    const { unmount } = renderSite();
+    fireEvent.click(await screen.findByRole("button", { name: "Copy link to Isaiah's recap" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?recap=${RECAP_WEEK}&for=isaiah`));
+    unmount();
+    localStorage.clear();
+
+    // Daniel opens it: Isaiah's recap, and closing it doesn't use up his own.
+    window.history.replaceState(null, "", new URL(writeText.mock.calls[0][0]).search);
+    mockFetchMe.mockResolvedValue({ user: { email: "d@example.com", manager: "Daniel" } });
+    const second = renderSite();
+    expect(await screen.findByText(recapStories.Isaiah.headline)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close recap" }));
+    await waitForElementToBeRemoved(() => screen.queryByRole("dialog"));
+    expect(window.location.search).toBe("");
+    second.unmount();
+    renderSite();
+    expect(await screen.findByText(recapStories.Daniel.headline)).toBeInTheDocument();
+  });
+
   it("pops up the logged-in manager's recap, and stays closed after it's X'd out", async () => {
     mockFetchMe.mockResolvedValue({ user: { email: "i@example.com", manager: "Isaiah" } });
     const { unmount } = renderSite();
