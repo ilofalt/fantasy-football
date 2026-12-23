@@ -53,8 +53,7 @@ export default function VsRank({ team, pos }: { team: string; pos: string }) {
   if (
     !ranks ||
     !g ||
-    g === "bye" ||
-    g === "out" ||
+    typeof g !== "object" ||
     g.state === "post" ||
     !(RANK_POSITIONS as readonly string[]).includes(pos)
   )

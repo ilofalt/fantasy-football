@@ -41,7 +41,7 @@ import nflSchedule from "../../public/beta/nfl-schedule.json";
 import { notifyChanges, notifyInjuries } from "./notify";
 import { startedTeams } from "./beta-games";
 import { broadcast, pushIfChanged } from "./beta-push";
-import { playoffField } from "./second";
+import { playoffField, playoffGames } from "./second";
 import { loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
 import { loadSeasonPoints } from "./beta-profile";
@@ -124,6 +124,8 @@ async function surroundings(state: BetaState, live: LivePoints | null, now: numb
       ...input,
       firstKickoff: kickoff(Math.min, state, live),
       field: state.ss.field?.final ? null : await playoffField(now),
+      // Once the live file is on the round it has the games, kept up to the minute.
+      games: liveNow(state, live) ? null : await playoffGames(state),
     };
   input.past = pastScores(state.season);
   try {

@@ -31,7 +31,6 @@ import type { SeededTeam } from "@/lib/playoffs/seed";
 import { liveEntryOf, seedingOf, standings, weekScore } from "@/lib/beta/engine";
 import { gameFor, resultOf, seasonSchedule, type ScheduleGame, type ScheduleWeek } from "@/lib/beta/schedule";
 import {
-  eliminated,
   FIRST_ROUND,
   lastWeekOf,
   liveNow,
@@ -84,12 +83,13 @@ export function gameStatus(g: NonNullable<Parameters<typeof finalLine>[0]> & { s
 
 /**
  * "@ KC · Sun 1:00 PM EST", "vs KC · Q3 4:12", "Bye", or "" while the schedule is loading.
- * `short` is for phones: "@ KC Sun 1p".
+ * `short` is for phones: "@ KC Sun 1p". Second Season: "Game TBD" until the NFL sets the round's games.
  */
-export function gameLabel(g: NflGame | "bye" | "out" | null, short = false): string {
+export function gameLabel(g: NflGame | "bye" | "out" | "tbd" | null, short = false): string {
   if (!g) return "";
   if (g === "bye") return "Bye";
   if (g === "out") return "Eliminated";
+  if (g === "tbd") return short ? "TBD" : "Game TBD";
   // Second Season, the game that knocked his team out: "Eliminated · L 17-24 vs KC".
   if (g.out) return `Eliminated · ${finalLine(g)?.replace(/^Final(\/\w+)? /, "") ?? ""}`.replace(/ · $/, "");
   const final = finalLine(g);
@@ -105,6 +105,11 @@ export function gameLabel(g: NflGame | "bye" | "out" | null, short = false): str
   const h = t.getHours();
   const m = t.getMinutes();
   return `${where} ${day} ${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "a" : "p"}`;
+}
+
+/** A Second Season player's game in a matchup: like the league site's (the kickoff, then the score), or why there's none. */
+function secondStatus(g: NflGame | "bye" | "out" | "tbd" | null): string {
+  return g && typeof g === "object" && !g.out ? gameStatus(g) : gameLabel(g);
 }
 
 /** Normal curve, for a rough win probability. */
@@ -180,7 +185,8 @@ function useRecords() {
   const { state } = useBeta();
   return useMemo(() => {
     const out: Record<string, string> = {};
-    if (state) for (const r of standings(state)) out[r.manager] = `${r.w}-${r.l}${r.t ? `-${r.t}` : ""}`;
+    // Second Season has no standings: a "0-0" beside everyone would say nothing.
+    if (state && !state.ss) for (const r of standings(state)) out[r.manager] = `${r.w}-${r.l}${r.t ? `-${r.t}` : ""}`;
     return out;
   }, [state]);
 }
@@ -322,17 +328,10 @@ function useSides(
         p: r,
         points: pointsOf(r),
         proj: projOf(r),
-        // Second Season: a player whose team is out says so, even on the day it lost.
-        status:
-          state.ss && eliminated(state, r)
-            ? gameLabel(gameOf(r.team))
-            : g
-              ? gameStatus(g)
-              : state.ss
-                ? gameLabel(gameOf(r.team))
-                : thisWeek
-                  ? "Bye"
-                  : "",
+        // The kickoff, the score or the final, as on the league site. Second Season has its own lookup: the
+        // round's games are known before the live file moves on to them, and a player whose team is out
+        // says so, even on the day it lost.
+        status: state.ss ? secondStatus(gameOf(r.team)) : g ? gameStatus(g) : thisWeek ? "Bye" : "",
         // The box score at a glance ("4 tgt, 3 rec, 56 yds, 1 TD"); a defense's scoring line.
         line: started
           ? (() => {

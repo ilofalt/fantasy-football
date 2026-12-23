@@ -480,6 +480,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
             {(() => {
               const thisWeek = live && liveNow(state, live) ? live : null;
               const g = gameOf(p.team);
+              const game = g && typeof g === "object" ? g : null;
               return (
                 <LiveGameBox
                   game={thisWeek?.games[p.team] ?? null}
@@ -489,14 +490,16 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                       ? "Bye week"
                       : g === "out"
                         ? "Eliminated"
-                        : g
-                          ? `${g.home ? "vs" : "@"} ${g.opp}`
-                          : undefined
+                        : g === "tbd"
+                          ? "Game TBD"
+                          : game
+                            ? `${game.home ? "vs" : "@"} ${game.opp}`
+                            : undefined
                   }
-                  kickoff={g && g !== "bye" && g !== "out" ? g.start : undefined}
+                  kickoff={game?.start}
                   rank={<VsRank team={p.team} pos={p.pos} />}
                   projected={proj}
-                  eliminated={!!g && g !== "bye" && g !== "out" && !!g.out}
+                  eliminated={!!game?.out}
                 />
               );
             })()}

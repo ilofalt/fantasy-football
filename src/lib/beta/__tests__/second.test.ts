@@ -369,6 +369,24 @@ describe("the rounds", () => {
     expect(s.teams.Al.roster.filter((r) => r.pos === "QB")).toHaveLength(1);
   });
 
+  test("the round's NFL games are saved once ESPN lists them, and only when they change", () => {
+    const s = cut();
+    const kick = "2027-01-16T21:30Z";
+    const teams = { KC: { opp: "PIT", home: true, start: kick }, PIT: { opp: "KC", home: false, start: kick } };
+    const when = CUT + HOUR;
+    const next = advanceSecond(s, when, null, undefined, null, { games: { week: 19, teams } });
+    expect(next.ss!.games).toEqual({ "19": teams });
+    // The same list again changes nothing, so nothing is saved.
+    expect(advanceSecond(next, when, null, undefined, null, { games: { week: 19, teams } })).toBe(next);
+    // ESPN's "TBD at TBD" (nothing kept) doesn't wipe them out.
+    expect(advanceSecond(next, when, null, undefined, null, { games: { week: 19, teams: {} } })).toBe(next);
+    // A moved kickoff is saved.
+    const moved = { ...teams, KC: { ...teams.KC, start: "2027-01-17T01:15Z" } };
+    expect(advanceSecond(next, when, null, undefined, null, { games: { week: 19, teams: moved } }).ss!.games).toEqual({
+      "19": moved,
+    });
+  });
+
   test("a player whose team loses comes off waivers, and a claim on him fails right away", () => {
     let s = cut();
     const at = WC_AT - DAY;

@@ -24,11 +24,30 @@ jest.mock("../notify", () => ({
   deliver: async (_: unknown, notes: { to: string; title: string; body?: string }[]) => void mockSent.push(...notes),
 }));
 let mockSeeds: Record<string, number> | null = null;
+/** ESPN's scoreboard for a playoff round: [away, home, kickoff] for each game. */
+let mockBoard: [string, string, string][] | null = null;
 jest.mock("../beta-news", () => ({
   ...jest.requireActual("../beta-news"),
   cached: async (_: string, load: () => Promise<unknown>) => load(),
   loadInjuries: async () => ({}),
-  getJson: async () => {
+  getJson: async (url: string) => {
+    if (url.includes("/scoreboard")) {
+      if (!mockBoard) throw new Error("ESPN is down");
+      return {
+        events: mockBoard.map(([away, home, date]) => ({
+          date,
+          competitions: [
+            {
+              date,
+              competitors: [
+                { homeAway: "home", team: { abbreviation: home } },
+                { homeAway: "away", team: { abbreviation: away } },
+              ],
+            },
+          ],
+        })),
+      };
+    }
     if (!mockSeeds) throw new Error("ESPN is down");
     const entries = Object.entries(mockSeeds).map(([abbreviation, value]) => ({
       team: { abbreviation },
@@ -58,6 +77,7 @@ beforeEach(async () => {
   store = createMemoryStore();
   mockSent.length = 0;
   mockSeeds = null;
+  mockBoard = null;
   mockStarted.mockClear();
   await store.putBeta(newState(seed as unknown as BetaSeed, MANAGER_NAMES, 2027, Date.now()) as BetaState, 0);
   for (const manager of ["Isaiah", "Chris"]) {
@@ -111,6 +131,32 @@ test("tools that don't fit it are refused", async () => {
   await call("Isaiah", "POST", "/api/ss/init", {});
   expect((await call("Isaiah", "POST", "/api/ss/next-season", {})).status).toBe(404);
   expect((await call("Chris", "POST", "/api/ss/set-faab", { manager: "Chris", faab: 900 })).status).toBe(403);
+});
+
+test("each player's playoff game shows as soon as ESPN lists the round, before the live file gets to it", async () => {
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const cur = (await store.getSecond())!;
+  const teams = ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE", "SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"];
+  await store.putSecond(
+    { ...cur.state, ss: { ...cur.state.ss!, field: { teams, byes: ["BUF", "SF"], final: true } } },
+    cur.version,
+  );
+  // Before the matchups are set, ESPN lists the round as "TBD at TBD": nothing to show yet.
+  mockBoard = [["TBD", "TBD", "2027-01-16T05:00Z"]];
+  await call("Chris", "GET", "/api/ss/state");
+  expect((await ssState()).ss!.games).toBeUndefined();
+  mockBoard = [
+    ["TBD", "TBD", "2027-01-16T05:00Z"],
+    ["KC", "PIT", "2027-01-16T21:30Z"],
+    ["WSH", "LAR", "2027-01-17T01:15Z"], // Not a playoff team: ESPN is wrong, or it's a stale page.
+  ];
+  const state = (await call("Chris", "GET", "/api/ss/state")).body.state as BetaState;
+  expect(state.ss!.games).toEqual({
+    "19": {
+      PIT: { opp: "KC", home: true, start: "2027-01-16T21:30Z" },
+      KC: { opp: "PIT", home: false, start: "2027-01-16T21:30Z" },
+    },
+  });
 });
 
 describe("on its own", () => {

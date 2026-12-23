@@ -14,6 +14,7 @@ import {
   type Game,
   type LogEntry,
   type RosterEntry,
+  type RoundGames,
   type TradeAssets,
   type TradeLeg,
   type MoveUndo,
@@ -1053,6 +1054,8 @@ export interface AdvanceInput {
   /** Second Season: the round's first kickoff, and the NFL's playoff teams. */
   firstKickoff?: number | null;
   field?: { teams: string[]; byes: string[]; final: boolean } | null;
+  /** Second Season: the NFL games of the round in this week, once ESPN lists them. */
+  games?: { week: number; teams: RoundGames } | null;
   /** Final scores of regular-season weeks played on Yahoo: week, then manager. */
   past?: Record<string, Record<string, number>>;
   isOut?: IsOut;

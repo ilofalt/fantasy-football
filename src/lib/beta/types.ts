@@ -188,6 +188,9 @@ export interface BetaSettings {
 }
 
 /** Second Season: the league's game over the real NFL playoffs (see rules.ts and second.ts). */
+/** A playoff round's NFL games, team by team: the opponent, home or away, and the kickoff (ISO). */
+export type RoundGames = Record<string, { opp: string; home: boolean; start: string }>;
+
 export interface SecondSeason {
   /** A practice run from the current rosters. The real one replaces it after Week 17. */
   practice: boolean;
@@ -198,6 +201,11 @@ export interface SecondSeason {
   field?: { teams: string[]; byes: string[]; final: boolean };
   /** NFL teams knocked out so far. */
   out?: string[];
+  /**
+   * Each round's NFL games (by its week, then team) as ESPN lists them once the matchups are set, so
+   * every player shows when and where he plays before the live-scores file moves on to the round.
+   */
+  games?: Record<string, RoundGames>;
   /** The bracket: managers in the order they were drawn. The Wild Card round pairs them 1 vs 12, 2 vs 11 and so on. */
   draw?: string[];
   /**

@@ -151,6 +151,7 @@ export function advanceSecond(
   started = new Set([...started, ...startedFromLive(state, live)]);
   let s = cutTeams(drawBracket(state, now), season ?? null, now);
   s = setField(s, input.field ?? null, live ?? null, now);
+  s = setGames(s, input.games ?? null);
   s = lastCall(s, season ?? null, input.firstKickoff, now);
   s = openWeeklyWaivers(s, started, input.lastKickoff, now);
   const scored = scoreRound(s, live ?? null, now);
@@ -235,6 +236,16 @@ function cutTeams(state: BetaState, season: SeasonPoints | null, now: number): B
 }
 
 // --- Who's still playing --------------------------------------------------------
+
+/** The round's NFL games as ESPN lists them: saved when they change, and never emptied by a bad answer. */
+function setGames(state: BetaState, games: AdvanceInput["games"] | null): BetaState {
+  if (!state.ss || !games || !Object.keys(games.teams).length) return state;
+  const key = String(games.week);
+  if (JSON.stringify(state.ss.games?.[key]) === JSON.stringify(games.teams)) return state;
+  const s = clone(state);
+  s.ss!.games = { ...s.ss!.games, [key]: games.teams };
+  return s;
+}
 
 /** The NFL's playoff teams once its regular season ends, and who has been knocked out since. */
 function setField(

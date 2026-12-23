@@ -2,9 +2,9 @@ import { COMMISSIONER } from "../../src/content/managers";
 import { currentMatchups } from "../../src/content/matchups";
 import pool from "../../public/beta/players.json";
 import { leagueDay } from "../../src/lib/beta/engine";
-import { type BonusId, eliminated, onBye, weekName } from "../../src/lib/beta/rules";
+import { type BonusId, eliminated, onBye, roundOf, weekName } from "../../src/lib/beta/rules";
 import { newSecondSeason, payAll, type SecondSeed } from "../../src/lib/beta/second";
-import type { BetaState, Pos } from "../../src/lib/beta/types";
+import type { BetaState, Pos, RoundGames } from "../../src/lib/beta/types";
 import type { WeekProjections } from "../../src/lib/live/projections";
 import { nameKey, playerKey, yahooTeam } from "../../src/lib/live/types";
 import { SS_NOTIFICATIONS } from "../../src/lib/notify/config";
@@ -205,6 +205,48 @@ export async function playoffField(now: number): Promise<{ teams: string[]; byes
     return { ...seeds, final: now >= FIELD_SET };
   } catch (err) {
     console.error("Couldn't get the playoff teams:", err);
+    return null;
+  }
+}
+
+/**
+ * The NFL games of the round the league is on, team by team, from ESPN's scoreboard for it: the live-scores
+ * file only moves on to a round days after its matchups are set (ESPN's week turns over on Wednesdays).
+ * ESPN lists the round's games as "TBD at TBD" until then; only games between playoff teams are kept.
+ * Null if ESPN won't say.
+ */
+export async function playoffGames(state: BetaState): Promise<{ week: number; teams: RoundGames } | null> {
+  const round = roundOf(state.week);
+  const field = new Set(state.ss?.field?.teams ?? []);
+  if (!round || !field.size) return null;
+  try {
+    const teams = await cached(
+      `nfl-round-${SEASON}-${round.espn}`,
+      async () => {
+        const data = await getJson(
+          `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=3&week=${round.espn}&dates=${SEASON}`,
+        );
+        const out: RoundGames = {};
+        for (const ev of (data.events ?? []) as Loose[]) {
+          const comp = ev.competitions?.[0];
+          const sides = ((comp?.competitors ?? []) as Loose[]).map((c) => ({
+            team: yahooTeam(String(c.team?.abbreviation ?? "")),
+            home: c.homeAway === "home",
+          }));
+          const start = String(comp?.date ?? ev.date ?? "");
+          if (sides.length !== 2 || !start) continue;
+          sides.forEach((x, i) => (out[x.team] = { opp: sides[1 - i].team, home: x.home, start }));
+        }
+        return out;
+      },
+      10 * 60_000,
+    );
+    const known = Object.fromEntries(
+      Object.entries(teams).filter(([team, g]) => field.has(team) && field.has(g.opp)),
+    ) as RoundGames;
+    return { week: state.week, teams: known };
+  } catch (err) {
+    console.error("Couldn't get the round's games:", err);
     return null;
   }
 }

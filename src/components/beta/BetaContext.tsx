@@ -90,7 +90,8 @@ interface BetaContextValue {
   lockedOf: (p: BetaPlayer) => boolean;
   /** An NFL team's game this week (opponent, kickoff, status); "bye" if it has none, "out" if it's out of the
    * playoffs (Second Season); null if not known yet. */
-  gameOf: (team: string) => NflGame | "bye" | "out" | null;
+  /** Second Season: "tbd" while a playoff team's game in the round isn't set yet. */
+  gameOf: (team: string) => NflGame | "bye" | "out" | "tbd" | null;
   /** The league chat, oldest first (reactions to trades, moves and lineups are messages too). */
   chat: ChatMessage[];
   chatLoaded: boolean;
@@ -462,7 +463,7 @@ export default function BetaProvider({
   );
 
   const gameOf = useCallback(
-    (team: string): NflGame | "bye" | "out" | null => {
+    (team: string): NflGame | "bye" | "out" | "tbd" | null => {
       if (state?.ss) {
         // The playoffs aren't in the schedule file: the live file has the round's games.
         const g = live && liveNow(state, live) ? live.games[team] : undefined;
@@ -478,7 +479,10 @@ export default function BetaProvider({
             // Lost this round: still his game, but he won't score again.
             ...(g.state === "post" && eliminated(state, { team }) ? { out: true as const } : {}),
           };
-        return eliminated(state, { team }) ? "out" : onBye(state, { team }) ? "bye" : null;
+        if (eliminated(state, { team })) return "out";
+        if (onBye(state, { team })) return "bye";
+        // Before the live file moves on to the round: the games ESPN has listed for it.
+        return state.ss.games?.[String(state.week)]?.[team] ?? "tbd";
       }
       const week = nfl && state && nfl.season === state.season ? nfl.weeks[String(state.week)] : undefined;
       if (!week) return null;
