@@ -39,9 +39,9 @@ import { ProposeDialog } from "./TradesPanel";
 import VsRank from "./VsRank";
 import YahooLock from "./YahooLock";
 
-// Yahoo-style player window: click a player's picture and get his bio and
-// draft history, game log and news, with buttons to add him,
-// claim him off waivers, drop him or start a trade for him.
+// Yahoo-style player window: click a player's picture and get his game this week, news,
+// season stats, game log and moves, with buttons to add him, claim him off waivers, drop
+// him or start a trade for him.
 
 const OpenCard = createContext<(p: BetaPlayer, react?: ChatTargetInput | null) => void>(() => {});
 export const useOpenCard = () => useContext(OpenCard);
@@ -295,7 +295,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
     useBeta();
   // The league site is open to everyone, so it reads the public copies.
   const open = !!league;
-  const [tab, setTab] = useState<"overview" | "log" | "history">("overview");
+  const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
   const [seed, setSeed] = useState<BetaSeed | null>(null);
@@ -428,16 +428,17 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           borderBottom: 1,
           borderColor: "divider",
           flexShrink: 0,
-          "& .MuiTab-root": { whiteSpace: "nowrap", minWidth: 0, px: 1 },
+          "& .MuiTab-root": { whiteSpace: "nowrap", minWidth: "max-content", px: 1 },
         }}
       >
         <Tab value="overview" label="Overview" />
         <Tab value="log" label="Game log" />
+        <Tab value="stats" label="Stats" />
         <Tab value="history" label="History" />
       </Tabs>
 
       <DialogContent sx={{ minHeight: 220 }}>
-        {tab === "log" && profile === undefined && <CircularProgress size={24} />}
+        {(tab === "log" || tab === "stats") && profile === undefined && <CircularProgress size={24} />}
 
         {tab === "history" && (
           <Stack spacing={1}>
@@ -506,33 +507,6 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                 {injury.comment ? `. ${injury.comment}` : ""}
               </Typography>
             )}
-            {profile === undefined ? (
-              <CircularProgress size={24} />
-            ) : profile && profile.bio.length > 0 ? (
-              <Box
-                component="dl"
-                sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2, rowGap: 0.5 }}
-              >
-                {profile.bio.map(([k, v]) => (
-                  <Box key={k} sx={{ display: "contents" }}>
-                    <Typography component="dt" variant="body2" color="text.secondary">
-                      {k}
-                    </Typography>
-                    <Typography component="dd" variant="body2" sx={{ m: 0 }}>
-                      {v}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            ) : (
-              <Typography variant="body2" color="text.secondary">
-                {p.pos === "DEF"
-                  ? "Team defenses don't have a bio."
-                  : id
-                    ? "His bio isn't available right now."
-                    : "His bio needs the player list rebuilt (npm run beta:players)."}
-              </Typography>
-            )}
             <Box>
               <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
                 News
@@ -557,6 +531,18 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           ) : (
             <Typography color="text.secondary">
               No games this season, or ESPN isn&apos;t answering right now.
+            </Typography>
+          ))}
+
+        {tab === "stats" &&
+          profile !== undefined &&
+          (profile && profile.stats.length > 0 ? (
+            profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />)
+          ) : (
+            <Typography color="text.secondary">
+              {p.pos === "DEF"
+                ? "Team defenses don't have season stats here. Their points are on the Game log tab."
+                : "No season stats available right now."}
             </Typography>
           ))}
       </DialogContent>
