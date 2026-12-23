@@ -6,8 +6,11 @@ import {
   MAX_CHAT_TEXT,
   reactionOf,
   type ChatMessage,
+  type NewsStory,
 } from "../../src/lib/beta/chat";
 import { seasonOf } from "../../src/lib/season/config";
+import pool from "../../public/beta/players.json";
+import { getPlayerNews } from "./beta-news";
 import { broadcast } from "./beta-push";
 import type { AuthResult, AuthStore } from "./core";
 
@@ -54,6 +57,21 @@ async function save(
   return fail(409, "Lots of messages at once. Try again.");
 }
 
+/**
+ * The story a news reaction points at, looked up again in the player's news, with his name from the player
+ * list, so what's posted is never the page's own wording. An error to show if it can't be found.
+ */
+async function realStory(sent: Record<string, unknown>): Promise<Record<string, unknown> | string> {
+  const espn = String(sent.espn ?? "");
+  const player = (pool as { name: string; espn?: string }[]).find((p) => p.espn && p.espn === espn);
+  if (!player) return "Couldn't find that player.";
+  const { news, unavailable } = (await getPlayerNews(espn)).body as { news?: NewsStory[]; unavailable?: boolean };
+  if (unavailable) return "The news isn't loading right now. Try again in a minute.";
+  const want = (sent.story ?? {}) as Partial<NewsStory>;
+  const story = news?.find((n) => n.headline === want.headline && n.published === want.published);
+  return story ? { kind: "news", espn, name: player.name, story } : "That story isn't in his news anymore.";
+}
+
 export async function postChat(
   store: AuthStore,
   manager: string,
@@ -66,7 +84,13 @@ export async function postChat(
   if (body.target !== undefined && body.target !== null) {
     const league = await store.getBeta();
     if (!league) return fail(400, "The beta hasn't been started yet.");
-    target = describeTarget(league.state, body.target) ?? undefined;
+    let about = body.target as Record<string, unknown>;
+    if (about.kind === "news") {
+      const found = await realStory(about);
+      if (typeof found === "string") return fail(400, found);
+      about = found;
+    }
+    target = describeTarget(league.state, about) ?? undefined;
     if (!target) return fail(400, "Couldn't find that in the league anymore.");
   }
   if (reaction && !target) return fail(400, "Pick something to react to.");

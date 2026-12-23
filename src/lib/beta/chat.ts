@@ -3,8 +3,9 @@
 // reaction window previews is exactly the line the server posts.
 //
 // A reaction points at something in the league (a trade, an add/drop/waiver win from the log, a
-// player in someone's lineup, or someone's weekly recap). The server builds the line itself from the league state, so nobody
-// can post a reaction to a move that didn't happen.
+// player in someone's lineup, someone's weekly recap, or a story in a player's news). The server builds the line
+// itself from the league state (and looks a story up in the news feed), so nobody can post a reaction to a move or
+// a story that didn't happen.
 
 import { partiesOf } from "./engine";
 import { weekName } from "./rules";
@@ -28,11 +29,23 @@ export const MAX_CHAT = 500;
 /** How many messages over MAX_CHAT the chat holds before the oldest move to the archive together. */
 export const ARCHIVE_BATCH = 100;
 
+/** A story from a player's news (Rotowire's blurbs, from ESPN). */
+export interface NewsStory {
+  headline: string;
+  body: string;
+  published: string;
+  link: string | null;
+}
+/** How much of a story's text goes in the chat; the rest is on the player's card. */
+const MAX_STORY = 300;
+
 /** What a reaction is about, as the page sends it. */
 export type ChatTargetInput =
   | { kind: "trade"; id: string }
   | { kind: "move"; at: number; text: string }
   | { kind: "recap"; week: number; manager: string }
+  /** A story in a player's news, by his ESPN id. The server posts its own copy of the story and his name. */
+  | { kind: "news"; espn: string; name: string; story: NewsStory }
   /** A player in a lineup. `name` and `slot` are only used for weeks played on Yahoo, which the server can't look up. */
   | {
       kind: "lineup";
@@ -54,6 +67,8 @@ export interface ChatTarget {
   week?: number;
   /** The team, for lineup and recap reactions. */
   manager?: string;
+  /** The story itself, for a news reaction, and whose news it is (his ESPN id). */
+  news?: NewsStory & { espn: string };
 }
 
 export interface ChatMessage {
@@ -147,6 +162,28 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
     const manager = clean(t.manager, 40);
     if (!Number.isInteger(week) || week < 1 || week > state.week || !state.teams[manager]) return null;
     return { kind: "recap", key: `recap:${week}:${manager}`, label: `${manager}'s Week ${week} recap`, week, manager };
+  }
+  if (t.kind === "news") {
+    const espn = clean(t.espn, 10);
+    const name = clean(t.name, 60);
+    const s = (t.story ?? {}) as Record<string, unknown>;
+    const headline = clean(s.headline, 200);
+    if (!/^\d+$/.test(espn) || !name || !headline) return null;
+    const published = clean(s.published, 40);
+    const body = clean(s.body, 2000);
+    const link = clean(s.link, 500);
+    return {
+      kind: "news",
+      key: `news:${espn}:${hash(`${published}|${headline}`)}`,
+      label: `the news on ${name}`,
+      news: {
+        espn,
+        headline,
+        body: body.length > MAX_STORY ? `${body.slice(0, MAX_STORY).replace(/\s+\S*$/, "")}…` : body,
+        published,
+        link: link.startsWith("https://") ? link : null,
+      },
+    };
   }
   if (t.kind === "lineup") {
     const week = Number(t.week);

@@ -18,7 +18,12 @@ function load() {
   loading ??= fetch("/api/beta/vs-position", { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {
-      table = (d?.teams as VsPositionTable) ?? {};
+      // Refused (the ranks need a login): ask again the next time they're needed, once logged in.
+      if (!d) {
+        loading = null;
+        return;
+      }
+      table = (d.teams as VsPositionTable) ?? {};
       listeners.forEach((l) => l());
     })
     .catch(() => {

@@ -34,12 +34,13 @@ import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/wa
 import { DialogError } from "./ui";
 import { useBeta, useNow } from "./BetaContext";
 import { AddDialog } from "./MarketPanels";
-import { InjuryTag } from "./PlayerNews";
+import { InjuryTag, NewsList } from "./PlayerNews";
 import { ProposeDialog } from "./TradesPanel";
+import VsRank from "./VsRank";
 import YahooLock from "./YahooLock";
 
 // Yahoo-style player window: click a player's picture and get his bio and
-// draft history, season stats, game log and news, with buttons to add him,
+// draft history, game log and news, with buttons to add him,
 // claim him off waivers, drop him or start a trade for him.
 
 const OpenCard = createContext<(p: BetaPlayer, react?: ChatTargetInput | null) => void>(() => {});
@@ -233,11 +234,6 @@ function betaMoves(log: LogEntry[], name: string): Move[] {
   return out;
 }
 
-const when = (s: string) => {
-  const t = Date.parse(s);
-  return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
-};
-
 const PANEL_WIDTH = 440;
 
 /** True on a computer-sized screen, where a player opens in a side panel instead of a popup. */
@@ -299,7 +295,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
     useBeta();
   // The league site is open to everyone, so it reads the public copies.
   const open = !!league;
-  const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
+  const [tab, setTab] = useState<"overview" | "log" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
   const [seed, setSeed] = useState<BetaSeed | null>(null);
@@ -425,16 +421,23 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
         value={tab}
         onChange={(_, v) => setTab(v)}
         variant="fullWidth"
-        sx={{ mt: 1.5, borderBottom: 1, borderColor: "divider" }}
+        // On a phone a long tab (Game log) would squeeze this row and run the yellow line into the label, so the
+        // row keeps its height and each label stays on one line.
+        sx={{
+          mt: 1.5,
+          borderBottom: 1,
+          borderColor: "divider",
+          flexShrink: 0,
+          "& .MuiTab-root": { whiteSpace: "nowrap", minWidth: 0, px: 1 },
+        }}
       >
         <Tab value="overview" label="Overview" />
         <Tab value="log" label="Game log" />
-        <Tab value="stats" label="Stats" />
         <Tab value="history" label="History" />
       </Tabs>
 
       <DialogContent sx={{ minHeight: 220 }}>
-        {(tab === "log" || tab === "stats") && profile === undefined && <CircularProgress size={24} />}
+        {tab === "log" && profile === undefined && <CircularProgress size={24} />}
 
         {tab === "history" && (
           <Stack spacing={1}>
@@ -472,7 +475,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
         {tab === "overview" && (
           <Stack spacing={2}>
-            {/* His game this week, live: status, points so far, box score and the stats that scored. */}
+            {/* His game this week: the opponent, its rank against him and the day, then live: status, points so far, box score and the stats that scored. */}
             {(() => {
               const thisWeek = live && liveNow(state, live) ? live : null;
               const g = gameOf(p.team);
@@ -489,6 +492,8 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                           ? `${g.home ? "vs" : "@"} ${g.opp}`
                           : undefined
                   }
+                  kickoff={g && g !== "bye" && g !== "out" ? g.start : undefined}
+                  rank={<VsRank team={p.team} pos={p.pos} />}
                   projected={proj}
                   eliminated={!!g && g !== "bye" && g !== "out" && !!g.out}
                 />
@@ -539,28 +544,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                   No recent news.
                 </Typography>
               ) : (
-                <Stack spacing={1.5}>
-                  {news.slice(0, 4).map((n, i) => (
-                    <div key={`${n.published}-${i}`}>
-                      <Typography sx={{ fontWeight: 700 }} variant="body2">
-                        {n.headline}{" "}
-                        <Typography component="span" variant="caption" color="text.secondary">
-                          {when(n.published)}
-                        </Typography>
-                      </Typography>
-                      {n.body && (
-                        <Typography variant="body2" sx={{ lineHeight: 1.6 }}>
-                          {n.body}
-                        </Typography>
-                      )}
-                      {n.link && (
-                        <Link href={n.link} target="_blank" rel="noopener noreferrer" variant="body2">
-                          Read more
-                        </Link>
-                      )}
-                    </div>
-                  ))}
-                </Stack>
+                <NewsList p={p} items={news.slice(0, 4)} />
               )}
             </Box>
           </Stack>
@@ -573,18 +557,6 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           ) : (
             <Typography color="text.secondary">
               No games this season, or ESPN isn&apos;t answering right now.
-            </Typography>
-          ))}
-
-        {tab === "stats" &&
-          profile !== undefined &&
-          (profile && profile.stats.length > 0 ? (
-            profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />)
-          ) : (
-            <Typography color="text.secondary">
-              {p.pos === "DEF"
-                ? "Team defenses don't have season stats here. Their points are on the Game log tab."
-                : "No season stats available right now."}
             </Typography>
           ))}
       </DialogContent>

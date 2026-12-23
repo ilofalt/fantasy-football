@@ -1,20 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import Button from "@mui/material/Button";
+import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { loadNews, type NewsItem } from "@/lib/beta/client";
+import type { NewsItem } from "@/lib/beta/client";
 import type { BetaPlayer } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
-import { PlayerName } from "./PlayerCard";
+import { ReactButton } from "./Chat";
 
 const SERIOUS = /out|injured reserve|ir\b|suspend|pup|physically/i;
 /** Active, healthy and probable players get no tag at all. */
@@ -47,83 +41,58 @@ const when = (s: string) => {
   return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
 };
 
-function NewsDialog({ p, onClose }: { p: BetaPlayer; onClose: () => void }) {
-  const { injuryOf, espnIdOf } = useBeta();
-  const [items, setItems] = useState<NewsItem[] | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
-  const [started, setStarted] = useState(false);
-  const injury = injuryOf(p);
-  const id = espnIdOf(p);
-
-  if (!started) {
-    setStarted(true);
-    if (id) loadNews(id).then((r) => (setItems(r.news), setUnavailable(r.unavailable)));
-    else setItems([]);
-  }
-
-  return (
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>
-        <PlayerName p={p} />
-        <Typography variant="body2" color="text.secondary">
-          {p.pos} · {p.team}
-        </Typography>
-      </DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          {injury && (
-            <Typography>
-              <strong>{injury.status}</strong>
-              {injury.detail ? ` (${injury.detail})` : ""}
-              {injury.comment ? `. ${injury.comment}` : ""}
-            </Typography>
-          )}
-          {items === null ? (
-            <CircularProgress size={24} />
-          ) : items.length === 0 ? (
-            <Typography color="text.secondary">
-              {unavailable ? "News isn't available right now." : "No recent news."}
-            </Typography>
-          ) : (
-            items.map((n, i) => (
-              <div key={`${n.published}-${i}`}>
-                <Typography sx={{ fontWeight: 700 }}>{n.headline}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {when(n.published)}
-                </Typography>
-                {n.body && (
-                  <Typography variant="body2" sx={{ mt: 0.5, lineHeight: 1.6 }}>
-                    {n.body}
-                  </Typography>
-                )}
-                {n.link && (
-                  <Link href={n.link} target="_blank" rel="noopener noreferrer" variant="body2">
-                    Read more
-                  </Link>
-                )}
-              </div>
-            ))
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
-    </ResponsiveDialog>
-  );
-}
-
-export function NewsButton({ p }: { p: BetaPlayer }) {
+/**
+ * A player's stories, each in its own box so it's clear where one ends and the next begins, with a button that
+ * shares the story to the league chat with a reaction.
+ */
+export function NewsList({ p, items }: { p: BetaPlayer; items: NewsItem[] }) {
   const { espnIdOf } = useBeta();
-  const [open, setOpen] = useState(false);
-  // News is looked up by ESPN's id, which comes from the player list (npm run beta:players).
-  if (!espnIdOf(p)) return null;
+  const espn = espnIdOf(p);
   return (
-    <>
-      <Button size="small" onClick={() => setOpen(true)} aria-label={`News for ${p.name}`}>
-        News
-      </Button>
-      {open && <NewsDialog p={p} onClose={() => setOpen(false)} />}
-    </>
+    <Stack spacing={1.25}>
+      {items.map((n, i) => (
+        <Box
+          component="article"
+          key={`${n.published}-${i}`}
+          sx={{
+            px: 1.5,
+            pt: 1.25,
+            pb: 0.75,
+            border: 1,
+            borderColor: "divider",
+            borderLeft: 3,
+            borderLeftColor: "primary.main",
+            borderRadius: 1,
+            bgcolor: "action.hover",
+          }}
+        >
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 700 }}>
+            {when(n.published)}
+          </Typography>
+          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            {n.headline}
+          </Typography>
+          {n.body && (
+            <Typography variant="body2" sx={{ mt: 0.5, lineHeight: 1.6 }}>
+              {n.body}
+            </Typography>
+          )}
+          <Stack direction="row" spacing={1} sx={{ mt: 0.5, alignItems: "center", justifyContent: "space-between" }}>
+            {espn ? (
+              <Box sx={{ ml: -1 }}>
+                <ReactButton label="React in chat" target={{ kind: "news", espn, name: p.name, story: n }} />
+              </Box>
+            ) : (
+              <span />
+            )}
+            {n.link && (
+              <Link href={n.link} target="_blank" rel="noopener noreferrer" variant="body2">
+                Read more
+              </Link>
+            )}
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
   );
 }

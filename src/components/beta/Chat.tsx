@@ -49,6 +49,7 @@ import {
 } from "@/lib/beta/chat";
 import { useBeta } from "./BetaContext";
 import { useOpenMatchup } from "./Matchups";
+import { useOpenCard } from "./PlayerCard";
 import { and, Gets, STATUS } from "./TradeSummary";
 import { bodyText, Empty } from "./ui";
 
@@ -90,16 +91,18 @@ function tally(messages: ChatMessage[]) {
 /**
  * The React button: what the league has said so far (emoji counts and comment count), and a tap to add
  * your own reaction and comment. `compact` is the icon-only version for tight rows (matchup lineups);
- * `outlined` stands out more, where it's on its own (the weekly recap).
+ * `outlined` stands out more, where it's on its own (the weekly recap). `label` replaces "React" until someone has.
  */
 export function ReactButton({
   target,
   compact,
   outlined,
+  label = "React",
 }: {
   target: ChatTargetInput;
   compact?: boolean;
   outlined?: boolean;
+  label?: string;
 }) {
   const { state, me } = useBeta();
   const [open, setOpen] = useState(false);
@@ -150,7 +153,7 @@ export function ReactButton({
             fontSize: { xs: "0.75rem", sm: "0.8125rem" },
           }}
         >
-          {summary ? `${summary}${comments ? ` · ${comments} 💬` : ""}` : "React"}
+          {summary ? `${summary}${comments ? ` · ${comments} 💬` : ""}` : label}
         </Button>
       )}
       {open && <ReactDialog target={target} described={described} said={said} onClose={() => setOpen(false)} />}
@@ -194,6 +197,11 @@ function ReactDialog({
         </IconButton>
       </DialogTitle>
       <DialogContent>
+        {described.news && (
+          <Box sx={{ mb: 1.5 }}>
+            <StoryCard news={described.news} />
+          </Box>
+        )}
         <Box
           role="radiogroup"
           aria-label="Reaction"
@@ -241,8 +249,8 @@ function ReactDialog({
           {preview ? (
             <>
               Posts to the league chat
-              {target.kind === "trade" && described.label.includes("offer") ? ", with the offer" : ""}:{" "}
-              <strong>{preview}</strong>
+              {target.kind === "trade" && described.label.includes("offer") ? ", with the offer" : ""}
+              {target.kind === "news" ? ", with the story" : ""}: <strong>{preview}</strong>
             </>
           ) : (
             "Pick a reaction, write a comment, or both. It posts to the league chat."
@@ -303,11 +311,72 @@ function ReactDialog({
   );
 }
 
-/** Where a reaction's subject lives: the Trades page, the Activity page, or the matchup it was in. */
+/** The story a news reaction is about, in the chat and in the window you react from. */
+function StoryCard({ news }: { news: NonNullable<ChatTarget["news"]> }) {
+  const t = Date.parse(news.published);
+  return (
+    <Box
+      sx={{
+        mt: 0.5,
+        px: 1.25,
+        py: 0.75,
+        borderRadius: "10px",
+        border: 1,
+        borderColor: "divider",
+        borderLeft: 3,
+        borderLeftColor: "primary.main",
+        bgcolor: "background.paper",
+        maxWidth: 520,
+      }}
+    >
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+        📰 News{Number.isNaN(t) ? "" : ` · ${dayLabel(t)}`}
+      </Typography>
+      <Typography variant="body2" sx={{ fontSize: bodyText, fontWeight: 700, overflowWrap: "anywhere" }}>
+        {news.headline}
+      </Typography>
+      {news.body && (
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ mt: 0.25, fontSize: bodyText, overflowWrap: "anywhere" }}
+        >
+          {news.body}
+        </Typography>
+      )}
+      {news.link && (
+        <Link href={news.link} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ fontSize: bodyText }}>
+          Read more
+        </Link>
+      )}
+    </Box>
+  );
+}
+
+/**
+ * Where a reaction's subject lives: the Trades page, the Activity page, the matchup it was in, or the card of
+ * the player the news is about.
+ */
 function TargetLink({ target, children }: { target: ChatTarget; children: ReactNode }) {
   const { week: recapWeek, openRecapOf } = useRecap();
-  const { state } = useBeta();
+  const { state, players, espnIdOf } = useBeta();
   const openMatchup = useOpenMatchup();
+  const openCard = useOpenCard();
+  if (target.kind === "news") {
+    const p = players.find((x) => espnIdOf(x) === target.news?.espn);
+    if (!p) return <>{children}</>;
+    return (
+      <Link
+        component="button"
+        color="inherit"
+        underline="hover"
+        onClick={() => openCard(p)}
+        sx={{ font: "inherit", textAlign: "left", verticalAlign: "baseline" }}
+      >
+        {children}
+      </Link>
+    );
+  }
   if (target.kind === "recap") {
     // Only the latest week's recaps are kept.
     if (target.week !== recapWeek || !target.manager) return <>{children}</>;
@@ -625,6 +694,7 @@ function Message({
         )}
         {/* An offer isn't in the chat on its own; reacting to one posts it here, under the reaction. */}
         {offer && <TradeCard t={offer} />}
+        {m.target?.news && <StoryCard news={m.target.news} />}
         {m.text && (
           <Typography
             variant="body2"
@@ -866,7 +936,10 @@ export default function BetaChat() {
   return (
     <Box>
       {!chatLoaded ? null : entries.length === 0 ? (
-        <Empty>No messages yet. Say something, or hit React on a trade, a pickup or someone&apos;s lineup.</Empty>
+        <Empty>
+          No messages yet. Say something, or hit React on a trade, a pickup, a player&apos;s news or someone&apos;s
+          lineup.
+        </Empty>
       ) : (
         <Box role="log" aria-label="League chat" aria-live="polite">
           {nextSeason !== undefined && (
