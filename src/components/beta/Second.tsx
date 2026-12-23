@@ -133,7 +133,7 @@ export function SecondNotes() {
   const out = team.roster.filter((r) => eliminated(state, r));
   const byes = team.roster.filter((r) => r.slot !== "BN" && onBye(state, r));
   const leftover = team.roster.filter((r) => r.slot === "BN" && !onBye(state, r));
-  // Before the cut: starters whose NFL team missed the playoffs, once the field is set.
+  // Before the cut: starters whose NFL team is already out of the playoffs.
   const missed = out.filter((r) => r.slot !== "BN");
   return (
     <Stack spacing={1} sx={{ "&:empty": { display: "none" } }}>
@@ -142,10 +142,11 @@ export function SecondNotes() {
           <strong>Pick the {SS_SPOTS} you&apos;re keeping.</strong> Whoever is in your starting spots at{" "}
           {deadline(ss.keepUntil)} stays, and your bench goes to waivers. Your superflex can hold anyone, quarterbacks
           included. Do nothing and your current starters stay.
-          {ss.field?.final
-            ? missed.length > 0 &&
-              ` ${names(missed)} ${missed.length === 1 ? "is" : "are"} on a team that missed the playoffs and won't score.`
-            : !ss.practice && " The NFL's playoff field is set before then, so you'll know who made it."}
+          {missed.length > 0 &&
+            ` Already eliminated from the playoffs: ${names(missed)}. ${missed.length === 1 ? "He" : "They"} won't score.`}
+          {!ss.field?.final &&
+            !ss.practice &&
+            " The NFL's playoff field is set before then, so you'll know who made it."}
         </Alert>
       )}
       {ss.cut && !ss.done && out.length > 0 && (

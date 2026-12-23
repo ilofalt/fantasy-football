@@ -247,7 +247,7 @@ function setGames(state: BetaState, games: AdvanceInput["games"] | null): BetaSt
   return s;
 }
 
-/** The NFL's playoff teams once its regular season ends, and who has been knocked out since. */
+/** The NFL's playoff teams, who can't make it anymore while its regular season is on, and who has been knocked out since. */
 function setField(
   state: BetaState,
   field: AdvanceInput["field"] | null,

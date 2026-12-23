@@ -107,6 +107,10 @@ export function gameLabel(g: NflGame | "bye" | "out" | "tbd" | null, short = fal
   return `${where} ${day} ${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "a" : "p"}`;
 }
 
+/** Second Season: his NFL team is out of the playoffs, so its label is shown in red. */
+export const isEliminated = (g: NflGame | "bye" | "out" | "tbd" | null): boolean =>
+  g === "out" || (!!g && typeof g === "object" && !!g.out);
+
 /** A Second Season player's game in a matchup: like the league site's (the kickoff, then the score), or why there's none. */
 function secondStatus(g: NflGame | "bye" | "out" | "tbd" | null): string {
   return g && typeof g === "object" && !g.out ? gameStatus(g) : gameLabel(g);
@@ -675,7 +679,6 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
     );
   }
   const p = row.p;
-  const meta = [`${p.pos} · ${p.team}`, row.status].filter(Boolean).join(" · ");
   // React to the other team's lineup: "Daniel laughed at Nicholas starting Justin Tucker" goes to the league chat.
   const target =
     me && manager !== me
@@ -720,7 +723,16 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
             color="text.secondary"
             sx={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
           >
-            {meta}
+            {p.pos} · {p.team}
+            {row.status ? " · " : ""}
+            {/* Second Season: his NFL team is out ("Eliminated"). */}
+            {row.status.startsWith("Eliminated") ? (
+              <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>
+                {row.status}
+              </Box>
+            ) : (
+              row.status
+            )}
           </Typography>
           {row.line && (
             <Typography

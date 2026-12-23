@@ -1053,7 +1053,7 @@ export interface AdvanceInput {
   lastKickoff?: number | null;
   /** Second Season: the round's first kickoff, and the NFL's playoff teams. */
   firstKickoff?: number | null;
-  field?: { teams: string[]; byes: string[]; final: boolean } | null;
+  field?: { teams: string[]; byes: string[]; final: boolean; out?: string[] } | null;
   /** Second Season: the NFL games of the round in this week, once ESPN lists them. */
   games?: { week: number; teams: RoundGames } | null;
   /** Final scores of regular-season weeks played on Yahoo: week, then manager. */

@@ -180,8 +180,13 @@ function outNotes(state: BetaState, now: number): Note[] | null {
 /** 3 AM Eastern on the Monday after the NFL's regular season: its last game (Sunday night) is over and in the seeds. */
 const FIELD_SET = SECOND_SEASON.fieldSet;
 
-/** The NFL's playoff teams by seed (as things stand until its regular season is over). Null if ESPN won't say. */
-export async function playoffField(now: number): Promise<{ teams: string[]; byes: string[]; final: boolean } | null> {
+/**
+ * The NFL's playoff teams by seed (as things stand until its regular season is over), and the teams ESPN marks
+ * as eliminated from contention (its "clincher" stat reads "e"). Null if ESPN won't say.
+ */
+export async function playoffField(
+  now: number,
+): Promise<{ teams: string[]; byes: string[]; final: boolean; out?: string[] } | null> {
   try {
     const seeds = await cached(
       "nfl-field",
@@ -193,12 +198,20 @@ export async function playoffField(now: number): Promise<{ teams: string[]; byes
           (c.standings?.entries ?? []).map((e: Loose) => ({
             team: yahooTeam(String(e.team?.abbreviation ?? "")),
             seed: Number((e.stats ?? []).find((x: Loose) => x.name === "playoffSeed")?.value),
+            out: (e.stats ?? []).some(
+              (x: Loose) => x.name === "clincher" && String(x.displayValue ?? "").toLowerCase() === "e",
+            ),
           })),
-        ) as { team: string; seed: number }[];
+        ) as { team: string; seed: number; out: boolean }[];
         const teams = found.filter((t) => t.seed >= 1 && t.seed <= 7);
         const byes = found.filter((t) => t.seed === 1);
         if (teams.length !== 14 || byes.length !== 2) throw new Error(`ESPN listed ${teams.length} playoff teams`);
-        return { teams: teams.map((t) => t.team).sort(), byes: byes.map((t) => t.team).sort() };
+        const out = found.filter((t) => t.out).map((t) => t.team);
+        return {
+          teams: teams.map((t) => t.team).sort(),
+          byes: byes.map((t) => t.team).sort(),
+          ...(out.length ? { out: out.sort() } : {}),
+        };
       },
       30 * 60_000,
     );

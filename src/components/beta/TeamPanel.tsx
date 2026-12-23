@@ -33,7 +33,7 @@ import { KeeperPicks } from "./CommissionerTools";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
-import { gameLabel, MatchupStrip } from "./Matchups";
+import { gameLabel, isEliminated, MatchupStrip } from "./Matchups";
 import VsRank from "./VsRank";
 import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
@@ -555,7 +555,12 @@ export default function TeamPanel() {
                             </Stack>
                           </TableCell>
                           <TableCell sx={{ color: "text.secondary" }}>
-                            <Typography variant="caption">{r ? gameLabel(gameOf(r.team)) : ""}</Typography>
+                            <Typography
+                              variant="caption"
+                              sx={isEliminated(gameOf(r.team)) ? { color: "error.main", fontWeight: 700 } : undefined}
+                            >
+                              {gameLabel(gameOf(r.team))}
+                            </Typography>
                             {r && <VsRank team={r.team} pos={r.pos} />}
                           </TableCell>
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
@@ -866,7 +871,14 @@ export default function TeamPanel() {
                         sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}
                       >
                         {r.pos} · {r.team}
-                        {status ? ` · ${status}` : ""}
+                        {status ? " · " : ""}
+                        {isEliminated(gameOf(r.team)) ? (
+                          <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>
+                            {status}
+                          </Box>
+                        ) : (
+                          status
+                        )}
                         <VsRank team={r.team} pos={r.pos} />
                       </Typography>
                     </Box>

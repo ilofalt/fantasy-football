@@ -197,9 +197,12 @@ export interface SecondSeason {
   /** When teams are cut to their 7 starters (epoch ms), and whether that has happened. */
   keepUntil: number;
   cut: boolean;
-  /** The NFL's 14 playoff teams and the two with a first-round bye. Not `final` until its regular season ends. */
-  field?: { teams: string[]; byes: string[]; final: boolean };
-  /** NFL teams knocked out so far. */
+  /**
+   * The NFL's 14 playoff teams and the two with a first-round bye. Not `final` until its regular season ends:
+   * until then `out` has the teams that can't make it anymore, as ESPN marks them.
+   */
+  field?: { teams: string[]; byes: string[]; final: boolean; out?: string[] };
+  /** NFL teams knocked out in the playoffs so far. */
   out?: string[];
   /**
    * Each round's NFL games (by its week, then team) as ESPN lists them once the matchups are set, so

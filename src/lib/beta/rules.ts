@@ -115,10 +115,16 @@ export function rulesOf(state: Pick<BetaState, "ss" | "week" | "teams"> | null |
 /** Second Season: his NFL team is in the playoffs but has this round off. */
 export const onBye = (state: Ss, p: { team: string }) => byesOpen(state) && state.ss!.field!.byes.includes(p.team);
 
-/** Second Season: his NFL team missed the playoffs or has been knocked out. False until the field is set. */
-export const eliminated = (state: Ss, p: { team: string }) =>
-  !!state.ss &&
-  ((!!state.ss.field?.final && !state.ss.field.teams.includes(p.team)) || !!state.ss.out?.includes(p.team));
+/**
+ * Second Season: his NFL team can't make the playoffs, missed them, or has been knocked out of them. Until the
+ * field is set, only teams already ruled out count.
+ */
+export const eliminated = (state: Ss, p: { team: string }) => {
+  if (!state.ss) return false;
+  const { field, out } = state.ss;
+  const missed = field?.final ? !field.teams.includes(p.team) : !!field?.out?.includes(p.team);
+  return missed || !!out?.includes(p.team);
+};
 
 /** "WR · KC", and in Second Season "WR · KC · Eliminated" once his team is out. */
 export const posTeam = (state: Ss, p: { pos: string; team: string }) =>
