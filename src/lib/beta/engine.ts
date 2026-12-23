@@ -1561,11 +1561,20 @@ export const weekScore = (state: BetaState, week: number, manager: string): numb
 
 export function standings(state: BetaState): StandingRow[] {
   const rows: Record<string, StandingRow> = {};
-  for (const t of Object.values(state.teams)) rows[t.manager] = { manager: t.manager, ...t.base, pf: 0 };
+  /** Points from the regular season only, which break ties in the standings. */
+  const early: Record<string, number> = {};
+  for (const t of Object.values(state.teams)) {
+    rows[t.manager] = { manager: t.manager, ...t.base, pf: 0 };
+    early[t.manager] = 0;
+  }
   // The Most Points prize counts every team's score from Week 1 through Week 17, byes included.
   for (const wk of Object.keys(state.scores)) {
     if (Number(wk) > 17 && !state.ss) continue;
-    for (const m of Object.keys(rows)) rows[m].pf = round2(rows[m].pf + (weekScore(state, Number(wk), m) ?? 0));
+    for (const m of Object.keys(rows)) {
+      const points = weekScore(state, Number(wk), m) ?? 0;
+      rows[m].pf = round2(rows[m].pf + points);
+      if (Number(wk) <= REGULAR_SEASON_WEEKS) early[m] = round2(early[m] + points);
+    }
   }
   for (const [wk, games] of Object.entries(state.matchups)) {
     const week = Number(wk);
@@ -1588,7 +1597,8 @@ export function standings(state: BetaState): StandingRow[] {
   const lasted = (m: string) => state.ss?.gone?.[m] ?? LAST_ROUND + 1;
   if (state.ss)
     return Object.values(rows).sort((x, y) => lasted(y.manager) - lasted(x.manager) || y.pf - x.pf || y.w - x.w);
-  return Object.values(rows).sort((x, y) => y.w - x.w || x.l - y.l || y.pf - x.pf);
+  // Ties go by points from the regular season, as the playoff seeds do, so the order doesn't move after Week 14.
+  return Object.values(rows).sort((x, y) => y.w - x.w || x.l - y.l || early[y.manager] - early[x.manager]);
 }
 
 // --- Commissioner: rosters and undo ------------------------------------------

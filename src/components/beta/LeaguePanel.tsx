@@ -94,14 +94,14 @@ export function BetaStandings({ state }: { state: BetaState }) {
         alignItems: "start",
       }}
     >
-      <Section title="Standings" meta="Regular season">
+      <Section title="Standings" meta="PF through Week 17">
         <DenseTable>
           <TableHead>
             <TableRow>
               <TableCell sx={{ width: 32 }}>#</TableCell>
               <TableCell>Manager</TableCell>
               <TableCell align="right">W-L-T</TableCell>
-              {/* Points For breaks ties in the standings, so it's on every screen. */}
+              {/* Every finished week through Week 17, byes included: the money-back points. */}
               <TableCell align="right">
                 <abbr title="Points For" style={{ textDecoration: "none" }}>
                   PF
@@ -132,8 +132,9 @@ export function BetaStandings({ state }: { state: BetaState }) {
           </TableBody>
         </DenseTable>
         <Note>
-          The top 6 make the playoffs (the line under 6th); the bottom 6 play the Toilet Bowl. Points For (PF) breaks
-          ties.
+          The top 6 make the playoffs (the line under 6th); the bottom 6 play the Toilet Bowl. Points For (PF) counts
+          every finished week through Week 17, byes included. Records and seeds are from Weeks 1–14, and points from
+          those weeks break ties.
         </Note>
       </Section>
       <Section title="Most Points race" meta="Weeks 1–17, byes included">
