@@ -12,6 +12,7 @@ import { newState } from "../../../src/lib/beta/engine";
 import { route } from "../handler";
 import { createMemoryStore } from "../memory";
 import { secondTick } from "../second";
+import { eliminated } from "../../../src/lib/beta/rules";
 import type { AuthStore } from "../core";
 
 const mockStarted = jest.fn<Promise<Set<string>>, unknown[]>(async () => new Set());
@@ -24,6 +25,8 @@ jest.mock("../notify", () => ({
   deliver: async (_: unknown, notes: { to: string; title: string; body?: string }[]) => void mockSent.push(...notes),
 }));
 let mockSeeds: Record<string, number> | null = null;
+/** ESPN's "clincher" mark by team: "e" is eliminated, the others have clinched something. */
+let mockMarks: Record<string, string> = {};
 /** ESPN's scoreboard for a playoff round: [away, home, kickoff] for each game. */
 let mockBoard: [string, string, string][] | null = null;
 jest.mock("../beta-news", () => ({
@@ -51,7 +54,10 @@ jest.mock("../beta-news", () => ({
     if (!mockSeeds) throw new Error("ESPN is down");
     const entries = Object.entries(mockSeeds).map(([abbreviation, value]) => ({
       team: { abbreviation },
-      stats: [{ name: "playoffSeed", value }],
+      stats: [
+        { name: "playoffSeed", value },
+        ...(mockMarks[abbreviation] ? [{ name: "clincher", value: 0, displayValue: mockMarks[abbreviation] }] : []),
+      ],
     }));
     return { children: [{ standings: { entries } }] };
   },
@@ -77,6 +83,7 @@ beforeEach(async () => {
   store = createMemoryStore();
   mockSent.length = 0;
   mockSeeds = null;
+  mockMarks = {};
   mockBoard = null;
   mockStarted.mockClear();
   await store.putBeta(newState(seed as unknown as BetaSeed, MANAGER_NAMES, 2027, Date.now()) as BetaState, 0);
@@ -209,4 +216,25 @@ describe("on its own", () => {
     await secondTick(store, Date.UTC(2027, 0, 13, 19));
     expect(mockSent).toHaveLength(nudged);
   });
+});
+
+test("teams ESPN marks as out are eliminated before the regular season ends", async () => {
+  const afc = ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE", "CLE"];
+  const nfc = ["SF", "CHI", "NYG", "CAR", "DET", "MIN", "GB", "DAL", "PHI", "WSH"];
+  mockSeeds = Object.fromEntries([afc, nfc].flatMap((conf) => conf.map((t, i) => [t, i + 1])));
+  mockMarks = { DAL: "e", PHI: "e", SF: "z" };
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const now = Date.UTC(2026, 11, 23, 23);
+  await secondTick(store, now);
+  let s = await ssState();
+  expect(s.ss!.field).toMatchObject({ final: false, out: ["DAL", "PHI"] });
+  // Out: marked. Clinched, or outside the top 7 but still alive: not.
+  expect(["DAL", "PHI", "SF", "WAS", "CLE"].filter((team) => eliminated(s, { team }))).toEqual(["DAL", "PHI"]);
+
+  // The next team to go is picked up by itself.
+  mockMarks = { ...mockMarks, WSH: "e" };
+  await secondTick(store, now + 60_000);
+  s = await ssState();
+  expect(eliminated(s, { team: "WAS" })).toBe(true);
+  expect(eliminated(s, { team: "CLE" })).toBe(false);
 });
