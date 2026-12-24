@@ -437,24 +437,33 @@ async function main() {
       await page.screenshot({ path: `${base}.png` });
       await page.screenshot({ path: `${base}-full.png`, fullPage: true });
       shots.push(`${base}.png`, `${base}-full.png`);
-      // --live: tap the first player's points for his stat line, and check its stats add up to them.
-      // The popup is only in the beta for now: the league site's pages (home, site:*) keep plain points.
-      if (LIVE && (tab === "home" || tab.startsWith("site:"))) {
-        const n = await page.locator('[aria-label*="See his stat line"]').count();
-        check(n === 0, n ? `${n} points open a stat line on the league site` : "the league site keeps plain points");
-      } else if (LIVE && tab === "players") {
+      // --live: tap the first player's points for his stat line, and check its stats add up to them. (The
+      // front page shows team totals only, with no player's points to tap; matchups does it in its game.)
+      if (LIVE && tab === "site:matchups") {
+        // A week Yahoo scored: its lines are each player's top three stats, so the popup needs its
+        // "Other stats" row to add up to Yahoo's points.
+        await page.getByRole("tab", { name: "Week 15", exact: true }).locator("visible=true").first().click();
+        await page.waitForTimeout(800);
+        const game = page.getByRole("dialog");
+        if (!(await game.isVisible())) await page.locator("section#matchups .MuiCardActionArea-root").first().click();
+        await game.waitFor({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        await statsPopup(page, `site-week15-${device}`, check, shots);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
+      } else if (LIVE && (tab === "players" || tab === "site:players")) {
         // Desktop has a column of this week's points; a phone's list shows the column it's sorted by, so
         // there the points are tapped on the player's card.
-        if (device === "desktop") await statsPopup(page, `players-${device}`, check, shots);
+        if (device === "desktop") await statsPopup(page, `${tab.replace(":", "-")}-${device}`, check, shots);
         await page.locator('button[aria-label^="Open "]').locator("visible=true").first().click();
         await page.waitForTimeout(800);
-        await statsPopup(page, `card-${device}`, check, shots);
+        await statsPopup(page, `${tab.replace(":", "-")}-card-${device}`, check, shots);
         // On desktop the card is a side panel, which Escape leaves open; a phone's card closes on Escape.
         const closePanel = page.getByRole("button", { name: "Close player" }).locator("visible=true");
         if (await closePanel.count()) await closePanel.first().click();
         else await page.keyboard.press("Escape");
         await page.waitForTimeout(400);
-      } else if (LIVE && tab !== "matchups") await statsPopup(page, `${tab}-${device}`, check, shots);
+      } else if (LIVE && tab !== "matchups" && tab !== "home") await statsPopup(page, `${tab}-${device}`, check, shots);
       // --card="Player Name": on the Players tab, also open that player's window at its History tab.
       if (tab === "players" && CARD) {
         await page.getByText(CARD, { exact: true }).locator("visible=true").first().click();

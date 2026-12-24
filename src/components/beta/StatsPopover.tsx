@@ -7,12 +7,10 @@ import Divider from "@mui/material/Divider";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 import { breakdown } from "@/lib/live/breakdown";
-import { useBeta } from "./BetaContext";
 
 // Tap a player's fantasy points, once his game has started or is over, for his stat line that day: the box
 // score at a glance, then each scoring stat with what it earned, adding up to his points (like Yahoo's).
 // Used wherever a player's points for the week show: My Team, matchups, the player card, the Players list.
-// For now it's on in the beta only, while it's tried out; the league site and Second Season show plain points.
 
 /** What the popup shows about one player's game. */
 export interface GameStats {
@@ -43,13 +41,12 @@ export default function StatsPoints({
   children: ReactNode;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const { league, second } = useBeta();
-  if (league || second) return <>{children}</>;
   if (!stats || points === null || (!stats.line && !stats.box)) return <>{children}</>;
 
   const rows = breakdown(stats.line, stats.pos === "DEF");
-  // A line that doesn't cover all his points (Yahoo's older lines keep only the top three stats) gets the
-  // rest in one row, so the popup still adds up to the number that was tapped.
+  // A line that doesn't cover all his points gets the rest in one row, so the popup still adds up to the
+  // number that was tapped: Yahoo's lines keep only the top three stats, and on the league site a finished
+  // week shows Yahoo's official points, which a stat correction can move off ESPN's line.
   const counted = rows.reduce((s, r) => s + (r.points ?? 0), 0);
   const rest = Math.round((points - counted) * 100) / 100;
   if (rows.length && Math.abs(rest) >= 0.05) rows.push({ label: "Other stats", value: "", points: rest });
