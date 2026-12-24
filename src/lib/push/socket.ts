@@ -128,6 +128,8 @@ function onVisibility() {
   if (!pushAvailable()) {
     if (away) catchUp();
   } else if (!ws) connect();
+  // A phone that slept didn't get to close its connection, which may be dead: start a new one (it catches up).
+  else if (away > HIDDEN_CLOSE_MS) reconnectPush();
   else if (away > STALE_MS) catchUp();
 }
 

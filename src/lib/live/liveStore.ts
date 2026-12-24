@@ -86,14 +86,19 @@ function onMessage(message: PushMessage) {
   }
 }
 
-const gameOn = () => !!current && Object.values(current.games).some((g) => g.state === "in");
+/** A game is on, or should be: one still "not started" here past its kickoff may have started without us hearing. */
+const gameOn = (now: number) =>
+  !!current &&
+  Object.values(current.games).some(
+    (g) => g.state === "in" || (g.state === "pre" && !!g.start && time(g.start) <= now),
+  );
 
 function check() {
   if (document.visibilityState !== "visible") return;
   const now = Date.now();
   if (!pushAvailable() || !pushConnected()) {
     if (now - loadedAt >= POLL_MS) refreshLive();
-  } else if (gameOn() && now - freshAt >= QUIET_MS) {
+  } else if (gameOn(now) && now - freshAt >= QUIET_MS) {
     // Quiet with a game on. If the file has moved on, changes went missing and the connection is dead;
     // if it hasn't, ESPN is just slow (LiveFreshness says so) and the connection is fine.
     const had = current?.updatedAt;
