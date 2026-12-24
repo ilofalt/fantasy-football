@@ -50,12 +50,15 @@ describe("reset rosters to Yahoo", () => {
     expect(s.trades.map((t) => t.status)).toEqual(["cancelled", "completed"]);
   });
 
-  it("keeps FAAB and scores", () => {
-    expect(s.teams.Isaiah.faab).toBe(37);
+  it("puts FAAB back to Yahoo's too, and keeps scores", () => {
+    expect(s.teams.Isaiah.faab).toBe(100);
     expect(s.scores).toEqual({ "14": { Isaiah: 101 } });
+    expect(s.log.at(-1)?.text).toMatch(/every roster and FAAB balance to Yahoo's/);
   });
 
-  it("refuses a seed missing a team", () => {
+  it("refuses a seed missing a team, or a team's FAAB", () => {
     expect(resetRosters(state, { ...seed, teams: {} }, 0).ok).toBe(false);
+    const noFaab = { ...seed, teams: { Isaiah: { ...seed.teams.Isaiah, faab: undefined } } } as unknown as BetaSeed;
+    expect(resetRosters(state, noFaab, 0).ok).toBe(false);
   });
 });

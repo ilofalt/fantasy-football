@@ -1853,9 +1853,10 @@ export function newState(seed: BetaSeed, managers: string[], draftYear: number, 
 }
 
 /**
- * The commissioner puts every roster back to Yahoo's (the seed: the league site's own copy of the
- * Yahoo rosters). Records, scores, schedule, FAAB, picks and the log stay. Anything that would move
- * players around afterwards goes: players on waivers, waiver claims, the trade block and open trades.
+ * The commissioner puts every roster and FAAB balance back to Yahoo's (the seed: the league site's own
+ * copy of the Yahoo rosters and of src/content/faab.ts). Records, scores, schedule, picks and the log
+ * stay. Anything that would move players around afterwards goes: players on waivers, waiver claims, the
+ * trade block and open trades.
  */
 export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Result {
   if (!seed?.teams) return fail("That seed isn't valid.");
@@ -1863,12 +1864,15 @@ export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Res
   for (const m of Object.keys(s.teams)) {
     const t = seed.teams[m];
     if (!t || !Array.isArray(t.roster)) return fail(`The seed has no roster for ${m}.`);
+    if (!Number.isInteger(t.faab) || t.faab < 0) return fail(`The seed has no FAAB for ${m}.`);
     const roster: RosterEntry[] = [];
     for (const r of t.roster) {
       if (!isPlayer(r) || typeof r.slot !== "string" || !ELIGIBLE[r.slot]) return fail(`A player on ${m} isn't valid.`);
       roster.push({ ...asPlayer(r), slot: r.slot });
     }
     s.teams[m].roster = roster;
+    // The beta's FAAB is the league site's (Yahoo's): claims won here don't carry past a reset.
+    s.teams[m].faab = t.faab;
   }
   s.onWaivers = {};
   s.claims = [];
@@ -1879,7 +1883,7 @@ export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Res
   log(
     s,
     "commish",
-    `Commissioner reset every roster to Yahoo's (Week ${seed.week}). Waivers, claims and open trades were cleared.`,
+    `Commissioner reset every roster and FAAB balance to Yahoo's (Week ${seed.week}). Waivers, claims and open trades were cleared.`,
     now,
   );
   return { ok: true, state: s };

@@ -40,9 +40,9 @@ function ResetRosters() {
   return (
     <Section title="Reset rosters to Yahoo">
       <Typography variant="body2" color="text.secondary">
-        Puts every team&apos;s roster back to what Yahoo has, from the league site&apos;s copy (Week {seed?.week ?? "?"}
-        ). Records, scores, the schedule and FAAB stay. Players on waivers, waiver claims, trade blocks and open trades
-        are cleared.
+        Puts every team&apos;s roster and FAAB back to what Yahoo has, from the league site&apos;s copy (Week{" "}
+        {seed?.week ?? "?"}). Records, scores and the schedule stay. Players on waivers, waiver claims, trade blocks and
+        open trades are cleared.
       </Typography>
       {seed === null && (
         <Typography color="error">public/beta/seed.json is missing. Run npm run beta:seed and deploy.</Typography>
@@ -52,7 +52,11 @@ function ResetRosters() {
         color="warning"
         disabled={busy || !seed}
         onClick={() => {
-          if (!window.confirm("Reset every roster to Yahoo's? Adds, drops and trades made in the beta are undone."))
+          if (
+            !window.confirm(
+              "Reset every roster and FAAB balance to Yahoo's? Adds, drops, trades and FAAB spent in the beta are undone.",
+            )
+          )
             return;
           run("reset-rosters", { seed });
         }}
