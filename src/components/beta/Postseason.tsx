@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
@@ -17,7 +18,7 @@ import { DenseTable, Note, Section, SectionTitle } from "./ui";
 import { useTeamProjection } from "./LeaguePanel";
 import { useOpenMatchup } from "./Matchups";
 import PlayoffTree from "./PlayoffTree";
-import { useBetaBrackets } from "./useBrackets";
+import { useBetaBrackets, type BetaBracketData } from "./useBrackets";
 
 const PLAYOFF_RULES = [
   "The top 6 teams make the playoffs, Weeks 15–17. Seeds 1 and 2 have a bye in Week 15.",
@@ -50,6 +51,30 @@ function Rules({ rules }: { rules: string[] }) {
   );
 }
 
+/**
+ * Opens the page at the Toilet Bowl for a manager who's in it. Everyone else (the playoff teams, visitors,
+ * Second Season, which has no Toilet Bowl) starts at the top. Only as the page opens; after that it stays put.
+ */
+function useOpenAtToiletBowl(brackets: BetaBracketData | null) {
+  const { me } = useBeta();
+  const start = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  const mySeed = brackets?.seeded.find((t) => t.manager === me)?.seed;
+  const first = brackets?.toiletbowl.rounds[0];
+  const inIt =
+    mySeed !== undefined &&
+    !!first &&
+    (!!first.byes?.includes(mySeed) || first.games.some((g) => g.slots.some((s) => "seed" in s && s.seed === mySeed)));
+  useLayoutEffect(() => {
+    if (placed.current || !inIt || !start.current) return;
+    placed.current = true;
+    // Just below the header, which stays on screen.
+    const header = document.querySelector("[data-sticky-header]")?.getBoundingClientRect().height ?? 0;
+    window.scrollTo({ top: start.current.getBoundingClientRect().top + window.scrollY - header - 8 });
+  }, [inIt]);
+  return start;
+}
+
 /** The league site's two brackets, filled in from the beta's own games and scores (src/lib/beta/brackets.ts). */
 export function BetaBrackets({ state }: { state: BetaState }) {
   const { league } = useBeta();
@@ -57,6 +82,7 @@ export function BetaBrackets({ state }: { state: BetaState }) {
   // A game opens the matchup window, for the week being played and earlier ones.
   const openMatchup = useOpenMatchup();
   const canOpen = (week: number) => week <= state.week;
+  const toiletRef = useOpenAtToiletBowl(brackets);
   if (!brackets) return null;
   const { seeded, live, playoffs, toiletbowl } = brackets;
   if (state.ss)
@@ -86,6 +112,7 @@ export function BetaBrackets({ state }: { state: BetaState }) {
         brackets={brackets}
         playoffRules={<Rules rules={PLAYOFF_RULES} />}
         toiletRules={<Rules rules={TOILET_RULES} />}
+        toiletRef={toiletRef}
       />
     );
   return (
@@ -104,7 +131,7 @@ export function BetaBrackets({ state }: { state: BetaState }) {
           <Rules rules={PLAYOFF_RULES} />
         </Box>
       </Box>
-      <Box>
+      <Box ref={toiletRef}>
         <SectionTitle title="Toilet Bowl" meta="Bottom 6 · Weeks 15–17" />
         <BracketView
           bracket={toiletbowl}

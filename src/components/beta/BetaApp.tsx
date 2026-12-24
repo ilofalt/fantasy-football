@@ -525,6 +525,7 @@ function Body({ header }: { header?: ReactNode }) {
     <>
       <Box
         ref={stickyRef}
+        data-sticky-header
         sx={{
           position: "sticky",
           top: 0,

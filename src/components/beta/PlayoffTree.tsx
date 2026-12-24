@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Collapse from "@mui/material/Collapse";
@@ -454,11 +454,14 @@ export default function PlayoffTree({
   brackets,
   playoffRules,
   toiletRules,
+  toiletRef,
 }: {
   state: BetaState;
   brackets: BetaBracketData;
   playoffRules: ReactNode;
   toiletRules: ReactNode;
+  /** Where the Toilet Bowl starts, for opening the page there. */
+  toiletRef?: Ref<HTMLDivElement>;
 }) {
   const { seeded, playoffs, toiletbowl } = brackets;
   const weeks = playoffs.rounds.map((r) => r.week);
@@ -493,10 +496,11 @@ export default function PlayoffTree({
       />
       <Box sx={{ mt: 2 }}>{playoffRules}</Box>
 
+      <Box ref={toiletRef} sx={{ mt: 3 }} />
       <ButtonBase
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        sx={{ mt: 3, mb: 1, py: 1, pr: 1.5, gap: 1, borderRadius: 1, font: "inherit" }}
+        sx={{ mb: 1, py: 1, pr: 1.5, gap: 1, borderRadius: 1, font: "inherit" }}
       >
         <ExpandMoreIcon sx={{ transform: open ? "none" : "rotate(-90deg)", transition: "transform 160ms" }} />
         <Typography component="h3" sx={{ fontSize: "1.15rem", fontWeight: 600 }}>
