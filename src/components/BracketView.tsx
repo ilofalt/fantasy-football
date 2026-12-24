@@ -37,7 +37,7 @@ function slotSeed(slot: Slot): number {
 }
 
 /** Index of the slot that wins: higher score, or the higher seed on a tie. */
-function winnerIndex(game: BracketGame): 0 | 1 | null {
+export function winnerIndex(game: BracketGame): 0 | 1 | null {
   if (!game.scores) return null;
   const [a, b] = game.scores;
   if (a !== b) return a > b ? 0 : 1;

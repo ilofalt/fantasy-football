@@ -16,6 +16,7 @@ import { useBeta } from "./BetaContext";
 import { DenseTable, Note, Section, SectionTitle } from "./ui";
 import { useTeamProjection } from "./LeaguePanel";
 import { useOpenMatchup } from "./Matchups";
+import PlayoffTree from "./PlayoffTree";
 import { useBetaBrackets } from "./useBrackets";
 
 const PLAYOFF_RULES = [
@@ -51,6 +52,7 @@ function Rules({ rules }: { rules: string[] }) {
 
 /** The league site's two brackets, filled in from the beta's own games and scores (src/lib/beta/brackets.ts). */
 export function BetaBrackets({ state }: { state: BetaState }) {
+  const { league } = useBeta();
   const brackets = useBetaBrackets();
   // A game opens the matchup window, for the week being played and earlier ones.
   const openMatchup = useOpenMatchup();
@@ -75,6 +77,16 @@ export function BetaBrackets({ state }: { state: BetaState }) {
           <Rules rules={SECOND_RULES} />
         </Box>
       </Box>
+    );
+  // The beta draws them its own way; the league site keeps the bracket it has.
+  if (!league)
+    return (
+      <PlayoffTree
+        state={state}
+        brackets={brackets}
+        playoffRules={<Rules rules={PLAYOFF_RULES} />}
+        toiletRules={<Rules rules={TOILET_RULES} />}
+      />
     );
   return (
     <Stack spacing={3}>
