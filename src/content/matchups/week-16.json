@@ -1,6 +1,6 @@
 {
   "week": 16,
-  "updated": "2026-12-21",
+  "updated": "2026-12-24",
   "status": "upcoming",
   "note": "Week 16: the playoff semifinals (Matthew vs Nicholas, Ethan vs Zachary), the 5th place game (Jonathan vs lanny), Toilet Bowl Round 2 (Noah vs Chris, Andrew vs Daniel), where the losers move on to the Toilet Bowl, and the 7th place game (Isaiah vs Raymond). Every team's score counts toward the Most Points Race.",
   "matchups": [
@@ -13,23 +13,23 @@
           "record": "12-2",
           "rank": 1,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/18d4a9b4cb747f0c07df01eea83f3057f6b21d00273f645c8eb8e45179904124.png",
-          "projected": 117.55,
+          "projected": 115.37,
           "players": [
             {
               "slot": "QB",
-              "name": "J.J. McCarthy",
-              "nflTeam": "NYG",
+              "name": "Bo Nix",
+              "nflTeam": "DEN",
               "position": "QB",
-              "projected": 16.49,
-              "game": "Mon 6:15 pm @ Det",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VefHYltyVlc6DvdwB8qptQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/11052026/40905.1.png"
+              "projected": 18.19,
+              "game": "Fri 2:30 pm vs Buf",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/vRdyNZoA2MyfhiC1n3Tn4g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40875.1.png"
             },
             {
               "slot": "RB",
               "name": "Kenneth Walker III",
               "nflTeam": "KC",
               "position": "RB",
-              "projected": 18.86,
+              "projected": 18.42,
               "game": "Sun 2:25 pm vs SF",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1fM_9MdRInGpUJ7EhPkuvw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/33996.png"
             },
@@ -38,7 +38,7 @@
               "name": "Jahmyr Gibbs",
               "nflTeam": "DET",
               "position": "RB",
-              "projected": 25.56,
+              "projected": 25.99,
               "game": "Mon 6:15 pm vs NYG",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/PCDSP.rBVSe7sLbUwrAf5w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40059.1.png"
             },
@@ -47,34 +47,34 @@
               "name": "Nico Collins",
               "nflTeam": "HOU",
               "position": "WR",
-              "projected": 11.06,
+              "projected": 10.14,
               "game": "Thu 6:15 pm @ Phi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9m7QHlYUM8K3hdPH0uzFCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33477.2.png"
             },
             {
               "slot": "WR",
-              "name": "Carnell Tate",
-              "nflTeam": "TEN",
+              "name": "DeVonta Smith",
+              "nflTeam": "PHI",
               "position": "WR",
-              "projected": 14.2,
-              "game": "Sun 2:05 pm @ LV",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yKNAiDN2L6fdtmIo0b1txQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42626.1.png"
+              "projected": 10.49,
+              "game": "Thu 6:15 pm vs Hou",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VijS7gY7HFXT8GZWp.hjdQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33398.1.png"
             },
             {
               "slot": "TE",
-              "name": "Cade Otton",
-              "nflTeam": "TB",
+              "name": "Kyle Pitts Sr.",
+              "nflTeam": "ATL",
               "position": "TE",
-              "projected": 5,
-              "game": "Sun 11:00 am @ Atl",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/r4tzrBuC7R7jm4HOJaXtoQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/34062.1.png"
+              "projected": 6.07,
+              "game": "Sun 11:00 am vs TB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ed5fOChgitPsGRk_aAovZw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/33392.1.png"
             },
             {
               "slot": "W/R/T",
               "name": "KC Concepcion Jr.",
               "nflTeam": "CLE",
               "position": "WR",
-              "projected": 10.4,
+              "projected": 10.09,
               "game": "Sun 11:00 am @ Bal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/khWIRW3BZwuWXroFZeBQQw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42646.1.png"
             },
@@ -83,7 +83,7 @@
               "name": "Cairo Santos",
               "nflTeam": "CHI",
               "position": "K",
-              "projected": 8.95,
+              "projected": 8.81,
               "game": "Fri 11:00 am vs GB",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/exhIQXuBPXSN_lBqsC5e5Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/28227.1.png"
             },
@@ -92,25 +92,34 @@
               "name": "Browns",
               "nflTeam": "CLE",
               "position": "DEF",
-              "projected": 7.03,
+              "projected": 7.17,
               "game": "Sun 11:00 am @ Bal",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/browns2025_70.png"
             },
             {
               "slot": "BN",
-              "name": "DeVonta Smith",
-              "nflTeam": "PHI",
+              "name": "Carnell Tate",
+              "nflTeam": "TEN",
               "position": "WR",
-              "projected": 11.28,
-              "game": "Thu 6:15 pm vs Hou",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VijS7gY7HFXT8GZWp.hjdQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33398.1.png"
+              "projected": 6.87,
+              "game": "Sun 2:05 pm @ LV",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yKNAiDN2L6fdtmIo0b1txQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42626.1.png"
+            },
+            {
+              "slot": "BN",
+              "name": "J.J. McCarthy",
+              "nflTeam": "NYG",
+              "position": "QB",
+              "projected": 16.43,
+              "game": "Mon 6:15 pm @ Det",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VefHYltyVlc6DvdwB8qptQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/11052026/40905.1.png"
             },
             {
               "slot": "BN",
               "name": "Emmett Johnson",
               "nflTeam": "KC",
               "position": "RB",
-              "projected": 5.14,
+              "projected": 5.18,
               "game": "Sun 2:25 pm vs SF",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/dIPPSeIqRq5p3Dz180iuBw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/42796.png"
             },
@@ -119,7 +128,7 @@
               "name": "Rachaad White",
               "nflTeam": "WAS",
               "position": "RB",
-              "projected": 3.69,
+              "projected": 3.82,
               "game": "Sat 6:00 pm @ Min",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/BQmlk6TqFc5joD6dYQtzcQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/34047.1.png"
             },
@@ -128,18 +137,9 @@
               "name": "J.K. Dobbins",
               "nflTeam": "JAX",
               "position": "RB",
-              "projected": 5.35,
+              "projected": 5.67,
               "game": "Sun 6:20 pm @ Dal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/d77St_n_vTyi_sehTmN_zQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32725.1.png"
-            },
-            {
-              "slot": "BN",
-              "name": "Bo Nix",
-              "nflTeam": "DEN",
-              "position": "QB",
-              "projected": 17.34,
-              "game": "Fri 2:30 pm vs Buf",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/vRdyNZoA2MyfhiC1n3Tn4g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40875.1.png"
             }
           ]
         },
@@ -148,14 +148,14 @@
           "record": "8-6",
           "rank": 6,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/31dde0cc550a581b65897270db107b4d812f5002ca3964ec895ddc3ed7a8af6d.png",
-          "projected": 102.48,
+          "projected": 112.95,
           "players": [
             {
               "slot": "QB",
               "name": "Brock Purdy",
               "nflTeam": "SF",
               "position": "QB",
-              "projected": 19.84,
+              "projected": 20.17,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UgaM0d2DetzWtw3AKBu2Kw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/34218.1.png"
             },
@@ -164,25 +164,25 @@
               "name": "Christian McCaffrey",
               "nflTeam": "SF",
               "position": "RB",
-              "projected": 17,
+              "projected": 17.85,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H6Xpn4cQmTQMbJAAHipg8g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/30121.1.png"
             },
             {
               "slot": "RB",
-              "name": "Raheim Sanders",
-              "nflTeam": "CLE",
+              "name": "Tank Bigsby",
+              "nflTeam": "PHI",
               "position": "RB",
-              "projected": 4.32,
-              "game": "Sun 11:00 am @ Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jD8mIN6ivon16iON9CGtAw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42139.1.png"
+              "projected": 12.87,
+              "game": "Thu 6:15 pm vs Hou",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Mit_mr89305eKbRDyY_PMQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/40095.1.png"
             },
             {
               "slot": "WR",
               "name": "Garrett Wilson",
               "nflTeam": "NYJ",
               "position": "WR",
-              "projected": 10.31,
+              "projected": 10.62,
               "game": "Sun 11:00 am vs NE",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ce9.EUHemkt.Wc6WQoifKQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33965.1.png"
             },
@@ -191,7 +191,7 @@
               "name": "Zay Flowers",
               "nflTeam": "BAL",
               "position": "WR",
-              "projected": 12.59,
+              "projected": 12.82,
               "game": "Sun 11:00 am vs Cle",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/G0U7zJ8Dz6FfRe3901XdMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40039.1.png"
             },
@@ -200,72 +200,90 @@
               "name": "Brock Bowers",
               "nflTeam": "LV",
               "position": "TE",
-              "projected": 14.67,
+              "projected": 14.56,
               "game": "Sun 2:05 pm vs Ten",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ntwdmIlaVUkZo_6aKa4.ZQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40878.2.png"
             },
             {
               "slot": "W/R/T",
-              "name": "Stefon Diggs",
-              "nflTeam": "WAS",
-              "position": "WR",
-              "projected": 8.35,
-              "game": "Sat 6:00 pm @ Min",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wZwMl1abhoRkD_ur5r9SGg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09022026/28534.2.png"
+              "name": "Quinshon Judkins",
+              "nflTeam": "CLE",
+              "position": "RB",
+              "projected": 8.06,
+              "game": "Sun 11:00 am @ Bal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/T8fDhyIbs2yPyWeteE8pMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08272025/41821.png"
             },
             {
               "slot": "K",
               "name": "Jason Sanders",
               "nflTeam": "NYJ",
               "position": "K",
-              "projected": 8.22,
+              "projected": 8.2,
               "game": "Sun 11:00 am vs NE",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HzcDzgOSsFLYHgqq4nVaeA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/31199.1.png"
             },
             {
               "slot": "DEF",
-              "name": "Buccaneers",
-              "nflTeam": "TB",
+              "name": "Lions",
+              "nflTeam": "DET",
               "position": "DEF",
-              "projected": 7.18,
-              "game": "Sun 11:00 am @ Atl",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20200508/70x70/buccaneers_wbg.png"
+              "projected": 7.8,
+              "game": "Mon 6:15 pm vs NYG",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_DET_wbg.png"
             },
             {
               "slot": "BN",
-              "name": "Quinshon Judkins",
-              "nflTeam": "CLE",
-              "position": "RB",
-              "projected": 7.83,
-              "game": "Sun 11:00 am @ Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/T8fDhyIbs2yPyWeteE8pMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08272025/41821.png"
-            },
-            {
-              "slot": "BN",
-              "name": "Konata Mumpfield",
-              "nflTeam": "LAR",
+              "name": "Stefon Diggs",
+              "nflTeam": "WAS",
               "position": "WR",
-              "projected": 5.66,
-              "game": "Fri 6:15 pm @ Sea",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/y4Dn9KqaL7HmHF4wYq72lg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/42035.2.png"
+              "projected": 8.82,
+              "game": "Sat 6:00 pm @ Min",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wZwMl1abhoRkD_ur5r9SGg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09022026/28534.2.png"
             },
             {
               "slot": "BN",
               "name": "Kaelon Black",
               "nflTeam": "SF",
               "position": "RB",
-              "projected": 4.91,
+              "projected": 4.88,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/fN7jF5prELm9l_PO0KhOAw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42712.1.png"
             },
             {
-              "slot": "IR",
-              "name": "TreVeyon Henderson",
-              "nflTeam": "NE",
+              "slot": "BN",
+              "name": "Brian Robinson Jr.",
+              "nflTeam": "ATL",
               "position": "RB",
-              "projected": 3.89,
-              "game": "Sun 11:00 am @ NYJ",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/M7iXPff0H_kY0laKzK.Knw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41823.1.png"
+              "projected": 8.4,
+              "game": "Sun 11:00 am vs TB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/TIIFYDHIAEKSmJIOuO.CPg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/34054.1.png"
+            },
+            {
+              "slot": "BN",
+              "name": "Xavier Restrepo",
+              "nflTeam": "TEN",
+              "position": "WR",
+              "projected": 7.87,
+              "game": "Sun 2:05 pm @ LV",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/8HiNFPvS3501U4A7BUB3eA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/42368.1.png"
+            },
+            {
+              "slot": "BN",
+              "name": "Buccaneers",
+              "nflTeam": "TB",
+              "position": "DEF",
+              "projected": 8.15,
+              "game": "Sun 11:00 am @ Atl",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20200508/70x70/buccaneers_wbg.png"
+            },
+            {
+              "slot": "IR",
+              "name": "Lamar Jackson",
+              "nflTeam": "BAL",
+              "position": "QB",
+              "projected": 0,
+              "game": "Sun 11:00 am vs Cle",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/P3gP9Qs8jUjmPlextXxE7Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31002.1.png"
             }
           ]
         }
@@ -280,14 +298,14 @@
           "record": "9-5",
           "rank": 2,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/ee2cea8b987c10f1f6219836440ca9788dff3f6f7f820122bd822129d5cc9e05.jpg",
-          "projected": 118.62,
+          "projected": 118.86,
           "players": [
             {
               "slot": "QB",
               "name": "Cam Ward",
               "nflTeam": "TEN",
               "position": "QB",
-              "projected": 20.32,
+              "projected": 19.43,
               "game": "Sun 2:05 pm @ LV",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2EJ.fE_X_eZMXkXuypw31Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/41786.1.png"
             },
@@ -296,61 +314,61 @@
               "name": "Chuba Hubbard",
               "nflTeam": "CAR",
               "position": "RB",
-              "projected": 17.35,
+              "projected": 18.88,
               "game": "Sun 11:00 am @ Pit",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XCiDXF9C1hqmXkx3gIR8hw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/33514.1.png"
             },
             {
               "slot": "RB",
-              "name": "Saquon Barkley",
-              "nflTeam": "PHI",
+              "name": "D'Andre Swift",
+              "nflTeam": "CHI",
               "position": "RB",
-              "projected": 9.96,
-              "game": "Thu 6:15 pm vs Hou",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/g2v5NPMO_Rkm65gtD3OwKA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/30972.1.png"
-            },
-            {
-              "slot": "WR",
-              "name": "Jaxon Smith-Njigba",
-              "nflTeam": "SEA",
-              "position": "WR",
-              "projected": 17.74,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jA4nCo7I90gmoqIi3jgDIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40041.1.png"
+              "projected": 12.66,
+              "game": "Fri 11:00 am vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/roGs_lQG5alSaP2SeMxywg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32705.1.png"
             },
             {
               "slot": "WR",
               "name": "Christian Watson",
               "nflTeam": "GB",
               "position": "WR",
-              "projected": 14.14,
+              "projected": 14.29,
               "game": "Fri 11:00 am @ Chi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cX9Ms5KjYLwfbDdWd9Py8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33989.3.png"
+            },
+            {
+              "slot": "WR",
+              "name": "Anthony Gould",
+              "nflTeam": "IND",
+              "position": "WR",
+              "projected": 9.21,
+              "game": "Sat 2:30 pm vs Cin",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/hf_.bYVcC3phxkb6HvzWVQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41046.1.png"
             },
             {
               "slot": "TE",
               "name": "Sam LaPorta",
               "nflTeam": "DET",
               "position": "TE",
-              "projected": 8.06,
+              "projected": 8,
               "game": "Mon 6:15 pm vs NYG",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IP6ZeArKQmSV5.D0.xEc2A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40064.1.png"
             },
             {
               "slot": "W/R/T",
-              "name": "D'Andre Swift",
-              "nflTeam": "CHI",
-              "position": "RB",
-              "projected": 12.31,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/roGs_lQG5alSaP2SeMxywg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32705.1.png"
+              "name": "Jaxon Smith-Njigba",
+              "nflTeam": "SEA",
+              "position": "WR",
+              "projected": 17.93,
+              "game": "Fri 6:15 pm vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jA4nCo7I90gmoqIi3jgDIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40041.1.png"
             },
             {
               "slot": "K",
               "name": "Chase McLaughlin",
               "nflTeam": "TB",
               "position": "K",
-              "projected": 9.54,
+              "projected": 9.49,
               "game": "Sun 11:00 am @ Atl",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/NiHypl9YBsaKwDAI0fjY9g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/32417.1.png"
             },
@@ -359,25 +377,25 @@
               "name": "Vikings",
               "nflTeam": "MIN",
               "position": "DEF",
-              "projected": 9.2,
+              "projected": 8.97,
               "game": "Sat 6:00 pm vs Was",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_MIN_wbg.png"
             },
             {
               "slot": "BN",
-              "name": "Anthony Gould",
-              "nflTeam": "IND",
+              "name": "Tre Tucker",
+              "nflTeam": "LV",
               "position": "WR",
-              "projected": 8.79,
-              "game": "Sat 2:30 pm vs Cin",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/hf_.bYVcC3phxkb6HvzWVQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41046.1.png"
+              "projected": 9.01,
+              "game": "Sun 2:05 pm vs Ten",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/U2ANwuYhC2PtJ3zhZcEkiw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40114.2.png"
             },
             {
               "slot": "BN",
               "name": "Aaron Jones Sr.",
               "nflTeam": "MIN",
               "position": "RB",
-              "projected": 9.39,
+              "projected": 9.94,
               "game": "Sat 6:00 pm vs Was",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YHof7XUli5llgGtcyMvY0w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08152025/30295.png"
             },
@@ -386,7 +404,7 @@
               "name": "Shedeur Sanders",
               "nflTeam": "CLE",
               "position": "QB",
-              "projected": 17.06,
+              "projected": 16.86,
               "game": "Sun 11:00 am @ Bal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/g.BP_1w8b7e.lsJIwBHxEg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062025/41930.png"
             },
@@ -395,25 +413,25 @@
               "name": "Jawhar Jordan",
               "nflTeam": "HOU",
               "position": "RB",
-              "projected": 9.35,
+              "projected": 9.69,
               "game": "Thu 6:15 pm @ Phi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yKGBLKrwnX1oT.GcAX.jJw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41064.2.png"
             },
             {
               "slot": "BN",
-              "name": "Tre Tucker",
-              "nflTeam": "LV",
+              "name": "Reggie Virgil",
+              "nflTeam": "ARI",
               "position": "WR",
-              "projected": 9.44,
-              "game": "Sun 2:05 pm vs Ten",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/U2ANwuYhC2PtJ3zhZcEkiw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40114.2.png"
+              "projected": 7.43,
+              "game": "Sun 11:00 am @ NO",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WyvboB3BsDWG8hnYQce7wQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/42791.1.png"
             },
             {
               "slot": "IR",
               "name": "Davante Adams",
               "nflTeam": "LAR",
               "position": "WR",
-              "projected": 9.31,
+              "projected": 0,
               "game": "Fri 6:15 pm @ Sea",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wuwanyyS6mGdDgkKED_STA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/27581.png"
             }
@@ -424,23 +442,23 @@
           "record": "8-6",
           "rank": 4,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/b68609c56d6fb49357cb4b1ccce4ff0be9f3d483f3c0fcb88192902049ac413f.jpg",
-          "projected": 102.16,
+          "projected": 111.89,
           "players": [
             {
               "slot": "QB",
-              "name": "Jayden Daniels",
-              "nflTeam": "WAS",
+              "name": "Fernando Mendoza",
+              "nflTeam": "LV",
               "position": "QB",
-              "projected": 18.79,
-              "game": "Sat 6:00 pm @ Min",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UL3KFqmRxR_bw9pSXo72tg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/40896.1.png"
+              "projected": 21.09,
+              "game": "Sun 2:05 pm vs Ten",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/kfM0VCoTirZ4Kyx1cESmYA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/42623.1.png"
             },
             {
               "slot": "RB",
               "name": "James Cook III",
               "nflTeam": "BUF",
               "position": "RB",
-              "projected": 17.22,
+              "projected": 17.63,
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/xqy9bL.KU1oc7YK5TwzjYQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08282024/34019.png"
             },
@@ -449,7 +467,7 @@
               "name": "Tony Pollard",
               "nflTeam": "TEN",
               "position": "RB",
-              "projected": 16.97,
+              "projected": 17.78,
               "game": "Sun 2:05 pm @ LV",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sPyNiCy60p162yHvfCdTyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/31960.1.png"
             },
@@ -458,7 +476,7 @@
               "name": "Malik Nabers",
               "nflTeam": "NYG",
               "position": "WR",
-              "projected": 11.19,
+              "projected": 11.79,
               "game": "Mon 6:15 pm @ Det",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Vep_T0Vpw0yjz1DcCOCEyw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092025/40899.png"
             },
@@ -467,34 +485,34 @@
               "name": "Pat Bryant",
               "nflTeam": "DEN",
               "position": "WR",
-              "projected": 9.65,
+              "projected": 10.83,
               "game": "Fri 2:30 pm vs Buf",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/I2WtxAmzKcXNYp9ll3c9SA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41860.1.png"
             },
             {
               "slot": "TE",
-              "name": "Tommy Tremble",
-              "nflTeam": "CAR",
+              "name": "Tyler Warren",
+              "nflTeam": "IND",
               "position": "TE",
-              "projected": 5.02,
-              "game": "Sun 11:00 am @ Pit",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/gkr0yYgSFYDLg9whsMmnAw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/33471.1.png"
+              "projected": 8.48,
+              "game": "Sat 2:30 pm vs Cin",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1Ni90v7bFbDSyuc6a_yiXQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41799.1.png"
             },
             {
               "slot": "W/R/T",
-              "name": "DK Metcalf",
-              "nflTeam": "PIT",
+              "name": "Jordan Addison",
+              "nflTeam": "MIN",
               "position": "WR",
-              "projected": 7.77,
-              "game": "Sun 11:00 am vs Car",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/I57cfJ_nVj_LKsXp3mJsTQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/31896.1.png"
+              "projected": 8.46,
+              "game": "Sat 6:00 pm vs Was",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Y7IGhHNCrINHXj6XBZzwCA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40042.1.png"
             },
             {
               "slot": "K",
               "name": "Will Reichard",
               "nflTeam": "MIN",
               "position": "K",
-              "projected": 10.36,
+              "projected": 10.41,
               "game": "Sat 6:00 pm vs Was",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cEukM2PnqmY3YnOeBZxX8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41093.1.png"
             },
@@ -503,25 +521,25 @@
               "name": "49ers",
               "nflTeam": "SF",
               "position": "DEF",
-              "projected": 5.19,
+              "projected": 5.42,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SF_wbg.png"
             },
             {
               "slot": "BN",
-              "name": "Tyler Warren",
-              "nflTeam": "IND",
-              "position": "TE",
-              "projected": 8.29,
-              "game": "Sat 2:30 pm vs Cin",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1Ni90v7bFbDSyuc6a_yiXQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41799.1.png"
+              "name": "Jayden Daniels",
+              "nflTeam": "WAS",
+              "position": "QB",
+              "projected": 18.3,
+              "game": "Sat 6:00 pm @ Min",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UL3KFqmRxR_bw9pSXo72tg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/40896.1.png"
             },
             {
               "slot": "BN",
               "name": "Patrick Mahomes",
               "nflTeam": "KC",
               "position": "QB",
-              "projected": 18.71,
+              "projected": 18.14,
               "game": "Sun 2:25 pm vs SF",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L.SVa9bFPxdb0Dc2Yfjnww--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/30123.png"
             },
@@ -530,7 +548,7 @@
               "name": "Antonio Williams",
               "nflTeam": "WAS",
               "position": "WR",
-              "projected": 5.52,
+              "projected": 6.6,
               "game": "Sat 6:00 pm @ Min",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WvM5L2d9j6.RISnaXNbkSA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/42693.1.png"
             },
@@ -539,25 +557,16 @@
               "name": "Jakobi Meyers",
               "nflTeam": "JAX",
               "position": "WR",
-              "projected": 8.69,
+              "projected": 8.36,
               "game": "Sun 6:20 pm @ Dal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/x0K._52GADNHz3AzpuaoRQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/32231.1.png"
             },
             {
               "slot": "BN",
-              "name": "Josh Williams",
-              "nflTeam": "TB",
-              "position": "RB",
-              "projected": 3.27,
-              "game": "Sun 11:00 am @ Atl",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.mN_ReJbNZkHw0NTokTLgw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42086.1.png"
-            },
-            {
-              "slot": "IR",
               "name": "Bucky Irving",
               "nflTeam": "TB",
               "position": "RB",
-              "projected": 16.18,
+              "projected": 0.05,
               "game": "Sun 11:00 am @ Atl",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t_fJrPw4deR2iWuJ3vEGEQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/40993.1.png"
             }
@@ -575,14 +584,14 @@
           "record": "8-6",
           "rank": 3,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/9da2acbd06a9ac7451801b77a9d360bdde466f46ef6db38f1546fca01a64db15.jpg",
-          "projected": 110.55,
+          "projected": 109.9,
           "players": [
             {
               "slot": "QB",
               "name": "Joe Burrow",
               "nflTeam": "CIN",
               "position": "QB",
-              "projected": 24.19,
+              "projected": 24.61,
               "game": "Sat 2:30 pm @ Ind",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qtTPVzlY705viHHlJe5wyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32671.1.png"
             },
@@ -591,7 +600,7 @@
               "name": "Rhamondre Stevenson",
               "nflTeam": "NE",
               "position": "RB",
-              "projected": 14.14,
+              "projected": 13.98,
               "game": "Sun 11:00 am @ NYJ",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jHh55_pKrHmVjTUF48On5A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/33508.1.png"
             },
@@ -600,7 +609,7 @@
               "name": "Derrick Henry",
               "nflTeam": "BAL",
               "position": "RB",
-              "projected": 16.25,
+              "projected": 14.65,
               "game": "Sun 11:00 am vs Cle",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sAYIRfQn53U_P1VcXpVacQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/29279.1.png"
             },
@@ -609,7 +618,7 @@
               "name": "Drake London",
               "nflTeam": "ATL",
               "position": "WR",
-              "projected": 12.6,
+              "projected": 11.31,
               "game": "Sun 11:00 am vs TB",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/OaHpVBJC8j5qItj1jR.Frg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/33963.1.png"
             },
@@ -618,7 +627,7 @@
               "name": "Tee Higgins",
               "nflTeam": "CIN",
               "position": "WR",
-              "projected": 13.81,
+              "projected": 14.33,
               "game": "Sat 2:30 pm @ Ind",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ofGXHU_Cic05_a0NV4mZiQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32703.1.png"
             },
@@ -627,7 +636,7 @@
               "name": "Dalton Kincaid",
               "nflTeam": "BUF",
               "position": "TE",
-              "projected": 7.24,
+              "projected": 6.68,
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/CD3c6azq1OZSAVcdJR69NA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40048.1.png"
             },
@@ -636,7 +645,7 @@
               "name": "Khalil Shakir",
               "nflTeam": "BUF",
               "position": "WR",
-              "projected": 8.53,
+              "projected": 9.44,
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/KNvOJi8zA5YAA_IIadw0Ig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/34104.1.png"
             },
@@ -645,7 +654,7 @@
               "name": "Eddy Pineiro",
               "nflTeam": "SF",
               "position": "K",
-              "projected": 8.73,
+              "projected": 8.72,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tA62nkJNEOpjgz.4_iX2Qw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/31482.1.png"
             },
@@ -654,7 +663,7 @@
               "name": "Commanders",
               "nflTeam": "WAS",
               "position": "DEF",
-              "projected": 5.06,
+              "projected": 6.18,
               "game": "Sat 6:00 pm @ Min",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20220202/70x70/washington_wbg.png"
             },
@@ -663,7 +672,7 @@
               "name": "Samaje Perine",
               "nflTeam": "CIN",
               "position": "RB",
-              "projected": 8.99,
+              "projected": 9.86,
               "game": "Sat 2:30 pm @ Ind",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/S4eXpT1oooPg8Xsn6OEVLA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30227.1.png"
             },
@@ -672,7 +681,7 @@
               "name": "Elic Ayomanor",
               "nflTeam": "TEN",
               "position": "WR",
-              "projected": 7.43,
+              "projected": 9.13,
               "game": "Sun 2:05 pm @ LV",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0HKCLAAycmGLRX67vUVruQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/41904.1.png"
             },
@@ -681,7 +690,7 @@
               "name": "Baker Mayfield",
               "nflTeam": "TB",
               "position": "QB",
-              "projected": 16.92,
+              "projected": 17.43,
               "game": "Sun 11:00 am @ Atl",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Wh9vKiLHdsmJae0C7KQSzw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08262026/30971.1.png"
             },
@@ -690,7 +699,7 @@
               "name": "Brandon Aubrey",
               "nflTeam": "DAL",
               "position": "K",
-              "projected": 10.02,
+              "projected": 10.09,
               "game": "Sun 6:20 pm vs Jax",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IvpYgh5kW3ar7.d0LjEJYw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40819.1.png"
             },
@@ -699,7 +708,7 @@
               "name": "Bills",
               "nflTeam": "BUF",
               "position": "DEF",
-              "projected": 6.38,
+              "projected": 6.26,
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BUF_wbg.png"
             }
@@ -710,14 +719,14 @@
           "record": "8-6",
           "rank": 5,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/eac37b75f6b133b0b51749f0afa071c350003497e0a6c6a84bfd12ccdedca067.jpg",
-          "projected": 106.98,
+          "projected": 112.12,
           "players": [
             {
               "slot": "QB",
               "name": "Jordan Love",
               "nflTeam": "GB",
               "position": "QB",
-              "projected": 18.9,
+              "projected": 19.53,
               "game": "Fri 11:00 am @ Chi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/C.1PAs9HQXu6GnNTwhJwYA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/32696.3.png"
             },
@@ -726,7 +735,7 @@
               "name": "Bijan Robinson",
               "nflTeam": "ATL",
               "position": "RB",
-              "projected": 17.47,
+              "projected": 14.1,
               "game": "Sun 11:00 am vs TB",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Fc4OwPfnrDgeS9dZuAbYOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40055.1.png"
             },
@@ -735,7 +744,7 @@
               "name": "Sean Tucker",
               "nflTeam": "TB",
               "position": "RB",
-              "projected": 9.36,
+              "projected": 18.44,
               "game": "Sun 11:00 am @ Atl",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/T0WolbXtHQO8tIKhIkq_og--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/40742.1.png"
             },
@@ -744,7 +753,7 @@
               "name": "Jameson Williams",
               "nflTeam": "DET",
               "position": "WR",
-              "projected": 11.61,
+              "projected": 11.96,
               "game": "Mon 6:15 pm vs NYG",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/aDKe_Tlsi1xjQ5edQbr_EQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33967.1.png"
             },
@@ -753,7 +762,7 @@
               "name": "Jalen Coker",
               "nflTeam": "CAR",
               "position": "WR",
-              "projected": 9.43,
+              "projected": 9.08,
               "game": "Sun 11:00 am @ Pit",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/No4DicRM_BAfE4b.dQJKRw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/41293.1.png"
             },
@@ -762,7 +771,7 @@
               "name": "Travis Kelce",
               "nflTeam": "KC",
               "position": "TE",
-              "projected": 8.86,
+              "projected": 9.16,
               "game": "Sun 2:25 pm vs SF",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0b8UyhErqKde7JU9b1h3Ig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/26686.png"
             },
@@ -771,7 +780,7 @@
               "name": "Chase Brown",
               "nflTeam": "CIN",
               "position": "RB",
-              "projected": 12.81,
+              "projected": 11.73,
               "game": "Sat 2:30 pm @ Ind",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/i7nHIVJWMsuqdFJ6IrdPBg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40196.1.png"
             },
@@ -780,7 +789,7 @@
               "name": "Cam Little",
               "nflTeam": "JAX",
               "position": "K",
-              "projected": 11.01,
+              "projected": 11.08,
               "game": "Sun 6:20 pm @ Dal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/on6hKDsB153RTyIf_frwIg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/41062.1.png"
             },
@@ -789,7 +798,7 @@
               "name": "Broncos",
               "nflTeam": "DEN",
               "position": "DEF",
-              "projected": 7.53,
+              "projected": 7.04,
               "game": "Fri 2:30 pm vs Buf",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_DEN_wbg.png"
             },
@@ -798,7 +807,7 @@
               "name": "Justice Hill",
               "nflTeam": "BAL",
               "position": "RB",
-              "projected": 6.96,
+              "projected": 8.33,
               "game": "Sun 11:00 am vs Cle",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/p58KqF5azV3CNYst3bIMjA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31945.1.png"
             },
@@ -807,7 +816,7 @@
               "name": "Rashee Rice",
               "nflTeam": "KC",
               "position": "WR",
-              "projected": 7.81,
+              "projected": 7.27,
               "game": "Sun 2:25 pm vs SF",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/nSsbtBoO7Jxecz.5jr6UBA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40084.png"
             },
@@ -816,7 +825,7 @@
               "name": "Kyren Williams",
               "nflTeam": "LAR",
               "position": "RB",
-              "projected": 9.06,
+              "projected": 7.85,
               "game": "Fri 6:15 pm @ Sea",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_efyERCaTk3wJ88993aVYg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/34120.png"
             },
@@ -825,7 +834,7 @@
               "name": "Bryce Young",
               "nflTeam": "CAR",
               "position": "QB",
-              "projected": 17.53,
+              "projected": 17.97,
               "game": "Sun 11:00 am @ Pit",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Rh.LhUWOb8O1zHr1ruZGtQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/40029.1.png"
             },
@@ -834,7 +843,7 @@
               "name": "Jaylen Waddle",
               "nflTeam": "DEN",
               "position": "WR",
-              "projected": 8.04,
+              "projected": 7.91,
               "game": "Fri 2:30 pm vs Buf",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uuM2cNmHUn9P3p9C2azJIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33394.1.png"
             }
@@ -851,14 +860,14 @@
           "record": "4-10",
           "rank": 12,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/a10ad5ba8256675acd2b6907590e73a2f1f91128b0bc61fe6abbfeb7ca2be7be.jpg",
-          "projected": 104.86,
+          "projected": 105.54,
           "players": [
             {
               "slot": "QB",
               "name": "Kirk Cousins",
               "nflTeam": "MIN",
               "position": "QB",
-              "projected": 17.65,
+              "projected": 17.66,
               "game": "Sat 6:00 pm vs Was",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UMMJr2svGP2.sSADJTemOg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/25812.2.png"
             },
@@ -867,7 +876,7 @@
               "name": "Jonah Coleman",
               "nflTeam": "DEN",
               "position": "RB",
-              "projected": 13.16,
+              "projected": 13.26,
               "game": "Fri 2:30 pm vs Buf",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LFVkSeb.TD0pK59U41FKTA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42730.1.png"
             },
@@ -876,7 +885,7 @@
               "name": "Ashton Jeanty",
               "nflTeam": "LV",
               "position": "RB",
-              "projected": 15.74,
+              "projected": 15.97,
               "game": "Sun 2:05 pm vs Ten",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1kcn3.j_B8pc3JXYP.3gig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07282025/41791.png"
             },
@@ -885,7 +894,7 @@
               "name": "Justin Jefferson",
               "nflTeam": "MIN",
               "position": "WR",
-              "projected": 14.75,
+              "projected": 14.36,
               "game": "Sat 6:00 pm vs Was",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/RvKt9sm6pclsE6CsXvq3UQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/32692.1.png"
             },
@@ -894,7 +903,7 @@
               "name": "Ladd McConkey",
               "nflTeam": "LAC",
               "position": "WR",
-              "projected": 11.15,
+              "projected": 10.78,
               "game": "Sun 11:00 am @ Mia",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/SM7Fte17PHmcn_2La8fGZw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/40908.1.png"
             },
@@ -903,7 +912,7 @@
               "name": "AJ Barner",
               "nflTeam": "SEA",
               "position": "TE",
-              "projected": 4.69,
+              "projected": 4.83,
               "game": "Fri 6:15 pm vs LAR",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WV_EHSoNlLIEXkpQXr_g9Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/41001.1.png"
             },
@@ -912,7 +921,7 @@
               "name": "Travis Etienne Jr.",
               "nflTeam": "NO",
               "position": "RB",
-              "projected": 13.02,
+              "projected": 12.81,
               "game": "Sun 11:00 am vs Ari",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/h64TG.MvQ.HoYMyqJXQuDA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/03102026/33413.2.png"
             },
@@ -921,7 +930,7 @@
               "name": "Tyler Bass",
               "nflTeam": "BUF",
               "position": "K",
-              "projected": 9.33,
+              "projected": 9.46,
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/6rhO.c6RYesAOy8p2nA8jA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32858.1.png"
             },
@@ -930,7 +939,7 @@
               "name": "Jaguars",
               "nflTeam": "JAX",
               "position": "DEF",
-              "projected": 5.37,
+              "projected": 6.41,
               "game": "Sun 6:20 pm @ Dal",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_JAX_wbg.png"
             },
@@ -939,7 +948,7 @@
               "name": "Emeka Egbuka",
               "nflTeam": "TB",
               "position": "WR",
-              "projected": 7.49,
+              "projected": 7.31,
               "game": "Sun 11:00 am @ Atl",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/veQQ7_WdFWqfvXuAaG2bGg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/41804.1.png"
             },
@@ -948,7 +957,7 @@
               "name": "Colston Loveland",
               "nflTeam": "CHI",
               "position": "TE",
-              "projected": 6.75,
+              "projected": 6.52,
               "game": "Fri 11:00 am vs GB",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9dxFQ1IBJ4n7klzX2TdZzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41795.1.png"
             },
@@ -957,7 +966,7 @@
               "name": "Mike Washington Jr.",
               "nflTeam": "LV",
               "position": "RB",
-              "projected": 6.84,
+              "projected": 7.31,
               "game": "Sun 2:05 pm vs Ten",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/07lKhl4HlbxGMksFt5xYZw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08262026/42744.1.png"
             },
@@ -966,7 +975,7 @@
               "name": "Justin Herbert",
               "nflTeam": "LAC",
               "position": "QB",
-              "projected": 18.39,
+              "projected": 18.79,
               "game": "Sun 11:00 am @ Mia",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/byIGLt4z3h6EGzB.pMFzeA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/32676.1.png"
             },
@@ -975,7 +984,7 @@
               "name": "Texans",
               "nflTeam": "HOU",
               "position": "DEF",
-              "projected": 10.59,
+              "projected": 9.26,
               "game": "Thu 6:15 pm @ Phi",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_HOU_wbg.png"
             },
@@ -995,14 +1004,14 @@
           "record": "6-8",
           "rank": 8,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/946e6d12786b3be39a664fdac35f2db6b75f112c4c2e387b07d7bbb90e8c03a1.jpg",
-          "projected": 106.36,
+          "projected": 116.64,
           "players": [
             {
               "slot": "QB",
               "name": "Caleb Williams",
               "nflTeam": "CHI",
               "position": "QB",
-              "projected": 20.1,
+              "projected": 20.23,
               "game": "Fri 11:00 am vs GB",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/65gBgXYuk4saVTHN94CeyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08012025/40900.png"
             },
@@ -1011,7 +1020,7 @@
               "name": "Blake Corum",
               "nflTeam": "LAR",
               "position": "RB",
-              "projected": 14.68,
+              "projected": 16.45,
               "game": "Fri 6:15 pm @ Sea",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/5a6hIg2qglHh1bWZFao1lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/40962.png"
             },
@@ -1020,7 +1029,7 @@
               "name": "Jonathan Taylor",
               "nflTeam": "IND",
               "position": "RB",
-              "projected": 15.29,
+              "projected": 15.44,
               "game": "Sat 2:30 pm vs Cin",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/zuiKxPE8DUWpzg6AFg_LMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/32711.1.png"
             },
@@ -1029,7 +1038,7 @@
               "name": "DJ Moore",
               "nflTeam": "BUF",
               "position": "WR",
-              "projected": 10.45,
+              "projected": 11.19,
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/enBlc6ox7K_nhcQE8xcRag--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30994.1.png"
             },
@@ -1038,7 +1047,7 @@
               "name": "Parker Washington",
               "nflTeam": "JAX",
               "position": "WR",
-              "projected": 14.22,
+              "projected": 15.12,
               "game": "Sun 6:20 pm @ Dal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t.q_GJqhGMTvqiGd.JSLsQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/40234.1.png"
             },
@@ -1047,7 +1056,7 @@
               "name": "Trey McBride",
               "nflTeam": "ARI",
               "position": "TE",
-              "projected": 11.11,
+              "projected": 11.07,
               "game": "Sun 11:00 am @ NO",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/b_yclnF4onLBwlDxXZ6WTw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/34010.1.png"
             },
@@ -1056,34 +1065,34 @@
               "name": "Harrison Wallace III",
               "nflTeam": "ARI",
               "position": "WR",
-              "projected": 7.06,
+              "projected": 7.81,
               "game": "Sun 11:00 am @ NO",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/D6hgtNV65G1l6kQIxKgNrA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/42979.1.png"
             },
             {
               "slot": "K",
-              "name": "Spencer Shrader",
-              "nflTeam": "IND",
+              "name": "Matt Gay",
+              "nflTeam": "LV",
               "position": "K",
-              "projected": 8.55,
-              "game": "Sat 2:30 pm vs Cin",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/vsXNwj6O0WXlylq25QusDg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41499.1.png"
+              "projected": 9.86,
+              "game": "Sun 2:05 pm vs Ten",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yV.zuCUWwIreX5UeqDqxLw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/31977.2.png"
             },
             {
               "slot": "DEF",
-              "name": "Chiefs",
-              "nflTeam": "KC",
+              "name": "Saints",
+              "nflTeam": "NO",
               "position": "DEF",
-              "projected": 4.9,
-              "game": "Sun 2:25 pm vs SF",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_KC_wbg.png"
+              "projected": 9.47,
+              "game": "Sun 11:00 am vs Ari",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/Saints_wbg_70.png"
             },
             {
               "slot": "BN",
               "name": "Jacory Croskey-Merritt",
               "nflTeam": "WAS",
               "position": "RB",
-              "projected": 9.72,
+              "projected": 9.38,
               "game": "Sat 6:00 pm @ Min",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tQP_KAUCNQAYafyDOw_d9w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/42010.1.png"
             },
@@ -1092,7 +1101,7 @@
               "name": "Deebo Samuel Sr.",
               "nflTeam": "SF",
               "position": "WR",
-              "projected": 8.3,
+              "projected": 7.75,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UVIA8bxR9egkY7hiFc5wXQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/10062026/31868.1.png"
             },
@@ -1101,18 +1110,27 @@
               "name": "Josh Downs",
               "nflTeam": "KC",
               "position": "WR",
-              "projected": 7.8,
+              "projected": 7.11,
               "game": "Sun 2:25 pm vs SF",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UTjgrWo7g.i1QGYH.2_9Pw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40126.1.png"
             },
             {
-              "slot": "IR",
+              "slot": "BN",
               "name": "Ollie Gordon II",
               "nflTeam": "MIA",
               "position": "RB",
-              "projected": 10.08,
+              "projected": 10.82,
               "game": "Sun 11:00 am vs LAC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/zEvNVKPHAw1w96BuLNinQg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08272025/41969.png"
+            },
+            {
+              "slot": "IR",
+              "name": "Puka Nacua",
+              "nflTeam": "LAR",
+              "position": "WR",
+              "projected": 0,
+              "game": "Fri 6:15 pm @ Sea",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7jLRKfsNcQR_7yniN3O3qA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40168.2.png"
             }
           ]
         }
@@ -1127,14 +1145,14 @@
           "record": "5-9",
           "rank": 11,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/ed17bcc6c9ea53336061eece8894a01ed47a344026a66ed61e4e59b69da9256b.png",
-          "projected": 111.92,
+          "projected": 105.21,
           "players": [
             {
               "slot": "QB",
               "name": "C.J. Stroud",
               "nflTeam": "HOU",
               "position": "QB",
-              "projected": 19.21,
+              "projected": 17.16,
               "game": "Thu 6:15 pm @ Phi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H_L47a3uZzJ8m4PfZufl9g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40030.2.png"
             },
@@ -1143,7 +1161,7 @@
               "name": "Jaylen Warren",
               "nflTeam": "PIT",
               "position": "RB",
-              "projected": 15.79,
+              "projected": 13.37,
               "game": "Sun 11:00 am vs Car",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/J.Hyqa9biAW0Tt1RJj1NMg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/34447.1.png"
             },
@@ -1152,7 +1170,7 @@
               "name": "Breece Hall",
               "nflTeam": "NYJ",
               "position": "RB",
-              "projected": 13.03,
+              "projected": 11.25,
               "game": "Sun 11:00 am vs NE",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WbN1FS1ZAdXWIXo0oSFxZQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33991.1.png"
             },
@@ -1161,7 +1179,7 @@
               "name": "Mike Evans",
               "nflTeam": "SF",
               "position": "WR",
-              "projected": 9.81,
+              "projected": 10.54,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HXCRwTTk2E.5ZSQzXvxwrQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/27535.1.png"
             },
@@ -1170,7 +1188,7 @@
               "name": "CeeDee Lamb",
               "nflTeam": "DAL",
               "position": "WR",
-              "projected": 16.47,
+              "projected": 16.3,
               "game": "Sun 6:20 pm vs Jax",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.hWXrlc.IjsX7QNBSsu6yg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32687.1.png"
             },
@@ -1179,7 +1197,7 @@
               "name": "Harold Fannin Jr.",
               "nflTeam": "CLE",
               "position": "TE",
-              "projected": 8.32,
+              "projected": 8.64,
               "game": "Sun 11:00 am @ Bal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IAmZRHH4XdpLnT0lbZYrLw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062025/41877.png"
             },
@@ -1188,7 +1206,7 @@
               "name": "Woody Marks",
               "nflTeam": "HOU",
               "position": "RB",
-              "projected": 11.25,
+              "projected": 10.63,
               "game": "Thu 6:15 pm @ Phi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0Jvq.WPJiyVPVCKZ5JuRhw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41902.2.png"
             },
@@ -1206,7 +1224,7 @@
               "name": "Ravens",
               "nflTeam": "BAL",
               "position": "DEF",
-              "projected": 9.28,
+              "projected": 8.56,
               "game": "Sun 11:00 am vs Cle",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BAL_wbg.png"
             },
@@ -1215,7 +1233,7 @@
               "name": "Denzel Boston",
               "nflTeam": "CLE",
               "position": "WR",
-              "projected": 8.57,
+              "projected": 8.35,
               "game": "Sun 11:00 am @ Bal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/lCctj7SK9d1BOKUPP8Fl1Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42661.1.png"
             },
@@ -1224,7 +1242,7 @@
               "name": "Jordyn Tyson",
               "nflTeam": "NO",
               "position": "WR",
-              "projected": 6.47,
+              "projected": 6.98,
               "game": "Sun 11:00 am vs Ari",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/NXB7Zsb4d4dMDPth5Wm0JA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/42630.1.png"
             },
@@ -1233,7 +1251,7 @@
               "name": "Chig Okonkwo",
               "nflTeam": "WAS",
               "position": "TE",
-              "projected": 5.59,
+              "projected": 5.44,
               "game": "Sat 6:00 pm @ Min",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ha2MH0zndF_PuqqAuWeA3w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/34099.1.png"
             },
@@ -1242,7 +1260,7 @@
               "name": "Romeo Doubs",
               "nflTeam": "NE",
               "position": "WR",
-              "projected": 6.57,
+              "projected": 6.19,
               "game": "Sun 11:00 am @ NYJ",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/nrkfvwH2CdlEyjwRfpEOFw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/34088.1.png"
             },
@@ -1251,7 +1269,7 @@
               "name": "Eagles",
               "nflTeam": "PHI",
               "position": "DEF",
-              "projected": 4.93,
+              "projected": 5.29,
               "game": "Thu 6:15 pm vs Hou",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_PHI_wbg.png"
             },
@@ -1260,7 +1278,7 @@
               "name": "Jeremiyah Love",
               "nflTeam": "ARI",
               "position": "RB",
-              "projected": 9.16,
+              "projected": 0,
               "game": "Sun 11:00 am @ NO",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/bQkFtmZRqeM_c_v2535pNw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/42625.1.png"
             }
@@ -1271,41 +1289,41 @@
           "record": "5-9",
           "rank": 10,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/3295eab9fe54fba048324e81262121028ea3f472e817db1818e36d927ce92f73.jpg",
-          "projected": 102.56,
+          "projected": 109.03,
           "players": [
             {
               "slot": "QB",
-              "name": "Sam Darnold",
-              "nflTeam": "SEA",
+              "name": "Dak Prescott",
+              "nflTeam": "DAL",
               "position": "QB",
-              "projected": 14.97,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cLjlikN815.jgbgHSRky8w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/30973.1.png"
-            },
-            {
-              "slot": "RB",
-              "name": "Zach Charbonnet",
-              "nflTeam": "SEA",
-              "position": "RB",
-              "projected": 13.89,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FUzpWbCA9GufNY26pt995g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40075.1.png"
+              "projected": 20.95,
+              "game": "Sun 6:20 pm vs Jax",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/O_wS.yoM_0RXSSOR6YtkCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/29369.1.png"
             },
             {
               "slot": "RB",
               "name": "Tyler Allgeier",
               "nflTeam": "ARI",
               "position": "RB",
-              "projected": 8.15,
+              "projected": 9.73,
               "game": "Sun 11:00 am @ NO",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9loO0rf6.yNx1lR20M1xlQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/34107.1.png"
+            },
+            {
+              "slot": "RB",
+              "name": "Emanuel Wilson",
+              "nflTeam": "SEA",
+              "position": "RB",
+              "projected": 12.45,
+              "game": "Fri 6:15 pm vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HY2Op8F_0Paf5syF8PjfvA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40707.1.png"
             },
             {
               "slot": "WR",
               "name": "Ja'Marr Chase",
               "nflTeam": "CIN",
               "position": "WR",
-              "projected": 15.89,
+              "projected": 16.38,
               "game": "Sat 2:30 pm @ Ind",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L2ywVadSCcTZDzIcAfP65A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33393.1.png"
             },
@@ -1314,7 +1332,7 @@
               "name": "Luther Burden III",
               "nflTeam": "CHI",
               "position": "WR",
-              "projected": 10.73,
+              "projected": 10.9,
               "game": "Fri 11:00 am vs GB",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/m3k9p9Bw6NeaHyvarZA6Mw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41824.1.png"
             },
@@ -1323,7 +1341,7 @@
               "name": "T.J. Hockenson",
               "nflTeam": "MIN",
               "position": "TE",
-              "projected": 8.63,
+              "projected": 8.47,
               "game": "Sat 6:00 pm vs Was",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/SK6Xw4hJotLbKiNTPWmrwg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/31840.1.png"
             },
@@ -1332,7 +1350,7 @@
               "name": "George Pickens",
               "nflTeam": "DAL",
               "position": "WR",
-              "projected": 12.37,
+              "projected": 12.63,
               "game": "Sun 6:20 pm vs Jax",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FF5wFq.eSYkme5nBU83GFw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072025/34007.png"
             },
@@ -1341,7 +1359,7 @@
               "name": "Jake Bates",
               "nflTeam": "DET",
               "position": "K",
-              "projected": 10.1,
+              "projected": 10.13,
               "game": "Mon 6:15 pm vs NYG",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qRpuRIUYodfJMji6U3QBnQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40835.1.png"
             },
@@ -1350,43 +1368,43 @@
               "name": "Seahawks",
               "nflTeam": "SEA",
               "position": "DEF",
-              "projected": 7.83,
+              "projected": 7.39,
               "game": "Fri 6:15 pm vs LAR",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SEA_wbg.png"
+            },
+            {
+              "slot": "BN",
+              "name": "Zach Charbonnet",
+              "nflTeam": "SEA",
+              "position": "RB",
+              "projected": 6.9,
+              "game": "Fri 6:15 pm vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FUzpWbCA9GufNY26pt995g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40075.1.png"
+            },
+            {
+              "slot": "BN",
+              "name": "Sam Darnold",
+              "nflTeam": "SEA",
+              "position": "QB",
+              "projected": 15.5,
+              "game": "Fri 6:15 pm vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cLjlikN815.jgbgHSRky8w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/30973.1.png"
             },
             {
               "slot": "BN",
               "name": "Rashid Shaheed",
               "nflTeam": "SEA",
               "position": "WR",
-              "projected": 7.35,
+              "projected": 6.9,
               "game": "Fri 6:15 pm vs LAR",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uWOYrxR8kCw.pZkeVLm.hQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/34659.1.png"
-            },
-            {
-              "slot": "BN",
-              "name": "Emanuel Wilson",
-              "nflTeam": "SEA",
-              "position": "RB",
-              "projected": 6.43,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HY2Op8F_0Paf5syF8PjfvA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40707.1.png"
-            },
-            {
-              "slot": "BN",
-              "name": "Dak Prescott",
-              "nflTeam": "DAL",
-              "position": "QB",
-              "projected": 20.47,
-              "game": "Sun 6:20 pm vs Jax",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/O_wS.yoM_0RXSSOR6YtkCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/29369.1.png"
             },
             {
               "slot": "BN",
               "name": "Rico Dowdle",
               "nflTeam": "PIT",
               "position": "RB",
-              "projected": 9.11,
+              "projected": 9.47,
               "game": "Sun 11:00 am vs Car",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_avEFgL69wFWWAFFonuayw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/33100.1.png"
             },
@@ -1395,7 +1413,7 @@
               "name": "Joe Mixon",
               "nflTeam": "SEA",
               "position": "RB",
-              "projected": 1.29,
+              "projected": 0.76,
               "game": "Fri 6:15 pm vs LAR",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/AY1RoZF9Mibw9ObRJ0urbw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/30161.png"
             }
@@ -1413,23 +1431,23 @@
           "record": "6-8",
           "rank": 7,
           "logoUrl": "https://s.yimg.com/ep/cx/blendr/v2/image-football-trophy-png_1721174536245.png",
-          "projected": 115.16,
+          "projected": 121.06,
           "players": [
             {
               "slot": "QB",
-              "name": "Geno Smith",
-              "nflTeam": "NYJ",
+              "name": "Trevor Lawrence",
+              "nflTeam": "JAX",
               "position": "QB",
-              "projected": 16.88,
-              "game": "Sun 11:00 am vs NE",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jb37yUXqcunu7SdqohX7eA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/26662.1.png"
+              "projected": 21.13,
+              "game": "Sun 6:20 pm @ Dal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/rwUnBjPJUZ3SJvV9yXTxyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/33389.1.png"
             },
             {
               "slot": "RB",
               "name": "Omarion Hampton",
               "nflTeam": "LAC",
               "position": "RB",
-              "projected": 13.84,
+              "projected": 14.47,
               "game": "Sun 11:00 am @ Mia",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/l1DUNH.6zantjOg14jD34A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/41807.1.png"
             },
@@ -1438,7 +1456,7 @@
               "name": "Bhayshul Tuten",
               "nflTeam": "JAX",
               "position": "RB",
-              "projected": 16.54,
+              "projected": 16.37,
               "game": "Sun 6:20 pm @ Dal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/r4ZkCUMVovtP2OvbqjUgvQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/41900.1.png"
             },
@@ -1447,7 +1465,7 @@
               "name": "Tetairoa McMillan",
               "nflTeam": "CAR",
               "position": "WR",
-              "projected": 11.25,
+              "projected": 11.8,
               "game": "Sun 11:00 am @ Pit",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yQ5O8EHujdH9P6XnQSNkrg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/41793.1.png"
             },
@@ -1456,7 +1474,7 @@
               "name": "Matthew Golden",
               "nflTeam": "GB",
               "position": "WR",
-              "projected": 15.13,
+              "projected": 15.28,
               "game": "Fri 11:00 am @ Chi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2C9lfpyx_3qIuPAXmjr77Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41808.1.png"
             },
@@ -1465,7 +1483,7 @@
               "name": "George Kittle",
               "nflTeam": "SF",
               "position": "TE",
-              "projected": 9.53,
+              "projected": 10.1,
               "game": "Sun 2:25 pm @ KC",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tdF4SLdC1nQnH1VcBatMwA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/30259.1.png"
             },
@@ -1474,7 +1492,7 @@
               "name": "Josh Jacobs",
               "nflTeam": "GB",
               "position": "RB",
-              "projected": 14.96,
+              "projected": 14.8,
               "game": "Fri 11:00 am @ Chi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HuJ.GKzpejEagnN0Kwpvzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31856.3.png"
             },
@@ -1483,7 +1501,7 @@
               "name": "Brandon McManus",
               "nflTeam": "LAR",
               "position": "K",
-              "projected": 7.7,
+              "projected": 7.73,
               "game": "Fri 6:15 pm @ Sea",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YgmsOHasltOzdHOyFlILUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/11202026/27120.1.png"
             },
@@ -1492,25 +1510,25 @@
               "name": "Chargers",
               "nflTeam": "LAC",
               "position": "DEF",
-              "projected": 9.33,
+              "projected": 9.38,
               "game": "Sun 11:00 am @ Mia",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20200508/70x70/chargers_wbg.png"
             },
             {
               "slot": "BN",
-              "name": "Trevor Lawrence",
-              "nflTeam": "JAX",
+              "name": "Geno Smith",
+              "nflTeam": "NYJ",
               "position": "QB",
-              "projected": 21.51,
-              "game": "Sun 6:20 pm @ Dal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/rwUnBjPJUZ3SJvV9yXTxyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/33389.1.png"
+              "projected": 17.05,
+              "game": "Sun 11:00 am vs NE",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jb37yUXqcunu7SdqohX7eA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/26662.1.png"
             },
             {
               "slot": "BN",
               "name": "Kyle Monangai",
               "nflTeam": "CHI",
               "position": "RB",
-              "projected": 9.38,
+              "projected": 9.59,
               "game": "Fri 11:00 am vs GB",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Z9eUvNTkHmAe6.wGST2vqg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/42025.1.png"
             },
@@ -1519,7 +1537,7 @@
               "name": "Adonai Mitchell",
               "nflTeam": "NYJ",
               "position": "WR",
-              "projected": 7.15,
+              "projected": 6.98,
               "game": "Sun 11:00 am vs NE",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/..7FeoNiaS_FAyjJ3mihKQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/11132025/40915.png"
             },
@@ -1528,7 +1546,7 @@
               "name": "Braelon Allen",
               "nflTeam": "NYJ",
               "position": "RB",
-              "projected": 10.1,
+              "projected": 11.55,
               "game": "Sun 11:00 am vs NE",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.67IWzsDJ0Ftb8peWFdObg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/40981.1.png"
             },
@@ -1537,7 +1555,7 @@
               "name": "RJ Harvey",
               "nflTeam": "DEN",
               "position": "RB",
-              "projected": 8.28,
+              "projected": 9.01,
               "game": "Fri 2:30 pm vs Buf",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XEJImYiyCkI.Kkn5HlaDOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41845.1.png"
             }
@@ -1548,14 +1566,14 @@
           "record": "5-9",
           "rank": 9,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/f5febe9c9870c42f87c486d4d421b9a9ee9fe08bd9e75347bab3ef109e13810c.jpg",
-          "projected": 113,
+          "projected": 107.59,
           "players": [
             {
               "slot": "QB",
               "name": "Josh Allen",
               "nflTeam": "BUF",
               "position": "QB",
-              "projected": 22.44,
+              "projected": 23.66,
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yJviiBf4TwVs43MdEBTaLg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30977.1.png"
             },
@@ -1564,7 +1582,7 @@
               "name": "Javonte Williams",
               "nflTeam": "DAL",
               "position": "RB",
-              "projected": 14,
+              "projected": 14.03,
               "game": "Sun 6:20 pm vs Jax",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UDLXCkijWP5.D_I.S1_aXg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33423.1.png"
             },
@@ -1573,52 +1591,52 @@
               "name": "Cam Skattebo",
               "nflTeam": "NYG",
               "position": "RB",
-              "projected": 10.33,
+              "projected": 10.76,
               "game": "Mon 6:15 pm @ Det",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7Li6DZAU3kaYPAD7oMe.dw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41922.1.png"
-            },
-            {
-              "slot": "WR",
-              "name": "Amon-Ra St. Brown",
-              "nflTeam": "DET",
-              "position": "WR",
-              "projected": 15.16,
-              "game": "Mon 6:15 pm vs NYG",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/loXDliFxc63Kh71PKQ4wCA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07312025/33500.png"
             },
             {
               "slot": "WR",
               "name": "Chris Olave",
               "nflTeam": "NO",
               "position": "WR",
-              "projected": 12.35,
+              "projected": 12.75,
               "game": "Sun 11:00 am vs Ari",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/QaQZHH4HXF_OyDMZuMMUPw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/33966.1.png"
+            },
+            {
+              "slot": "WR",
+              "name": "Rome Odunze",
+              "nflTeam": "CHI",
+              "position": "WR",
+              "projected": 11.24,
+              "game": "Fri 11:00 am vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jX2d8qjYhnL9CjToyPfDoA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40901.1.png"
             },
             {
               "slot": "TE",
               "name": "Isaiah Likely",
               "nflTeam": "NYG",
               "position": "TE",
-              "projected": 10.28,
+              "projected": 9.91,
               "game": "Mon 6:15 pm @ Det",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/QjSQUK1XUL6BclnhPMD5lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/34095.1.png"
             },
             {
               "slot": "W/R/T",
-              "name": "Rome Odunze",
-              "nflTeam": "CHI",
-              "position": "WR",
-              "projected": 10.46,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jX2d8qjYhnL9CjToyPfDoA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40901.1.png"
+              "name": "Audric Estime",
+              "nflTeam": "NO",
+              "position": "RB",
+              "projected": 7.05,
+              "game": "Sun 11:00 am vs Ari",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Wrb3jsE5wOdSbvE7iSIcIg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41019.1.png"
             },
             {
               "slot": "K",
               "name": "Ka'imi Fairbairn",
               "nflTeam": "HOU",
               "position": "K",
-              "projected": 9.26,
+              "projected": 9.07,
               "game": "Thu 6:15 pm @ Phi",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.zdwqRqqw89gaOLR.iJBUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/29792.png"
             },
@@ -1627,34 +1645,34 @@
               "name": "Jets",
               "nflTeam": "NYJ",
               "position": "DEF",
-              "projected": 8.72,
+              "projected": 9.12,
               "game": "Sun 11:00 am vs NE",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/jets2025_wbg_70.png"
+            },
+            {
+              "slot": "BN",
+              "name": "Amon-Ra St. Brown",
+              "nflTeam": "DET",
+              "position": "WR",
+              "projected": 14.42,
+              "game": "Mon 6:15 pm vs NYG",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/loXDliFxc63Kh71PKQ4wCA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07312025/33500.png"
             },
             {
               "slot": "BN",
               "name": "Jordan Mason",
               "nflTeam": "MIN",
               "position": "RB",
-              "projected": 9.38,
+              "projected": 9.09,
               "game": "Sat 6:00 pm vs Was",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/20Hcid2aVdmrjmdG5ej7Lw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/34320.1.png"
-            },
-            {
-              "slot": "BN",
-              "name": "Audric Estime",
-              "nflTeam": "NO",
-              "position": "RB",
-              "projected": 6.1,
-              "game": "Sun 11:00 am vs Ari",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Wrb3jsE5wOdSbvE7iSIcIg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41019.1.png"
             },
             {
               "slot": "BN",
               "name": "Jared Goff",
               "nflTeam": "DET",
               "position": "QB",
-              "projected": 19.92,
+              "projected": 19.59,
               "game": "Mon 6:15 pm vs NYG",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LjtqC324pOusqUWuIkssHQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/29235.1.png"
             },
@@ -1663,7 +1681,7 @@
               "name": "Isiah Pacheco",
               "nflTeam": "DET",
               "position": "RB",
-              "projected": 2.45,
+              "projected": 2.14,
               "game": "Mon 6:15 pm vs NYG",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7wLtYRa5pqAcX9CATxSk3w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/34207.1.png"
             },

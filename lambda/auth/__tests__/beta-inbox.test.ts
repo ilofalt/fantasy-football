@@ -12,7 +12,21 @@ import type { AuthStore } from "../core";
 
 jest.mock("../beta-games", () => ({ startedTeams: async () => new Set() }));
 jest.mock("../beta-live", () => ({ getLive: async () => null }));
-jest.mock("../beta-news", () => ({ ...jest.requireActual("../beta-news"), loadInjuries: async () => ({}) }));
+// Everyone in an IR spot in the seed (Yahoo's rosters) is on IR, as on Yahoo: a healthy player there would
+// block the claims this test makes.
+jest.mock("../beta-news", () => {
+  const actual = jest.requireActual("../beta-news");
+  const rosters = Object.values(jest.requireActual("../../../public/beta/seed.json").teams) as {
+    roster: { name: string; slot: string }[];
+  }[];
+  const injuries = Object.fromEntries(
+    rosters
+      .flatMap((t) => t.roster)
+      .filter((r) => r.slot === "IR")
+      .map((r) => [actual.nameKey(r.name), { status: "Injured Reserve", detail: "", comment: "" }]),
+  );
+  return { ...actual, loadInjuries: async () => injuries };
+});
 
 let store: AuthStore;
 const state = async (): Promise<BetaState> => (await store.getBeta())!.state;
