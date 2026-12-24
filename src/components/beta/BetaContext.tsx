@@ -42,7 +42,8 @@ import {
   type ChatTargetInput,
 } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
-import { playerKey, type LivePoints } from "@/lib/live/types";
+import { finalLine, liveLine, playerKey, type LivePoints } from "@/lib/live/types";
+import type { GameStats } from "./StatsPopover";
 import { useLivePoints } from "@/lib/live/liveStore";
 import { setPushIdentity, subscribePush } from "@/lib/push/socket";
 import { COMMISSIONER } from "@/content/managers";
@@ -93,6 +94,8 @@ interface BetaContextValue {
   projOf: (p: BetaPlayer) => number | null;
   /** Points this week for a rostered player, or null if his game hasn't started. */
   pointsOf: (p: BetaPlayer) => number | null;
+  /** His game and stat line this week once it's started (live or over), for the popup on his points. */
+  statsOf: (p: BetaPlayer) => GameStats | null;
   /** True once his NFL game has kicked off this week: he's locked in his slot and can't be dropped. */
   lockedOf: (p: BetaPlayer) => boolean;
   /** An NFL team's game this week (opponent, kickoff, status); "bye" if it has none, "out" if it's out of the
@@ -452,6 +455,24 @@ export default function BetaProvider({
     [live, state, league],
   );
 
+  const statsOf = useCallback(
+    (p: BetaPlayer): GameStats | null => {
+      if (!live || !state || !liveNow(state, live)) return null;
+      const game = live.games[p.team];
+      if (!game || game.state === "pre" || game.unscored) return null;
+      const entry = p.pos === "DEF" ? live.defenses[p.team] : live.players[playerKey(p.name, p.team)];
+      return {
+        name: p.name,
+        pos: p.pos,
+        team: p.team,
+        game: liveLine(game) ?? finalLine(game) ?? game.detail,
+        box: entry?.box,
+        line: entry?.line ?? "",
+      };
+    },
+    [live, state],
+  );
+
   const lockedOf = useCallback(
     (p: BetaPlayer) => {
       if (!live || !state || !liveNow(state, live)) return false;
@@ -520,6 +541,7 @@ export default function BetaProvider({
     photoOf,
     projOf,
     pointsOf,
+    statsOf,
     chat: shownChat,
     chatLoaded,
     chatArchived,

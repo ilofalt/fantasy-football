@@ -20,6 +20,7 @@ import Typography from "@mui/material/Typography";
 import { loadSeasonStats, type SeasonStats } from "@/lib/beta/client";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
+import StatsPoints from "./StatsPopover";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag } from "./PlayerNews";
 import { Empty, Section } from "./ui";
@@ -156,6 +157,7 @@ function PhoneRow({
   actions: ReactNode;
   groups: Group[];
 }) {
+  const { statsOf } = useBeta();
   const shown = new Set(groups.map((g) => g.label));
   const lines = PHONE_LINES.filter((l) => shown.has(l.group))
     .map((l) => ({
@@ -233,7 +235,13 @@ function PhoneRow({
             color: big === null ? "text.secondary" : undefined,
           }}
         >
-          {fmt(big, digits)}
+          {key === "wk" ? (
+            <StatsPoints points={big} stats={statsOf(p)}>
+              {fmt(big, digits)}
+            </StatsPoints>
+          ) : (
+            fmt(big, digits)
+          )}
         </Typography>
         <Typography noWrap color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1, maxWidth: 56 }}>
           {sortLabel}
@@ -286,6 +294,7 @@ export default function PlayerGrid({
   // also drop completions, yards after catch and fumbles lost from the position views.
   const theme = useTheme();
   const lg = useMediaQuery(theme.breakpoints.up("lg"));
+  const { statsOf } = useBeta();
   const mixed = pos === "ALL" || pos === "FLEX";
   const SMALL_SCREEN_SKIP = ["completions", "receivingYardsAfterCatch", "fumblesLost"];
   const groups = GROUPS.filter((g) => g.for.includes(pos))
@@ -489,7 +498,13 @@ export default function PlayerGrid({
                         color: c.id === "fpts" ? "primary.main" : undefined,
                       }}
                     >
-                      {shown(p, g, c)}
+                      {c.id === "wk" ? (
+                        <StatsPoints points={value(p, "wk")} stats={statsOf(p)}>
+                          {shown(p, g, c)}
+                        </StatsPoints>
+                      ) : (
+                        shown(p, g, c)
+                      )}
                     </TableCell>
                   )),
                 )}

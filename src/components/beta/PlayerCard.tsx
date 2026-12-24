@@ -24,6 +24,7 @@ import ResponsiveDialog, { SideRoom } from "@/components/ResponsiveDialog";
 import { clearDay, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
 import { liveNow, posTeam } from "@/lib/beta/rules";
 import LiveGameBox from "@/components/LiveGameBox";
+import StatsPoints from "./StatsPopover";
 import PlayerStatTable from "@/components/PlayerStatTable";
 import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile } from "@/lib/beta/client";
 import type { BetaPlayer, BetaSeed, LogEntry, Pos } from "@/lib/beta/types";
@@ -291,8 +292,22 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
 }
 
 function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInput | null; onClose: () => void }) {
-  const { league, me, state, live, injuryOf, espnIdOf, photoOf, pointsOf, projOf, lockedOf, gameOf, run, busy } =
-    useBeta();
+  const {
+    league,
+    me,
+    state,
+    live,
+    injuryOf,
+    espnIdOf,
+    photoOf,
+    pointsOf,
+    statsOf,
+    projOf,
+    lockedOf,
+    gameOf,
+    run,
+    busy,
+  } = useBeta();
   // The league site is open to everyone, so it reads the public copies.
   const open = !!league;
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
@@ -409,7 +424,17 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
               variant={owner ? "outlined" : "filled"}
             />
             <InjuryTag p={p} />
-            {pts !== null && <Chip size="small" color="primary" label={`${pts.toFixed(2)} pts this week`} />}
+            {pts !== null && (
+              <Chip
+                size="small"
+                color="primary"
+                label={
+                  <StatsPoints points={pts} stats={statsOf(p)}>
+                    {pts.toFixed(2)} pts this week
+                  </StatsPoints>
+                }
+              />
+            )}
             {pts === null && proj !== null && (
               <Chip size="small" variant="outlined" label={`${proj.toFixed(2)} projected this week`} />
             )}

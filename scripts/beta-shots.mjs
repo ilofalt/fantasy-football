@@ -9,6 +9,8 @@
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
 //   npm run beta:shots -- team --problem    # a starter benched, so My Team shows a lineup problem
 //   npm run beta:shots -- team --notice     # a sample stat-correction alert at the top of every tab
+//   npm run beta:shots -- team matchups --live   # this week's games half in progress, half final, and
+//                                                # the stat-line popup on a player's points opened
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
 // and a dev server on port 3100 (its build in .next-shots), so a `npm run dev` you already have
@@ -39,12 +41,73 @@ const args = process.argv.slice(2);
 const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
 const PROBLEM = args.includes("--problem");
 const NOTICE = args.includes("--notice");
+const LIVE = args.includes("--live");
 const tabArgs = args.filter((a) => !a.startsWith("--"));
 const tabs = tabArgs.length ? tabArgs : ["team", "players", "waivers"];
 // --as=Name: whose account the pictures are taken from (default Isaiah).
 const AS = args.find((a) => a.startsWith("--as="))?.slice(5) ?? "Isaiah";
 // The weekly recap and the "get the app" prompt open by themselves; mark them as already closed.
 const RECAP_WEEK = Number(readFileSync("src/content/recaps.ts", "utf8").match(/RECAP_WEEK = (\d+)/)?.[1] ?? 0);
+
+/**
+ * --live: ESPN's real live file for this week with every game started (the first half of them in the 3rd
+ * quarter, the rest final) and a made-up stat line for every player. Each line's points are what the
+ * league's rules give it (src/lib/live/breakdown.ts), so the popup on a player's points adds up.
+ */
+const SAMPLE = {
+  QB: [
+    "245 Pass Yds, 2 Pass TD, 1 Int, 18 Rush Yds, 1 Rush 1st Downs",
+    "21/32, 245 yds, 2 TD, 1 INT · 4 car, 18 yds",
+    19.1,
+  ],
+  RB: [
+    "72 Rush Yds, 1 Rush TD, 4 Rush 1st Downs, 23 Rec Yds, 1 Rec 1st Downs",
+    "16 car, 72 yds, 1 TD · 3 tgt, 2 rec, 23 yds",
+    18,
+  ],
+  WR: ["84 Rec Yds, 1 Rec TD, 4 Rec 1st Downs", "9 tgt, 6 rec, 84 yds, 1 TD", 16.4],
+  TE: ["41 Rec Yds, 2 Rec 1st Downs, 1 Fum Lost", "5 tgt, 4 rec, 41 yds · 1 fum lost", 3.1],
+  K: ["87 FG Yds, 1 FG Missed, 3 PAT Made", "FG 2/3, XP 3/3", 10.7],
+  DEF: ["3 Sack, 1 Int, 6 TFL, 2 3 and Outs, 17 Pts Allow, 312 Yds Allow", undefined, 6],
+};
+async function liveFile() {
+  const live = await (await fetch("https://ff.isaiahofalt.com/data/live-points.json")).json();
+  // playerKey() in src/lib/live/types.ts.
+  const key = (name, team) =>
+    `${name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[.'’-]/g, "")
+      .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim()}|${team === "WSH" ? "WAS" : team.toUpperCase()}`;
+  const teams = Object.keys(live.games).sort();
+  teams.forEach((t, i) => {
+    const g = live.games[t];
+    const on = i < teams.length / 2;
+    Object.assign(
+      g,
+      on ? { state: "in", detail: "Q3 4:12", period: 3, clock: 252 } : { state: "post", detail: "Final" },
+    );
+    g.score ??= 17 + (i % 3) * 7;
+    g.oppScore ??= 14 + (i % 2) * 10;
+  });
+  const pool = [
+    ...JSON.parse(readFileSync("public/beta/players.json", "utf8")),
+    ...Object.values(JSON.parse(readFileSync("public/beta/seed.json", "utf8")).teams).flatMap((t) => t.roster),
+  ];
+  for (const p of pool) {
+    const sample = SAMPLE[p.pos];
+    if (!sample || !live.games[p.team]) continue;
+    const [line, box, points] = sample;
+    const entry = { name: p.name, team: p.team, points, line, ...(box ? { box } : {}) };
+    if (p.pos === "DEF") live.defenses[p.team] = entry;
+    else live.players[key(p.name, p.team)] = entry;
+  }
+  live.updatedAt = new Date().toISOString();
+  return live;
+}
 
 const consoleErrors = new Set();
 const children = [];
@@ -67,6 +130,34 @@ function stopAll() {
 }
 process.on("exit", stopAll);
 process.on("SIGINT", () => process.exit(130));
+
+/**
+ * --live: taps the first player's points on the screen, photographs his stat-line popup and checks that
+ * its stats add up to the points tapped, then closes it.
+ */
+async function statsPopup(page, name, check, shots) {
+  const button = page.locator('[aria-haspopup="dialog"][aria-label*="See his stat line"]').locator("visible=true");
+  const count = await button.count();
+  check(count > 0, count ? `${count} players' points open a stat line` : "no player's points open a stat line");
+  if (!count) return;
+  await button.first().click();
+  const pop = page.getByRole("dialog", { name: /stat line/ });
+  await pop.waitFor({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const sums = await pop.evaluate((el) => ({
+    rows: [...el.querySelectorAll("[data-stat-points]")].map((c) => Number(c.getAttribute("data-stat-points"))),
+    total: Number(el.querySelector("[data-stat-total]")?.getAttribute("data-stat-total")),
+  }));
+  const added = Math.round(sums.rows.reduce((s, v) => s + v, 0) * 100) / 100;
+  check(
+    sums.rows.length > 0 && Math.abs(added - sums.total) < 0.005,
+    `stat line popup: ${sums.rows.length} stats add to ${added}, points ${sums.total}`,
+  );
+  await page.screenshot({ path: `${OUT}/stats-${name}.png` });
+  shots.push(`${OUT}/stats-${name}.png`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+}
 
 async function waitFor(url, child, what, ms = 180_000) {
   const until = Date.now() + ms;
@@ -267,6 +358,10 @@ async function main() {
         await route.fulfill({ response: res, json: body });
       });
     }
+    if (LIVE) {
+      const live = await liveFile();
+      await page.route("**/data/live-points.json*", (route) => route.fulfill({ json: live }));
+    }
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     // Console errors (React warnings and the like) are listed after the checks, without failing them.
@@ -342,6 +437,24 @@ async function main() {
       await page.screenshot({ path: `${base}.png` });
       await page.screenshot({ path: `${base}-full.png`, fullPage: true });
       shots.push(`${base}.png`, `${base}-full.png`);
+      // --live: tap the first player's points for his stat line, and check its stats add up to them.
+      // The popup is only in the beta for now: the league site's pages (home, site:*) keep plain points.
+      if (LIVE && (tab === "home" || tab.startsWith("site:"))) {
+        const n = await page.locator('[aria-label*="See his stat line"]').count();
+        check(n === 0, n ? `${n} points open a stat line on the league site` : "the league site keeps plain points");
+      } else if (LIVE && tab === "players") {
+        // Desktop has a column of this week's points; a phone's list shows the column it's sorted by, so
+        // there the points are tapped on the player's card.
+        if (device === "desktop") await statsPopup(page, `players-${device}`, check, shots);
+        await page.locator('button[aria-label^="Open "]').locator("visible=true").first().click();
+        await page.waitForTimeout(800);
+        await statsPopup(page, `card-${device}`, check, shots);
+        // On desktop the card is a side panel, which Escape leaves open; a phone's card closes on Escape.
+        const closePanel = page.getByRole("button", { name: "Close player" }).locator("visible=true");
+        if (await closePanel.count()) await closePanel.first().click();
+        else await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
+      } else if (LIVE && tab !== "matchups") await statsPopup(page, `${tab}-${device}`, check, shots);
       // --card="Player Name": on the Players tab, also open that player's window at its History tab.
       if (tab === "players" && CARD) {
         await page.getByText(CARD, { exact: true }).locator("visible=true").first().click();
@@ -417,6 +530,7 @@ async function main() {
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/matchup-${device}.png` });
         shots.push(`${OUT}/matchup-${device}.png`);
+        if (LIVE) await statsPopup(page, `matchup-${device}`, check, shots);
         if (device === "desktop") {
           // A player in the matchup opens in the side panel, on top, with the window moved left out from under it.
           await sheet.locator('button[aria-label^="Open "]').first().click();
@@ -492,7 +606,8 @@ async function main() {
         await page.waitForTimeout(300);
       }
       // My Team: the best projected lineup's preview, from "Best lineup" (or "Fix" when there are lineup problems).
-      if (tab === "team") {
+      // (Not with --live: every game has started, so there's no lineup left to set.)
+      if (tab === "team" && !LIVE) {
         const problems = await page.locator('[data-testid="lineup-problems"]').locator("visible=true").count();
         const open = page
           .getByRole("button", { name: problems ? "Fix" : "Best lineup" })
@@ -605,7 +720,8 @@ async function main() {
         }
       }
       // Phones: tapping a starter's slot opens the swap sheet, which lists who he can trade places with.
-      if (tab === "team" && device === "phone") {
+      // (Not with --live: every game has started, so the lineup is locked.)
+      if (tab === "team" && device === "phone" && !LIVE) {
         await page.locator('button[aria-label^="Move "]').locator("visible=true").nth(1).click();
         const sheet = page.getByRole("dialog");
         await sheet.waitFor({ timeout: 5000 }).catch(() => {});

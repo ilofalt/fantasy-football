@@ -34,6 +34,7 @@ import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, isEliminated, MatchupStrip } from "./Matchups";
+import StatsPoints from "./StatsPopover";
 import VsRank from "./VsRank";
 import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
@@ -60,7 +61,8 @@ const SECTIONS: { label: string; slots: readonly string[] }[] = [
 ];
 
 export default function TeamPanel() {
-  const { league, me, state, run, busy, pointsOf, projOf, injuryOf, injuriesLoaded, lockedOf, gameOf } = useBeta();
+  const { league, me, state, run, busy, pointsOf, statsOf, projOf, injuryOf, injuriesLoaded, lockedOf, gameOf } =
+    useBeta();
   const { value: statOf } = useStatValue();
   const names = useSlotNames();
   const [viewing, setViewing] = useState(me ?? "");
@@ -567,7 +569,9 @@ export default function TeamPanel() {
                             {cell(projOf(r))}
                           </TableCell>
                           <TableCell align="right" sx={{ fontWeight: 700 }}>
-                            {cell(pointsOf(r), 2)}
+                            <StatsPoints points={pointsOf(r)} stats={statsOf(r)}>
+                              {cell(pointsOf(r), 2)}
+                            </StatsPoints>
                           </TableCell>
                           <TableCell align="right">{cell(statOf(r, "fpts"))}</TableCell>
                           {mine && (
@@ -905,7 +909,11 @@ export default function TeamPanel() {
                       }}
                     >
                       {p !== null ? (
-                        <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{p.toFixed(2)}</Typography>
+                        <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>
+                          <StatsPoints points={p} stats={statsOf(r)}>
+                            {p.toFixed(2)}
+                          </StatsPoints>
+                        </Typography>
                       ) : (
                         <>
                           <Typography

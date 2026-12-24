@@ -46,6 +46,7 @@ import type { NflGame } from "@/lib/beta/client";
 import { finalLine, liveLine, playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
+import StatsPoints, { type GameStats } from "./StatsPopover";
 import LiveFreshness from "./LiveFreshness";
 import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
@@ -233,6 +234,8 @@ interface Row {
   /** Game time, live clock, "Final" or "Bye". */
   status: string;
   line: string;
+  /** His game and stat line, for the popup on his points (once his game has started). */
+  stats?: GameStats | null;
 }
 
 interface Side {
@@ -277,7 +280,7 @@ function useSides(
   managers: [string, string],
   game: ScheduleGame | null,
 ): { sides: [Side, Side]; loading: boolean } {
-  const { state, live, pointsOf, projOf, gameOf } = useBeta();
+  const { state, live, pointsOf, statsOf, projOf, gameOf } = useBeta();
   const score = useTeamScore();
   const projection = useTeamProjection();
   const fromYahoo = game?.source === "yahoo";
@@ -299,6 +302,9 @@ function useSides(
         proj: p.projected,
         status: "",
         line: p.statLine,
+        stats: p.statLine
+          ? { name: p.name, pos: p.position, team: p.nflTeam, game: `Week ${week}`, line: p.statLine }
+          : null,
       }));
       return {
         manager: m,
@@ -317,6 +323,7 @@ function useSides(
         proj: null,
         status: "",
         line: e.line ?? "",
+        stats: e.line ? { name: e.name, pos: e.pos, team: e.team, game: `Week ${week}`, line: e.line } : null,
       }));
       return { manager: m, total: done, proj: null, left: null, final: true, rows: rows ?? null };
     }
@@ -343,6 +350,7 @@ function useSides(
               return e?.box ?? e?.line ?? "";
             })()
           : "",
+        stats: started ? statsOf(r) : null,
       };
     });
     const pr = projection(week, m);
@@ -658,7 +666,17 @@ function Points({ row, other, showProj, align }: { row: Row; other: Row; showPro
   return (
     <Box sx={{ textAlign: align, fontVariantNumeric: "tabular-nums" }}>
       <Typography sx={{ fontWeight: ahead ? 800 : 500, fontSize: { xs: "0.85rem", sm: "0.95rem" } }}>
-        {row.p ? (row.points === null ? "–" : row.points.toFixed(2)) : ""}
+        {row.p ? (
+          row.points === null ? (
+            "–"
+          ) : (
+            <StatsPoints points={row.points} stats={row.stats}>
+              {row.points.toFixed(2)}
+            </StatsPoints>
+          )
+        ) : (
+          ""
+        )}
       </Typography>
       {showProj && row.p && row.proj !== null && (
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.1 }}>

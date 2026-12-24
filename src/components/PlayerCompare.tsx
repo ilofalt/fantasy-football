@@ -130,19 +130,25 @@ export default function PlayerCompare({
       </Box>
       {players.length < MAX_COMPARE && picker && <Box sx={{ px: { xs: 1.5, sm: 3 }, pb: 1 }}>{picker}</Box>}
       <Box sx={{ px: { xs: 1, sm: 3 }, pb: 2, overflowY: "auto" }}>
-        {/* Who's being compared: picture, name, position and team, who has him. */}
+        {/* Who's being compared: picture, name, position and team, who has him. On a wider screen it gets room
+            above (inside it, so it keeps it while stuck to the top on scroll) and below, before the first section. */}
         <Box
           sx={{
             display: "grid",
             gridTemplateColumns: cols,
             columnGap: { xs: 0.5, sm: 1 },
             alignItems: "end",
-            pb: 1,
+            pt: { xs: 0, sm: 2 },
+            pb: { xs: 1, sm: 1.5 },
+            mb: { xs: 0, sm: 1 },
             borderBottom: 2,
             borderColor: "divider",
             position: "sticky",
             top: 0,
             bgcolor: "background.paper",
+            // A desktop dialog in dark mode is a shade lighter than the page (MUI's elevation overlay): match
+            // it, so the row doesn't show as a darker box. The phone sheet has no overlay.
+            backgroundImage: { sm: "var(--Paper-overlay)" },
             zIndex: 1,
           }}
         >
@@ -150,15 +156,28 @@ export default function PlayerCompare({
           {players.map((p) => (
             <Stack
               key={p.id}
-              spacing={0.25}
+              spacing={{ xs: 0.25, sm: 0.5 }}
               sx={{ alignItems: "center", textAlign: "center", minWidth: 0, position: "relative" }}
               data-testid="compare-player"
             >
+              {/* On a phone the X sits in the column's corner; wider, it's a small badge on the corner of the
+                  56px picture (centered in the column), so it reads as belonging to that player. */}
               <IconButton
                 aria-label={`Remove ${p.name}`}
                 size="small"
                 onClick={() => onRemove(p.id)}
-                sx={{ position: "absolute", top: -4, right: { xs: -6, sm: 0 }, p: 0.25 }}
+                sx={{
+                  position: "absolute",
+                  top: { xs: -4, sm: -8 },
+                  right: { xs: -6, sm: "calc(50% - 40px)" },
+                  p: 0.25,
+                  zIndex: 1,
+                  bgcolor: { sm: "background.paper" },
+                  border: { xs: 0, sm: 1 },
+                  borderColor: "divider",
+                  boxShadow: { xs: 0, sm: 1 },
+                  "&:hover": { bgcolor: { sm: "action.hover" } },
+                }}
               >
                 <CloseIcon sx={{ fontSize: 14 }} />
               </IconButton>
