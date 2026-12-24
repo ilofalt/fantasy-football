@@ -3,7 +3,7 @@ name: Deploy
 on:
   push:
     branches: [main]
-  # Run it again by hand from the Actions tab (for example after a terraform apply).
+  # Run it again by hand from the Actions tab.
   workflow_dispatch:
 
 permissions:
@@ -72,9 +72,9 @@ jobs:
             (cd "$dir" && zip -X -q "../$2.zip" index.mjs)
             local new old
             new=$(openssl dgst -sha256 -binary "$dir.zip" | base64)
-            # A function Terraform hasn't made yet (terraform apply comes first) is skipped, not an error.
+            # A function Terraform hasn't made yet is skipped: the infra job below makes it, code included.
             if ! old=$(aws lambda get-function-configuration --function-name "$fn" --query CodeSha256 --output text 2>/dev/null); then
-              echo "$fn: doesn't exist yet (run terraform apply), skipped"
+              echo "$fn: doesn't exist yet (the infra job makes it), skipped"
               return
             fi
             if [ "$new" = "$old" ]; then
@@ -89,3 +89,65 @@ jobs:
           # The every-minute job runs the same code as the auth function, in its own function (infra/tick.tf).
           deploy fantasy-football-tick auth
           deploy fantasy-football-scoreboard scoreboard
+
+  # Applies infra/ when it has changed. After the site, so an infrastructure problem never holds back a
+  # site deploy. This log is public, so it lists what changes but not the values.
+  infra:
+    needs: deploy
+    runs-on: ubuntu-latest
+    # One at a time, and never stopped halfway.
+    concurrency:
+      group: terraform
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      # Terraform reads the Lambdas' bundles, for making a new one. It never updates an existing one's code.
+      - run: npm ci && npm run build:lambda
+        working-directory: .
+
+      # v4, pinned: this job can change the AWS account.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: "^1.10.0"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::522400670446:role/fantasy-football-terraform
+          aws-region: us-east-1
+
+      - run: terraform init -input=false
+
+      # alert_email is set in infra/terraform.tfvars, which isn't in git. The address in use is in the state.
+      - name: Keep the alarm email
+        run: |
+          set -euo pipefail
+          email=$(terraform state pull | jq -r '[.resources[] | select(.type == "aws_sns_topic_subscription" and .name == "alerts_email") | .instances[].attributes.endpoint][0] // ""')
+          if [ -n "$email" ]; then
+            echo "::add-mask::$email"
+            echo "TF_VAR_alert_email=$email" >> "$GITHUB_ENV"
+          fi
+
+      - name: Plan
+        run: |
+          set -euo pipefail
+          terraform plan -input=false -lock-timeout=5m -out=tfplan > /dev/null
+          terraform show -json tfplan > "$RUNNER_TEMP/plan.json"
+          changes='.resource_changes[]? | select(.mode == "managed" and .change.actions != ["no-op"])'
+          jq -r "$changes | \"\(.change.actions | join(\" then \")): \(.address)\"" "$RUNNER_TEMP/plan.json"
+          # Deleting or replacing anything (the table, the bucket, the CDN) is only ever done by hand.
+          if jq -e "[$changes | select(.change.actions | index(\"delete\"))] | length > 0" "$RUNNER_TEMP/plan.json" > /dev/null; then
+            echo "::error::Nothing was applied: this would delete or replace something. If that's meant, run terraform apply on your own computer."
+            exit 1
+          fi
+
+      - run: terraform apply -input=false -lock-timeout=5m tfplan

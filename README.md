@@ -31,7 +31,9 @@ Other scripts:
 
 Hosting is AWS: S3 (private bucket) behind CloudFront (CDN + HTTPS), with Route 53 for DNS and ACM for the TLS certificate. Everything is defined as Terraform in [`infra/`](infra/), with state stored remotely in S3 (same state bucket as [isaiahofalt-website](https://github.com/ilofalt/isaiahofalt-website), separate key).
 
-This stack does **not** own the `isaiahofalt.com` Route 53 hosted zone or the account's GitHub OIDC provider — both belong to the isaiahofalt-website stack and are looked up here as data sources. This stack only adds the `ff` records, its own certificate, bucket, distribution, and deploy role.
+This stack does **not** own the `isaiahofalt.com` Route 53 hosted zone or the account's GitHub OIDC provider — both belong to the isaiahofalt-website stack and are looked up here as data sources. This stack only adds the `ff` records, its own certificate, bucket, distribution, and the two roles GitHub Actions uses.
+
+Every push to `main` applies it, after the site deploys (the `infra` job in [`deploy.yml`](.github/workflows/deploy.yml)). Two things still need `terraform apply` on your own computer: anything that deletes or replaces a resource (the job stops without applying), and changes to the GitHub Actions roles ([`infra/github-oidc.tf`](infra/github-oidc.tf), [`infra/github-terraform.tf`](infra/github-terraform.tf)). Commit what you apply by hand, or the next push undoes it. By hand:
 
 ```bash
 npm run build:lambda   # bundles the Lambdas into infra/build/
@@ -43,7 +45,7 @@ terraform apply
 
 - **Lambdas:** `fantasy-football-auth` answers the API, `fantasy-football-tick` runs the beta's every-minute check (settling waivers, trades and weeks, and watching live points) with a 60-second limit, and `fantasy-football-scoreboard` scores live games. Auth and tick share one bundle.
 - **Database:** one DynamoDB table (`fantasy-football-auth`) with point-in-time recovery (restore to any second in the last 35 days) and deletion protection. Each league's box scores are saved one item per week (`BETA#BOXES#<week>`), so a season never nears DynamoDB's 400 KB item limit.
-- **Alarms** ([`infra/alerts.tf`](infra/alerts.tf)): any Lambda error, the tick failing two minutes in three, and live points more than 5 minutes old while a game is on. They go to the `fantasy-football-alerts` SNS topic; to get them by email, put `alert_email = "you@example.com"` in `infra/terraform.tfvars` (not committed) and apply, then confirm the email AWS sends.
+- **Alarms** ([`infra/alerts.tf`](infra/alerts.tf)): any Lambda error, the tick failing two minutes in three, and live points more than 5 minutes old while a game is on. They go to the `fantasy-football-alerts` SNS topic; to get them by email, put `alert_email = "you@example.com"` in `infra/terraform.tfvars` (not committed) and apply on your own computer (after that the `infra` job keeps the address in use), then confirm the email AWS sends.
 - **Season settings** (the year, regular-season length, Second Season's dates) are in [`src/lib/season/config.ts`](src/lib/season/config.ts).
 
 ## The league site and the beta
@@ -80,7 +82,7 @@ Points never drop off because of a problem at ESPN ([`src/lib/live/keep.ts`](src
 
 ESPN's box score refreshes about every 5 seconds; the play-by-play (first downs, field goal distances, 2-point conversions) about every 3 minutes, so those bonus points can lag the rest. Points can differ from Yahoo's by a little until Yahoo's stat corrections settle.
 
-The Lambdas deploy with the site: every push to `main` builds them and updates any whose code changed (see Deployment). `terraform apply` is only for infrastructure changes and leaves the Lambdas' code alone.
+The Lambdas deploy with the site: every push to `main` builds them and updates any whose code changed (see Deployment). Infrastructure changes in `infra/` go out with the same push, and leave the Lambdas' code alone.
 
 To rebuild a past week's file, invoke the function with `{"week": 15}` (or `{"force": true}` for the current week).
 

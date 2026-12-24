@@ -5,7 +5,7 @@
 #
 # After the first `terraform apply` with it set, AWS sends that address a confirmation email; nothing
 # arrives until the link in it is clicked. Each alarm emails once when it goes off and once when it's
-# back to normal, not every minute in between.
+# back to normal, not every minute in between. Pushes to main keep whichever address was applied last.
 
 variable "alert_email" {
   description = "Email address for alarms (Lambda errors, stale live points). Empty: alarms still show in CloudWatch but email nobody."
