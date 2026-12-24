@@ -1,6 +1,7 @@
-# Live updates for the beta. Open beta pages keep a WebSocket to this API (through CloudFront at
-# /ws, so the login cookie comes along). The auth Lambda handles connecting and leaving, and sends
-# each open page a short note when the league changes (lambda/auth/beta-push.ts).
+# Live updates for every page (league site, beta, Second Season). Open pages keep a WebSocket to this API
+# (through CloudFront at /ws, so the login cookie comes along). The auth Lambda handles connecting and
+# leaving and sends chat messages and league changes; the scoreboard Lambda sends live scores as they
+# change (lambda/auth/beta-push.ts). Pages nobody is logged in on get only live scores.
 
 resource "aws_apigatewayv2_api" "beta_ws" {
   name                       = "fantasy-football-beta-ws"
@@ -14,7 +15,7 @@ resource "aws_apigatewayv2_integration" "beta_ws" {
   integration_uri  = aws_lambda_function.auth.invoke_arn
 }
 
-# Connecting (checks the login), leaving, and anything the page sends (only keep-alive pings).
+# Connecting (checks the login, if any), leaving, and anything the page sends (only keep-alive pings).
 resource "aws_apigatewayv2_route" "beta_ws" {
   for_each  = toset(["$connect", "$disconnect", "$default"])
   api_id    = aws_apigatewayv2_api.beta_ws.id

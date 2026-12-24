@@ -1,4 +1,4 @@
-import type { GameState, LivePoints } from "@/lib/live/types";
+import type { GameState } from "@/lib/live/types";
 import type { ChatMessage, ChatTargetInput } from "./chat";
 import type { BetaPlayer, BetaSeed, BetaView } from "./types";
 
@@ -64,7 +64,6 @@ export async function loadEspnProjections(
   }
 }
 export const loadSeed = () => json<BetaSeed | null>("/beta/seed.json", null);
-export const loadLive = () => json<LivePoints | null>("/data/live-points.json", null);
 
 /** One NFL team's game in a week: who it plays, where, and when (or how it's going). */
 export interface NflGame {
@@ -185,10 +184,13 @@ export async function loadProfile(espnId: string, open = false): Promise<Profile
   }
 }
 
-/** `archived`: how many messages each season's archive holds ({ "2026": 140 }), oldest seasons first. */
+/**
+ * `archived`: how many messages each season's archive holds ({ "2026": 140 }), oldest seasons first.
+ * `version`: the chat's version, which live updates follow on from (0 from a server that doesn't say).
+ */
 export type ChatResponse =
-  | { messages: ChatMessage[]; archived: Record<string, number>; error?: undefined }
-  | { messages?: undefined; archived?: undefined; error: string };
+  | { messages: ChatMessage[]; archived: Record<string, number>; version: number; error?: undefined }
+  | { messages?: undefined; archived?: undefined; version?: undefined; error: string };
 
 async function chatRequest(api: Api, path: string, init?: RequestInit): Promise<ChatResponse> {
   try {
@@ -202,6 +204,7 @@ async function chatRequest(api: Api, path: string, init?: RequestInit): Promise<
     return {
       messages: (data.messages ?? []) as ChatMessage[],
       archived: (data.archived ?? {}) as Record<string, number>,
+      version: typeof data.version === "number" ? data.version : 0,
     };
   } catch {
     return { error: "The chat isn't available right now." };
@@ -210,9 +213,14 @@ async function chatRequest(api: Api, path: string, init?: RequestInit): Promise<
 
 /** The league chat, oldest first. */
 export const loadChat = (api: Api = "beta") => chatRequest(api, "chat");
-/** A message, or a reaction (with or without a comment) to a trade, a move or a lineup. */
-export const sendChat = (body: { text?: string; reaction?: string; target?: ChatTargetInput }, api: Api = "beta") =>
-  chatRequest(api, "chat", { method: "POST", body: JSON.stringify(body) });
+/**
+ * A message, or a reaction (with or without a comment) to a trade, a move or a lineup. `id` (12 hex
+ * characters) names the message, so sending it again doesn't post it twice.
+ */
+export const sendChat = (
+  body: { id?: string; text?: string; reaction?: string; target?: ChatTargetInput },
+  api: Api = "beta",
+) => chatRequest(api, "chat", { method: "POST", body: JSON.stringify(body) });
 export const reactToChat = (id: string, reaction: string, api: Api = "beta") =>
   chatRequest(api, "chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
 /** One season's archived messages, oldest first: what moved out of the chat once it filled up. */

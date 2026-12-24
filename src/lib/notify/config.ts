@@ -2,18 +2,23 @@
 // himself (the league site's account menu); nobody gets one otherwise.
 
 /**
- * The league site's alerts (lambda/auth/league.ts): how your game came out, for everyone, once the week's
- * recap is up; and touchdowns by your players, only for managers with a Toilet Bowl game that week.
+ * The league site's alerts: how your game came out once the week's recap is up, and touchdowns by your
+ * players (lambda/auth/league.ts); and in the league chat, a message that @-names you or reacts to your
+ * lineup, move or trade (lambda/auth/beta-chat.ts).
  */
 export const LEAGUE_ALERTS: boolean = true;
 
 /**
- * The beta's notifications: trade offers, waiver results, and a starter ruled Out. Built
- * (lambda/auth/notify.ts) but off: nothing is sent while this is false.
+ * The beta's notifications: trade offers, counteroffers, trades turned down, waiver results, and a starter
+ * ruled Out. Built (lambda/auth/notify.ts) but off: nothing is sent while this is false.
  */
 export const BETA_NOTIFICATIONS: boolean = false;
 
-/** Second Season's (lambda/auth/second.ts): when it starts, and once a round if any of your players are out. */
+/**
+ * Second Season's: when it starts, once a round if any of your players are out, and touchdowns by your
+ * players (lambda/auth/second.ts); trade offers, counteroffers, trades turned down and waiver results
+ * (notify.ts); and in its chat, a message that @-names you or reacts to your lineup, move or trade.
+ */
 export const SS_NOTIFICATIONS: boolean = true;
 
 export const NOTIFICATIONS_ON = LEAGUE_ALERTS || BETA_NOTIFICATIONS || SS_NOTIFICATIONS;

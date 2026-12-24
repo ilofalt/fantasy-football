@@ -170,21 +170,19 @@ export async function getBeta(store: AuthStore, manager: string, now = Date.now(
 
 /**
  * Runs every minute, whether or not anyone has the beta open: waivers settle, trade reviews end and
- * weeks close on time. Then, if a page is open, it's told when the injury report or live scores change.
+ * weeks close on time. Then, if a logged-in page is open, it's told when the injury report changes. (Live
+ * scores go to pages straight from the scoreboard Lambda.)
  */
 export async function tick(store: AuthStore, now = Date.now()): Promise<void> {
   await settle(store, now);
   await notifyInjuries(store);
   const { sockets } = await store.getSockets();
-  if (!sockets.length) return;
+  if (!sockets.some((s) => s.manager)) return;
   try {
     await pushIfChanged(store, "injuries", await loadInjuries(), { type: "injuries" }, now);
   } catch {
     // ESPN unreachable: pages keep the report they have.
   }
-  const live = await getLive(now);
-  // updatedAt changes every run of the scoreboard job even when nothing else did, so it's left out.
-  if (live) await pushIfChanged(store, "live", { ...live, updatedAt: undefined }, { type: "live" }, now);
 }
 
 /** `started`: NFL teams whose game has kicked off this week; their players are locked. */

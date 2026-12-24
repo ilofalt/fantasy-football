@@ -1,30 +1,41 @@
 import { randomBytes } from "node:crypto";
 import {
   ARCHIVE_BATCH,
+  CHAT_ID,
   describeTarget,
   MAX_CHAT,
   MAX_CHAT_TEXT,
+  mentionsIn,
+  ownersOf,
   reactionOf,
+  toggleReaction,
   type ChatMessage,
+  type ChatPush,
   type NewsStory,
 } from "../../src/lib/beta/chat";
+import type { BetaState } from "../../src/lib/beta/types";
+import { MANAGERS_BY_TEAM } from "../../src/content/managers";
+import { LEAGUE_ALERTS, SS_NOTIFICATIONS } from "../../src/lib/notify/config";
 import { seasonOf } from "../../src/lib/season/config";
 import pool from "../../public/beta/players.json";
 import { getPlayerNews } from "./beta-news";
-import { broadcast } from "./beta-push";
+import { broadcast, fits } from "./beta-push";
 import type { AuthResult, AuthStore } from "./core";
+import { deliver, type Note } from "./notify";
 
 // The beta's league chat. Messages live in their own item (BETA#CHAT), apart from the league state,
 // so a busy chat never makes a trade or a claim retry. Reactions to trades, pickups and lineups are
 // chat messages too: the server writes their "Isaiah laughed at ..." line from the league itself.
 // The chat keeps its newest messages; older ones move to their season's archive in batches, and the page
-// can load a season's archive (GET .../chat/archive/<season>).
+// can load a season's archive (GET .../chat/archive/<season>). Every change goes to open pages whole (see
+// beta-push.ts), with the chat's version, so a page that missed one loads the chat instead.
+// Someone named with an @, or whose lineup, move or trade gets a reaction, gets a notification.
 
 const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
 
 export async function getChat(store: AuthStore): Promise<AuthResult> {
-  const { messages, archived } = await store.getChat();
-  return { status: 200, body: { messages, archived: archived ?? {} } };
+  const { messages, archived, version } = await store.getChat();
+  return { status: 200, body: { messages, archived: archived ?? {}, version } };
 }
 
 /** One season's archived messages, oldest first. */
@@ -34,7 +45,10 @@ export async function getChatArchive(store: AuthStore, season: string): Promise<
   return { status: 200, body: { season: year, messages: await store.getChatArchive(year) } };
 }
 
-/** Saves one change to the chat, retrying if someone else posted at the same moment, and tells open pages. */
+/**
+ * Saves one change to the chat, retrying if someone else posted at the same moment, and sends open pages
+ * what changed. A change that returns the messages as they were saves nothing.
+ */
 async function save(
   store: AuthStore,
   change: (messages: ChatMessage[]) => ChatMessage[] | string,
@@ -44,17 +58,53 @@ async function save(
     const { messages, version, archived } = await store.getChat();
     const next = change(messages);
     if (typeof next === "string") return fail(400, next);
+    if (next === messages) return { status: 200, body: { messages, archived: archived ?? {}, version } };
     // Once the chat is a batch over its size, the oldest messages move to the archive together.
     const moving = next.length > MAX_CHAT + ARCHIVE_BATCH ? next.slice(0, next.length - MAX_CHAT) : [];
     const kept = moving.length ? next.slice(moving.length) : next;
     if (await store.putChat(kept, version, moving)) {
-      await broadcast(store, { type: store.site ? "ss-chat" : "chat" }, now);
       const counts = { ...archived };
       for (const m of moving) counts[String(seasonOf(m.at))] = (counts[String(seasonOf(m.at))] ?? 0) + 1;
-      return { status: 200, body: { messages: kept, archived: counts } };
+      const type = store.site ? "ss-chat" : "chat";
+      const was = new Map(messages.map((m) => [m.id, JSON.stringify(m)]));
+      const still = new Set(kept.map((m) => m.id));
+      const push: ChatPush = {
+        type,
+        version: version + 1,
+        prev: version,
+        upsert: kept.filter((m) => was.get(m.id) !== JSON.stringify(m)),
+        remove: messages.filter((m) => !still.has(m.id)).map((m) => m.id),
+        archived: counts,
+      };
+      await broadcast(store, fits(push) ? push : { type }, now);
+      return { status: 200, body: { messages: kept, archived: counts, version: version + 1 } };
     }
   }
   return fail(409, "Lots of messages at once. Try again.");
+}
+
+const MANAGERS = Object.values(MANAGERS_BY_TEAM);
+
+/** Who hears about a new message: anyone it @-names, and whoever's lineup, move or trade it reacts to. */
+export function chatNotes(message: ChatMessage, state: BetaState | null, site?: "ss"): Note[] {
+  const url = site === "ss" ? "/ss.html#chat" : "/#chat";
+  const from = message.manager;
+  const told = new Set([from]);
+  const notes: Note[] = [];
+  const text = message.text.length > 160 ? `${message.text.slice(0, 160).replace(/\s+\S*$/, "")}…` : message.text;
+  const reaction = reactionOf(message.reaction);
+  if (reaction && message.target)
+    for (const to of ownersOf(state, message.target)) {
+      if (told.has(to)) continue;
+      told.add(to);
+      notes.push({ to, title: `${reaction.emoji} ${from} ${reaction.line(message.target.label)}`, body: text, url });
+    }
+  for (const to of mentionsIn(message.text, MANAGERS)) {
+    if (told.has(to)) continue;
+    told.add(to);
+    notes.push({ to, title: `${from} mentioned you`, body: text, url });
+  }
+  return notes;
 }
 
 /**
@@ -81,9 +131,11 @@ export async function postChat(
   const text = typeof body.text === "string" ? body.text.trim().slice(0, MAX_CHAT_TEXT) : "";
   const reaction = reactionOf(typeof body.reaction === "string" ? body.reaction : undefined)?.id;
   let target: ChatMessage["target"];
+  let state: BetaState | null = null;
   if (body.target !== undefined && body.target !== null) {
     const league = await store.getBeta();
     if (!league) return fail(400, "The beta hasn't been started yet.");
+    state = league.state;
     let about = body.target as Record<string, unknown>;
     if (about.kind === "news") {
       const found = await realStory(about);
@@ -95,15 +147,31 @@ export async function postChat(
   }
   if (reaction && !target) return fail(400, "Pick something to react to.");
   if (!text && !reaction) return fail(400, target ? "Pick a reaction or write a comment." : "Write a message.");
+  // The page names its message, so the copy it shows while sending is replaced by this one, and a send it
+  // tries again doesn't post twice.
+  const id = typeof body.id === "string" && CHAT_ID.test(body.id) ? body.id : randomBytes(6).toString("hex");
   const message: ChatMessage = {
-    id: randomBytes(6).toString("hex"),
+    id,
     at: now,
     manager,
     text,
     ...(reaction ? { reaction } : {}),
     ...(target ? { target } : {}),
   };
-  return save(store, (messages) => [...messages, message], now);
+  let posted = false;
+  const res = await save(
+    store,
+    (messages) => {
+      const same = messages.find((m) => m.id === id);
+      if (same) return same.manager === manager ? messages : "Try sending that again.";
+      posted = true;
+      return [...messages, message];
+    },
+    now,
+  );
+  if (posted && res.status === 200 && (store.site === "ss" ? SS_NOTIFICATIONS : LEAGUE_ALERTS))
+    await deliver(store, chatNotes(message, state, store.site));
+  return res;
 }
 
 /** A quick reaction to a message (the emoji under it). The same one again takes it back; another swaps it. */
@@ -121,11 +189,7 @@ export async function reactChat(
     (messages) => {
       const m = messages.find((x) => x.id === id);
       if (!m) return "That message is gone.";
-      const reactions = { ...m.reactions };
-      if (reactions[manager] === r) delete reactions[manager];
-      else reactions[manager] = r;
-      const next: ChatMessage = { ...m, reactions };
-      if (!Object.keys(reactions).length) delete next.reactions;
+      const next = toggleReaction(m, manager, r);
       return messages.map((x) => (x === m ? next : x));
     },
     now,

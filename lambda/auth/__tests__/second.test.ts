@@ -14,10 +14,13 @@ import { createMemoryStore } from "../memory";
 import { secondTick } from "../second";
 import { eliminated } from "../../../src/lib/beta/rules";
 import type { AuthStore } from "../core";
+import { roundOf } from "../../../src/lib/beta/rules";
+import { playerKey, type LivePoints } from "../../../src/lib/live/types";
 
 const mockStarted = jest.fn<Promise<Set<string>>, unknown[]>(async () => new Set());
 jest.mock("../beta-games", () => ({ startedTeams: (...a: unknown[]) => mockStarted(...a) }));
-jest.mock("../beta-live", () => ({ getLive: async () => null }));
+let mockLive: LivePoints | null = null;
+jest.mock("../beta-live", () => ({ getLive: async () => mockLive }));
 jest.mock("../beta-profile", () => ({ ...jest.requireActual("../beta-profile"), loadSeasonPoints: async () => null }));
 const mockSent: { to: string; title: string; body?: string }[] = [];
 jest.mock("../notify", () => ({
@@ -85,6 +88,7 @@ beforeEach(async () => {
   mockSeeds = null;
   mockMarks = {};
   mockBoard = null;
+  mockLive = null;
   mockStarted.mockClear();
   await store.putBeta(newState(seed as unknown as BetaSeed, MANAGER_NAMES, 2027, Date.now()) as BetaState, 0);
   for (const manager of ["Isaiah", "Chris"]) {
@@ -164,6 +168,48 @@ test("each player's playoff game shows as soon as ESPN lists the round, before t
       KC: { opp: "PIT", home: false, start: "2027-01-16T21:30Z" },
     },
   });
+});
+
+test("each manager hears about his own players' touchdowns during the round, once, and not in a practice run", async () => {
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const setPractice = async (practice: boolean) => {
+    const cur = (await store.getSecond())!;
+    await store.putSecond({ ...cur.state, ss: { ...cur.state.ss!, practice } }, cur.version);
+  };
+  await setPractice(false);
+  const s = await ssState();
+  const p = s.teams.Chris.roster.find((r) => r.pos !== "DEF")!;
+  const now = Date.now();
+  const round = (players: LivePoints["players"]): LivePoints => ({
+    source: "ESPN",
+    season: s.season,
+    seasonType: 3,
+    week: roundOf(s.week)!.espn!,
+    updatedAt: new Date(now).toISOString(),
+    games: { [p.team]: { state: "in", detail: "Q1 9:00", start: new Date(now - 600_000).toISOString() } },
+    players,
+    defenses: {},
+  });
+  const td = { [playerKey(p.name, p.team)]: { name: p.name, team: p.team, points: 9.5, line: "1 Rush TD" } };
+  const touchdowns = () => mockSent.filter((n) => n.title.startsWith("Touchdown"));
+
+  // In a practice run, nothing.
+  await setPractice(true);
+  mockLive = round({});
+  await secondTick(store, now);
+  mockLive = round(td);
+  await secondTick(store, now + 60_000);
+  expect(touchdowns()).toEqual([]);
+
+  await setPractice(false);
+  mockLive = round({});
+  await secondTick(store, now + 120_000); // the first look only records what already happened
+  mockLive = round(td);
+  await secondTick(store, now + 180_000);
+  await secondTick(store, now + 240_000);
+  expect(touchdowns()).toEqual([
+    expect.objectContaining({ to: "Chris", title: `Touchdown! ${p.name}`, body: "Rushing touchdown, 9.50 points." }),
+  ]);
 });
 
 describe("on its own", () => {

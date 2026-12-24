@@ -2,7 +2,9 @@ import { COMMISSIONER } from "../../src/content/managers";
 import { currentMatchups } from "../../src/content/matchups";
 import pool from "../../public/beta/players.json";
 import { leagueDay } from "../../src/lib/beta/engine";
-import { type BonusId, eliminated, onBye, roundOf, weekName } from "../../src/lib/beta/rules";
+import { type BonusId, eliminated, liveNow, onBye, roundOf, weekName } from "../../src/lib/beta/rules";
+import { touchdownAlerts, touchdownsIn, type Touchdowns } from "../../src/lib/notify/alerts";
+import { getLive } from "./beta-live";
 import { newSecondSeason, payAll, type SecondSeed } from "../../src/lib/beta/second";
 import type { BetaState, Pos, RoundGames } from "../../src/lib/beta/types";
 import type { WeekProjections } from "../../src/lib/live/projections";
@@ -129,6 +131,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   if (!stored) return;
   const cur = await settle(ss, now);
   if (!cur) return;
+  if (SS_NOTIFICATIONS) await deliver(store, await touchdowns(store, cur.state, now));
 
   let next = cur.state;
   if (Object.keys(next.teams).some((m) => !next.ss!.earned[m]?.includes("notify"))) {
@@ -143,6 +146,38 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   if (next === cur.state || !(await ss.putBeta(next, cur.version))) return;
   await broadcast(ss, { type: "ss", version: cur.version + 1 }, now);
   if (notes && SS_NOTIFICATIONS) await deliver(store, notes);
+}
+
+/**
+ * Touchdowns by each manager's players while the round's games are on. What's been told is saved before
+ * sending (under its own key, apart from the league site's), so nobody hears the same one twice, and the
+ * first look at a round only records what already happened. Not in a practice run.
+ */
+async function touchdowns(store: AuthStore, state: BetaState, now: number): Promise<Note[]> {
+  if (!state.ss || state.ss.practice) return [];
+  const live = await getLive(now);
+  if (!live || !liveNow(state, live) || !Object.values(live.games).some((g) => g.state !== "pre")) return [];
+  const key = `ss-td-${live.season}-${live.week}`;
+  const { seen } = await store.getSockets();
+  const before = seen[key] ? (JSON.parse(seen[key]) as Touchdowns) : null;
+  const after = touchdownsIn(live, before ?? {});
+  const saved = JSON.stringify(after);
+  if (saved === seen[key]) return [];
+  await store.setSeen(key, saved);
+  if (!before) return [];
+  return Object.values(state.teams).flatMap((t) =>
+    touchdownAlerts(
+      {
+        manager: t.manager,
+        players: t.roster.map((r) => ({ name: r.name, nflTeam: r.team, position: r.pos, slot: r.slot })),
+      },
+      null,
+      before,
+      after,
+      live,
+      now,
+    ).map((n) => ({ ...n, url: "/ss.html#matchups" })),
+  );
 }
 
 /** The keep-7 deadline's day, as "Tuesday, Jan 12" in Mountain time. */

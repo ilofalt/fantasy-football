@@ -84,7 +84,7 @@ export interface AuthStore {
   putChat(messages: ChatMessage[], expectedVersion: number, archive?: ChatMessage[]): Promise<boolean>;
   /** A season's archived chat messages, oldest first. */
   getChatArchive(season: number): Promise<ChatMessage[]>;
-  /** Open beta pages (WebSocket connections that get "something changed" messages). */
+  /** Open pages (WebSocket connections that get live scores and "something changed" messages). */
   addSocket(socket: Socket): Promise<void>;
   removeSocket(id: string): Promise<void>;
   /** The open connections, and `seen`: fingerprints of what they were last told about (injuries, live scores). */
@@ -145,6 +145,7 @@ export interface UsageDay {
 
 export interface Socket {
   id: string;
+  /** "" for a page nobody is logged in on: it only gets live scores. */
   manager: string;
   /** When it connected (ms). API Gateway closes connections after two hours. */
   at: number;

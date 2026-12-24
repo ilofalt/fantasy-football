@@ -17,7 +17,8 @@ import { seasonOf } from "../../src/lib/season/config";
 import { PREF_KEYS, type Prefs } from "../../src/lib/prefs/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
-import type { AuthStore, PushState, Session, Socket, StoredChat, UsageDay, User } from "./core";
+import type { AuthStore, PushState, Session, StoredChat, UsageDay, User } from "./core";
+import { SOCKETS, socketStore } from "./sockets";
 
 /** A stored bet item back to a Bet (drops the key). */
 function toBet(item: Record<string, unknown>): Bet {
@@ -53,11 +54,13 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   PREFS#<manager>   settings that follow a manager between devices: one attribute per key in src/lib/prefs/types.ts
 //   RESET#<hash>      a one-time password reset link (email, manager, `ttl`)
 //   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
-//   BETA#SOCKETS      open beta pages: `sockets` = connection id → {manager, at}; `seen` = fingerprints last sent
+//   BETA#SOCKETS      open pages: `sockets` = connection id → {manager ("" if not logged in), at}; `seen` = fingerprints
+//                     last sent (sockets.ts reads it for the scoreboard Lambda too)
 export function createDynamoStore(
   table: string,
   client = DynamoDBDocumentClient.from(new DynamoDBClient({})),
 ): AuthStore {
+  const sockets = socketStore(table, client);
   async function scan(prefix: string) {
     const items: Record<string, unknown>[] = [];
     let key: Record<string, unknown> | undefined;
@@ -272,26 +275,8 @@ export function createDynamoStore(
       );
     },
 
-    async removeSocket(id) {
-      await ensureSockets();
-      await client.send(
-        new UpdateCommand({
-          TableName: table,
-          Key: SOCKETS,
-          UpdateExpression: "REMOVE sockets.#id",
-          ExpressionAttributeNames: { "#id": id },
-        }),
-      );
-    },
-
-    async getSockets() {
-      const { Item } = await client.send(new GetCommand({ TableName: table, Key: SOCKETS }));
-      const map = (Item?.sockets ?? {}) as Record<string, { manager: string; at: number }>;
-      return {
-        sockets: Object.entries(map).map(([id, s]): Socket => ({ id, manager: s.manager, at: s.at })),
-        seen: (Item?.seen ?? {}) as Record<string, string>,
-      };
-    },
+    removeSocket: sockets.removeSocket,
+    getSockets: sockets.getSockets,
 
     async addUsage(manager, site, day, visits, minutes, at) {
       await client.send(
@@ -594,8 +579,6 @@ export function createDynamoStore(
     );
   }
 }
-
-const SOCKETS = { pk: "BETA#SOCKETS" };
 
 /** A conditional write that lost to another save: on its own, or as part of a transaction. */
 function conditionFailed(err: unknown): boolean {

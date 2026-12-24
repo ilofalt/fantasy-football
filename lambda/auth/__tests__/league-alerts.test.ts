@@ -142,7 +142,7 @@ beforeEach(async () => {
   sent = [];
 });
 
-describe("Toilet Bowl alerts", () => {
+describe("touchdown and recap alerts", () => {
   it("tells a manager about his own players' touchdowns once, the bench too", async () => {
     live = game({ "george kittle|SF": entry("George Kittle", "SF", "20 Rec Yds, 1 Rec TD") });
     await leagueAlerts(store, NOW);
@@ -181,17 +181,25 @@ describe("Toilet Bowl alerts", () => {
     expect(sent).toEqual([]);
   });
 
-  it("doesn't tell the playoff teams about touchdowns", async () => {
+  it("tells everyone about his own players: playoff teams too, and a team with a bye without a score", async () => {
     await join("Zachary");
     sent = [];
     live = game({});
+    live.games.BUF = live.games.SF;
     await leagueAlerts(store, NOW);
     live = game({
-      "james cook|LAC": entry("James Cook", "LAC", "1 Rush TD"),
-      "george kittle|SF": entry("George Kittle", "SF", "1 Rec TD"),
+      // Zachary's (in the playoffs, against lanny), and Andrew's (on a bye in Week 15).
+      "james cook|BUF": entry("James Cook III", "BUF", "1 Rush TD"),
+      "breece hall|NYJ": entry("Breece Hall", "NYJ", "1 Rush TD", 8),
     });
+    live.games.BUF = live.games.SF;
     await leagueAlerts(store, NOW);
-    expect(sent.map((s) => s.to)).toEqual(["Isaiah"]);
+    expect(sent.map((s) => [s.to, s.title]).sort()).toEqual([
+      ["Andrew", "Touchdown! Breece Hall"],
+      ["Zachary", "Touchdown! James Cook III"],
+    ]);
+    expect(sent.find((s) => s.to === "Andrew")!.body).toBe("Rushing touchdown, 8.00 points.");
+    expect(sent.find((s) => s.to === "Zachary")!.body).toMatch(/You're (beating|losing to) lanny /);
   });
 
   it("sends everyone's result once, when a new recap goes live, and opens the recap", async () => {

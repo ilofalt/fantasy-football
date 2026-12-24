@@ -190,6 +190,8 @@ async function seed() {
           [otherCookie, "skull"],
         ])
           await api(who, "beta/chat/react", { id, reaction: r });
+      // Names with an @ are picked out (yours in the accent color), and those managers get a notification.
+      await api(ray, "beta/chat", { text: "@Nicholas you're dreaming. @Isaiah veto this one." });
     } else console.log(`Couldn't send Nicholas's offer: ${offer.json.error}`);
   }
   // --problem: bench a starter whose game hasn't started (his spot left empty) for My Team's lineup problem bar.
@@ -397,6 +399,14 @@ async function main() {
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${OUT}/chat-bottom-${device}.png` });
         shots.push(`${OUT}/chat-bottom-${device}.png`);
+        // Typing "@" and the start of a name offers the managers it could be.
+        const box = page.getByRole("textbox", { name: "Message the league" });
+        await box.fill("nice one @r");
+        const offered = await page.getByRole("option").allTextContents();
+        check(offered.includes("Raymond"), `"@r" offers ${offered.join(", ") || "nobody"}`);
+        await page.screenshot({ path: `${OUT}/chat-mention-${device}.png` });
+        shots.push(`${OUT}/chat-mention-${device}.png`);
+        await box.fill("");
       }
       // Matchups: open the first game; on a phone it's a sheet that a swipe down closes.
       if (tab === "matchups") {
@@ -570,18 +580,25 @@ async function main() {
         await page.screenshot({ path: `${OUT}/site-matchup-${device}.png` });
         shots.push(`${OUT}/site-matchup-${device}.png`);
         await dialog.locator('button[aria-label^="Open "]').first().click();
-        await page.getByRole("button", { name: "Compare" }).click();
-        await page.waitForTimeout(500);
-        const box = page.getByLabel("Add a player to compare");
-        await box.fill("Kelce");
-        await page
-          .getByRole("option")
-          .first()
-          .click()
-          .catch(() => {});
-        await page.waitForTimeout(1500);
-        await page.screenshot({ path: `${OUT}/site-compare-${device}.png` });
-        shots.push(`${OUT}/site-compare-${device}.png`);
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: `${OUT}/site-card-${device}.png` });
+        shots.push(`${OUT}/site-card-${device}.png`);
+        // Older player cards had a Compare button; take that picture only when there is one.
+        const compare = page.getByRole("button", { name: "Compare" });
+        if (await compare.count()) {
+          await compare.click();
+          await page.waitForTimeout(500);
+          const box = page.getByLabel("Add a player to compare");
+          await box.fill("Kelce");
+          await page
+            .getByRole("option")
+            .first()
+            .click()
+            .catch(() => {});
+          await page.waitForTimeout(1500);
+          await page.screenshot({ path: `${OUT}/site-compare-${device}.png` });
+          shots.push(`${OUT}/site-compare-${device}.png`);
+        }
         for (let i = 0; i < 3; i++) {
           await page.keyboard.press("Escape");
           await page.waitForTimeout(300);

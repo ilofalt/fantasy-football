@@ -11,7 +11,11 @@ export interface ScoreboardEvent {
   id: string;
   date: string;
   status: { type: { state: GameState; shortDetail?: string }; period?: number; clock?: number };
-  competitions: { competitors: { team: { abbreviation: string }; homeAway?: string; score?: string }[] }[];
+  competitions: {
+    competitors: { team: { abbreviation: string }; homeAway?: string; score?: string }[];
+    /** While a game is on: the last play, and where the ball is. */
+    situation?: { lastPlay?: { id?: string }; down?: number; distance?: number; yardLine?: number };
+  }[];
 }
 
 export interface EspnScoreboard {
@@ -20,15 +24,18 @@ export interface EspnScoreboard {
   events: ScoreboardEvent[];
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+/** How long to wait for ESPN, by default. The quick checks between the minute's runs wait less (quickScorer). */
+const WAIT_MS = 10_000;
+
+async function getJson<T>(url: string, waitMs = WAIT_MS): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(waitMs) });
   if (!res.ok) throw new Error(`${res.status} from ${url}`);
   return (await res.json()) as T;
 }
 
 /** This week's games, or a given week's for backfills (the regular season's, or with `type` 3 a playoff round's). */
-export function getScoreboard(week?: number, type = 2): Promise<EspnScoreboard> {
-  return getJson(week ? `${SITE}/scoreboard?seasontype=${type}&week=${week}` : `${SITE}/scoreboard`);
+export function getScoreboard(week?: number, type = 2, waitMs = WAIT_MS): Promise<EspnScoreboard> {
+  return getJson(week ? `${SITE}/scoreboard?seasontype=${type}&week=${week}` : `${SITE}/scoreboard`, waitMs);
 }
 
 const REGULAR = 2;
@@ -65,12 +72,12 @@ export async function trustedBoard(
   return ours;
 }
 
-async function getPlays(eventId: string): Promise<CorePlay[]> {
+async function getPlays(eventId: string, waitMs = WAIT_MS): Promise<CorePlay[]> {
   const base = `${CORE}/events/${eventId}/competitions/${eventId}/plays?limit=500`;
-  const first = await getJson<{ count?: number; pageCount: number; items: CorePlay[] }>(base);
+  const first = await getJson<{ count?: number; pageCount: number; items: CorePlay[] }>(base, waitMs);
   const items = [...first.items];
   for (let page = 2; page <= (first.pageCount ?? 1); page++) {
-    items.push(...(await getJson<{ items: CorePlay[] }>(`${base}&page=${page}`)).items);
+    items.push(...(await getJson<{ items: CorePlay[] }>(`${base}&page=${page}`, waitMs)).items);
   }
   // ESPN says how many plays there are; a list well short of that is only part of the game.
   if (typeof first.count === "number" && items.length < first.count * 0.9)
@@ -78,13 +85,103 @@ async function getPlays(eventId: string): Promise<CorePlay[]> {
   return items;
 }
 
-/** Scores one game with the league's rules. */
-export async function scoreEvent(eventId: string) {
-  const [summary, plays] = await Promise.all([
-    getJson<EspnSummary>(`${SITE}/summary?event=${eventId}`),
-    getPlays(eventId),
-  ]);
-  return scoreGame(summary, plays);
+const getSummary = (eventId: string, waitMs = WAIT_MS) =>
+  getJson<EspnSummary>(`${SITE}/summary?event=${eventId}`, waitMs);
+
+/**
+ * What was last read of each game, so the quick checks between the minute's runs read again only what
+ * changed. ESPN keeps the box score for 5 seconds and the play-by-play for minutes, and the play-by-play
+ * only adds first downs, field goal distances, 2-point conversions, safeties and blocked kicks.
+ */
+interface GameCache {
+  summary: EspnSummary;
+  summaryAt: number;
+  plays: CorePlay[];
+  playsAt: number;
+  /** The scoreboard's view of the game when it last changed (see signature), and when that was. */
+  sig: string;
+  sigAt: number;
+  /** The score when the play-by-play was last read: a new score sends for it sooner. */
+  playsScore: string;
+  result: ReturnType<typeof scoreGame>;
+}
+const cache = new Map<string, GameCache>();
+
+/** After a game's last play changes, its box score is read every check this long: ESPN's lags a few seconds. */
+const HOT_MS = 15_000;
+/** A game on is read again at least this often anyway. */
+const SUMMARY_MS = 20_000;
+/** The play-by-play, at least this often, and after a score no sooner than SCORE_PLAYS_MS since the last read. */
+const PLAYS_MS = 60_000;
+const SCORE_PLAYS_MS = 10_000;
+
+const scoreOf = (e: ScoreboardEvent) => (e.competitions[0]?.competitors ?? []).map((c) => c.score ?? "").join("-");
+
+/** What the scoreboard says about a game that a new play would change. */
+function signature(e: ScoreboardEvent): string {
+  const s = e.competitions[0]?.situation;
+  const where = s?.lastPlay?.id ?? [s?.down, s?.distance, s?.yardLine, e.status.clock].join("/");
+  return [e.status.type.state, e.status.period, scoreOf(e), where].join("|");
+}
+
+/** Scores one game with the league's rules, reading both of ESPN's feeds for it. */
+export async function scoreEvent(eventId: string, e?: ScoreboardEvent, now = Date.now(), waitMs = WAIT_MS) {
+  const [summary, plays] = await Promise.all([getSummary(eventId, waitMs), getPlays(eventId, waitMs)]);
+  const result = scoreGame(summary, plays);
+  const sig = e ? signature(e) : "";
+  const was = cache.get(eventId);
+  cache.set(eventId, {
+    summary,
+    summaryAt: now,
+    plays,
+    playsAt: now,
+    sig,
+    // A game seen for the first time hasn't just changed: this read has it.
+    sigAt: !was ? now - HOT_MS : was.sig === sig ? was.sigAt : now,
+    playsScore: e ? scoreOf(e) : "",
+    result,
+  });
+  return result;
+}
+
+/** Forgets games that aren't on this week's board. */
+export function forgetOtherGames(board: EspnScoreboard) {
+  const ids = new Set(board.events.map((e) => e.id));
+  for (const id of cache.keys()) if (!ids.has(id)) cache.delete(id);
+}
+
+/**
+ * The scorer for the quick checks: a game reads ESPN again only when it's on and something happened
+ * (or it's been a while). Finished games keep what the minute's run read. A second ask for the same game
+ * in one check (buildLivePoints trying again after a bad answer) always reads again.
+ */
+export function quickScorer(board: EspnScoreboard, now: number, waitMs = 4_000): typeof scoreEvent {
+  const asked = new Set<string>();
+  return async (eventId) => {
+    const e = board.events.find((x) => x.id === eventId);
+    const c = cache.get(eventId);
+    if (!e || !c || asked.has(eventId)) {
+      asked.add(eventId);
+      return scoreEvent(eventId, e, now, waitMs);
+    }
+    asked.add(eventId);
+    const sig = signature(e);
+    if (sig !== c.sig) Object.assign(c, { sig, sigAt: now });
+    if (e.status.type.state !== "in") return c.result;
+    const score = scoreOf(e);
+    const needSummary = now - c.sigAt < HOT_MS || now - c.summaryAt >= SUMMARY_MS;
+    const needPlays = now - c.playsAt >= PLAYS_MS || (score !== c.playsScore && now - c.playsAt >= SCORE_PLAYS_MS);
+    if (!needSummary && !needPlays) return c.result;
+    const [summary, plays] = await Promise.all([
+      needSummary ? getSummary(eventId, waitMs) : c.summary,
+      needPlays ? getPlays(eventId, waitMs) : c.plays,
+    ]);
+    const result = scoreGame(summary, plays);
+    Object.assign(c, { summary, plays, result });
+    if (needSummary) c.summaryAt = now;
+    if (needPlays) Object.assign(c, { playsAt: now, playsScore: score });
+    return result;
+  };
 }
 
 /**
@@ -145,7 +242,7 @@ export async function buildLivePoints(
         const teams = (e.competitions[0]?.competitors ?? []).map((c) => yahooTeam(c.team.abbreviation));
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            const scored = await score(e.id);
+            const scored = await score(e.id, e, now.getTime());
             const prev = readings[e.id];
             const verdict = scored.shape ? judge(scored.shape, e.status.type.state === "post", prev) : "ok";
             const shortSince = prev?.shortSince ?? now.toISOString();

@@ -1,7 +1,7 @@
 import { ordinal, type PostseasonBracket } from "@/content/postseason";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 import { POST_GAME_MS } from "@/lib/live/season";
-import type { RosterTeam } from "@/lib/matchups/types";
+import type { RosterPlayer, RosterTeam } from "@/lib/matchups/types";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { roast } from "./roasts";
 
@@ -114,13 +114,20 @@ const listOf = (counts: number[]) =>
     )
     .join(" and ");
 
+/** What a touchdown note needs of a team: a league site team, or a Second Season one (second.ts). */
+export type ScoringTeam = Pick<RosterTeam, "manager" | "points"> & {
+  players: Pick<RosterPlayer, "name" | "nflTeam" | "position" | "slot">[];
+};
+
 /**
  * One alert for each of a team's players who has scored since the last look, with the score of the matchup
- * and a roast of whoever's behind. Bench players count too. Both teams carry their live points.
+ * and a roast of whoever's behind (when there's a matchup). Bench players count too. Both teams carry their
+ * live points.
  */
 export function touchdownAlerts(
-  team: RosterTeam,
-  opponent: RosterTeam,
+  team: ScoringTeam,
+  /** Null for a team with no game this week: no score in the note. */
+  opponent: ScoringTeam | null,
   before: Touchdowns,
   after: Touchdowns,
   live: LivePoints,
@@ -141,6 +148,8 @@ export function touchdownAlerts(
     if (!fresh.some((n) => n > 0)) return [];
     const entry = def ? live.defenses[p.nflTeam] : live.players[key];
     const what = `${listOf(fresh)}${p.slot === "BN" || p.slot === "IR" ? " (on your bench)" : ""}${entry ? `, ${entry.points.toFixed(2)} points` : ""}`;
+    if (!opponent)
+      return [{ to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}.` }];
     const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
     const [won, name] = [mine > theirs, opponent.manager];
     const score =

@@ -58,3 +58,24 @@ resource "aws_lambda_permission" "beta_tick" {
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.beta_tick.arn
 }
+
+# Keeps a copy of the auth function loaded, so a page's request doesn't wait about half a second for one to
+# start. The function does nothing with { warm = true }. Every 5 minutes is inside Lambda's free allowance.
+resource "aws_cloudwatch_event_rule" "auth_warm" {
+  name                = "fantasy-football-auth-warm"
+  schedule_expression = "rate(5 minutes)"
+}
+
+resource "aws_cloudwatch_event_target" "auth_warm" {
+  rule  = aws_cloudwatch_event_rule.auth_warm.name
+  arn   = aws_lambda_function.auth.arn
+  input = jsonencode({ warm = true })
+}
+
+resource "aws_lambda_permission" "auth_warm" {
+  statement_id  = "AllowWarm"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.auth.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.auth_warm.arn
+}

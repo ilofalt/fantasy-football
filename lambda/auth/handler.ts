@@ -28,6 +28,7 @@ import { getSuperlatives, reveal, vote } from "./superlatives";
 import { getSecond, getSecondProjections, reward, secondAction, secondStore, secondTick } from "./second";
 import { getUsage, pingUsage } from "./usage";
 import { watchLive } from "./watch";
+import { MAX_AGE_MS, MAX_GUESTS } from "./beta-push";
 
 // Lambda Function URL handler (payload format v2) behind CloudFront at /api/auth/*.
 // Same origin as the site, so the session cookie is a plain first-party cookie.
@@ -245,19 +246,26 @@ export async function route(store: AuthStore, event: HttpEvent) {
   return json(404, { error: "Not found." });
 }
 
-/** A beta page's WebSocket (API Gateway, at /ws on the site): connecting, leaving, or a keep-alive ping. */
+/** A page's WebSocket (API Gateway, at /ws on the site): connecting, leaving, or a keep-alive ping. */
 export interface SocketEvent {
   headers?: Record<string, string | undefined>;
   requestContext: { eventType: "CONNECT" | "DISCONNECT" | "MESSAGE"; connectionId: string };
 }
 
-/** Only logged-in managers can connect. Messages from the page are just keep-alive pings. */
-export async function socket(store: AuthStore, event: SocketEvent) {
+/**
+ * Logged-in managers get everything (see beta-push.ts); anyone else only live scores, and only so many of
+ * them at once (MAX_GUESTS), since every live score change is a message to each. Messages from the page
+ * are just keep-alive pings.
+ */
+export async function socket(store: AuthStore, event: SocketEvent, now = Date.now()) {
   const { eventType, connectionId } = event.requestContext;
   if (eventType === "CONNECT") {
     const user = await currentUser(store, tokenFrom(event));
-    if (!user) return { statusCode: 401 };
-    await store.addSocket({ id: connectionId, manager: user.manager, at: Date.now() });
+    if (!user) {
+      const { sockets } = await store.getSockets();
+      if (sockets.filter((s) => !s.manager && now - s.at < MAX_AGE_MS).length >= MAX_GUESTS) return { statusCode: 429 };
+    }
+    await store.addSocket({ id: connectionId, manager: user?.manager ?? "", at: now });
   } else if (eventType === "DISCONNECT") {
     await store.removeSocket(connectionId);
   }
@@ -271,8 +279,17 @@ export interface TickEvent {
 
 let store: AuthStore | undefined;
 
-export const handler = (event: HttpEvent | SocketEvent | TickEvent) => {
+/**
+ * Every 5 minutes, so a copy of this function stays loaded and a page's request doesn't wait for one to
+ * start (about half a second). It does nothing else.
+ */
+export interface WarmEvent {
+  warm: true;
+}
+
+export const handler = (event: HttpEvent | SocketEvent | TickEvent | WarmEvent) => {
   store ??= createDynamoStore(process.env.TABLE!);
+  if ("warm" in event) return Promise.resolve();
   // Each part runs even if another fails.
   if ("beta" in event) {
     const s = store;

@@ -89,15 +89,16 @@ async function settleFinished(store: AuthStore, results: Results): Promise<void>
 
 /**
  * The league site's notifications, checked every minute: how everyone's game came out, once the week's
- * recap is up, and touchdowns by the players of anyone with a Toilet Bowl game this week. What's been
- * sent is saved before sending, so nobody hears the same thing twice.
+ * recap is up, and touchdowns by each manager's own players. (Mentions in the league chat go out as
+ * they're posted, from beta-chat.ts.) What's been sent is saved before sending, so nobody hears the same
+ * thing twice.
  */
 export async function leagueAlerts(store: AuthStore, now = Date.now()): Promise<void> {
   if (!LEAGUE_ALERTS) return;
   const [results, live, { seen }] = await Promise.all([store.getResults(), getLive(now), store.getSockets()]);
   const bracket = fillBracket(toiletBowlBracket, seeded, results);
   const recaps = await newRecap(store, bracket, seen);
-  const touchdowns = await newTouchdowns(store, bracket, results, live, seen, now);
+  const touchdowns = await newTouchdowns(store, results, live, seen, now);
   await deliver(store, [...recaps, ...touchdowns]);
 }
 
@@ -128,7 +129,6 @@ const RECAP_SEEN = "alert-recap";
 
 async function newTouchdowns(
   store: AuthStore,
-  bracket: PostseasonBracket,
   results: Results,
   live: LivePoints | null,
   seen: Record<string, string>,
@@ -149,18 +149,18 @@ async function newTouchdowns(
   await store.setSeen(key, saved);
   // The first look at a week only records what's already happened.
   if (!before) return [];
-  const playing = new Set(gamesIn(bracket, seeded, live.week).flatMap((g) => g.teams));
-  if (!playing.size) return [];
   const week = live.week === currentMatchups.week ? currentMatchups : await upcoming(results);
   if (week?.week !== live.week) return [];
+  // Everyone hears about his own players' touchdowns, with the score when he has a game that week.
   // Tapping one opens the league site, which opens on your own matchup.
-  return applyLivePoints(week, live)
-    .matchups.filter((m) => m.teams.every((t) => playing.has(t.manager)))
-    .flatMap(({ teams: [a, b] }) => [
+  const scored = applyLivePoints(week, live);
+  return [
+    ...scored.matchups.flatMap(({ teams: [a, b] }) => [
       ...touchdownAlerts(a, b, before, after, live, now),
       ...touchdownAlerts(b, a, before, after, live, now),
-    ])
-    .map((n) => ({ ...n, url: "/" }));
+    ]),
+    ...(scored.byes ?? []).flatMap((b) => touchdownAlerts(b.team, null, before, after, live, now)),
+  ].map((n) => ({ ...n, url: "/" }));
 }
 
 /** Next week's matchups, once this week's scores are corrected (Tuesday evening) and the brackets are set. */

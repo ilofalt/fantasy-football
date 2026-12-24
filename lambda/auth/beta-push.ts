@@ -1,24 +1,39 @@
 import { createHash } from "node:crypto";
 import { ApiGatewayManagementApiClient, PostToConnectionCommand } from "@aws-sdk/client-apigatewaymanagementapi";
+import type { ChatPush } from "../../src/lib/beta/chat";
+import type { LiveDiff } from "../../src/lib/live/diff";
 import type { AuthStore } from "./core";
 
-// Live updates for the beta. Each open beta page keeps a WebSocket to API Gateway (at /ws on the
-// site). When something changes, the server sends every open page a short note saying what changed,
-// and the page reloads only that piece. Notes never carry league data, so one manager can't see
-// another's private view (claims, unsent offers) through them.
+// Live updates. Each open page keeps a WebSocket to API Gateway (at /ws on the site). When something
+// changes, the server sends every open page a message, and the page updates without asking again:
+//  - Live scores come whole: what changed since the last file (LiveDiff, from the scoreboard Lambda).
+//    They're public, so pages nobody is logged in on get them too.
+//  - Chat messages come whole too, to logged-in pages only. Every manager can read the whole chat.
+//  - League changes are only a note saying what changed; the page loads its own view, because views
+//    differ (claims and unsent offers are private).
 
 export type PushMessage =
   /** The league changed; `version` lets a page skip it if it already has that state. */
   | { type: "beta"; version: number }
   /** ESPN's injury report changed. */
   | { type: "injuries" }
-  /** Live scores or kickoffs changed. */
+  /** Live scores changed: load the file (a new week, or a change too big to send). */
   | { type: "live" }
-  /** Someone posted in (or deleted from) the league chat. */
-  | { type: "chat" }
-  /** The same two, for Second Season's league and chat. */
-  | { type: "ss"; version: number }
-  | { type: "ss-chat" };
+  /** Live scores changed: here's what (see src/lib/live/diff.ts). */
+  | LiveDiff
+  /** The league chat changed (see ChatPush). */
+  | ChatPush
+  /** Second Season's league. */
+  | { type: "ss"; version: number };
+
+/** What pages nobody is logged in on may get: the public live scores. */
+const PUBLIC = new Set<PushMessage["type"]>(["points", "live"]);
+
+/** Pages nobody is logged in on, at most (each one gets every live score change, and they cost per message). */
+export const MAX_GUESTS = 25;
+
+/** API Gateway bills each 32 KB of a message as one; anything bigger goes as a note to load it instead. */
+export const MAX_PUSH_BYTES = 30_000;
 
 /** Sends one message to one connection. Throws an error named GoneException when the page has gone. */
 export type Sender = (connectionId: string, data: string) => Promise<void>;
@@ -38,21 +53,26 @@ export function setSender(s: Sender | null) {
 const currentSender = () => sender ?? (process.env.WS_ENDPOINT ? awsSender : null);
 
 /** API Gateway drops connections after two hours, sometimes without telling us. */
-const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+export const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+
+/** The part of the store sending needs (the scoreboard Lambda has only this). */
+export type SocketStore = Pick<AuthStore, "getSockets" | "removeSocket">;
 
 /**
- * Tells every open beta page what changed. Connections that have gone are forgotten. Never throws:
- * a failed note must not fail the change that caused it (pages also catch up when they reconnect).
+ * Sends a message to every open page that may have it. Connections that have gone are forgotten. Never
+ * throws: a failed message must not fail the change that caused it (pages also catch up when they reconnect).
  */
-export async function broadcast(store: AuthStore, message: PushMessage, now = Date.now()): Promise<void> {
+export async function broadcast(store: SocketStore, message: PushMessage, now = Date.now()): Promise<void> {
   const send = currentSender();
   if (!send) return;
   try {
     const { sockets } = await store.getSockets();
     const data = JSON.stringify(message);
+    const open = PUBLIC.has(message.type);
     await Promise.all(
       sockets.map(async (s) => {
         if (now - s.at > MAX_AGE_MS) return store.removeSocket(s.id);
+        if (!s.manager && !open) return;
         try {
           await send(s.id, data);
         } catch (err) {
@@ -62,9 +82,12 @@ export async function broadcast(store: AuthStore, message: PushMessage, now = Da
       }),
     );
   } catch (err) {
-    console.error("beta push failed", err);
+    console.error("push failed", err);
   }
 }
+
+/** Whether a message fits in one: see MAX_PUSH_BYTES. */
+export const fits = (message: PushMessage) => Buffer.byteLength(JSON.stringify(message)) <= MAX_PUSH_BYTES;
 
 /** A short fingerprint of some data, to tell whether it changed since the last check. */
 export const fingerprint = (value: unknown) =>

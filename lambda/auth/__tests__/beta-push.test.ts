@@ -6,7 +6,7 @@
 import seed from "../../../public/beta/seed.json";
 import type { BetaSeed } from "../../../src/lib/beta/types";
 import { betaAction, getBeta, tick } from "../beta";
-import { setSender } from "../beta-push";
+import { broadcast, MAX_GUESTS, setSender } from "../beta-push";
 import type { AuthStore } from "../core";
 import { route, socket } from "../handler";
 import { createMemoryStore } from "../memory";
@@ -45,8 +45,14 @@ const connect = (id: string, cookie?: string) =>
   });
 
 describe("beta live updates", () => {
-  it("only lets logged-in managers connect, and forgets a page when it disconnects", async () => {
-    expect((await connect("anon")).statusCode).toBe(401);
+  it("lets pages nobody is logged in on connect, up to a limit, and forgets a page when it disconnects", async () => {
+    expect((await connect("guest0")).statusCode).toBe(200);
+    expect((await store.getSockets()).sockets).toEqual([expect.objectContaining({ id: "guest0", manager: "" })]);
+    for (let i = 1; i < MAX_GUESTS; i++) await connect(`guest${i}`);
+    expect((await connect("one-too-many")).statusCode).toBe(429);
+    for (let i = 0; i < MAX_GUESTS; i++)
+      await socket(store, { requestContext: { eventType: "DISCONNECT", connectionId: `guest${i}` } });
+    expect((await store.getSockets()).sockets).toEqual([]);
 
     const signup = await route(store, {
       rawPath: "/api/auth/signup",
@@ -73,6 +79,19 @@ describe("beta live updates", () => {
     expect(sent).toEqual([
       { to: "a", msg: { type: "beta", version: version + 1 } },
       { to: "b", msg: { type: "beta", version: version + 1 } },
+    ]);
+  });
+
+  it("sends live scores to every page, and league changes only to logged-in ones", async () => {
+    await store.addSocket({ id: "a", manager: ME, at: Date.now() });
+    await store.addSocket({ id: "guest", manager: "", at: Date.now() });
+    await broadcast(store, { type: "live" });
+    const mine = (await store.getBeta())!.state.teams[ME].roster.find((r) => r.slot === "BN")!;
+    await act("drop", { playerId: mine.id });
+    expect(sent.map((s) => [s.to, s.msg.type])).toEqual([
+      ["a", "live"],
+      ["guest", "live"],
+      ["a", "beta"],
     ]);
   });
 

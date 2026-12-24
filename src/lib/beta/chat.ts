@@ -81,6 +81,94 @@ export interface ChatMessage {
   target?: ChatTarget;
   /** Quick reactions to this message itself (the emoji under it), one per manager. */
   reactions?: Record<string, ReactionId>;
+  /** Only on the page: your own message, shown while it's on its way to the server. */
+  pending?: true;
+}
+
+/** A message id: the page makes it, so the message it shows while sending is the one that arrives. */
+export const CHAT_ID = /^[0-9a-f]{12}$/;
+
+/**
+ * A change to the chat as the server sends it to open pages (lambda/auth/beta-push.ts). Without `version`
+ * it's only a note to load the chat again.
+ */
+export interface ChatPush {
+  type: "chat" | "ss-chat";
+  /** The chat's version now, and the one this change follows. A page holding another loads the chat. */
+  version?: number;
+  prev?: number;
+  /** New or changed messages. */
+  upsert?: ChatMessage[];
+  /** Messages deleted, or moved to the archive. */
+  remove?: string[];
+  /** Messages in each season's archive. */
+  archived?: Record<string, number>;
+}
+
+/** The chat with a pushed change laid over it, oldest first. */
+export function mergeChat(old: ChatMessage[], upsert: ChatMessage[], remove: string[]): ChatMessage[] {
+  const gone = new Set(remove);
+  const changed = new Map(upsert.map((m) => [m.id, m]));
+  const next = old.filter((m) => !gone.has(m.id)).map((m) => changed.get(m.id) ?? m);
+  const have = new Set(next.map((m) => m.id));
+  for (const m of upsert) if (!have.has(m.id)) next.push(m);
+  return next.sort((a, b) => a.at - b.at);
+}
+
+/** A quick reaction to a message: the same one again takes it back; another swaps it. */
+export function toggleReaction(m: ChatMessage, manager: string, reaction: ReactionId): ChatMessage {
+  const reactions = { ...m.reactions };
+  if (reactions[manager] === reaction) delete reactions[manager];
+  else reactions[manager] = reaction;
+  const next: ChatMessage = { ...m, reactions };
+  if (!Object.keys(reactions).length) delete next.reactions;
+  return next;
+}
+
+/** An @ and a name, at the start or after a space or punctuation (not inside an email address). */
+const MENTION = /(^|[^\w.])@([A-Za-z]+)/g;
+
+/**
+ * A message's text in pieces, with each manager it names with an @ ("@Daniel", "@daniel's", any case) as
+ * `{ who }`: the chat shows those picked out, and the server tells them.
+ */
+export function mentionParts(text: string, managers: readonly string[]): (string | { who: string })[] {
+  const out: (string | { who: string })[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MENTION)) {
+    const who = managers.find((x) => x.toLowerCase() === m[2].toLowerCase());
+    if (!who) continue;
+    const at = m.index + m[1].length;
+    if (at > last) out.push(text.slice(last, at));
+    out.push({ who });
+    last = at + 1 + m[2].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+/** The managers a message names with an @, each once. */
+export const mentionsIn = (text: string, managers: readonly string[]): string[] => [
+  ...new Set(mentionParts(text, managers).flatMap((p) => (typeof p === "string" ? [] : [p.who]))),
+];
+
+/**
+ * Whose a reaction is about, so they hear about it: the manager whose lineup, move or recap it is, or
+ * everyone in the trade. Nobody for a news story.
+ */
+export function ownersOf(state: BetaState | null, target: ChatTarget | undefined): string[] {
+  if (!target) return [];
+  if (target.kind === "lineup" || target.kind === "recap") return target.manager ? [target.manager] : [];
+  if (target.kind === "trade") {
+    const trade = state?.trades.find((t) => `trade:${t.id}` === target.key);
+    return trade ? partiesOf(trade) : [];
+  }
+  // A move's label starts with whose it is: "Daniel picking up Justin Tucker".
+  if (target.kind === "move") {
+    const who = target.label.split(" ")[0];
+    return state?.teams[who] ? [who] : [];
+  }
+  return [];
 }
 
 /** "Daniel and Ray", "Daniel, Ray and Zach" */

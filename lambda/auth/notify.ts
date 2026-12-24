@@ -9,15 +9,16 @@ import {
   sign,
   type JsonWebKey,
 } from "node:crypto";
-import { ownerOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
+import { ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
 import type { BetaState } from "../../src/lib/beta/types";
-import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON } from "../../src/lib/notify/config";
+import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON, SS_NOTIFICATIONS } from "../../src/lib/notify/config";
 import { loadInjuries, nameKey } from "./beta-news";
 import type { AuthResult, AuthStore, PushState } from "./core";
 
-// Web push: subscribing, sending, and the beta's own notes, which are off while BETA_NOTIFICATIONS is
-// false. The league site's alerts are worked out in league.ts. The signing keys are made the first time
-// someone subscribes and kept in the table, so none of this needs an infrastructure change.
+// Web push: subscribing, sending, and the trade and waiver notes the beta's code makes: Second Season's
+// (SS_NOTIFICATIONS), and the beta's own, which are off while BETA_NOTIFICATIONS is false. The league
+// site's alerts are worked out in league.ts, and chat mentions in beta-chat.ts. The signing keys are made
+// the first time someone subscribes and kept in the table, so none of this needs an infrastructure change.
 
 export interface Note {
   to: string;
@@ -27,19 +28,47 @@ export interface Note {
   url: string;
 }
 
-/** Who should hear about what changed between two saved states: new trade offers and settled claims. */
-export function notesFor(before: BetaState, after: BetaState): Note[] {
+/**
+ * Who should hear about what changed between two saved states: trade offers and counteroffers (to the teams
+ * that have to answer), a trade turned down or vetoed (to the rest of its teams), and settled claims.
+ * `page` is the league's page (/beta.html or /ss.html), which the notes open.
+ */
+export function notesFor(before: BetaState, after: BetaState, page = "/beta.html"): Note[] {
   const out: Note[] = [];
-  const known = new Set(before.trades.map((t) => t.id));
+  const trades = `${page}#trades`;
+  const was = new Map(before.trades.map((t) => [t.id, t]));
+  // A counteroffer turns the offer down; its own note says so.
+  const countered = new Set(after.trades.flatMap((t) => (t.counterOf ? [t.counterOf] : [])));
   for (const t of after.trades) {
-    if (known.has(t.id) || t.status !== "proposed") continue;
-    for (const to of waitingOn(t))
-      out.push({
-        to,
-        title: `Trade offer from ${t.from}`,
-        body: t.note || "Open the beta to answer it.",
-        url: "/beta.html#trades",
-      });
+    const old = was.get(t.id);
+    if (!old) {
+      if (t.status !== "proposed") continue;
+      for (const to of waitingOn(t))
+        out.push({
+          to,
+          title: t.counterOf ? `Counteroffer from ${t.from}` : `Trade offer from ${t.from}`,
+          body: t.note || "Open it to answer.",
+          url: trades,
+        });
+      continue;
+    }
+    if (old.status === t.status) continue;
+    if (t.status === "rejected" && !countered.has(t.id)) {
+      const no = threadOf(t).findLast((m) => m.kind === "reject");
+      const by = no?.manager ?? "They";
+      for (const to of partiesOf(t)) {
+        if (to === no?.manager) continue;
+        out.push({
+          to,
+          title: `${by} turned down ${to === t.from ? "your trade offer" : `${t.from}'s trade offer`}`,
+          body: no?.text ? `"${no.text}"` : "No reason given.",
+          url: trades,
+        });
+      }
+    } else if (t.status === "vetoed") {
+      for (const to of partiesOf(t))
+        out.push({ to, title: "The commissioner vetoed your trade", body: "It won't go through.", url: trades });
+    }
   }
   const open = new Set(after.claims.map((c) => c.id));
   for (const c of before.claims) {
@@ -57,15 +86,17 @@ export function notesFor(before: BetaState, after: BetaState): Note[] {
       to: c.manager,
       title: won ? `You got ${c.player.name}` : `You didn't get ${c.player.name}`,
       body: won ? `Your $${c.bid} claim won.` : "Your waiver claim didn't go through.",
-      url: "/beta.html#waivers",
+      url: `${page}#waivers`,
     });
   }
   return out;
 }
 
+/** Trade and waiver notes: Second Season's, and the beta's while BETA_NOTIFICATIONS is on. */
 export async function notifyChanges(store: AuthStore, before: BetaState, after: BetaState): Promise<void> {
-  if (!BETA_NOTIFICATIONS) return;
-  await deliver(store, notesFor(before, after));
+  const ss = store.site === "ss";
+  if (!(ss ? SS_NOTIFICATIONS : BETA_NOTIFICATIONS)) return;
+  await deliver(store, notesFor(before, after, ss ? "/ss.html" : "/beta.html"));
 }
 
 /** Tells a manager when one of his starters is newly listed as Out. */

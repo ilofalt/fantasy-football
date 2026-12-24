@@ -12,7 +12,8 @@ variable "yahoo_league_id" {
 variable "scoreboard_schedule" {
   description = "How often the scoreboard Lambda checks ESPN and refreshes data/live-points.json"
   type        = string
-  # Every minute. Runs with no game on just read ESPN's scoreboard and stop.
+  # Every minute. Runs with no game on just read ESPN's scoreboard and stop; runs with a game on keep
+  # checking every few seconds until the next one starts (lambda/scoreboard/handler.ts).
   default = "rate(1 minute)"
 }
 
@@ -87,6 +88,25 @@ data "aws_iam_policy_document" "scoreboard" {
     }
   }
 
+  # Live scores go straight to open pages (lambda/auth/beta-push.ts): read the list of open pages, the one
+  # BETA#SOCKETS item in the auth table, and forget the ones that have gone.
+  statement {
+    effect    = "Allow"
+    actions   = ["dynamodb:GetItem", "dynamodb:UpdateItem"]
+    resources = [aws_dynamodb_table.auth.arn]
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "dynamodb:LeadingKeys"
+      values   = ["BETA#SOCKETS"]
+    }
+  }
+
+  statement {
+    effect    = "Allow"
+    actions   = ["execute-api:ManageConnections"]
+    resources = ["${aws_apigatewayv2_api.beta_ws.execution_arn}/${aws_apigatewayv2_stage.beta_ws.name}/POST/@connections/*"]
+  }
+
   statement {
     effect    = "Allow"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -107,14 +127,18 @@ resource "aws_lambda_function" "scoreboard" {
   handler          = "index.handler"
   filename         = data.archive_file.scoreboard.output_path
   source_code_hash = data.archive_file.scoreboard.output_base64sha256
-  timeout          = 60
-  memory_size      = 256
+  # A run with a game on keeps checking ESPN for about 45 seconds; this leaves room for a slow last check.
+  timeout     = 90
+  memory_size = 256
 
   environment {
     variables = {
       BUCKET     = aws_s3_bucket.site.id
       OBJECT_KEY = local.scoreboard_object_key
       SEASON_KEY = local.season_object_key
+      # Where the open pages are listed, and where to send them live scores (see infra/beta-push.tf).
+      TABLE       = aws_dynamodb_table.auth.name
+      WS_ENDPOINT = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
     }
   }
 

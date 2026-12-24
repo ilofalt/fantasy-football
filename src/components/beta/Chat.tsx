@@ -40,6 +40,7 @@ import { seasonOf } from "@/lib/season/config";
 import {
   describeTarget,
   MAX_CHAT_TEXT,
+  mentionParts,
   REACTIONS,
   reactionLine,
   reactionOf,
@@ -47,6 +48,7 @@ import {
   type ChatTarget,
   type ChatTargetInput,
 } from "@/lib/beta/chat";
+import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useBeta } from "./BetaContext";
 import { useOpenMatchup } from "./Matchups";
 import { useOpenCard } from "./PlayerCard";
@@ -644,6 +646,8 @@ function Message({
   const { me, deleteChat } = useBeta();
   const [picker, setPicker] = useState<HTMLElement | null>(null);
   const r = reactionOf(m.reaction);
+  // Your own message on its way to the server: shown faded, with nothing to do to it yet.
+  const sending = !!m.pending;
   return (
     <Stack
       direction="row"
@@ -653,6 +657,8 @@ function Message({
         px: { xs: 0.5, sm: 1 },
         pt: first ? 1 : 0.25,
         pb: 0.25,
+        opacity: sending ? 0.6 : 1,
+        transition: "opacity 160ms",
         "&:hover .chat-tool": { opacity: 1 },
       }}
     >
@@ -705,12 +711,17 @@ function Message({
               mt: m.target ? 0.5 : 0,
             }}
           >
-            {m.text}
+            <WithMentions text={m.text} me={me} />
+          </Typography>
+        )}
+        {sending && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            Sending…
           </Typography>
         )}
         <MessageReactions m={m} picker={picker} onClosePicker={() => setPicker(null)} archived={archived} />
       </Box>
-      {me && !archived && (
+      {me && !archived && !sending && (
         <Tooltip title="React">
           <IconButton
             className="chat-tool"
@@ -727,7 +738,7 @@ function Message({
           </IconButton>
         </Tooltip>
       )}
-      {canDelete && !archived && (
+      {canDelete && !archived && !sending && (
         <IconButton
           className="chat-tool"
           size="small"
@@ -828,6 +839,34 @@ type Entry =
 /** Same sender within 5 minutes reads as one block (no repeated name and avatar). */
 const GROUP_MS = 5 * 60_000;
 
+const MANAGERS = Object.values(MANAGERS_BY_TEAM);
+
+/** A message's text with each @-named manager picked out, and you in the league's accent color. */
+function WithMentions({ text, me }: { text: string; me: string | null }) {
+  if (!text.includes("@")) return <>{text}</>;
+  return (
+    <>
+      {mentionParts(text, MANAGERS).map((part, i) => {
+        if (typeof part === "string") return <Fragment key={i}>{part}</Fragment>;
+        const { who } = part;
+        return (
+          <Box
+            key={i}
+            component="span"
+            sx={{
+              fontWeight: 700,
+              color: who === me ? "secondary.main" : "primary.main",
+              ...(who === me ? { bgcolor: "action.selected", borderRadius: 1, px: 0.25 } : {}),
+            }}
+          >
+            @{who}
+          </Box>
+        );
+      })}
+    </>
+  );
+}
+
 export default function BetaChat() {
   const { me, commissioner, chat, chatLoaded, chatArchived, loadChatArchive, postChat, markChatRead, state } =
     useBeta();
@@ -881,8 +920,8 @@ export default function BetaChat() {
     return out;
   }, [chat, state?.trades]);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef(0);
   const lastSeen = useRef("");
@@ -909,15 +948,29 @@ export default function BetaChat() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [markChatRead]);
 
-  async function send() {
+  // The message goes in the chat the moment you send it (marked as sending; see postChat), so the box
+  // clears right away and you can keep typing. If it doesn't go through, your words come back.
+  function send() {
     const body = text.trim();
     if (!body) return;
-    setSending(true);
     setError(null);
-    const err = await postChat({ text: body });
-    setSending(false);
-    if (err) setError(err);
-    else setText("");
+    setText("");
+    postChat({ text: body }).then((err) => {
+      if (!err) return;
+      setError(err);
+      setText((now) => now || body);
+    });
+  }
+
+  // Typing "@" and the start of a name offers the managers it could be.
+  const typing = /(?:^|\s)@([A-Za-z]*)$/.exec(text)?.[1];
+  const suggestions =
+    typing === undefined
+      ? []
+      : MANAGERS.filter((m) => m !== me && m.toLowerCase().startsWith(typing.toLowerCase())).slice(0, 6);
+  function mention(name: string) {
+    setText((t) => t.replace(/@[A-Za-z]*$/, `@${name} `));
+    input.current?.focus();
   }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
@@ -1041,27 +1094,44 @@ export default function BetaChat() {
             {error}
           </Alert>
         )}
+        {suggestions.length > 0 && (
+          <Stack
+            direction="row"
+            role="listbox"
+            aria-label="Mention someone"
+            sx={{ flexWrap: "wrap", gap: 0.75, mb: 1 }}
+          >
+            {suggestions.map((name) => (
+              <Chip
+                key={name}
+                role="option"
+                aria-selected={false}
+                avatar={<ManagerAvatar name={name} size={24} />}
+                label={name}
+                // Keep the keyboard up on a phone: the tap mustn't take focus from the box.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => mention(name)}
+                sx={{ fontWeight: 600 }}
+              />
+            ))}
+          </Stack>
+        )}
         <Stack direction="row" spacing={1} sx={{ alignItems: "flex-end" }}>
           <TextField
             fullWidth
             multiline
             maxRows={4}
             size="small"
-            placeholder="Message the league"
+            placeholder="Message the league (@ to mention someone)"
             aria-label="Message the league"
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, MAX_CHAT_TEXT))}
             onKeyDown={onKey}
+            inputRef={input}
             slotProps={{ htmlInput: { maxLength: MAX_CHAT_TEXT } }}
             sx={{ "& .MuiInputBase-root": { borderRadius: 3, bgcolor: "background.paper" } }}
           />
-          <IconButton
-            color="primary"
-            aria-label="Send"
-            disabled={sending || !text.trim()}
-            onClick={send}
-            sx={{ mb: 0.25 }}
-          >
+          <IconButton color="primary" aria-label="Send" disabled={!text.trim()} onClick={send} sx={{ mb: 0.25 }}>
             <SendIcon />
           </IconButton>
         </Stack>

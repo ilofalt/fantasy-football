@@ -22,7 +22,6 @@ import {
   reactToChat,
   sendChat,
   loadInjuries,
-  loadLive,
   loadNflSchedule,
   loadPhotos,
   loadPool,
@@ -34,10 +33,18 @@ import {
   type PoolPlayer,
 } from "@/lib/beta/client";
 import { eliminated, liveNow, onBye, rulesOf } from "@/lib/beta/rules";
-import type { ChatMessage, ChatTargetInput } from "@/lib/beta/chat";
+import {
+  mergeChat,
+  reactionOf,
+  toggleReaction,
+  type ChatMessage,
+  type ChatPush,
+  type ChatTargetInput,
+} from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
 import { playerKey, type LivePoints } from "@/lib/live/types";
-import { keepLast } from "@/lib/live/keep";
+import { useLivePoints } from "@/lib/live/liveStore";
+import { setPushIdentity, subscribePush } from "@/lib/push/socket";
 import { COMMISSIONER } from "@/content/managers";
 import type { BetaBracketData } from "./useBrackets";
 
@@ -124,6 +131,12 @@ function keepIfSame<T>(old: T, next: T): T {
   return JSON.stringify(old) === JSON.stringify(next) ? old : next;
 }
 
+/** A new chat message's id: 12 hex characters, as the server's own (lambda/auth/beta-chat.ts). */
+function newChatId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 let nowSnap = 0;
 const subscribeNow = (onChange: () => void) => {
   const t = setInterval(() => {
@@ -161,13 +174,28 @@ export default function BetaProvider({
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [projections, setProjections] = useState<{ week: number; players: Record<string, number> } | null>(null);
   const [espnProj, setEspnProj] = useState<Awaited<ReturnType<typeof loadEspnProjections>>>(null);
-  const [betaLive, setLive] = useState<LivePoints | null>(null);
-  const live = league ? league.live : betaLive;
+  // The beta's live points: the same shared copy the league site uses (it has its own already, in LeagueSource).
+  const storeLive = useLivePoints(!yahoo);
+  const live = league ? league.live : storeLive;
   const [injuries, setInjuries] = useState<Record<string, Injury>>({});
   const [nfl, setNfl] = useState<Awaited<ReturnType<typeof loadNflSchedule>>>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [chatLoaded, setChatLoaded] = useState(false);
   const [chatArchived, setChatArchived] = useState<Record<string, number>>({});
+  // Your own messages while they're on their way, shown right away (see postChat).
+  const [pending, setPending] = useState<ChatMessage[]>([]);
+  // The chat's version on the server, which pushed changes follow on from (see ChatPush).
+  const chatVersion = useRef(-1);
+  const applyChat = useCallback(
+    (res: { messages: ChatMessage[]; archived: Record<string, number>; version: number }) => {
+      // An answer that was overtaken by a newer change already shown (a server that doesn't say is 0).
+      if (res.version > 0 && res.version < chatVersion.current) return;
+      chatVersion.current = res.version;
+      setChat((old) => keepIfSame(old, res.messages));
+      setChatArchived((old) => keepIfSame(old, res.archived));
+    },
+    [],
+  );
   // When you last had the chat open, saved with your settings so it follows you between devices.
   const { prefs, save: savePrefs } = usePrefs();
   const chatReadAt = prefs.chatRead?.[api] ?? 0;
@@ -188,102 +216,56 @@ export default function BetaProvider({
   }, []);
   const reload = useCallback(() => fetchBeta(api).then((res) => apply(res)), [apply, api]);
 
-  // Nothing here checks on a timer. The page keeps a WebSocket open (/ws), and the server sends a
-  // short note only when something actually happened: a trade, claim, drop or lineup was saved,
-  // something came due (waivers clearing, a trade review ending), the injury report changed, or live
-  // scores moved. The page then reloads just that piece, and only re-renders if it really differs.
+  // Who this page belongs to, so its live connection gets what that person may see.
+  useEffect(() => {
+    if (ready) setPushIdentity(user?.manager ?? "");
+  }, [ready, user?.manager]);
+
+  // Nothing here checks on a timer. The page's WebSocket (src/lib/push/socket.ts) brings a message the
+  // moment something happens: a chat message itself, or a note that a trade, claim, drop or lineup was
+  // saved, something came due (waivers clearing, a trade review ending) or the injury report changed. The
+  // page then shows the message, or reloads just that piece, and only re-renders if it really differs.
+  // Live scores come the same way, to the shared live store (src/lib/live/liveStore.ts).
   useEffect(() => {
     if (!ready || !user) return;
-    // The league site has the league and its live points already (LeagueSource); only the rest is loaded here.
+    // The league site has the league already (LeagueSource); only the rest is loaded here.
     const loadLeague = () => (yahoo ? Promise.resolve() : fetchBeta(api).then((res) => apply(res, true)));
     const loadInj = () =>
       loadInjuries().then((i) => Object.keys(i).length > 0 && setInjuries((old) => keepIfSame(old, i)));
-    // Points never drop off: anyone ESPN skipped this minute keeps his last points (same week only).
-    const loadScores = () =>
-      yahoo ? Promise.resolve() : loadLive().then((l) => setLive((old) => keepIfSame(old, keepLast(old, l))));
     const loadMessages = () =>
       loadChat(api).then((res) => {
-        if (res.messages) {
-          setChat((old) => keepIfSame(old, res.messages));
-          setChatArchived((old) => keepIfSame(old, res.archived));
-        }
+        if (res.messages) applyChat(res);
         setChatLoaded(true);
       });
-    const catchUp = () => Promise.all([loadLeague(), loadInj(), loadScores(), loadMessages()]);
+    const chatType = second ? "ss-chat" : "chat";
 
     if (!yahoo) fetchBeta(api).then((res) => apply(res));
     loadInj();
-    loadScores();
     loadMessages();
 
-    // The local test servers have no WebSocket endpoint; there the page catches up when you come back to it.
-    const pushable = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-    let ws: WebSocket | null = null;
-    let stopped = false;
-    let retries = 0;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    let hiddenAt = 0;
-
-    const connect = () => {
-      if (stopped || ws || !pushable) return;
-      const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-      ws = sock;
-      let opened = false;
-      sock.onopen = () => {
-        opened = true;
-        // Anything that happened while there was no connection (a reconnect, a phone waking up).
-        if (retries > 0 || hiddenAt) catchUp();
-        retries = 0;
-      };
-      sock.onmessage = (e) => {
-        let msg: { type?: string; version?: number };
-        try {
-          msg = JSON.parse(String(e.data));
-        } catch {
-          return;
-        }
-        if (msg.type === api && (msg.version ?? Infinity) > version.current) loadLeague();
+    return subscribePush({
+      onMessage: (msg) => {
+        if (msg.type === api && (typeof msg.version === "number" ? msg.version : Infinity) > version.current)
+          loadLeague();
         else if (msg.type === "injuries") loadInj();
-        else if (msg.type === "live") loadScores();
-        else if (msg.type === (second ? "ss-chat" : "chat")) loadMessages();
-      };
-      sock.onclose = () => {
-        if (ws === sock) ws = null;
-        if (stopped) return;
-        if (!opened) retries++;
-        else retries = 1; // dropped after working: reconnect soon and catch up
-        // Off screen, it reconnects when you come back instead.
-        if (document.visibilityState === "visible")
-          retry = setTimeout(connect, Math.min(30_000, 1_000 * 2 ** (retries - 1)));
-      };
-    };
-    connect();
-
-    // API Gateway closes a connection after 10 quiet minutes; a tiny ping keeps it open.
-    const ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send('{"action":"ping"}'), 9 * 60_000);
-
-    const onVisibility = () => {
-      if (document.visibilityState !== "visible") {
-        hiddenAt = Date.now();
-        return;
-      }
-      clearTimeout(retry);
-      if (ws && ws.readyState <= WebSocket.OPEN) {
-        // A phone that slept for a while may have a connection that died quietly.
-        if (hiddenAt && Date.now() - hiddenAt > 60_000) catchUp();
-      } else if (pushable) connect();
-      else catchUp();
-      hiddenAt = 0;
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      stopped = true;
-      clearTimeout(retry);
-      clearInterval(ping);
-      document.removeEventListener("visibilitychange", onVisibility);
-      ws?.close();
-    };
-  }, [ready, user, apply, yahoo, api, second]);
+        else if (msg.type === chatType) {
+          const p = msg as unknown as ChatPush;
+          // A note, or a change after one this page missed: load the chat. One it already has: nothing.
+          if (typeof p.version !== "number") return void loadMessages();
+          if (p.version <= chatVersion.current) return;
+          if (p.prev !== chatVersion.current) return void loadMessages();
+          chatVersion.current = p.version;
+          setChat((old) => mergeChat(old, p.upsert ?? [], p.remove ?? []));
+          if (p.archived) setChatArchived((old) => keepIfSame(old, p.archived!));
+        }
+      },
+      onCatchUp: () => {
+        loadLeague();
+        loadInj();
+        loadMessages();
+      },
+    });
+  }, [ready, user, apply, applyChat, yahoo, api, second]);
 
   // The league site is open to everyone; the beta is for logged-in managers.
   const viewing = !!user || yahoo;
@@ -330,36 +312,53 @@ export default function BetaProvider({
     [yahoo, api],
   );
 
+  const me = user?.manager ?? null;
+  // A plain message shows in the chat the moment you send it, marked as sending, under the id the server
+  // will keep, so the real one takes its place. If it fails, it comes back out and the error says why.
   const postChat = useCallback(
     async (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => {
-      const res = await sendChat(body, api);
+      const id = newChatId();
+      const text = body.text?.trim() ?? "";
+      const plain = !!me && !!text && !body.target && !body.reaction;
+      if (plain) setPending((p) => [...p, { id, at: Date.now(), manager: me, text, pending: true }]);
+      const res = await sendChat({ ...body, id }, api);
+      if (plain) setPending((p) => p.filter((m) => m.id !== id));
       if (res.error !== undefined) return res.error;
-      setChat(res.messages);
-      setChatArchived((old) => keepIfSame(old, res.archived));
+      applyChat(res);
       return null;
     },
-    [api],
+    [api, me, applyChat],
   );
   const deleteChat = useCallback(
     async (id: string) => {
       const res = await removeChat(id, api);
       if (res.error !== undefined) return res.error;
-      setChat(res.messages);
+      applyChat(res);
       return null;
     },
-    [api],
+    [api, applyChat],
   );
+  // A quick reaction shows (or goes) right away; the server's answer, or the chat again if it fails, settles it.
   const reactChat = useCallback(
     async (id: string, reaction: string) => {
+      const r = reactionOf(reaction)?.id;
+      if (me && r) setChat((old) => old.map((m) => (m.id === id ? toggleReaction(m, me, r) : m)));
       const res = await reactToChat(id, reaction, api);
-      if (res.error !== undefined) return res.error;
-      setChat(res.messages);
+      if (res.error !== undefined) {
+        loadChat(api).then((again) => again.messages && applyChat(again));
+        return res.error;
+      }
+      applyChat(res);
       return null;
     },
-    [api],
+    [api, me, applyChat],
   );
   const loadArchive = useCallback((season: number) => loadChatArchive(season, api), [api]);
-  const me = user?.manager ?? null;
+  // The chat as shown: the server's, then your messages still on their way.
+  const shownChat = useMemo(
+    () => (pending.length ? [...chat, ...pending.filter((p) => !chat.some((m) => m.id === p.id))] : chat),
+    [chat, pending],
+  );
   // Your own posts and reactions are never new to you, and neither is anything from before them: you'd
   // seen the chat by then, even if it was on another device.
   const unreadChat = useMemo(() => {
@@ -521,7 +520,7 @@ export default function BetaProvider({
     photoOf,
     projOf,
     pointsOf,
-    chat,
+    chat: shownChat,
     chatLoaded,
     chatArchived,
     loadChatArchive: loadArchive,

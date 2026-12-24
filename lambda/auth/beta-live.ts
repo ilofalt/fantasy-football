@@ -1,11 +1,12 @@
 import type { LivePoints } from "../../src/lib/live/types";
 
 // ESPN's scoring for the week, the same data/live-points.json the Matchups tab uses (the scoreboard Lambda
-// writes it every minute). The beta reads it to score the week automatically. Cached for 30 seconds.
+// writes it every few seconds while games are on). The beta reads it to score the week automatically.
+// Cached for 10 seconds.
 // If it can't be read, nothing is scored this time and the next request tries again.
 
 const ORIGIN = process.env.SITE_ORIGIN || "https://ff.isaiahofalt.com";
-const TTL_MS = 30_000;
+const TTL_MS = 10_000;
 
 let cache: { at: number; live: LivePoints | null } | null = null;
 
