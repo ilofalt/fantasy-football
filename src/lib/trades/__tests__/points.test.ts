@@ -10,6 +10,7 @@ const player = (name: string, nflTeam: string, points: number, position = "WR") 
   points,
   projected: 0,
   statLine: "",
+  line: "",
 });
 const week = (n: number, teams: Record<string, ReturnType<typeof player>[]>): WeekData => ({
   week: n,

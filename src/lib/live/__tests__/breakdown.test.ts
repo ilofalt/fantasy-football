@@ -1,9 +1,13 @@
 import { breakdown } from "../breakdown";
 import { scoreGame, type EspnSummary } from "../scoring";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { weeklyData } from "@/content/weekly";
+import type { WeekMatchups } from "@/lib/matchups/types";
 
 // The popup on a player's points lists his stat line with what each stat earned. Its numbers have to add
-// up to the points next to it, so they're checked against the live scorer's own lines.
-// (Yahoo's lines in src/content/weekly are only each player's top three stats, so they don't add up.)
+// up to the points next to it, so they're checked against the live scorer's own lines and against every
+// line saved for a finished week.
 
 const sum = (line: string, defense: boolean) =>
   Math.round(breakdown(line, defense).reduce((s, r) => s + (r.points ?? 0), 0) * 100) / 100;
@@ -89,5 +93,40 @@ describe("a stat line, stat by stat", () => {
     const { players } = scoreGame(summary, []);
     expect(players.length).toBeGreaterThanOrEqual(4);
     for (const p of players) expect([p.name, sum(p.line, false)]).toEqual([p.name, p.points]);
+  });
+
+  it("adds up to Yahoo's points for every player in every finished week (src/content/weekly)", () => {
+    // A week's "line" comes from `npm run weekly:lines -- N` (ESPN's box score, or Yahoo's own stats where
+    // they differ). If this fails after a weekly update, the named player's line needs Yahoo's numbers.
+    const wrong = weeklyData.flatMap((w) =>
+      w.teams.flatMap((t) =>
+        t.players
+          .filter((p) => sum(p.line, p.position === "DEF") !== p.points)
+          .map(
+            (p) =>
+              `Week ${w.week} ${t.manager} ${p.name}: "${p.line}" adds to ${sum(p.line, p.position === "DEF")}, not ${p.points}`,
+          ),
+      ),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it("adds up in a final week's matchups file too, where the league site reads it", () => {
+    const dir = join(__dirname, "../../../content/matchups");
+    const wrong = readdirSync(dir)
+      .filter((f) => /^week-\d+\.json$/.test(f))
+      .flatMap((f) => {
+        const w = JSON.parse(readFileSync(join(dir, f), "utf8")) as WeekMatchups;
+        const teams = [...w.matchups.flatMap((m) => m.teams), ...(w.byes ?? []).map((b) => b.team)];
+        return teams.flatMap((t) =>
+          t.players
+            .filter((p) => p.line !== undefined && sum(p.line, p.position === "DEF") !== p.points)
+            .map(
+              (p) =>
+                `${f} ${t.manager} ${p.name}: "${p.line}" adds to ${sum(p.line!, p.position === "DEF")}, not ${p.points}`,
+            ),
+        );
+      });
+    expect(wrong).toEqual([]);
   });
 });

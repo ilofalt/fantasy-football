@@ -18,6 +18,11 @@ export interface RosterPlayer {
   gameLeft?: number;
   /** His day so far at a glance, from the live file: "4 tgt, 3 rec, 56 yds, 1 TD" (a defense's scoring line). */
   statLine?: string;
+  /**
+   * Once the week is final: every stat that earned or cost him points, adding up to `points` (Yahoo's).
+   * `npm run weekly:lines -- N` writes it; the popup on his points lists it.
+   */
+  line?: string;
   /** Kickoff or status, e.g. "Sun 2:25 pm vs LAR" or "Bye". */
   game: string;
   imageUrl: string | null;

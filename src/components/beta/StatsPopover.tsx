@@ -43,13 +43,8 @@ export default function StatsPoints({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!stats || points === null || (!stats.line && !stats.box)) return <>{children}</>;
 
+  // Every stat that earned or cost him points; they add up to his points (src/lib/live/__tests__/breakdown.test.ts).
   const rows = breakdown(stats.line, stats.pos === "DEF");
-  // A line that doesn't cover all his points gets the rest in one row, so the popup still adds up to the
-  // number that was tapped: Yahoo's lines keep only the top three stats, and on the league site a finished
-  // week shows Yahoo's official points, which a stat correction can move off ESPN's line.
-  const counted = rows.reduce((s, r) => s + (r.points ?? 0), 0);
-  const rest = Math.round((points - counted) * 100) / 100;
-  if (rows.length && Math.abs(rest) >= 0.05) rows.push({ label: "Other stats", value: "", points: rest });
 
   // The popup is portaled, but React still bubbles its clicks through here: stop them, so tapping inside it
   // doesn't also open the row's player card.

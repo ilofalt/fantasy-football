@@ -12,7 +12,14 @@ export interface WeeklyPlayer {
   slot: string;
   points: number;
   projected: number;
+  /** Yahoo's top three stats for him, as its matchup page shows them: "257 Pass Yds, 2 Pass TD, 1 Int". */
   statLine: string;
+  /**
+   * Every stat that earned or cost him points, adding up to `points` under the league's rules
+   * (src/lib/live/breakdown.ts): the popup on his points lists it. Empty when he had none.
+   * `npm run weekly:lines -- N` fills it in; a test checks it adds up.
+   */
+  line: string;
   /** Yahoo headshot (or team logo for a D/ST); null if Yahoo has none. */
   imageUrl?: string | null;
 }

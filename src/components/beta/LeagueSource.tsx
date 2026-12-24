@@ -30,12 +30,13 @@ export default function LeagueSource({ children }: { children: ReactNode }) {
   const league = useMemo((): LeagueData => {
     const seeded = seedTeams(seedingStandings());
     const decided = withDecided(results, week);
-    const { points, projected } = rosterNumbers(week);
+    const { points, projected, lines } = rosterNumbers(week);
     return {
       state,
       live,
       points,
       projected,
+      lines,
       lineups: week.carried
         ? `Lineups are carried over from Week ${week.week - 1} until they're updated from Yahoo.`
         : `Yahoo lineups as of ${dayOf(week.updated)}.`,

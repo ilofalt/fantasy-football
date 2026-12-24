@@ -104,14 +104,23 @@ export function leagueState(week: WeekMatchups, results: Results, history: reado
   };
 }
 
-/** Points and Yahoo's projection for everyone on a roster this week, by player id. */
-export function rosterNumbers(week: WeekMatchups): { points: Map<string, number>; projected: Map<string, number> } {
+/**
+ * Points and Yahoo's projection for everyone on a roster this week, by player id; and once the week is
+ * final (its points are Yahoo's, not ESPN's live ones), each one's complete stat line.
+ */
+export function rosterNumbers(week: WeekMatchups): {
+  points: Map<string, number>;
+  projected: Map<string, number>;
+  lines: Map<string, string>;
+} {
   const points = new Map<string, number>();
   const projected = new Map<string, number>();
+  const lines = new Map<string, string>();
   for (const t of teamsOf(week))
     for (const p of t.players) {
       if (p.points !== undefined) points.set(idOf(p), p.points);
       projected.set(idOf(p), p.projected);
+      if (week.status === "final" && p.line !== undefined) lines.set(idOf(p), p.line);
     }
-  return { points, projected };
+  return { points, projected, lines };
 }

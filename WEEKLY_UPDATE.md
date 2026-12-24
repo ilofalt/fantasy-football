@@ -44,6 +44,7 @@ During the week the Matchups tab shows live ESPN points over these lineups; sett
 | `src/content/matchups/week-(N+1).json` | **New file.** Next week's matchups, lineups, and Yahoo projections, with `"status": "upcoming"`. Records and ranks come from the new standings. |
 | `src/content/matchups/index.ts` | Import week N+1 as the current week. |
 | `src/content/weekly/week-N.json` | **New file.** Final lineups with each player's points, projection, and stat line. The Weekly Report tab and the personal recaps are built from this. |
+| `src/content/weekly/week-N.json` | Then run `npm run weekly:lines -- N` (after the week's matchups file is final). It gives every player a `line`: each stat that earned or cost him points, for the popup on his points. Most come from ESPN; the few it lists need their numbers typed in from their row on Yahoo's team page for the week. Run it again after typing them in. `npm test` fails until every line adds up to Yahoo's points. |
 | `src/content/weekly/index.ts` | Add week N to the front of the list. |
 | `src/content/history/history.json` | Append week N's six games and update `updated`. Rivalries, Managers, and trading-card career stats all read this. |
 

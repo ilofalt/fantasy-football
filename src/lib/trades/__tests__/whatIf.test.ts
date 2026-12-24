@@ -12,6 +12,7 @@ const p = (name: string, position: string, slot: string, points: number, project
   points,
   projected,
   statLine: "",
+  line: "",
 });
 
 const week6: WeekData = {

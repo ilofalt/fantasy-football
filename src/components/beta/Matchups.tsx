@@ -302,9 +302,7 @@ function useSides(
         proj: p.projected,
         status: "",
         line: p.statLine,
-        stats: p.statLine
-          ? { name: p.name, pos: p.position, team: p.nflTeam, game: `Week ${week}`, line: p.statLine }
-          : null,
+        stats: p.line ? { name: p.name, pos: p.position, team: p.nflTeam, game: `Week ${week}`, line: p.line } : null,
       }));
       return {
         manager: m,

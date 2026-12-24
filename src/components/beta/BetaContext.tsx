@@ -56,6 +56,8 @@ export interface LeagueData {
   /** Points so far and Yahoo's projections for everyone on a roster, by player id. */
   points: Map<string, number>;
   projected: Map<string, number>;
+  /** Once the week is final: each player's complete stat line, adding up to his points (Yahoo's). */
+  lines: Map<string, string>;
   /** How current the lineups are, e.g. "Yahoo lineups as of Dec 20." */
   lineups: string;
   brackets: BetaBracketData;
@@ -457,6 +459,25 @@ export default function BetaProvider({
 
   const statsOf = useCallback(
     (p: BetaPlayer): GameStats | null => {
+      // The league site once the week is final: Yahoo's points, so the line that adds up to them.
+      const fileLine = league?.lines.get(p.id);
+      if (fileLine !== undefined && state) {
+        const on = !!live && liveNow(state, live);
+        const game = on ? live!.games[p.team] : undefined;
+        const entry = on
+          ? p.pos === "DEF"
+            ? live!.defenses[p.team]
+            : live!.players[playerKey(p.name, p.team)]
+          : undefined;
+        return {
+          name: p.name,
+          pos: p.pos,
+          team: p.team,
+          game: game ? (finalLine(game) ?? game.detail) : `Week ${state.week}`,
+          box: entry?.box,
+          line: fileLine,
+        };
+      }
       if (!live || !state || !liveNow(state, live)) return null;
       const game = live.games[p.team];
       if (!game || game.state === "pre" || game.unscored) return null;
@@ -470,7 +491,7 @@ export default function BetaProvider({
         line: entry?.line ?? "",
       };
     },
-    [live, state],
+    [live, state, league],
   );
 
   const lockedOf = useCallback(

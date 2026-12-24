@@ -41,6 +41,7 @@
           "points": 28.34,
           "projected": 18.33,
           "statLine": "4 Pass TD, 306 Pass Yds, 11 Rush Yds",
+          "line": "306 Pass Yds, 4 Pass TD, 1 Int, 11 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/rwUnBjPJUZ3SJvV9yXTxyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/33389.1.png"
         },
         {
@@ -51,6 +52,7 @@
           "points": 14.4,
           "projected": 13.46,
           "statLine": "78 Rush Yds, 6 Rush 1st Downs, 26 Rec Yds",
+          "line": "78 Rush Yds, 6 Rush 1st Downs, 26 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.67IWzsDJ0Ftb8peWFdObg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/40981.1.png"
         },
         {
@@ -61,6 +63,7 @@
           "points": 23.2,
           "projected": 13.77,
           "statLine": "2 Rec TD, 48 Rec Yds, 39 Rush Yds",
+          "line": "39 Rush Yds, 2 Rush 1st Downs, 48 Rec Yds, 2 Rec TD, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/r4ZkCUMVovtP2OvbqjUgvQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/41900.1.png"
         },
         {
@@ -71,6 +74,7 @@
           "points": 18.9,
           "projected": 13.37,
           "statLine": "104 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "line": "104 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2C9lfpyx_3qIuPAXmjr77Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41808.1.png"
         },
         {
@@ -81,6 +85,7 @@
           "points": 10.1,
           "projected": 10.91,
           "statLine": "86 Rec Yds, 3 Rec 1st Downs",
+          "line": "86 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yQ5O8EHujdH9P6XnQSNkrg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/41793.1.png"
         },
         {
@@ -91,6 +96,7 @@
           "points": 13.9,
           "projected": 11.61,
           "statLine": "69 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
+          "line": "69 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tdF4SLdC1nQnH1VcBatMwA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/30259.1.png"
         },
         {
@@ -101,6 +107,7 @@
           "points": 4.4,
           "projected": 8.03,
           "statLine": "21 Rec Yds, 18 Rush Yds, 1 Rec 1st Downs",
+          "line": "18 Rush Yds, 21 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/l1DUNH.6zantjOg14jD34A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/41807.1.png"
         },
         {
@@ -111,6 +118,7 @@
           "points": 17.9,
           "projected": 8.51,
           "statLine": "169 FG Yds, 2 PAT Made, 1 FGM 40-49",
+          "line": "169 FG Yds, 1 FG Missed, 2 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/oATUzrRrziXHIcEWLVSyig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09202024/28188.png"
         },
         {
@@ -121,6 +129,7 @@
           "points": 8,
           "projected": 8.12,
           "statLine": "3 Sack, 5 TFL, 5 3 and Outs",
+          "line": "3 Sack, 1 4 Dwn Stops, 5 TFL, 5 3 and Outs, 14 Pts Allow, 222 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/panthers_wbg_70.png"
         },
         {
@@ -131,6 +140,7 @@
           "points": 14.1,
           "projected": 8.07,
           "statLine": "1 Rush TD, 31 Rec Yds, 25 Rush Yds",
+          "line": "25 Rush Yds, 1 Rush TD, 3 Rush 1st Downs, 31 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XEJImYiyCkI.Kkn5HlaDOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41845.1.png"
         },
         {
@@ -141,6 +151,7 @@
           "points": 4.9,
           "projected": 3.1,
           "statLine": "34 Rec Yds, 3 Rec 1st Downs",
+          "line": "34 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tfxU4D242VOw1Uw2uOlT8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/10142026/40893.1.png"
         },
         {
@@ -151,6 +162,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HuJ.GKzpejEagnN0Kwpvzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31856.3.png"
         },
         {
@@ -161,6 +173,7 @@
           "points": 5,
           "projected": 6.39,
           "statLine": "21 Rush Yds, 19 Rec Yds, 2 Rec 1st Downs",
+          "line": "21 Rush Yds, 19 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wIOj0BWiHU1KYfQN.YZVKQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/41052.1.png"
         },
         {
@@ -171,6 +184,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tQP_KAUCNQAYafyDOw_d9w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/42010.1.png"
         },
         {
@@ -181,6 +195,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Z9eUvNTkHmAe6.wGST2vqg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/42025.1.png"
         }
       ],
@@ -199,6 +214,7 @@
           "points": 24.3,
           "projected": 21.59,
           "statLine": "3 Pass TD, 235 Pass Yds, 24 Rush Yds",
+          "line": "235 Pass Yds, 3 Pass TD, 24 Rush Yds, 1 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/3tnla_jUszzqjOx23fsaAA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40881.1.png"
         },
         {
@@ -209,6 +225,7 @@
           "points": 13.8,
           "projected": 15.12,
           "statLine": "1 Rush TD, 36 Rec Yds, 22 Rush Yds",
+          "line": "22 Rush Yds, 1 Rush TD, 2 Rush 1st Downs, 36 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1kcn3.j_B8pc3JXYP.3gig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07282025/41791.png"
         },
         {
@@ -219,6 +236,7 @@
           "points": 14.4,
           "projected": 8.44,
           "statLine": "1 Rec TD, 35 Rec Yds, 34 Rush Yds",
+          "line": "34 Rush Yds, 2 Rush 1st Downs, 35 Rec Yds, 1 Rec TD, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/3wGVR1SklK6PdCpPxj0lnA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/30180.1.png"
         },
         {
@@ -229,6 +247,7 @@
           "points": 11.8,
           "projected": 9.6,
           "statLine": "93 Rec Yds, 5 Rec 1st Downs",
+          "line": "93 Rec Yds, 5 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/I57cfJ_nVj_LKsXp3mJsTQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/31896.1.png"
         },
         {
@@ -239,6 +258,7 @@
           "points": 11.8,
           "projected": 8.04,
           "statLine": "1 Rec TD, 48 Rec Yds, 2 Rec 1st Downs",
+          "line": "48 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/veQQ7_WdFWqfvXuAaG2bGg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/41804.1.png"
         },
         {
@@ -249,6 +269,7 @@
           "points": 0,
           "projected": 7.48,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Ce797xBVQUIqJHQcGDq9fA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/33113.1.png"
         },
         {
@@ -259,6 +280,7 @@
           "points": 7.7,
           "projected": 13.36,
           "statLine": "52 Rush Yds, 5 Rush 1st Downs",
+          "line": "52 Rush Yds, 5 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HY2Op8F_0Paf5syF8PjfvA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40707.1.png"
         },
         {
@@ -269,6 +291,7 @@
           "points": 3.4,
           "projected": 8.33,
           "statLine": "34 FG Yds, 1 FGM 40-49, 1 PAT Made",
+          "line": "34 FG Yds, 1 FG Missed, 1 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/N.BNiLappJeC58GcM4zrVg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/41988.1.png"
         },
         {
@@ -279,6 +302,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/RvKt9sm6pclsE6CsXvq3UQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/32692.1.png"
         },
         {
@@ -289,6 +313,7 @@
           "points": 2.2,
           "projected": 7.7,
           "statLine": "17 Rec Yds, 1 Rec 1st Downs",
+          "line": "17 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/SM7Fte17PHmcn_2La8fGZw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/40908.1.png"
         },
         {
@@ -299,6 +324,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1z3WDBZSVGbM0dCiIo5dsg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/42654.1.png"
         },
         {
@@ -309,6 +335,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/h64TG.MvQ.HoYMyqJXQuDA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/03102026/33413.2.png"
         },
         {
@@ -319,6 +346,7 @@
           "points": 13.5,
           "projected": 7.03,
           "statLine": "65 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
+          "line": "65 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9dxFQ1IBJ4n7klzX2TdZzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41795.1.png"
         },
         {
@@ -329,6 +357,7 @@
           "points": -2.5,
           "projected": 8.46,
           "statLine": "Pts Allow 28-34, 1 Int, Yds Allow 400-499",
+          "line": "1 Int, 1 TFL, 2 3 and Outs, 34 Pts Allow, 426 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_JAX_wbg.png"
         },
         {
@@ -339,6 +368,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LFVkSeb.TD0pK59U41FKTA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42730.1.png"
         }
       ],
@@ -357,6 +387,7 @@
           "points": 19.36,
           "projected": 21.86,
           "statLine": "264 Pass Yds, 1 Pass TD, 28 Rush Yds",
+          "line": "264 Pass Yds, 1 Pass TD, 28 Rush Yds, 4 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UgaM0d2DetzWtw3AKBu2Kw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/34218.1.png"
         },
         {
@@ -367,6 +398,7 @@
           "points": 24.7,
           "projected": 19.06,
           "statLine": "2 Rush TD, 64 Rush Yds, 53 Rec Yds",
+          "line": "64 Rush Yds, 2 Rush TD, 5 Rush 1st Downs, 53 Rec Yds, 1 Rec 1st Downs, 1 Fum Lost",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H6Xpn4cQmTQMbJAAHipg8g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/30121.1.png"
         },
         {
@@ -377,6 +409,7 @@
           "points": 6.3,
           "projected": 11.34,
           "statLine": "38 Rush Yds, 10 Rec Yds, 2 Rush 1st Downs",
+          "line": "38 Rush Yds, 2 Rush 1st Downs, 10 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9loO0rf6.yNx1lR20M1xlQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/34107.1.png"
         },
         {
@@ -387,6 +420,7 @@
           "points": 5.9,
           "projected": 11.31,
           "statLine": "44 Rec Yds, 3 Rec 1st Downs",
+          "line": "44 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ce9.EUHemkt.Wc6WQoifKQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33965.1.png"
         },
         {
@@ -397,6 +431,7 @@
           "points": 7.7,
           "projected": 12.8,
           "statLine": "66 Rec Yds, 2 Rec 1st Downs, 1 Rush Yds",
+          "line": "1 Rush Yds, 66 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/G0U7zJ8Dz6FfRe3901XdMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40039.1.png"
         },
         {
@@ -407,6 +442,7 @@
           "points": 8.5,
           "projected": 12.98,
           "statLine": "70 Rec Yds, 3 Rec 1st Downs",
+          "line": "70 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ntwdmIlaVUkZo_6aKa4.ZQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40878.2.png"
         },
         {
@@ -417,6 +453,7 @@
           "points": 17.2,
           "projected": 7.84,
           "statLine": "87 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "line": "87 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/PogIwMkQ8XKsEac7Oig9VA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42669.1.png"
         },
         {
@@ -427,6 +464,7 @@
           "points": 9,
           "projected": 9.25,
           "statLine": "70 FG Yds, 2 PAT Made",
+          "line": "70 FG Yds, 2 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/vsXNwj6O0WXlylq25QusDg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41499.1.png"
         },
         {
@@ -437,6 +475,7 @@
           "points": 4,
           "projected": 7.97,
           "statLine": "7 TFL, 1 Int, Pts Allow 14-20",
+          "line": "1 Int, 7 TFL, 3 3 and Outs, 18 Pts Allow, 338 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/20260413/70px/Rams_wbg.png"
         },
         {
@@ -447,6 +486,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/T8fDhyIbs2yPyWeteE8pMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08272025/41821.png"
         },
         {
@@ -457,6 +497,7 @@
           "points": 11.9,
           "projected": 7.49,
           "statLine": "1 Rec TD, 44 Rec Yds, 3 Rec 1st Downs",
+          "line": "44 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wZwMl1abhoRkD_ur5r9SGg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09022026/28534.2.png"
         },
         {
@@ -467,6 +508,7 @@
           "points": 4.7,
           "projected": 6.26,
           "statLine": "34 Rush Yds, 2 Rush 1st Downs, 3 Rec Yds",
+          "line": "34 Rush Yds, 2 Rush 1st Downs, 3 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/fN7jF5prELm9l_PO0KhOAw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42712.1.png"
         },
         {
@@ -477,6 +519,7 @@
           "points": 8.42,
           "projected": 16.34,
           "statLine": "218 Pass Yds, 1 Int, 1 Rush 1st Downs",
+          "line": "218 Pass Yds, 1 Int, 2 Rush Yds, 1 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ZAccykp_NTmpxvjVEU46vQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/29325.1.png"
         },
         {
@@ -487,6 +530,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/MRuLk2qmdq00uZa1GXYbXw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41058.2.png"
         },
         {
@@ -497,6 +541,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/20Hcid2aVdmrjmdG5ej7Lw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/34320.1.png"
         }
       ],
@@ -515,6 +560,7 @@
           "points": 13.4,
           "projected": 16.45,
           "statLine": "165 Pass Yds, 1 Pass TD, 28 Rush Yds",
+          "line": "165 Pass Yds, 1 Pass TD, 28 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IjzmeNXW649oTcLgbn3v9g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/32993.1.png"
         },
         {
@@ -525,6 +571,7 @@
           "points": 12.7,
           "projected": 10.01,
           "statLine": "1 Rec TD, 30 Rec Yds, 27 Rush Yds",
+          "line": "27 Rush Yds, 1 Rush 1st Downs, 30 Rec Yds, 1 Rec TD, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/BQmlk6TqFc5joD6dYQtzcQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/34047.1.png"
         },
         {
@@ -535,6 +582,7 @@
           "points": 29.9,
           "projected": 21.47,
           "statLine": "128 Rush Yds, 2 Rush TD, 8 Rush 1st Downs",
+          "line": "128 Rush Yds, 2 Rush TD, 8 Rush 1st Downs, 11 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1fM_9MdRInGpUJ7EhPkuvw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/33996.png"
         },
         {
@@ -545,6 +593,7 @@
           "points": 9.4,
           "projected": 13.43,
           "statLine": "74 Rec Yds, 3 Rec 1st Downs, 5 Rush Yds",
+          "line": "5 Rush Yds, 74 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9m7QHlYUM8K3hdPH0uzFCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33477.2.png"
         },
         {
@@ -555,6 +604,7 @@
           "points": 5.42,
           "projected": 8.47,
           "statLine": "37 Rec Yds, 2 Rec 1st Downs, 13 Ret Yds",
+          "line": "2 Rush Yds, 37 Rec Yds, 2 Rec 1st Downs, 13 Ret Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/khWIRW3BZwuWXroFZeBQQw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42646.1.png"
         },
         {
@@ -565,6 +615,7 @@
           "points": 4.7,
           "projected": 9.47,
           "statLine": "37 Rec Yds, 2 Rec 1st Downs",
+          "line": "37 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/mv8EHXC1Y7DHqh0sS4ox6w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40102.3.png"
         },
         {
@@ -575,6 +626,7 @@
           "points": 15,
           "projected": 9.91,
           "statLine": "75 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
+          "line": "75 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VijS7gY7HFXT8GZWp.hjdQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33398.1.png"
         },
         {
@@ -585,6 +637,7 @@
           "points": 11.5,
           "projected": 8.62,
           "statLine": "85 FG Yds, 3 PAT Made",
+          "line": "85 FG Yds, 3 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yV.zuCUWwIreX5UeqDqxLw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/31977.2.png"
         },
         {
@@ -595,6 +648,7 @@
           "points": 9,
           "projected": 7.24,
           "statLine": "7 TFL, 3 Sack, 1 Fum Rec",
+          "line": "3 Sack, 1 Fum Rec, 7 TFL, 3 3 and Outs, 10 Pts Allow, 235 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/browns2025_70.png"
         },
         {
@@ -605,6 +659,7 @@
           "points": 15,
           "projected": 8.59,
           "statLine": "70 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
+          "line": "70 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yKNAiDN2L6fdtmIo0b1txQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42626.1.png"
         },
         {
@@ -615,6 +670,7 @@
           "points": 23.1,
           "projected": 16.62,
           "statLine": "3 Pass TD, 225 Pass Yds, 2 2-PT",
+          "line": "225 Pass Yds, 3 Pass TD, 1 Rush Yds, 2 2-PT, 1 Fum Lost",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/NhRkoUkIWeUVk3orMy4kMg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/40889.1.png"
         },
         {
@@ -625,6 +681,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/PCDSP.rBVSe7sLbUwrAf5w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40059.1.png"
         },
         {
@@ -635,6 +692,7 @@
           "points": 4.9,
           "projected": 5.33,
           "statLine": "50 Ret Yds, 18 Rec Yds, 6 Rush Yds",
+          "line": "6 Rush Yds, 18 Rec Yds, 1 Rec 1st Downs, 50 Ret Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/dIPPSeIqRq5p3Dz180iuBw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/42796.png"
         },
         {
@@ -645,6 +703,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/r7IF0a8QtKOk.238Zy4gKA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08272025/29399.png"
         },
         {
@@ -655,6 +714,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_z_So08hc_fF7aPfz9J82Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062025/41907.png"
         }
       ],
@@ -673,6 +733,7 @@
           "points": 23.98,
           "projected": 16.84,
           "statLine": "312 Pass Yds, 3 Pass TD, 1 Int",
+          "line": "312 Pass Yds, 3 Pass TD, 1 Int, 5 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H_L47a3uZzJ8m4PfZufl9g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40030.2.png"
         },
         {
@@ -683,6 +744,7 @@
           "points": 10.3,
           "projected": 15.43,
           "statLine": "50 Rush Yds, 28 Rec Yds, 3 Rush 1st Downs",
+          "line": "50 Rush Yds, 3 Rush 1st Downs, 28 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/J.Hyqa9biAW0Tt1RJj1NMg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/34447.1.png"
         },
         {
@@ -693,6 +755,7 @@
           "points": 1.56,
           "projected": 6.65,
           "statLine": "9 Rec Yds, 14 Ret Yds, 1 Rush Yds",
+          "line": "1 Rush Yds, 9 Rec Yds, 14 Ret Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/TIIFYDHIAEKSmJIOuO.CPg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/34054.1.png"
         },
         {
@@ -703,6 +766,7 @@
           "points": 9,
           "projected": 15.06,
           "statLine": "70 Rec Yds, 4 Rec 1st Downs",
+          "line": "70 Rec Yds, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.hWXrlc.IjsX7QNBSsu6yg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32687.1.png"
         },
         {
@@ -713,6 +777,7 @@
           "points": 10.7,
           "projected": 0,
           "statLine": "1 Rec TD, 42 Rec Yds, 1 Rec 1st Downs",
+          "line": "42 Rec Yds, 1 Rec TD, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/nrkfvwH2CdlEyjwRfpEOFw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/34088.1.png"
         },
         {
@@ -723,6 +788,7 @@
           "points": 0.9,
           "projected": 7.45,
           "statLine": "9 Rec Yds",
+          "line": "9 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IAmZRHH4XdpLnT0lbZYrLw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062025/41877.png"
         },
         {
@@ -733,6 +799,7 @@
           "points": 10.9,
           "projected": 13.17,
           "statLine": "94 Rec Yds, 3 Rec 1st Downs",
+          "line": "94 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HXCRwTTk2E.5ZSQzXvxwrQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/27535.1.png"
         },
         {
@@ -743,6 +810,7 @@
           "points": 7.9,
           "projected": 8.76,
           "statLine": "89 FG Yds, 1 FGM 40-49",
+          "line": "89 FG Yds, 1 FG Missed",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7ueYfFZqO7yAMbMYX8FB_A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/28378.1.png"
         },
         {
@@ -753,6 +821,7 @@
           "points": 9,
           "projected": 8.55,
           "statLine": "5 Sack, 6 TFL, 4 3 and Outs",
+          "line": "5 Sack, 6 TFL, 4 3 and Outs, 13 Pts Allow, 237 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BAL_wbg.png"
         },
         {
@@ -763,6 +832,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/bQkFtmZRqeM_c_v2535pNw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/42625.1.png"
         },
         {
@@ -773,6 +843,7 @@
           "points": 10.26,
           "projected": 15.07,
           "statLine": "204 Pass Yds, 26 Rush Yds, 1 Int",
+          "line": "204 Pass Yds, 1 Int, 26 Rush Yds, 1 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/byIGLt4z3h6EGzB.pMFzeA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/32676.1.png"
         },
         {
@@ -783,6 +854,7 @@
           "points": 2,
           "projected": 9.14,
           "statLine": "15 Rec Yds, 1 Rec 1st Downs",
+          "line": "15 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/lCctj7SK9d1BOKUPP8Fl1Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42661.1.png"
         },
         {
@@ -793,6 +865,7 @@
           "points": 11.6,
           "projected": 8.71,
           "statLine": "1 Rush TD, 41 Rush Yds, 2 Rush 1st Downs",
+          "line": "41 Rush Yds, 1 Rush TD, 2 Rush 1st Downs, 5 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/d77St_n_vTyi_sehTmN_zQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32725.1.png"
         },
         {
@@ -803,6 +876,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WbN1FS1ZAdXWIXo0oSFxZQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33991.1.png"
         },
         {
@@ -813,6 +887,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/NXB7Zsb4d4dMDPth5Wm0JA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/42630.1.png"
         }
       ],
@@ -831,6 +906,7 @@
           "points": 17.02,
           "projected": 16.69,
           "statLine": "253 Pass Yds, 2 Pass TD, 1 Int",
+          "line": "253 Pass Yds, 2 Pass TD, 1 Int, -1 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/nMav8mgy6UTP3L8ZV2E_RQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202025/7200.png"
         },
         {
@@ -841,6 +917,7 @@
           "points": 21.5,
           "projected": 14.97,
           "statLine": "2 Rush TD, 44 Rush Yds, 26 Rec Yds",
+          "line": "44 Rush Yds, 2 Rush TD, 3 Rush 1st Downs, 26 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/roGs_lQG5alSaP2SeMxywg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32705.1.png"
         },
         {
@@ -851,6 +928,7 @@
           "points": 22.1,
           "projected": 16.23,
           "statLine": "120 Rush Yds, 1 Rush TD, 8 Rush 1st Downs",
+          "line": "120 Rush Yds, 1 Rush TD, 8 Rush 1st Downs, 1 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XCiDXF9C1hqmXkx3gIR8hw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/33514.1.png"
         },
         {
@@ -861,6 +939,7 @@
           "points": 17.4,
           "projected": 17.45,
           "statLine": "134 Rec Yds, 8 Rec 1st Downs",
+          "line": "134 Rec Yds, 8 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jA4nCo7I90gmoqIi3jgDIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40041.1.png"
         },
         {
@@ -871,6 +950,7 @@
           "points": 5.4,
           "projected": 0,
           "statLine": "39 Rec Yds, 3 Rec 1st Downs",
+          "line": "39 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wuwanyyS6mGdDgkKED_STA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/27581.png"
         },
         {
@@ -881,6 +961,7 @@
           "points": 3.8,
           "projected": 5.59,
           "statLine": "33 Rec Yds, 1 Rec 1st Downs",
+          "line": "33 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/V_GO6YZpWP6pYzMDGg4yYw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31107.2.png"
         },
         {
@@ -891,6 +972,7 @@
           "points": 7.9,
           "projected": 14.58,
           "statLine": "64 Rec Yds, 3 Rec 1st Downs",
+          "line": "64 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cX9Ms5KjYLwfbDdWd9Py8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33989.3.png"
         },
         {
@@ -901,6 +983,7 @@
           "points": 10,
           "projected": 8.85,
           "statLine": "60 FG Yds, 4 PAT Made",
+          "line": "60 FG Yds, 4 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/on6hKDsB153RTyIf_frwIg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/41062.1.png"
         },
         {
@@ -911,6 +994,7 @@
           "points": 1,
           "projected": 9.36,
           "statLine": "1 Int, Pts Allow 21-27, 2 3 and Outs",
+          "line": "1 Int, 2 3 and Outs, 26 Pts Allow, 186 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/20250916/70px/ind_blue_wbg.png"
         },
         {
@@ -921,6 +1005,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IP6ZeArKQmSV5.D0.xEc2A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40064.1.png"
         },
         {
@@ -931,6 +1016,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/g2v5NPMO_Rkm65gtD3OwKA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/30972.1.png"
         },
         {
@@ -941,6 +1027,7 @@
           "points": 4.7,
           "projected": 8.05,
           "statLine": "42 Rec Yds, 1 Rec 1st Downs",
+          "line": "42 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/BN7J8mmc6f1l9ssGG_KHzQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41097.1.png"
         },
         {
@@ -951,6 +1038,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/S4eXpT1oooPg8Xsn6OEVLA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30227.1.png"
         },
         {
@@ -961,6 +1049,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_MIN_wbg.png"
         },
         {
@@ -971,6 +1060,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/P3gP9Qs8jUjmPlextXxE7Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31002.1.png"
         }
       ],
@@ -989,6 +1079,7 @@
           "points": 22.24,
           "projected": 21.07,
           "statLine": "276 Pass Yds, 1 Rush TD, 1 Pass TD",
+          "line": "276 Pass Yds, 1 Pass TD, 1 Int, 12 Rush Yds, 1 Rush TD, 2 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/C.1PAs9HQXu6GnNTwhJwYA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/32696.3.png"
         },
         {
@@ -999,6 +1090,7 @@
           "points": 9.2,
           "projected": 20.23,
           "statLine": "50 Rush Yds, 5 Rush 1st Downs, 17 Rec Yds",
+          "line": "50 Rush Yds, 5 Rush 1st Downs, 17 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_efyERCaTk3wJ88993aVYg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/34120.png"
         },
         {
@@ -1009,6 +1101,7 @@
           "points": 5.8,
           "projected": 22.65,
           "statLine": "61 Rush Yds, -8 Rec Yds, 1 Rush 1st Downs",
+          "line": "61 Rush Yds, 1 Rush 1st Downs, -8 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Fc4OwPfnrDgeS9dZuAbYOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40055.1.png"
         },
         {
@@ -1019,6 +1112,7 @@
           "points": 2.4,
           "projected": 8.51,
           "statLine": "24 Rec Yds",
+          "line": "24 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uuM2cNmHUn9P3p9C2azJIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33394.1.png"
         },
         {
@@ -1029,6 +1123,7 @@
           "points": 11.7,
           "projected": 9.53,
           "statLine": "97 Rec Yds, 4 Rec 1st Downs",
+          "line": "97 Rec Yds, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/No4DicRM_BAfE4b.dQJKRw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/41293.1.png"
         },
         {
@@ -1039,6 +1134,7 @@
           "points": 6.8,
           "projected": 9.92,
           "statLine": "53 Rec Yds, 3 Rec 1st Downs",
+          "line": "53 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0b8UyhErqKde7JU9b1h3Ig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/26686.png"
         },
         {
@@ -1049,6 +1145,7 @@
           "points": 23.7,
           "projected": 8.31,
           "statLine": "2 Rec TD, 97 Rec Yds, 4 Rec 1st Downs",
+          "line": "97 Rec Yds, 2 Rec TD, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/U2ANwuYhC2PtJ3zhZcEkiw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40114.2.png"
         },
         {
@@ -1059,6 +1156,7 @@
           "points": 18.7,
           "projected": 9.16,
           "statLine": "157 FG Yds, 3 PAT Made",
+          "line": "157 FG Yds, 3 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/6rhO.c6RYesAOy8p2nA8jA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32858.1.png"
         },
         {
@@ -1069,6 +1167,7 @@
           "points": 0,
           "projected": 6.42,
           "statLine": "Pts Allow 28-34, 6 3 and Outs, 1 Fum Rec",
+          "line": "1 Fum Rec, 2 TFL, 6 3 and Outs, 34 Pts Allow, 319 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/NYG-2025wbg_70.png"
         },
         {
@@ -1079,6 +1178,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/nSsbtBoO7Jxecz.5jr6UBA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40084.png"
         },
         {
@@ -1089,6 +1189,7 @@
           "points": 19.84,
           "projected": 17.65,
           "statLine": "281 Pass Yds, 2 Pass TD, 6 Rush Yds",
+          "line": "281 Pass Yds, 2 Pass TD, 6 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Rh.LhUWOb8O1zHr1ruZGtQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/40029.1.png"
         },
         {
@@ -1099,6 +1200,7 @@
           "points": 2.5,
           "projected": 6.36,
           "statLine": "31 Rush Yds, 1 Fum Lost, 9 Rec Yds",
+          "line": "31 Rush Yds, 1 Rush 1st Downs, 9 Rec Yds, 1 Fum Lost",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/M7iXPff0H_kY0laKzK.Knw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41823.1.png"
         },
         {
@@ -1109,6 +1211,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/i7nHIVJWMsuqdFJ6IrdPBg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40196.1.png"
         },
         {
@@ -1119,6 +1222,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/aDKe_Tlsi1xjQ5edQbr_EQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33967.1.png"
         }
       ],
@@ -1137,6 +1241,7 @@
           "points": 18.8,
           "projected": 27.37,
           "statLine": "255 Pass Yds, 2 Pass TD, 1 Rush 1st Downs",
+          "line": "255 Pass Yds, 2 Pass TD, 1 Rush Yds, 1 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yJviiBf4TwVs43MdEBTaLg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30977.1.png"
         },
         {
@@ -1147,6 +1252,7 @@
           "points": 23.1,
           "projected": 19.97,
           "statLine": "94 Rush Yds, 1 Rush TD, 57 Rec Yds",
+          "line": "94 Rush Yds, 1 Rush TD, 6 Rush 1st Downs, 57 Rec Yds, 2 Rec 1st Downs, 1 Fum Lost",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/zuiKxPE8DUWpzg6AFg_LMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/32711.1.png"
         },
         {
@@ -1157,6 +1263,7 @@
           "points": 8,
           "projected": 8.26,
           "statLine": "70 Rush Yds, 2 Rush 1st Downs",
+          "line": "70 Rush Yds, 2 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/df7FyOlbWoDbHIkjvpwwEw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/40108.1.png"
         },
         {
@@ -1167,6 +1274,7 @@
           "points": 8.18,
           "projected": 12.93,
           "statLine": "64 Rec Yds, 3 Rec 1st Downs, 7 Ret Yds",
+          "line": "64 Rec Yds, 3 Rec 1st Downs, 7 Ret Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t.q_GJqhGMTvqiGd.JSLsQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/40234.1.png"
         },
         {
@@ -1177,6 +1285,7 @@
           "points": 4.2,
           "projected": 10.19,
           "statLine": "32 Rec Yds, 2 Rec 1st Downs",
+          "line": "32 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9Shccm.Y2mwZDYUxkrXu5A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/40121.1.png"
         },
         {
@@ -1187,6 +1296,7 @@
           "points": 7.3,
           "projected": 10.93,
           "statLine": "53 Rec Yds, 4 Rec 1st Downs",
+          "line": "53 Rec Yds, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/b_yclnF4onLBwlDxXZ6WTw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/34010.1.png"
         },
         {
@@ -1197,6 +1307,7 @@
           "points": 6.2,
           "projected": 10.19,
           "statLine": "40 Rec Yds, 3 Rec 1st Downs, 7 Rush Yds",
+          "line": "7 Rush Yds, 40 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UTjgrWo7g.i1QGYH.2_9Pw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40126.1.png"
         },
         {
@@ -1207,6 +1318,7 @@
           "points": 8.5,
           "projected": 7.67,
           "statLine": "75 FG Yds, 1 PAT Made",
+          "line": "75 FG Yds, 1 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_6Q36htgqi7__SJOrsK4Cg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/43171.1.png"
         },
         {
@@ -1217,6 +1329,7 @@
           "points": 9.5,
           "projected": 9.78,
           "statLine": "2 4 Dwn Stops, 3 Sack, 1 Int",
+          "line": "3 Sack, 1 Int, 2 4 Dwn Stops, 5 TFL, 2 3 and Outs, 19 Pts Allow, 324 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_NE_wbg.png"
         },
         {
@@ -1227,6 +1340,7 @@
           "points": 7.6,
           "projected": 7.53,
           "statLine": "61 Rec Yds, 3 Rec 1st Downs",
+          "line": "61 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0r6TzIMxgRAN2eAZtfuaHw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/31019.1.png"
         },
         {
@@ -1237,6 +1351,7 @@
           "points": 19.52,
           "projected": 17.79,
           "statLine": "313 Pass Yds, 2 Pass TD, 1 Int",
+          "line": "313 Pass Yds, 2 Pass TD, 1 Int",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UMMJr2svGP2.sSADJTemOg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/25812.2.png"
         },
         {
@@ -1247,6 +1362,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UVIA8bxR9egkY7hiFc5wXQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/10062026/31868.1.png"
         },
         {
@@ -1257,6 +1373,7 @@
           "points": 6,
           "projected": 2.53,
           "statLine": "40 Rec Yds, 4 Rec 1st Downs",
+          "line": "40 Rec Yds, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/vu.P8LRRlZI79ychZmvtMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/42702.1.png"
         },
         {
@@ -1267,6 +1384,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2Sjd767byrrbk9YiJJgnfA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33537.1.png"
         },
         {
@@ -1277,6 +1395,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FUzpWbCA9GufNY26pt995g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40075.1.png"
         }
       ],
@@ -1295,6 +1414,7 @@
           "points": 13.02,
           "projected": 19.82,
           "statLine": "258 Pass Yds, 1 Pass TD, 2 Int",
+          "line": "258 Pass Yds, 1 Pass TD, 2 Int, 7 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/O_wS.yoM_0RXSSOR6YtkCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/29369.1.png"
         },
         {
@@ -1305,6 +1425,7 @@
           "points": 9.1,
           "projected": 12.57,
           "statLine": "56 Rush Yds, 25 Rec Yds, 1 Rec 1st Downs",
+          "line": "56 Rush Yds, 1 Rush 1st Downs, 25 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0Jvq.WPJiyVPVCKZ5JuRhw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41902.2.png"
         },
         {
@@ -1315,6 +1436,7 @@
           "points": 13.5,
           "projected": 11.46,
           "statLine": "1 Rush TD, 35 Rush Yds, 4 Rush 1st Downs",
+          "line": "35 Rush Yds, 1 Rush TD, 4 Rush 1st Downs, 15 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/5pCfGsBwCGryLKPLFQPw1g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/34063.1.png"
         },
         {
@@ -1325,6 +1447,7 @@
           "points": 10.5,
           "projected": 10.08,
           "statLine": "95 Rec Yds, 2 Rec 1st Downs",
+          "line": "95 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/m3k9p9Bw6NeaHyvarZA6Mw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41824.1.png"
         },
         {
@@ -1335,6 +1458,7 @@
           "points": 9.8,
           "projected": 11.43,
           "statLine": "73 Rec Yds, 5 Rec 1st Downs",
+          "line": "73 Rec Yds, 5 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FF5wFq.eSYkme5nBU83GFw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072025/34007.png"
         },
         {
@@ -1345,6 +1469,7 @@
           "points": 20,
           "projected": 5.78,
           "statLine": "2 Rec TD, 60 Rec Yds, 4 Rec 1st Downs",
+          "line": "60 Rec Yds, 2 Rec TD, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ed5fOChgitPsGRk_aAovZw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/33392.1.png"
         },
         {
@@ -1355,6 +1480,7 @@
           "points": 0,
           "projected": 10.81,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7Li6DZAU3kaYPAD7oMe.dw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41922.1.png"
         },
         {
@@ -1365,6 +1491,7 @@
           "points": 4.3,
           "projected": 9.48,
           "statLine": "33 FG Yds, 2 PAT Made, 1 PAT Miss",
+          "line": "33 FG Yds, 2 PAT Made, 1 PAT Miss",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tA62nkJNEOpjgz.4_iX2Qw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/31482.1.png"
         },
         {
@@ -1375,6 +1502,7 @@
           "points": 4.5,
           "projected": 8.19,
           "statLine": "6 3 and Outs, 2 Sack, Pts Allow 14-20",
+          "line": "2 Sack, 3 TFL, 6 3 and Outs, 17 Pts Allow, 168 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SEA_wbg.png"
         },
         {
@@ -1385,6 +1513,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/enBlc6ox7K_nhcQE8xcRag--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30994.1.png"
         },
         {
@@ -1395,6 +1524,7 @@
           "points": 12.44,
           "projected": 7.57,
           "statLine": "66 Rec Yds, 116 Ret Yds, 1 2-PT",
+          "line": "2 Rush Yds, 66 Rec Yds, 2 Rec 1st Downs, 116 Ret Yds, 1 2-PT, 1 Fum Lost",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uWOYrxR8kCw.pZkeVLm.hQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/34659.1.png"
         },
         {
@@ -1405,6 +1535,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L2ywVadSCcTZDzIcAfP65A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33393.1.png"
         },
         {
@@ -1415,6 +1546,7 @@
           "points": 0.2,
           "projected": 8.36,
           "statLine": "2 Rush Yds",
+          "line": "2 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/pPJzUyrbuj6ffk_9jdNzOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09212026/33412.1.png"
         },
         {
@@ -1425,6 +1557,7 @@
           "points": 10,
           "projected": 7.32,
           "statLine": "2 Int, 2 4 Dwn Stops, Yds Allow 300-399",
+          "line": "1 Sack, 2 Int, 2 4 Dwn Stops, 3 TFL, 1 3 and Outs, 13 Pts Allow, 303 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_GB_wbg.png"
         }
       ],
@@ -1443,6 +1576,7 @@
           "points": 21,
           "projected": 20.16,
           "statLine": "300 Pass Yds, 2 Pass TD, 10 Rush Yds",
+          "line": "300 Pass Yds, 2 Pass TD, 10 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UL3KFqmRxR_bw9pSXo72tg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/40896.1.png"
         },
         {
@@ -1453,6 +1587,7 @@
           "points": 25.8,
           "projected": 18.52,
           "statLine": "95 Rush Yds, 1 Rush TD, 58 Rec Yds",
+          "line": "95 Rush Yds, 1 Rush TD, 6 Rush 1st Downs, 58 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/xqy9bL.KU1oc7YK5TwzjYQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08282024/34019.png"
         },
         {
@@ -1463,6 +1598,7 @@
           "points": 5.9,
           "projected": 13.86,
           "statLine": "46 Rush Yds, 2 Rush 1st Downs, 3 Rec Yds",
+          "line": "46 Rush Yds, 2 Rush 1st Downs, 3 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t_fJrPw4deR2iWuJ3vEGEQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/40993.1.png"
         },
         {
@@ -1473,6 +1609,7 @@
           "points": 20,
           "projected": 11.21,
           "statLine": "165 Rec Yds, 7 Rec 1st Downs",
+          "line": "165 Rec Yds, 7 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Vep_T0Vpw0yjz1DcCOCEyw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092025/40899.png"
         },
         {
@@ -1483,6 +1620,7 @@
           "points": 3.2,
           "projected": 9.5,
           "statLine": "27 Rec Yds, 1 Rec 1st Downs",
+          "line": "27 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/mzry_Xo0Hali27MSNBrA5g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/31883.1.png"
         },
         {
@@ -1493,6 +1631,7 @@
           "points": 12.8,
           "projected": 6.09,
           "statLine": "1 Rec TD, 48 Rec Yds, 4 Rec 1st Downs",
+          "line": "48 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YpSRpmPpyON7nuUPbPdJtQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/29269.1.png"
         },
         {
@@ -1503,6 +1642,7 @@
           "points": 9.6,
           "projected": 11.56,
           "statLine": "76 Rush Yds, 4 Rush 1st Downs",
+          "line": "76 Rush Yds, 4 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sPyNiCy60p162yHvfCdTyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/31960.1.png"
         },
         {
@@ -1513,6 +1653,7 @@
           "points": 4.4,
           "projected": 0,
           "statLine": "44 FG Yds",
+          "line": "44 FG Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/08bgp2HWJC8yrulN1.XOqA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40296.1.png"
         },
         {
@@ -1523,6 +1664,7 @@
           "points": 19,
           "projected": 8.76,
           "statLine": "2 Int, 11 TFL, 5 Sack",
+          "line": "5 Sack, 2 Int, 1 4 Dwn Stops, 11 TFL, 5 3 and Outs, 19 Pts Allow, 224 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_PIT_wbg.png"
         },
         {
@@ -1533,6 +1675,7 @@
           "points": 3.2,
           "projected": 0,
           "statLine": "27 Rec Yds, 1 Rec 1st Downs",
+          "line": "27 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UiG6pWZf3EAogUXrKW7Aig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/31908.1.png"
         },
         {
@@ -1543,6 +1686,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1Ni90v7bFbDSyuc6a_yiXQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41799.1.png"
         },
         {
@@ -1553,6 +1697,7 @@
           "points": 10.3,
           "projected": 6.68,
           "statLine": "83 Rec Yds, 4 Rec 1st Downs",
+          "line": "83 Rec Yds, 4 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/x0K._52GADNHz3AzpuaoRQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/32231.1.png"
         },
         {
@@ -1563,6 +1708,7 @@
           "points": 11.98,
           "projected": 18.8,
           "statLine": "272 Pass Yds, 16 Rush Yds, 1 Int",
+          "line": "272 Pass Yds, 1 Int, 16 Rush Yds, 1 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L.SVa9bFPxdb0Dc2Yfjnww--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/30123.png"
         },
         {
@@ -1573,6 +1719,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cEukM2PnqmY3YnOeBZxX8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41093.1.png"
         },
         {
@@ -1583,6 +1730,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/6qX0ebVZyCuTnHJfGX3XcA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/31017.1.png"
         }
       ],
@@ -1601,6 +1749,7 @@
           "points": 16.88,
           "projected": 20.91,
           "statLine": "222 Pass Yds, 2 Pass TD",
+          "line": "222 Pass Yds, 2 Pass TD",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ikl7JSHSUNE_WRIe3s0BvQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/9265.2.png"
         },
         {
@@ -1611,6 +1760,7 @@
           "points": 5.5,
           "projected": 18.93,
           "statLine": "58 Rush Yds, 1 Fum Lost, 3 Rush 1st Downs",
+          "line": "58 Rush Yds, 3 Rush 1st Downs, 2 Rec Yds, 1 Fum Lost",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sAYIRfQn53U_P1VcXpVacQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/29279.1.png"
         },
         {
@@ -1621,6 +1771,7 @@
           "points": 5.1,
           "projected": 14.26,
           "statLine": "36 Rush Yds, 3 Rush 1st Downs",
+          "line": "36 Rush Yds, 3 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jHh55_pKrHmVjTUF48On5A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/33508.1.png"
         },
         {
@@ -1631,6 +1782,7 @@
           "points": 9,
           "projected": 18.39,
           "statLine": "80 Rec Yds, 2 Rec 1st Downs",
+          "line": "80 Rec Yds, 2 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7jLRKfsNcQR_7yniN3O3qA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40168.2.png"
         },
         {
@@ -1641,6 +1793,7 @@
           "points": 9.2,
           "projected": 15.12,
           "statLine": "62 Rec Yds, 1 2-PT, 2 Rec 1st Downs",
+          "line": "62 Rec Yds, 2 Rec 1st Downs, 1 2-PT",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/OaHpVBJC8j5qItj1jR.Frg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/33963.1.png"
         },
         {
@@ -1651,6 +1804,7 @@
           "points": 4.3,
           "projected": 9.63,
           "statLine": "38 Rec Yds, 1 Rec 1st Downs",
+          "line": "38 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/CD3c6azq1OZSAVcdJR69NA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40048.1.png"
         },
         {
@@ -1661,6 +1815,7 @@
           "points": 1,
           "projected": 11.49,
           "statLine": "10 Rush Yds",
+          "line": "10 Rush Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/a_OjOjmuZ4eZf.pB1oUjXg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40971.3.png"
         },
         {
@@ -1671,6 +1826,7 @@
           "points": 1,
           "projected": 9.59,
           "statLine": "1 PAT Made",
+          "line": "1 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IvpYgh5kW3ar7.d0LjEJYw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40819.1.png"
         },
         {
@@ -1681,6 +1837,7 @@
           "points": 18,
           "projected": 9.62,
           "statLine": "4 Sack, 2 4 Dwn Stops, 1 Int",
+          "line": "4 Sack, 6 TFL, 1 Int, 1 Fum Rec, 2 4 Dwn Stops, 6 Pts Allow, 259 Yds Allow, 4 3 and Outs",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_KC_wbg.png"
         },
         {
@@ -1691,6 +1848,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YHof7XUli5llgGtcyMvY0w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08152025/30295.png"
         },
         {
@@ -1701,6 +1859,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ofGXHU_Cic05_a0NV4mZiQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32703.1.png"
         },
         {
@@ -1711,6 +1870,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qtTPVzlY705viHHlJe5wyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32671.1.png"
         },
         {
@@ -1721,6 +1881,7 @@
           "points": 0.9,
           "projected": 6.15,
           "statLine": "1 Rec 1st Downs, 4 Rec Yds",
+          "line": "4 Rec Yds, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/C8Uz9DcdtJJwGQKsCrP7hw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31056.1.png"
         },
         {
@@ -1731,6 +1892,7 @@
           "points": -1,
           "projected": 6.02,
           "statLine": "Pts Allow 28-34, 1 Int, Yds Allow 400-499",
+          "line": "1 Int, 1 4 Dwn Stops, 1 TFL, 1 3 and Outs, 31 Pts Allow, 412 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_HOU_wbg.png"
         }
       ],
@@ -1749,6 +1911,7 @@
           "points": 17,
           "projected": 19.44,
           "statLine": "305 Pass Yds, 1 Pass TD, 1 Rush 1st Downs",
+          "line": "305 Pass Yds, 1 Pass TD, 3 Rush Yds, 1 Rush 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/65gBgXYuk4saVTHN94CeyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08012025/40900.png"
         },
         {
@@ -1759,6 +1922,7 @@
           "points": 14,
           "projected": 9.14,
           "statLine": "1 Rec TD, 42 Rush Yds, 18 Rec Yds",
+          "line": "42 Rush Yds, 3 Rush 1st Downs, 18 Rec Yds, 1 Rec TD, 1 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/5a6hIg2qglHh1bWZFao1lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/40962.png"
         },
         {
@@ -1769,6 +1933,7 @@
           "points": 13,
           "projected": 15.88,
           "statLine": "1 Rush TD, 41 Rush Yds, 4 Rush 1st Downs",
+          "line": "41 Rush Yds, 1 Rush TD, 4 Rush 1st Downs, 9 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UDLXCkijWP5.D_I.S1_aXg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33423.1.png"
         },
         {
@@ -1779,6 +1944,7 @@
           "points": 11.8,
           "projected": 12.91,
           "statLine": "1 Rec TD, 43 Rec Yds, 3 Rec 1st Downs",
+          "line": "43 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/QaQZHH4HXF_OyDMZuMMUPw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/33966.1.png"
         },
         {
@@ -1789,6 +1955,7 @@
           "points": 5.4,
           "projected": 8.18,
           "statLine": "39 Rec Yds, 3 Rec 1st Downs",
+          "line": "39 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jX2d8qjYhnL9CjToyPfDoA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40901.1.png"
         },
         {
@@ -1799,6 +1966,7 @@
           "points": 20.4,
           "projected": 9.62,
           "statLine": "99 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "line": "99 Rec Yds, 1 Rec TD, 5 Rec 1st Downs, 1 2-PT",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/QjSQUK1XUL6BclnhPMD5lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/34095.1.png"
         },
         {
@@ -1809,6 +1977,7 @@
           "points": 8.8,
           "projected": 8.92,
           "statLine": "73 Rec Yds, 3 Rec 1st Downs",
+          "line": "73 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/rGqUJ3KJX7Gv7e6XkW7hXw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40877.png"
         },
         {
@@ -1819,6 +1988,7 @@
           "points": 11.4,
           "projected": 8.4,
           "statLine": "74 FG Yds, 4 PAT Made",
+          "line": "74 FG Yds, 4 PAT Made",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.zdwqRqqw89gaOLR.iJBUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/29792.png"
         },
         {
@@ -1829,6 +1999,7 @@
           "points": 7,
           "projected": 6.8,
           "statLine": "4 Sack, 2 4 Dwn Stops, Pts Allow 14-20",
+          "line": "4 Sack, 2 4 Dwn Stops, 4 TFL, 2 3 and Outs, 17 Pts Allow, 314 Yds Allow",
           "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SF_wbg.png"
         },
         {
@@ -1839,6 +2010,7 @@
           "points": 21.38,
           "projected": 5.69,
           "statLine": "107 Rec Yds, 1 Rec TD, 67 Ret Yds",
+          "line": "107 Rec Yds, 1 Rec TD, 4 Rec 1st Downs, 67 Ret Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/imQ1p4LpDJEqA.AZ55Xs8A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41885.2.png"
         },
         {
@@ -1849,6 +2021,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/zEvNVKPHAw1w96BuLNinQg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08272025/41969.png"
         },
         {
@@ -1859,6 +2032,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LjtqC324pOusqUWuIkssHQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/29235.1.png"
         },
         {
@@ -1869,6 +2043,7 @@
           "points": 0,
           "projected": 0,
           "statLine": "",
+          "line": "",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/loXDliFxc63Kh71PKQ4wCA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07312025/33500.png"
         },
         {
@@ -1879,6 +2054,7 @@
           "points": 5.9,
           "projected": 7.09,
           "statLine": "44 Rec Yds, 3 Rec 1st Downs",
+          "line": "44 Rec Yds, 3 Rec 1st Downs",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/3hQjWltUGcHlcABctFPK_g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/40078.1.png"
         }
       ],

@@ -10,6 +10,7 @@ const p = (name: string, position: string, slot: string, points: number): Weekly
   points,
   projected: 0,
   statLine: "",
+  line: "",
 });
 
 const team = (manager: string, players: WeeklyPlayer[], projected = 100): WeeklyTeam => ({
