@@ -11,6 +11,8 @@
 //   npm run beta:shots -- team --notice     # a sample stat-correction alert at the top of every tab
 //   npm run beta:shots -- team matchups --live   # this week's games half in progress, half final, and
 //                                                # the stat-line popup on a player's points opened
+//   npm run beta:shots -- team --colorway=turf   # in that colorway from the header's Colors menu (pictures in
+//                                                # test-results/beta-shots/turf; --out=name picks another folder)
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
 // and a dev server on port 3100 (its build in .next-shots), so a `npm run dev` you already have
@@ -35,8 +37,17 @@ const AUTH = `http://localhost:${AUTH_PORT}`;
 const WEB = `http://localhost:${WEB_PORT}`;
 const DATA_FILE = "node_modules/.cache/beta-shots-auth.json";
 const DARK = process.argv.includes("--dark");
+// --colorway=id: as if that colorway were picked from the Colors menu (an id from COLORWAYS in src/theme.ts).
+const COLORWAY = process.argv.find((a) => a.startsWith("--colorway="))?.slice(11);
+const DARK_COLORWAYS = ["dark", "turf", "blackout"];
+// --out=name: pictures in test-results/beta-shots/<name>, so runs side by side don't overwrite each other.
+const OUT_NAME = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? COLORWAY;
 // --dark: the browser asks for dark mode, and the pictures go in a dark/ folder.
-const OUT = DARK ? "test-results/beta-shots/dark" : "test-results/beta-shots";
+const OUT = OUT_NAME
+  ? `test-results/beta-shots/${OUT_NAME}`
+  : DARK
+    ? "test-results/beta-shots/dark"
+    : "test-results/beta-shots";
 const args = process.argv.slice(2);
 const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
 const PROBLEM = args.includes("--problem");
@@ -332,6 +343,16 @@ async function main() {
         return { name, value: rest.join("="), domain: "localhost", path: "/" };
       }),
     );
+    if (COLORWAY) {
+      // What the Colors menu saves (MUI's keys), read before the page first paints.
+      await context.addInitScript(
+        ([id, mode]) => {
+          localStorage.setItem("mui-mode", mode);
+          localStorage.setItem(`mui-color-scheme-${mode}`, id);
+        },
+        [COLORWAY, DARK_COLORWAYS.includes(COLORWAY) ? "dark" : "light"],
+      );
+    }
     await context.addInitScript(
       ([manager, week]) => {
         localStorage.setItem("ff-install-dismissed", "1");
@@ -613,6 +634,23 @@ async function main() {
         }
         await page.keyboard.press("Escape");
         await page.waitForTimeout(300);
+      }
+      // The header's Colors menu: every colorway, one of them checked, and the page in the one picked.
+      if (tab === "team") {
+        const scheme = await page.evaluate(() => document.documentElement.getAttribute("data-mui-color-scheme"));
+        const want = COLORWAY ?? (DARK ? "dark" : "light");
+        check(scheme === want, `the page is in the "${scheme}" colors${scheme === want ? "" : ` (wanted "${want}")`}`);
+        await page.getByRole("button", { name: "Colors" }).click();
+        const menu = page.getByRole("menu", { name: "Colors" });
+        await menu.waitFor({ timeout: 5000 }).catch(() => {});
+        const choices = await menu.getByRole("menuitemradio").count();
+        const picked = await menu.locator('[aria-checked="true"]').count();
+        check(choices === 7 && picked === 1, `the Colors menu has ${choices} choices, ${picked} checked`);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${OUT}/colors-${device}.png` });
+        shots.push(`${OUT}/colors-${device}.png`);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
       }
       // My Team: the best projected lineup's preview, from "Best lineup" (or "Fix" when there are lineup problems).
       // (Not with --live: every game has started, so there's no lineup left to set.)

@@ -24,7 +24,7 @@ import { recapGif } from "@/lib/weekly/gif";
 import { slug } from "@/lib/history/stats";
 import { recapPopUpEnds } from "@/lib/weekly/recapWindow";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
-import { FIRST_DOWN_YELLOW } from "@/theme";
+import { darkStyles, FIRST_DOWN_YELLOW } from "@/theme";
 import { useAuth } from "./AuthProvider";
 import { usePrefs } from "./PrefsProvider";
 import ManagerAvatar from "./ManagerAvatar";
@@ -231,7 +231,7 @@ function Banner({ children }: { children: React.ReactNode }) {
         backgroundColor: "#2b7a3d",
         backgroundImage: "repeating-linear-gradient(90deg, #2e8040 0 10%, #286f37 10% 20%)",
         borderBottom: `4px solid ${FIRST_DOWN_YELLOW}`,
-        ...theme.applyStyles("dark", {
+        ...darkStyles(theme, {
           backgroundColor: "#173f22",
           backgroundImage: "repeating-linear-gradient(90deg, #1b4a28 0 10%, #173f22 10% 20%)",
         }),

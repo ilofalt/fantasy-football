@@ -7,6 +7,7 @@ import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";
+import { darkStyles } from "@/theme";
 import { useBeta } from "./BetaContext";
 
 // The beta's shared look, taken from My Team: bordered boxes with a shaded, small-caps title bar.
@@ -210,7 +211,7 @@ export function posBadgeSx(pos: string | null | undefined, slot: string): SxProp
     color: "#fff",
     borderColor: c.light,
     "&:hover": { bgcolor: c.light, filter: "brightness(1.1)" },
-    ...t.applyStyles("dark", {
+    ...darkStyles(t, {
       bgcolor: `${c.dark}24`,
       color: c.dark,
       borderColor: `${c.dark}55`,

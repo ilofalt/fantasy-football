@@ -34,7 +34,7 @@ import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
 import Notices from "./Notices";
-import ColorModeToggle from "@/components/ColorModeToggle";
+import ColorwayPicker from "@/components/ColorwayPicker";
 import FootballIcon from "@/components/FootballIcon";
 import LeagueName from "@/components/LeagueName";
 import { parseHash } from "@/lib/permalink";
@@ -940,7 +940,7 @@ function Header() {
                   : { label: "← League site", href: "/" },
               ]}
             />
-            <ColorModeToggle />
+            <ColorwayPicker />
           </Stack>
         </Toolbar>
       </Container>

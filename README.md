@@ -5,7 +5,7 @@ Fantasy football site for Isaiah Ofalt. Live at [ff.isaiahofalt.com](https://ff.
 ## Stack
 
 - [Next.js](https://nextjs.org) (App Router), built as a static export (`output: "export"` in `next.config.mjs`) — no server, just static HTML/CSS/JS
-- [Material UI](https://mui.com) for components and theming (light/dark mode follows system preference, with a manual toggle in the header)
+- [Material UI](https://mui.com) for components and theming (six colorways from the Colors menu in the header, or "Match my phone": Daylight or Night game to follow the phone's light or dark setting; see COLORWAYS in src/theme.ts)
 - TypeScript
 
 ## Local development
