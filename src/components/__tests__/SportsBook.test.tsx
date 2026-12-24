@@ -266,7 +266,7 @@ describe("SportsBook", () => {
       expect(screen.getByRole("button", { name: /^Bet / })).toBeDisabled();
 
       fireEvent.change(amount, { target: { value: "10" } });
-      fireEvent.click(screen.getByRole("button", { name: `Bet 10 FAAB on ${home}` }));
+      fireEvent.click(screen.getByRole("button", { name: "Bet 10 FAAB" }));
       await waitFor(() =>
         expect(calls.some((c) => c.startsWith("POST /api/bets {") && c.includes('"amount":10'))).toBe(true),
       );
@@ -276,13 +276,16 @@ describe("SportsBook", () => {
       const matched = openBet({ status: "matched", taker: "Andrew" });
       mockApi("Andrew", [matched]);
       const { unmount } = renderBook();
-      await screen.findByText(`Zachary has ${home}, Andrew has ${away}`);
-      expect(screen.queryByRole("button", { name: `${home} won` })).not.toBeInTheDocument();
+      await screen.findByText(`Zachary: ${home} beats ${away}`);
+      expect(screen.getByText(`Andrew: ${away} beats ${home}`)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Zachary won" })).not.toBeInTheDocument();
       unmount();
 
       mockApi("Isaiah", [matched]);
       renderBook();
-      expect(await screen.findByRole("button", { name: `${home} won` })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Zachary won" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Andrew won" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Push" })).toBeInTheDocument();
     });
   });
 });

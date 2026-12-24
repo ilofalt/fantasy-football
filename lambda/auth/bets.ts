@@ -1,12 +1,30 @@
 import { randomBytes } from "node:crypto";
 import { COMMISSIONER } from "../../src/content/managers";
-import { type Bet, MAX_BET, responderOf } from "../../src/lib/bets/types";
+import {
+  BET_KINDS,
+  FUTURES_WEEK,
+  isFuture,
+  isSide,
+  MAX_SEASON,
+  MAX_SPREAD,
+  MAX_TOTAL,
+  onMatchup,
+  overUnder,
+  validLine,
+  winnerOf,
+  yesNo,
+  type Outcome,
+} from "../../src/lib/bets/kinds";
+import { type Bet, type BetKind, kindOf, MAX_BET, responderOf } from "../../src/lib/bets/types";
+import { postBet } from "./beta-chat";
+import { broadcast } from "./beta-push";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
-// Side bets on matchups. Every call needs a logged-in manager; the handler
-// passes who they are. The bettor-facing balance check (can't bet more FAAB
-// than you have) lives in the page, because balances are a hand-updated file
-// the Lambda doesn't see; the commissioner settles everything by hand anyway.
+// Side bets. Every call needs a logged-in manager; the handler passes who
+// they are. The bettor-facing balance check (can't bet more FAAB than you
+// have) lives in the page; the commissioner moves the FAAB in Yahoo by hand.
+// Every change goes to open pages as a note (they load the bets again), and a
+// new bet is posted to the league chat, where anyone can take it.
 
 const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
 
@@ -21,37 +39,80 @@ async function ok(store: AuthStore): Promise<AuthResult> {
 
 export const listBets = ok;
 
+/** Tells open pages the bets changed, then answers with the bets as they are now. */
+async function changed(store: AuthStore): Promise<AuthResult> {
+  await broadcast(store, { type: "bets" });
+  return ok(store);
+}
+
+type BetInput = {
+  week?: unknown;
+  kind?: unknown;
+  matchupId?: unknown;
+  teams?: unknown;
+  pick?: unknown;
+  line?: unknown;
+  side?: unknown;
+  amount?: unknown;
+};
+
+/** What a placed bet is about, checked: the fields a new bet gets, or the reason it can't be placed. */
+function readBet(
+  input: BetInput,
+): Pick<Bet, "week" | "matchupId" | "teams" | "pick" | "line" | "side" | "kind"> | string {
+  const kind = (input.kind ?? "winner") as BetKind;
+  if (!BET_KINDS.some((k) => k.kind === kind)) return "Pick a kind of bet.";
+  const { week, matchupId, teams, pick, line, side } = input;
+  const known = (m: unknown): m is string => typeof m === "string" && MANAGER_NAMES.includes(m);
+  if (!Number.isInteger(week) || (week as number) < 1 || (week as number) > 30) return "Pick a matchup.";
+
+  if (onMatchup(kind)) {
+    if (typeof matchupId !== "string" || !matchupId || matchupId.length > 60) return "Pick a matchup.";
+    if (!Array.isArray(teams) || teams.length !== 2 || teams[0] === teams[1] || !teams.every(known))
+      return "Pick a matchup.";
+    if (typeof pick !== "string" || !teams.includes(pick)) return kind === "total" ? "Pick a team." : "Pick who wins.";
+  } else if (!known(pick)) return "Pick a team.";
+  if (isFuture(kind) && week !== FUTURES_WEEK) return "Pick a week.";
+
+  if (kind === "spread" && (!validLine(line, MAX_SPREAD) || line === 0))
+    return `Give the spread in points, like -6.5 or +3.5 (not 0, at most ${MAX_SPREAD}).`;
+  if (kind === "total" && (!validLine(line, MAX_TOTAL) || line <= 0)) return "Give the line in points, like 120.5.";
+  if (kind === "season" && (!validLine(line, MAX_SEASON) || line <= 0)) return "Give the line in points, like 1,950.5.";
+  if (overUnder(kind) && side !== "over" && side !== "under") return "Pick over or under.";
+  if (yesNo(kind) && side !== "yes" && side !== "no") return "Pick yes or no.";
+
+  const p = pick as string;
+  return {
+    week: week as number,
+    // The older bets have no kind; a winner bet still doesn't get one, so they all read the same.
+    ...(kind === "winner" ? {} : { kind }),
+    matchupId: onMatchup(kind) ? (matchupId as string) : "",
+    teams: onMatchup(kind) ? (teams as [string, string]) : [p, p],
+    pick: p,
+    ...(kind === "spread" || overUnder(kind) ? { line: line as number } : {}),
+    ...((overUnder(kind) || yesNo(kind)) && isSide(side) ? { side } : {}),
+  };
+}
+
 export async function placeBet(
   store: AuthStore,
   manager: string,
-  input: { week?: unknown; matchupId?: unknown; teams?: unknown; pick?: unknown; amount?: unknown },
+  input: BetInput,
   closed: ClosedCheck = alwaysOpen,
 ): Promise<AuthResult> {
-  const { week, matchupId, teams, pick, amount } = input;
-  if (!Number.isInteger(week) || (week as number) < 1 || (week as number) > 30) return fail(400, "Pick a matchup.");
-  if (typeof matchupId !== "string" || !matchupId || matchupId.length > 60) return fail(400, "Pick a matchup.");
-  if (
-    !Array.isArray(teams) ||
-    teams.length !== 2 ||
-    teams[0] === teams[1] ||
-    !teams.every((t) => typeof t === "string" && MANAGER_NAMES.includes(t))
-  ) {
-    return fail(400, "Pick a matchup.");
-  }
-  if (typeof pick !== "string" || !teams.includes(pick)) return fail(400, "Pick who wins.");
+  const about = readBet(input);
+  if (typeof about === "string") return fail(400, about);
+  const { amount } = input;
   if (!Number.isInteger(amount) || (amount as number) < 1 || (amount as number) > MAX_BET) {
     return fail(400, `Bet a whole number of FAAB, 1 to ${MAX_BET}.`);
   }
 
-  const over = await closed({ week: week as number, teams: teams as string[] });
+  const over = await closed(about);
   if (over) return fail(400, over);
 
-  await store.createBet({
+  const bet: Bet = {
     id: randomBytes(6).toString("hex"),
-    week: week as number,
-    matchupId,
-    teams: teams as [string, string],
-    pick,
+    ...about,
     amount: amount as number,
     bettor: manager,
     taker: null,
@@ -59,12 +120,19 @@ export async function placeBet(
     offeredBy: manager,
     winner: null,
     createdAt: Date.now(),
-  });
-  return ok(store);
+  };
+  await store.createBet(bet);
+  // Into the league chat, where anyone can take it. A chat that won't save doesn't undo the bet.
+  try {
+    await postBet(store, bet);
+  } catch (err) {
+    console.error("couldn't post the bet to the chat", err);
+  }
+  return changed(store);
 }
 
-/** Says why a matchup is closed for bets, or null while it's open. The handler passes the real check. */
-export type ClosedCheck = (bet: { week: number; teams: readonly string[] }) => Promise<string | null>;
+/** Says why a bet is closed, or null while it's open. The handler passes the real check. */
+export type ClosedCheck = (bet: Pick<Bet, "week" | "teams" | "pick" | "kind" | "side">) => Promise<string | null>;
 const alwaysOpen: ClosedCheck = async () => null;
 
 const CHANGED = "That bet just changed. Refresh and try again.";
@@ -105,7 +173,7 @@ export async function acceptBet(
       ? { status: "matched" as const, taker: manager, changedAt: Date.now() }
       : { status: "matched" as const, changedAt: Date.now() };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
-  return ok(store);
+  return changed(store);
 }
 
 /**
@@ -140,7 +208,7 @@ export async function counterBet(
     changedAt: Date.now(),
   };
   if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
-  return ok(store);
+  return changed(store);
 }
 
 /**
@@ -159,23 +227,29 @@ export async function cancelBet(store: AuthStore, manager: string, id: string): 
   }
   if (!(await store.updateBet(id, bet.status, { status: "cancelled", changedAt: Date.now() })))
     return fail(409, CHANGED);
-  return ok(store);
+  return changed(store);
 }
 
+/**
+ * The commissioner settling a bet by hand: `outcome` is "bettor", "taker" or "push" (nobody pays). Pages
+ * from before Dec 24, 2026 send `winner`, the team that won a winner bet, instead.
+ */
 export async function settleBet(
   store: AuthStore,
   manager: string,
   id: string,
-  winnerTeam: unknown,
+  body: { outcome?: unknown; winner?: unknown },
 ): Promise<AuthResult> {
   if (manager !== COMMISSIONER) return fail(403, "Only the commissioner settles bets.");
   const bet = await store.getBet(id);
   if (!bet) return noSuchBet();
   if (bet.status !== "matched" || !bet.taker) return fail(409, "Only a matched bet can be settled.");
-  if (typeof winnerTeam !== "string" || !bet.teams.includes(winnerTeam)) return fail(400, "Pick which team won.");
-  const winner = winnerTeam === bet.pick ? bet.bettor : bet.taker;
-  if (!(await store.updateBet(id, "matched", { status: "settled", winner, changedAt: Date.now() }))) {
-    return fail(409, "That bet just changed. Refresh and try again.");
-  }
-  return ok(store);
+  let outcome: Outcome | null = null;
+  if (body.outcome === "bettor" || body.outcome === "taker" || body.outcome === "push") outcome = body.outcome;
+  else if (kindOf(bet) === "winner" && typeof body.winner === "string" && bet.teams.includes(body.winner))
+    outcome = body.winner === bet.pick ? "bettor" : "taker";
+  if (!outcome) return fail(400, "Pick who won the bet.");
+  const patch = { status: "settled" as const, winner: winnerOf(bet, outcome), changedAt: Date.now() };
+  if (!(await store.updateBet(id, "matched", patch))) return fail(409, "That bet just changed. Refresh and try again.");
+  return changed(store);
 }

@@ -5,7 +5,7 @@ import { getProjections } from "./beta-projections";
 import { getInjuries, getPlayerNews } from "./beta-news";
 import { getPlayerProfile } from "./beta-profile";
 import { getSeasonStats, getVsPosition } from "./beta-stats";
-import { acceptBet, cancelBet, counterBet, listBets, placeBet, settleBet } from "./bets";
+import { acceptBet, cancelBet, counterBet, type ClosedCheck, listBets, placeBet, settleBet } from "./bets";
 import { COMMISSIONER } from "../../src/content/managers";
 import {
   type AuthResult,
@@ -189,13 +189,13 @@ export async function route(store: AuthStore, event: HttpEvent) {
 
     if (path.startsWith("/api/bets")) {
       const user = (await currentUser(store, token))!; // checked above
-      const closed = (bet: { week: number; teams: readonly string[] }) => betProblem(store, bet);
+      const closed: ClosedCheck = (bet) => betProblem(store, bet);
       if (path === "/api/bets") return respond(await placeBet(store, user.manager, body, closed));
       const [, , , id, action] = path.split("/");
       if (action === "accept") return respond(await acceptBet(store, user.manager, id, body.seen, closed));
       if (action === "counter") return respond(await counterBet(store, user.manager, id, body, closed));
       if (action === "cancel") return respond(await cancelBet(store, user.manager, id));
-      if (action === "settle") return respond(await settleBet(store, user.manager, id, body.winner));
+      if (action === "settle") return respond(await settleBet(store, user.manager, id, body));
     }
 
     if (path.startsWith("/api/beta/")) {

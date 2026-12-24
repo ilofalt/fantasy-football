@@ -121,8 +121,8 @@ export type ScoringTeam = Pick<RosterTeam, "manager" | "points"> & {
 
 /**
  * One alert for each of a team's players who has scored since the last look, with the score of the matchup
- * and a roast of whoever's behind (when there's a matchup). Bench players count too. Both teams carry their
- * live points.
+ * and a roast of whoever's behind (when there's a matchup), harsher the further behind they are (roasts.ts).
+ * Bench players count too. Both teams carry their live points.
  */
 export function touchdownAlerts(
   team: ScoringTeam,
@@ -159,7 +159,12 @@ export function touchdownAlerts(
     const line =
       mine === theirs
         ? ""
-        : roast(won ? name : team.manager, won ? "them" : "you", `${live.week}|${key}|${after[key]}`);
+        : roast(
+            won ? name : team.manager,
+            won ? "them" : "you",
+            `${live.week}|${key}|${after[key]}`,
+            Math.abs(mine - theirs),
+          );
     return [
       {
         to: team.manager,

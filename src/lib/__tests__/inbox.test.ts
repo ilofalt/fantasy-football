@@ -118,13 +118,17 @@ test("bets: a counter waiting on you, a bet on your game, and how a bet you were
       bet({ id: "2", createdAt: NOW - 2 * HOUR }),
       bet({ id: "3", status: "settled", taker: "Isaiah", winner: "Isaiah", changedAt: NOW - 3 * HOUR }),
       bet({ id: "4", bettor: "Chris", teams: ["Chris", "Raymond"], pick: "Chris" }),
+      bet({ id: "5", status: "settled", taker: "Isaiah", winner: null, changedAt: NOW - 4 * HOUR }),
+      bet({ id: "6", kind: "total", pick: "Isaiah", line: 120.5, side: "under", createdAt: NOW - 5 * HOUR }),
     ],
     now: NOW,
   });
   expect(texts(items)).toEqual([
-    "Daniel countered your Week 16 bet: $25.",
-    "Daniel bet $20 on Daniel in your Week 16 game. Take it?",
-    "You won $20 from Daniel (Week 16).",
+    "Daniel countered your bet that Isaiah beats Daniel: $25.",
+    "Daniel bet $20 that Daniel beats Isaiah. Take it?",
+    "You won $20 from Daniel on “Isaiah beats Daniel”.",
+    "Your $20 bet with Daniel was a push: nobody paid.",
+    "Daniel bet $20 that Isaiah scores under 120.5. Take it?",
   ]);
   expect(items[0].action).toBe(true);
 });

@@ -1,7 +1,10 @@
 /** @jest-environment node */
 import { COMMISSIONER } from "../../../src/content/managers";
 import { currentMatchups } from "../../../src/content/matchups";
+import { standings } from "../../../src/content/standings";
+import { seedTeams } from "../../../src/lib/playoffs/seed";
 import { type Bet, faabOnTheLine, opposingTeam, settledNet } from "../../../src/lib/bets/types";
+import { setSender } from "../beta-push";
 import { route } from "../handler";
 import { createMemoryStore } from "../memory";
 
@@ -262,5 +265,111 @@ describe("sportsbook", () => {
     const matched = bets(await call(store, "POST", `/api/bets/${id}/accept`, { seen: 5 }, andrew));
     expect(faabOnTheLine(matched, "Andrew")).toBe(5);
     expect(faabOnTheLine(matched, "Nicholas")).toBe(5);
+  });
+});
+
+describe("kinds of bet", () => {
+  const spread = { ...matchup, kind: "spread", line: -6.5 };
+  const total = { ...matchup, kind: "total", pick: "Nicholas", line: 118.5, side: "under" };
+  const top = {
+    week: 10,
+    kind: "top",
+    matchupId: "",
+    teams: ["Ethan", "Ethan"],
+    pick: "Ethan",
+    side: "yes",
+    amount: 3,
+  };
+  const title = { week: 17, kind: "champion", matchupId: "", teams: [], pick: "Matthew", side: "no", amount: 8 };
+  const season = { week: 17, kind: "season", pick: "Ethan", line: 2094.91, side: "over", amount: 2 };
+
+  it("places each kind with its line and side, and files the season's under Week 17", async () => {
+    const { store, andrew } = await setup();
+    for (const b of [spread, total, top, title, season])
+      expect((await call(store, "POST", "/api/bets", b, andrew)).statusCode).toBe(200);
+    const placed = bets(await call(store, "GET", "/api/bets", undefined, andrew));
+    const of = (kind: string) => placed.find((b) => b.kind === kind)!;
+    expect(of("spread")).toMatchObject({ line: -6.5, teams: ["Isaiah", "Nicholas"], pick: "Isaiah" });
+    expect(of("spread").side).toBeUndefined();
+    expect(of("total")).toMatchObject({ line: 118.5, side: "under", pick: "Nicholas" });
+    expect(of("top")).toMatchObject({ matchupId: "", teams: ["Ethan", "Ethan"], side: "yes" });
+    expect(of("champion")).toMatchObject({ week: 17, teams: ["Matthew", "Matthew"], side: "no" });
+    expect(of("season")).toMatchObject({ week: 17, line: 2094.91, side: "over" });
+    expect(of("champion").line).toBeUndefined();
+  });
+
+  it("rejects a kind's missing or wrong pieces", async () => {
+    const { store, andrew } = await setup();
+    for (const bad of [
+      { ...matchup, kind: "parlay" },
+      { ...spread, line: 0 },
+      { ...spread, line: undefined },
+      { ...spread, line: 1.234 },
+      { ...total, side: undefined },
+      { ...total, side: "yes" },
+      { ...total, line: -5 },
+      { ...total, pick: "Andrew" },
+      { ...top, side: "over" },
+      { ...top, pick: "Nobody" },
+      { ...title, week: 16 },
+      { ...title, side: undefined },
+      { ...season, line: 99999 },
+    ]) {
+      const res = await call(store, "POST", "/api/bets", bad, andrew);
+      expect([res.statusCode, JSON.stringify(bad)]).toEqual([400, JSON.stringify(bad)]);
+    }
+  });
+
+  it("posts every new bet to the league chat as the bettor's, and tells open pages about each change", async () => {
+    const { store, andrew, nicholas } = await setup();
+    const pushed: { type?: string }[] = [];
+    setSender(async (_to, data) => void pushed.push(JSON.parse(data)));
+    await store.addSocket({ id: "page", manager: "Daniel", at: Date.now() });
+    try {
+      const [{ id }] = bets(await call(store, "POST", "/api/bets", spread, andrew));
+      const { messages } = await store.getChat();
+      expect(messages).toEqual([expect.objectContaining({ manager: "Andrew", text: "", bet: id })]);
+      expect(pushed.map((p) => p.type)).toEqual(["chat", "bets"]);
+
+      await call(store, "POST", `/api/bets/${id}/accept`, { seen: 5 }, nicholas);
+      expect(pushed.map((p) => p.type)).toEqual(["chat", "bets", "bets"]);
+    } finally {
+      setSender(null);
+    }
+  });
+
+  it("lets the commissioner call a push: settled, nobody paid", async () => {
+    const { store, andrew, nicholas, isaiah } = await setup();
+    const [{ id }] = bets(await call(store, "POST", "/api/bets", total, andrew));
+    await call(store, "POST", `/api/bets/${id}/accept`, { seen: 5 }, nicholas);
+    expect((await call(store, "POST", `/api/bets/${id}/settle`, { outcome: "nobody" }, isaiah)).statusCode).toBe(400);
+    const settled = bets(await call(store, "POST", `/api/bets/${id}/settle`, { outcome: "push" }, isaiah));
+    expect(settled[0]).toMatchObject({ status: "settled", winner: null });
+    expect(settledNet(settled, "Andrew")).toBe(0);
+    expect(settledNet(settled, "Nicholas")).toBe(0);
+  });
+
+  it("closes the title to teams that are out, and the top score to teams not playing", async () => {
+    const { betProblem } = jest.requireActual<typeof import("../league")>("../league");
+    const fetchWas = global.fetch;
+    global.fetch = jest.fn(async () => ({ ok: false, status: 404 })) as jest.Mock;
+    try {
+      const store = createMemoryStore();
+      // The 3 seed lost in Round 1.
+      const third = seedTeams(standings).find((t) => t.seed === 3)!.manager;
+      expect(await betProblem(store, { week: 17, kind: "champion", teams: [third, third], pick: third })).toMatch(
+        /is out of the playoffs/,
+      );
+      const s1 = currentMatchups.matchups[0].teams[0].manager;
+      expect(await betProblem(store, { week: 17, kind: "season", teams: [s1, s1], pick: s1 })).toBeNull();
+      expect(await betProblem(store, { week: 16, kind: "champion", teams: [s1, s1], pick: s1 })).toBe(
+        "That bet isn't open.",
+      );
+      expect(
+        await betProblem(store, { week: currentMatchups.week, kind: "top", teams: [s1, s1], pick: s1 }),
+      ).toBeNull();
+    } finally {
+      global.fetch = fetchWas;
+    }
   });
 });

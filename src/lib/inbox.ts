@@ -1,6 +1,7 @@
 import { partiesOf, threadOf, waitingOn } from "./beta/engine";
 import type { BetaState, BetaTrade } from "./beta/types";
-import { opposingTeam, responderOf, type Bet } from "./bets/types";
+import { sidesOf } from "./bets/kinds";
+import { isPush, responderOf, type Bet } from "./bets/types";
 
 // The inbox: everything that's happened to you in one list, under the bell in the header. Trades
 // (offers waiting on you, answers to yours, messages in their threads), waiver results, and on the
@@ -105,23 +106,24 @@ function betItems(bets: Bet[], me: string): InboxItem[] {
   for (const b of bets) {
     const at = b.changedAt ?? b.createdAt;
     const other = b.bettor === me ? b.taker : b.bettor;
+    const sides = sidesOf(b);
+    const mine = b.bettor === me ? sides.bettor : sides.taker;
     const item = (key: string, text: string, action?: boolean) =>
       out.push({ key: `bet:${b.id}:${key}`, at, kind: "bet", tab: "sportsbook", text, ...(action ? { action } : {}) });
     if (b.status === "countered" && responderOf(b) === me)
-      item(`counter-${b.amount}`, `${b.offeredBy} countered your Week ${b.week} bet: $${b.amount}.`, true);
+      item(`counter-${b.amount}`, `${b.offeredBy} countered your bet that ${mine}: $${b.amount}.`, true);
     else if (b.status === "open" && b.bettor !== me && b.teams.includes(me))
-      item(
-        "open",
-        `${b.bettor} bet $${b.amount} on ${b.pick === me ? "you" : b.pick} in your Week ${b.week} game. Take it?`,
-      );
+      item("open", `${b.bettor} bet $${b.amount} that ${sides.bettor}. Take it?`);
     else if (b.status === "matched" && b.bettor === me && b.changedAt)
-      item("matched", `${b.taker} took your $${b.amount} bet on ${b.pick}.`);
+      item("matched", `${b.taker} took your $${b.amount} bet that ${sides.bettor}.`);
     else if (b.status === "settled" && (b.bettor === me || b.taker === me) && other)
       item(
         "settled",
-        b.winner === me
-          ? `You won $${b.amount} from ${other} (Week ${b.week}).`
-          : `You lost $${b.amount} to ${other} (Week ${b.week}, ${b.bettor === me ? b.pick : opposingTeam(b)} lost).`,
+        isPush(b)
+          ? `Your $${b.amount} bet with ${other} was a push: nobody paid.`
+          : b.winner === me
+            ? `You won $${b.amount} from ${other} on “${mine}”.`
+            : `You lost $${b.amount} to ${other} on “${mine}”.`,
       );
   }
   return out;

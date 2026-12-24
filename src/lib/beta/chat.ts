@@ -81,6 +81,8 @@ export interface ChatMessage {
   target?: ChatTarget;
   /** Quick reactions to this message itself (the emoji under it), one per manager. */
   reactions?: Record<string, ReactionId>;
+  /** A side bet the server posted for its bettor when it was placed (the bet's id): anyone can take it here. */
+  bet?: string;
   /** Only on the page: your own message, shown while it's on its way to the server. */
   pending?: true;
 }

@@ -24,7 +24,9 @@ export type PushMessage =
   /** The league chat changed (see ChatPush). */
   | ChatPush
   /** Second Season's league. */
-  | { type: "ss"; version: number };
+  | { type: "ss"; version: number }
+  /** A side bet was placed, taken, countered, withdrawn or settled: load the bets. */
+  | { type: "bets" };
 
 /** What pages nobody is logged in on may get: the public live scores. */
 const PUBLIC = new Set<PushMessage["type"]>(["points", "live"]);

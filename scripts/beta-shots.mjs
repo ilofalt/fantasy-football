@@ -28,7 +28,7 @@
 // On a phone's My Team it also opens the second starter's swap sheet (swap-phone.png) and checks it lists choices.
 
 import { spawn, execSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
 
 const AUTH_PORT = 8788;
@@ -296,6 +296,72 @@ async function seed() {
       await api(ray, "beta/chat", { text: "@Nicholas you're dreaming. @Isaiah veto this one." });
     } else console.log(`Couldn't send Nicholas's offer: ${offer.json.error}`);
   }
+  // SportsBook: open bets of a few kinds (each posted in League Chat with a Take it button), one taken,
+  // and two settled by the commissioner (one a push) so the leaderboard has rows.
+  if (tabs.some((t) => /(^|:)(sportsbook|chat)$/.test(t))) {
+    const weekNo = Math.max(
+      ...readdirSync("src/content/matchups").map((f) => Number(/^week-(\d+)\.json$/.exec(f)?.[1] ?? 0)),
+    );
+    const file = JSON.parse(readFileSync(`src/content/matchups/week-${weekNo}.json`, "utf8"));
+    const on = (m) => {
+      const g = file.matchups.find((x) => x.teams.some((t) => t.manager === m));
+      return { week: weekNo, matchupId: g.id, teams: g.teams.map((t) => t.manager) };
+    };
+    const matt = await signup("Matthew");
+    const bet = async (who, body) => {
+      const res = await api(who, "bets", body);
+      if (!res.ok) console.log(`Couldn't place a bet: ${res.json.error}`);
+      return res.json.bets?.[0]?.id;
+    };
+    const settledOne = await bet(ray, { ...on("Raymond"), pick: "Raymond", amount: 4 });
+    const pushOne = await bet(nick, {
+      ...on("Matthew"),
+      kind: "total",
+      pick: "Matthew",
+      line: 118.5,
+      side: "under",
+      amount: 6,
+    });
+    const takenOne = await bet(matt, {
+      week: weekNo,
+      kind: "top",
+      matchupId: "",
+      teams: ["Matthew", "Matthew"],
+      pick: "Matthew",
+      side: "yes",
+      amount: 5,
+    });
+    for (const [id, taker] of [
+      [settledOne, nick],
+      [pushOne, ray],
+      [takenOne, ray],
+    ])
+      if (id) await api(taker, `bets/${id}/accept`, { seen: id === settledOne ? 4 : id === pushOne ? 6 : 5 });
+    if (settledOne) await api(isaiah, `bets/${settledOne}/settle`, { outcome: "taker" });
+    if (pushOne) await api(isaiah, `bets/${pushOne}/settle`, { outcome: "push" });
+    await bet(ray, {
+      week: 17,
+      kind: "champion",
+      matchupId: "",
+      teams: ["Ethan", "Ethan"],
+      pick: "Ethan",
+      side: "no",
+      amount: 10,
+    });
+    await bet(matt, {
+      week: 17,
+      kind: "season",
+      matchupId: "",
+      teams: ["Ethan", "Ethan"],
+      pick: "Ethan",
+      line: 2094.5,
+      side: "over",
+      amount: 3,
+    });
+    await bet(nick, { ...on("Nicholas"), kind: "spread", pick: "Nicholas", line: 6.5, amount: 5 });
+    const all = (await api(isaiah, "bets")).json.bets ?? [];
+    console.log(`SportsBook: ${all.map((b) => `${b.kind ?? "winner"} ${b.status}`).join(", ")}`);
+  }
   // --problem: bench a starter whose game hasn't started (his spot left empty) for My Team's lineup problem bar.
   if (PROBLEM) {
     const team = (await api(me, "beta/state")).json.state.teams[AS];
@@ -515,6 +581,60 @@ async function main() {
           await page.keyboard.press("Escape");
           await page.waitForTimeout(400);
         }
+      }
+      // SportsBook: every kind of bet to pick from, a line filled in from the projections, and the leaderboard.
+      if (tab.endsWith("sportsbook")) {
+        const kinds = await page.getByRole("radiogroup", { name: "Kind of bet" }).getByRole("radio").count();
+        check(kinds === 7, `${kinds} kinds of bet to pick from`);
+        const board = await page.getByRole("list", { name: "SportsBook leaderboard" }).getByRole("listitem").count();
+        check(board >= 2, `${board} managers on the leaderboard`);
+        await page.getByRole("radio", { name: "Spread" }).click();
+
+        const team = page.getByRole("group", { name: "Spread for" }).getByRole("button").first();
+        if (await team.count()) {
+          await team.click();
+          const line = await page.getByRole("spinbutton", { name: /^Spread for/ }).inputValue();
+          check(
+            line !== "" && Math.abs(Number(line) * 2 - Math.round(Number(line) * 2)) < 1e-9,
+            `spread line filled in: ${line}`,
+          );
+          await page.getByLabel("FAAB to bet").fill("3");
+          const said = await page.getByText(/^You.re betting 3 FAAB that/).count();
+          check(
+            said === 1,
+            said ? "the form says what each side is betting" : "no sentence saying what each side bets",
+          );
+        } else check(false, "no team to pick for a spread");
+        await page.waitForTimeout(600); // let the chips and labels finish moving
+        await page.screenshot({ path: `${OUT}/sportsbook-form-${device}.png` });
+        shots.push(`${OUT}/sportsbook-form-${device}.png`);
+        await page.getByRole("heading", { name: "Leaderboard" }).scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${OUT}/sportsbook-board-${device}.png` });
+        shots.push(`${OUT}/sportsbook-board-${device}.png`);
+      }
+      // League Chat: a bet posted there can be taken from the chat (on the phone, for real).
+      if (tab.endsWith("chat")) {
+        const take = page.getByRole("button", { name: "Take it" }).last();
+        if (await take.count()) {
+          await take.scrollIntoViewIfNeeded();
+          await take.click();
+          const confirm = page.getByRole("button", { name: "Take the bet" });
+          check(await confirm.isVisible(), "Take it asks before taking the bet");
+          await page.screenshot({ path: `${OUT}/chat-bet-${device}.png` });
+          shots.push(`${OUT}/chat-bet-${device}.png`);
+          if (device === "phone") {
+            await confirm.click();
+            const took = await page
+              .getByText(new RegExp(`^${AS} took it: `))
+              .waitFor({ timeout: 5000 })
+              .then(() => true)
+              .catch(() => false);
+            check(took, took ? "taking it in the chat matched the bet" : "the bet didn't show as taken");
+            await page.screenshot({ path: `${OUT}/chat-bet-taken-${device}.png` });
+            shots.push(`${OUT}/chat-bet-taken-${device}.png`);
+          } else await page.getByRole("button", { name: "Cancel" }).click();
+        } else check(false, "no Take it button on a bet in the chat");
       }
       // League Chat: it opens on the newest message, and messages show their quick reactions.
       if (tab === "chat") {

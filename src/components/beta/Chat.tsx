@@ -50,6 +50,7 @@ import {
 } from "@/lib/beta/chat";
 import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useBeta } from "./BetaContext";
+import ChatBet from "./ChatBet";
 import { useOpenMatchup } from "./Matchups";
 import { useOpenCard } from "./PlayerCard";
 import { and, Gets, STATUS } from "./TradeSummary";
@@ -701,6 +702,7 @@ function Message({
         {/* An offer isn't in the chat on its own; reacting to one posts it here, under the reaction. */}
         {offer && <TradeCard t={offer} />}
         {m.target?.news && <StoryCard news={m.target.news} />}
+        {m.bet && <ChatBet id={m.bet} />}
         {m.text && (
           <Typography
             variant="body2"
@@ -1014,7 +1016,8 @@ export default function BetaChat() {
             // Where one season's chat ends and the next begins (only once there's more than one on screen).
             const newSeason = prev ? seasonOf(prev.at) !== seasonOf(e.at) : earlier.length > 0;
             // A trade offer always starts its own block, and so does whatever comes after one.
-            const plain = (x: Entry) => (x.kind === "message" ? (x.m.target ? "target" : "text") : "trade");
+            const plain = (x: Entry) =>
+              x.kind === "message" ? (x.m.target ? "target" : x.m.bet ? `bet:${x.m.id}` : "text") : "trade";
             const first =
               newDay ||
               !prev ||

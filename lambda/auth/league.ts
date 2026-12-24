@@ -16,13 +16,24 @@ import {
   touchdownsIn,
   type Touchdowns,
 } from "../../src/lib/notify/alerts";
+import { FUTURES_WEEK, isFuture, outcomeOf, race, winnerOf } from "../../src/lib/bets/kinds";
+import { type BetKind, kindOf } from "../../src/lib/bets/types";
 import { seedTeams } from "../../src/lib/playoffs/seed";
-import { decided, fillBracket, nextWeek, resultOf, type Results, type WeekResult } from "../../src/lib/season/auto";
+import {
+  fillBracket,
+  nextWeek,
+  resultOf,
+  teamsOf,
+  withDecided,
+  type Results,
+  type WeekResult,
+} from "../../src/lib/season/auto";
 import { managerRecap } from "../../src/lib/weekly/recap";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
 import pool from "../../public/beta/players.json";
 import { cached } from "./beta-news";
 import { getLive } from "./beta-live";
+import { broadcast } from "./beta-push";
 import { loadSeasonPoints } from "./beta-profile";
 import { loadProjections } from "./beta-projections";
 import type { AuthResult, AuthStore } from "./core";
@@ -71,20 +82,27 @@ export async function leagueTick(store: AuthStore, now = Date.now()): Promise<vo
 }
 
 /**
- * Settles every matched bet on a finished matchup. ESPN's points can be a little off Yahoo's, so bets
- * wait for Tuesday's stat corrections, and a game closer than a point (or a tie) is left to the
- * commissioner until the week's file has Yahoo's final score.
+ * Settles every matched bet that's been decided (src/lib/bets/kinds.ts says how each kind is). ESPN's
+ * points can be a little off Yahoo's, so bets wait for Tuesday's stat corrections, and one closer than a
+ * point to its line waits for the week's file to have Yahoo's final score. One right on its line is a
+ * push: nobody pays.
  */
 async function settleFinished(store: AuthStore, results: Results): Promise<void> {
   if (!Object.values(results).some((r) => r.official || r.corrected)) return;
+  let settled = false;
   for (const bet of await store.listBets()) {
-    const r = results[String(bet.week)];
-    if (bet.status !== "matched" || !bet.taker || !r || !(r.official || r.corrected)) continue;
-    const side = decided(r, bet.teams[0], bet.teams[1]);
-    if (side !== 0 && side !== 1) continue;
-    const winner = bet.teams[side] === bet.pick ? bet.bettor : bet.taker;
-    await store.updateBet(bet.id, "matched", { status: "settled", winner, auto: true, changedAt: Date.now() });
+    if (bet.status !== "matched" || !bet.taker) continue;
+    const outcome = outcomeOf(bet, results, seeded);
+    if (!outcome) continue;
+    const patch = {
+      status: "settled" as const,
+      winner: winnerOf(bet, outcome),
+      auto: true as const,
+      changedAt: Date.now(),
+    };
+    if (await store.updateBet(bet.id, "matched", patch)) settled = true;
   }
+  if (settled) await broadcast(store, { type: "bets" });
 }
 
 /**
@@ -204,14 +222,41 @@ export async function getLeague(store: AuthStore): Promise<AuthResult> {
   return { status: 200, body: { results, next: await upcoming(results) } };
 }
 
-/** Why a bet on this matchup can't be placed or taken right now, or null if it can. */
+/** Why a bet can't be placed or taken right now, or null if it can. */
 export async function betProblem(
   store: AuthStore,
-  bet: { week: number; teams: readonly string[] },
+  bet: { week: number; teams: readonly string[]; pick?: string; kind?: BetKind },
 ): Promise<string | null> {
+  const kind = kindOf(bet);
   const results = await store.getResults();
+  if (isFuture(kind)) {
+    const seasonOver =
+      !!results[String(FUTURES_WEEK)] || (currentMatchups.week === FUTURES_WEEK && currentMatchups.status === "final");
+    if (bet.week !== FUTURES_WEEK) return "That bet isn't open.";
+    if (seasonOver) return "The season is over, so that's closed for bets.";
+    if (kind === "season") return null;
+    // Games of this week that are already over count too, so nobody bets on a team that's just gone out.
+    const { alive, decided } = race(
+      kind,
+      withDecided(results, applyLivePoints(currentMatchups, await getLive())),
+      seeded,
+    );
+    const what = kind === "champion" ? "The title" : "The Toilet Bowl";
+    if (decided) return `${what} has been decided, so it's closed for bets.`;
+    if (!bet.pick || !alive.has(bet.pick))
+      return kind === "champion"
+        ? `${bet.pick} is out of the playoffs.`
+        : `${bet.pick} can't lose the Toilet Bowl anymore.`;
+    return null;
+  }
   const next = await upcoming(results);
   const week = [currentMatchups, ...(next ? [next] : [])].find((w) => w.week === bet.week);
+  if (kind === "top") {
+    if (!week) return "That week isn't open for bets.";
+    if (results[String(bet.week)] || week.status === "final") return "That week is over, so it's closed for bets.";
+    if (!bet.pick || !teamsOf(week).some((t) => t.manager === bet.pick)) return `${bet.pick} isn't playing that week.`;
+    return null;
+  }
   const plays = (w: WeekMatchups) => w.matchups.find((m) => m.teams.every((t) => bet.teams.includes(t.manager)));
   if (!week || !plays(week)) return "That matchup isn't open for bets.";
   const now = plays(applyLivePoints(week, await getLive()));

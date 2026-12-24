@@ -1,4 +1,5 @@
-import type { Bet } from "./types";
+import type { Outcome } from "./kinds";
+import type { Bet, BetKind, BetSide } from "./types";
 
 export type BetsResponse = { bets: Bet[]; error?: undefined } | { bets?: undefined; error: string };
 
@@ -23,9 +24,12 @@ const post = (path: string, body: unknown) => request(path, { method: "POST", bo
 
 export interface NewBet {
   week: number;
+  kind?: BetKind;
   matchupId: string;
   teams: [string, string];
   pick: string;
+  line?: number;
+  side?: BetSide;
   amount: number;
 }
 
@@ -35,4 +39,4 @@ export const placeBet = (bet: NewBet) => post("", bet);
 export const acceptBet = (id: string, seen: number) => post(`/${id}/accept`, { seen });
 export const counterBet = (id: string, amount: number, seen: number) => post(`/${id}/counter`, { amount, seen });
 export const cancelBet = (id: string) => post(`/${id}/cancel`, {});
-export const settleBet = (id: string, winner: string) => post(`/${id}/settle`, { winner });
+export const settleBet = (id: string, outcome: Outcome) => post(`/${id}/settle`, { outcome });

@@ -5,7 +5,7 @@
  */
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from "node:crypto";
 import type { LivePoints } from "../../../src/lib/live/types";
-import { ROASTS } from "../../../src/lib/notify/roasts";
+import { BLOWOUT_ROASTS, CLOSE_ROASTS, ROASTS } from "../../../src/lib/notify/roasts";
 import { resultAlert, touchdownAlerts } from "../../../src/lib/notify/alerts";
 import type { AuthStore } from "../core";
 import { leagueAlerts } from "../league";
@@ -253,6 +253,23 @@ describe("touchdown and recap alerts", () => {
     expect(ROASTS.Daniel.them.some((r) => say(90, 80).endsWith(r))).toBe(true);
     expect(ROASTS.Isaiah.you.some((r) => say(80, 90).endsWith(r))).toBe(true);
     expect(say(80, 80)).toBe("Touchdown catch, 10.00 points. You and Daniel are tied at 80.00.");
+
+    // Harsher the further behind: a jab under 10 points, no mercy at 30 or more.
+    expect(CLOSE_ROASTS.Daniel.them.some((r) => say(85, 80).endsWith(r))).toBe(true);
+    expect(CLOSE_ROASTS.Isaiah.you.some((r) => say(80, 89.99).endsWith(r))).toBe(true);
+    expect(ROASTS.Isaiah.you.some((r) => say(80, 109.99).endsWith(r))).toBe(true);
+    expect(BLOWOUT_ROASTS.Isaiah.you.some((r) => say(80, 110).endsWith(r))).toBe(true);
+    expect(BLOWOUT_ROASTS.Daniel.them.some((r) => say(140, 80).endsWith(r))).toBe(true);
+  });
+
+  it("has every tier of roast for every manager, and only praise for Chris", () => {
+    for (const set of [CLOSE_ROASTS, ROASTS, BLOWOUT_ROASTS]) {
+      expect(Object.keys(set).sort()).toEqual(Object.keys(ROASTS).sort());
+      for (const lines of Object.values(set))
+        for (const about of [lines.them, lines.you]) expect(about.length).toBeGreaterThan(1);
+    }
+    for (const set of [CLOSE_ROASTS, BLOWOUT_ROASTS])
+      for (const line of [...set.Chris.them, ...set.Chris.you]) expect(line).not.toMatch(/fuck|lose like|scam|worst/i);
   });
 
   it("changes the wording with the margin", () => {

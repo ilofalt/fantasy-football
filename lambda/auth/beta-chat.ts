@@ -13,6 +13,7 @@ import {
   type ChatPush,
   type NewsStory,
 } from "../../src/lib/beta/chat";
+import type { Bet } from "../../src/lib/bets/types";
 import type { BetaState } from "../../src/lib/beta/types";
 import { MANAGERS_BY_TEAM } from "../../src/content/managers";
 import { LEAGUE_ALERTS, SS_NOTIFICATIONS } from "../../src/lib/notify/config";
@@ -120,6 +121,15 @@ async function realStory(sent: Record<string, unknown>): Promise<Record<string, 
   const want = (sent.story ?? {}) as Partial<NewsStory>;
   const story = news?.find((n) => n.headline === want.headline && n.published === want.published);
   return story ? { kind: "news", espn, name: player.name, story } : "That story isn't in his news anymore.";
+}
+
+/**
+ * A new side bet in the league chat, posted as its bettor's message, so anyone can take it from there. It
+ * names nobody, so nobody gets a notification for it.
+ */
+export async function postBet(store: AuthStore, bet: Bet, now = Date.now()): Promise<void> {
+  const message: ChatMessage = { id: `bet-${bet.id}`, at: now, manager: bet.bettor, text: "", bet: bet.id };
+  await save(store, (messages) => (messages.some((m) => m.id === message.id) ? messages : [...messages, message]), now);
 }
 
 export async function postChat(

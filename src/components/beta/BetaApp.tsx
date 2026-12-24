@@ -274,7 +274,7 @@ function useHubLive(): Partial<Record<string, string>> {
   const inReview = commissioner && !league ? (state?.trades.filter((t) => t.status === "review").length ?? 0) : 0;
   return {
     chat: last
-      ? `${last.manager}: ${last.text || (last.target ? reactionLine(last.manager, last.reaction, last.target.label).replace(`${last.manager} `, "") : "")}`
+      ? `${last.manager}: ${last.text || (last.target ? reactionLine(last.manager, last.reaction, last.target.label).replace(`${last.manager} `, "") : last.bet ? "put up a side bet" : "")}`
       : undefined,
     activity: move?.text,
     commissioner: inReview ? `${inReview} trade${inReview === 1 ? "" : "s"} in review` : undefined,

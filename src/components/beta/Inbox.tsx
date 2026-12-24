@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -14,8 +14,7 @@ import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
 import CasinoOutlinedIcon from "@mui/icons-material/CasinoOutlined";
 import { usePrefs } from "@/components/PrefsProvider";
-import { fetchBets } from "@/lib/bets/client";
-import type { Bet } from "@/lib/bets/types";
+import { useBets } from "@/lib/bets/store";
 import { inboxFor, INBOX_DAYS, unreadOf } from "@/lib/inbox";
 import { useBeta } from "./BetaContext";
 import { when } from "./TradeSummary";
@@ -26,23 +25,10 @@ import { when } from "./TradeSummary";
 
 const ICONS = { trade: SwapHorizIcon, waiver: PersonAddAltIcon, bet: CasinoOutlinedIcon };
 
-/** Your bets, loaded on the league site when the page opens and whenever it comes back into view. */
-function useBets(on: boolean): Bet[] | null {
-  const [bets, setBets] = useState<Bet[] | null>(null);
-  useEffect(() => {
-    if (!on) return;
-    const load = () => fetchBets().then((r) => r.bets && setBets(r.bets));
-    load();
-    const onVis = () => document.visibilityState === "visible" && load();
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [on]);
-  return bets;
-}
-
 export function useInbox() {
   const { me, state, league, second } = useBeta();
-  const bets = useBets(!!league && !!me);
+  // On the league site: the bets, kept up to date as they change (src/lib/bets/store.ts).
+  const { bets } = useBets(!!league && !!me);
   const { prefs, save } = usePrefs();
   const site = league ? "league" : second ? "ss" : "beta";
   const seenAt = prefs.inboxSeen?.[site] ?? 0;

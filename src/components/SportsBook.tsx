@@ -1,28 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
-import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { FAAB_UPDATED, faabFor } from "@/content/faab";
 import { useLiveSnapshot } from "@/lib/live/useLiveWeek";
-import { matchupDone } from "@/lib/matchups/types";
 import { COMMISSIONER } from "@/content/managers";
-import { acceptBet, cancelBet, counterBet, fetchBets, placeBet, settleBet, type BetsResponse } from "@/lib/bets/client";
-import { type Bet, COMMISSIONER_TITLE, faabOnTheLine, opposingTeam, responderOf, settledNet } from "@/lib/bets/types";
+import { acceptBet, cancelBet, counterBet, settleBet, type BetsResponse } from "@/lib/bets/client";
+import { betHeading, sidesOf } from "@/lib/bets/kinds";
+import { applyBets, useBets } from "@/lib/bets/store";
+import { type Bet, COMMISSIONER_TITLE, faabOnTheLine, isPush, responderOf, settledNet } from "@/lib/bets/types";
 import { parseHash } from "@/lib/permalink";
+import { useLeague } from "@/lib/season/leagueStore";
 import { useAuth } from "./AuthProvider";
 import FaabBalances from "./FaabBalances";
 import Permalink from "./Permalink";
+import Leaderboard from "./sportsbook/Leaderboard";
+import PlaceBet from "./sportsbook/PlaceBet";
 
 const display = "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif";
 
@@ -61,7 +62,8 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-const betLine = (b: Bet) => `${b.bettor} bets ${b.amount} FAAB that ${b.pick} beats ${opposingTeam(b)}`;
+/** "Isaiah bets 5 FAAB that Ethan scores over 120.5" (export: the league chat's bet card says the same). */
+export const betLine = (b: Bet) => `${b.bettor} bets ${b.amount} FAAB that ${sidesOf(b).bettor}`;
 
 type Act = (run: () => Promise<BetsResponse>) => Promise<boolean>;
 
@@ -117,10 +119,11 @@ function OpenBetRow({
   const counterValid =
     Number.isInteger(counterNumber) && counterNumber >= 1 && counterNumber !== bet.amount && counterNumber <= available;
 
+  const sides = sidesOf(bet);
   let title = betLine(bet);
-  let note = mine ? "Waiting for someone to accept or counter" : `Accept it to back ${opposingTeam(bet)}`;
+  let note = mine ? "Waiting for someone to accept or counter" : `Accept it to bet that ${sides.taker}`;
   if (countered) {
-    title = `${bet.bettor} (${bet.pick}) vs. ${bet.taker} (${opposingTeam(bet)}) for ${bet.amount} FAAB`;
+    title = `${bet.bettor} bets ${bet.taker} ${bet.amount} FAAB that ${sides.bettor}`;
     note = `${bet.offeredBy} is asking ${bet.amount} FAAB. ${
       myTurn ? "Your move." : inBet ? `Waiting on ${responder}.` : `Locked between ${bet.bettor} and ${bet.taker}.`
     }`;
@@ -139,7 +142,7 @@ function OpenBetRow({
             {countered && <Chip size="small" label="Countered" sx={{ ml: 1 }} />}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Week {bet.week} · {note}
+            {betHeading(bet)} · {note}
           </Typography>
           {myTurn && !canAfford && (
             <Typography variant="body2" color="error">
@@ -214,31 +217,16 @@ export default function SportsBook() {
   const { user, ready, openLogin } = useAuth();
   const linkedId = useLinkedBetId();
   const scrolledTo = useRef<string | null>(null);
-  const [bets, setBets] = useState<Bet[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const manager = user?.manager;
+  const { bets, error: loadError } = useBets(!!manager);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const error = actionError ?? loadError;
   const [busy, setBusy] = useState(false);
 
-  // Matchups still being decided. A finished one is closed for bets.
-  const week = useLiveSnapshot();
-  const openGames = week.status === "final" ? [] : week.matchups.filter((m) => !matchupDone(m));
-  const [picked, setMatchupId] = useState("");
-  const matchupId = openGames.some((m) => m.id === picked) ? picked : (openGames[0]?.id ?? "");
-  const [pick, setPick] = useState<string | null>(null);
-  const [amount, setAmount] = useState("");
-
-  const apply = useCallback((res: BetsResponse) => {
-    if (res.error !== undefined) setError(res.error);
-    else {
-      setBets(res.bets);
-      setError(null);
-    }
-    return res.error === undefined;
-  }, []);
-
-  const manager = user?.manager;
-  useEffect(() => {
-    if (manager) fetchBets().then(apply);
-  }, [manager, apply]);
+  // The week bets are open on: this one, or once it's over and next week's matchups are set, that one.
+  const live = useLiveSnapshot();
+  const { results, next } = useLeague();
+  const week = live.status === "final" && next ? next : live;
 
   // Once the bets arrive, bring a shared bet into view (it didn't exist yet when the tab opened).
   useEffect(() => {
@@ -252,7 +240,9 @@ export default function SportsBook() {
 
   const act = async (run: () => Promise<BetsResponse>) => {
     setBusy(true);
-    const ok = apply(await run());
+    const res = await run();
+    const ok = applyBets(res);
+    setActionError(ok ? null : (res.error ?? null));
     setBusy(false);
     return ok;
   };
@@ -286,15 +276,9 @@ export default function SportsBook() {
     const net = settledNet(all, user.manager);
 
     const open = all.filter((b) => b.status === "open" || b.status === "countered");
-    const live = all.filter((b) => b.status === "matched");
+    const matched = all.filter((b) => b.status === "matched");
     const settled = all.filter((b) => b.status === "settled");
     const linked = linkedId ? all.find((b) => b.id === linkedId) : undefined;
-
-    const matchup = openGames.find((m) => m.id === matchupId);
-    const teams = matchup ? ([matchup.teams[0].manager, matchup.teams[1].manager] as [string, string]) : null;
-    const amountNumber = Number(amount);
-    const amountValid = Number.isInteger(amountNumber) && amountNumber >= 1;
-    const canPlace = !!teams && !!pick && amountValid && amountNumber <= available && !busy;
 
     body = (
       <Stack spacing={2.5}>
@@ -350,87 +334,20 @@ export default function SportsBook() {
 
         <Section
           title="Place a bet"
-          subtitle={`Pick the winner of one matchup and how much FAAB you'll put behind it. If someone matches, it settles itself from the final score.`}
+          subtitle="A matchup, a spread, a team's score, the week's top score, or the season's races. Someone else has to take the other side, for the same FAAB. It settles itself from the final scores."
         >
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField
-              select
-              label={`Week ${week.week} matchup`}
-              helperText={
-                openGames.length ? undefined : "Every matchup this week is over. Bets open again with next week's."
-              }
-              disabled={!openGames.length}
-              value={matchupId}
-              onChange={(e) => {
-                setMatchupId(e.target.value);
-                setPick(null);
-              }}
-              fullWidth
-            >
-              {openGames.map((m) => (
-                <MenuItem key={m.id} value={m.id}>
-                  {m.teams[0].manager} vs. {m.teams[1].manager}
-                </MenuItem>
-              ))}
-            </TextField>
-            {teams && (
-              <ToggleButtonGroup
-                exclusive
-                fullWidth
-                color="primary"
-                value={pick}
-                onChange={(_, v: string | null) => setPick(v)}
-                aria-label="Who wins"
-              >
-                {teams.map((t) => (
-                  <ToggleButton key={t} value={t}>
-                    {t} wins
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
-            )}
-            <TextField
-              label="FAAB to bet"
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              slotProps={{ htmlInput: { min: 1, max: available, step: 1 } }}
-              helperText={
-                available <= 0
-                  ? "You have no FAAB available to bet."
-                  : amountValid && amountNumber > available
-                    ? `You only have ${available} available.`
-                    : `Up to ${available} available.`
-              }
-              error={amountValid && amountNumber > available}
-              fullWidth
-            />
-            <Button
-              variant="contained"
-              disabled={!canPlace}
-              onClick={async () => {
-                if (!teams || !pick) return;
-                const ok = await act(() => placeBet({ week: week.week, matchupId, teams, pick, amount: amountNumber }));
-                if (ok) {
-                  setPick(null);
-                  setAmount("");
-                }
-              }}
-            >
-              {pick && amountValid ? `Bet ${amountNumber} FAAB on ${pick}` : "Place bet"}
-            </Button>
-          </Stack>
+          <PlaceBet week={week} results={results} available={available} busy={busy} act={act} />
         </Section>
 
         <Section
           title="Live bets"
           subtitle="Matched and waiting on the result. They settle themselves after Tuesday's stat corrections; a game closer than a point waits for Yahoo's final score."
         >
-          {live.length === 0 ? (
+          {matched.length === 0 ? (
             <Typography color="text.secondary">Nothing locked in yet.</Typography>
           ) : (
             <Stack spacing={1.5} sx={{ mt: 1 }}>
-              {live.map((b) => (
+              {matched.map((b) => (
                 <Stack
                   key={b.id}
                   id={betAnchor(b.id)}
@@ -444,26 +361,37 @@ export default function SportsBook() {
                 >
                   <Box>
                     <Typography sx={{ fontWeight: 600 }}>
-                      {b.bettor} has {b.pick}, {b.taker} has {opposingTeam(b)}
+                      {b.bettor}: {sidesOf(b).bettor}
+                    </Typography>
+                    <Typography sx={{ fontWeight: 600 }}>
+                      {b.taker}: {sidesOf(b).taker}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Week {b.week} · {b.amount} FAAB each way
+                      {betHeading(b)} · {b.amount} FAAB each way
                     </Typography>
                   </Box>
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", alignItems: "center" }}>
                     {isCommissioner && (
                       <>
-                        {b.teams.map((t) => (
+                        {(["bettor", "taker"] as const).map((o) => (
                           <Button
-                            key={t}
+                            key={o}
                             size="small"
                             variant="outlined"
                             disabled={busy}
-                            onClick={() => act(() => settleBet(b.id, t))}
+                            onClick={() => act(() => settleBet(b.id, o))}
                           >
-                            {t} won
+                            {o === "bettor" ? b.bettor : b.taker} won
                           </Button>
                         ))}
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          disabled={busy}
+                          onClick={() => act(() => settleBet(b.id, "push"))}
+                        >
+                          Push
+                        </Button>
                         <Button size="small" color="inherit" disabled={busy} onClick={() => act(() => cancelBet(b.id))}>
                           Void
                         </Button>
@@ -477,8 +405,15 @@ export default function SportsBook() {
           )}
         </Section>
 
+        <Section title="Leaderboard" subtitle="Net FAAB won and lost on settled bets.">
+          <Leaderboard bets={all} me={user.manager} />
+        </Section>
+
         {settled.length > 0 && (
-          <Section title="Settled" subtitle="Paid out from the final scores.">
+          <Section
+            title="Settled"
+            subtitle="Paid out from the final scores. A push landed right on its line: nobody paid."
+          >
             <Stack spacing={1} sx={{ mt: 1 }}>
               {settled.map((b) => (
                 <Stack
@@ -489,9 +424,13 @@ export default function SportsBook() {
                   sx={{ alignItems: "center", flexWrap: "wrap", ...(b.id === linkedId ? HIGHLIGHT : {}) }}
                   useFlexGap
                 >
-                  <Chip size="small" color="primary" label={`${b.winner} +${b.amount}`} />
+                  <Chip
+                    size="small"
+                    color={isPush(b) ? "default" : "primary"}
+                    label={isPush(b) ? "Push" : `${b.winner} +${b.amount}`}
+                  />
                   <Typography variant="body2">
-                    Week {b.week}: {betLine(b)}
+                    {betHeading(b)}: {betLine(b)}
                   </Typography>
                   <Permalink tab="sportsbook" anchor={betAnchor(b.id)} label="this bet" share={false} />
                 </Stack>
@@ -510,7 +449,8 @@ export default function SportsBook() {
           SportsBook
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          Side bets on the week&rsquo;s matchups, paid in FAAB. They settle themselves from the final scores, and the{" "}
+          Side bets on matchups, scores and the season&rsquo;s races, paid in FAAB. Every bet is one manager against
+          another: whatever one wins, the other loses. They settle themselves from the final scores, and the{" "}
           {COMMISSIONER_TITLE} moves the FAAB in Yahoo.
         </Typography>
         {body}
