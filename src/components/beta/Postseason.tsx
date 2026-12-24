@@ -1,7 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -17,7 +18,6 @@ import { useBeta } from "./BetaContext";
 import { DenseTable, Note, Section, SectionTitle } from "./ui";
 import { useTeamProjection } from "./LeaguePanel";
 import { useOpenMatchup } from "./Matchups";
-import PlayoffTree from "./PlayoffTree";
 import { useBetaBrackets, type BetaBracketData } from "./useBrackets";
 
 const PLAYOFF_RULES = [
@@ -75,14 +75,45 @@ function useOpenAtToiletBowl(brackets: BetaBracketData | null) {
   return start;
 }
 
+/** The three weeks as tabs, in a bracket's title bar: picking one makes that week's games stand out. */
+function WeekTabs({ weeks, selected, onPick }: { weeks: number[]; selected: number; onPick: (week: number) => void }) {
+  return (
+    <Stack direction="row" role="group" aria-label="Highlight a week" spacing={0.5} sx={{ mr: -1 }}>
+      {weeks.map((week) => {
+        const on = week === selected;
+        return (
+          <ButtonBase
+            key={week}
+            aria-pressed={on}
+            onClick={() => onPick(week)}
+            sx={{
+              minHeight: 32,
+              px: 1.25,
+              borderRadius: 4,
+              fontFamily: (t) => t.typography.fontFamily,
+              fontSize: "0.78rem",
+              fontWeight: on ? 700 : 500,
+              color: on ? "primary.contrastText" : "text.secondary",
+              bgcolor: on ? "primary.main" : "transparent",
+            }}
+          >
+            Week {week}
+          </ButtonBase>
+        );
+      })}
+    </Stack>
+  );
+}
+
 /** The league site's two brackets, filled in from the beta's own games and scores (src/lib/beta/brackets.ts). */
 export function BetaBrackets({ state }: { state: BetaState }) {
-  const { league } = useBeta();
   const brackets = useBetaBrackets();
   // A game opens the matchup window, for the week being played and earlier ones.
   const openMatchup = useOpenMatchup();
   const canOpen = (week: number) => week <= state.week;
   const toiletRef = useOpenAtToiletBowl(brackets);
+  // The week picked in either title bar, for both brackets; the one being played until then.
+  const [picked, setPicked] = useState<{ week: number; taps: number } | null>(null);
   if (!brackets) return null;
   const { seeded, live, playoffs, toiletbowl } = brackets;
   if (state.ss)
@@ -104,21 +135,22 @@ export function BetaBrackets({ state }: { state: BetaState }) {
         </Box>
       </Box>
     );
-  // The beta draws them its own way; the league site keeps the bracket it has.
-  if (!league)
-    return (
-      <PlayoffTree
-        state={state}
-        brackets={brackets}
-        playoffRules={<Rules rules={PLAYOFF_RULES} />}
-        toiletRules={<Rules rules={TOILET_RULES} />}
-        toiletRef={toiletRef}
-      />
-    );
+  const weeks = playoffs.rounds.map((r) => r.week);
+  const highlight = picked ?? {
+    week: Math.min(weeks[weeks.length - 1], Math.max(weeks[0], state.week)),
+    taps: 0,
+  };
+  const tabs = (
+    <WeekTabs
+      weeks={weeks}
+      selected={highlight.week}
+      onPick={(week) => setPicked({ week, taps: highlight.taps + 1 })}
+    />
+  );
   return (
     <Stack spacing={3}>
       <Box>
-        <SectionTitle title="Playoffs" meta="Top 6 · Weeks 15–17" />
+        <SectionTitle title="Playoffs" action={tabs} />
         <BracketView
           bracket={playoffs}
           seeded={seeded}
@@ -126,13 +158,14 @@ export function BetaBrackets({ state }: { state: BetaState }) {
           onOpen={openMatchup}
           canOpen={canOpen}
           label="Playoff bracket"
+          highlight={highlight}
         />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={PLAYOFF_RULES} />
         </Box>
       </Box>
       <Box ref={toiletRef}>
-        <SectionTitle title="Toilet Bowl" meta="Bottom 6 · Weeks 15–17" />
+        <SectionTitle title="Toilet Bowl" action={tabs} />
         <BracketView
           bracket={toiletbowl}
           seeded={seeded}
@@ -140,6 +173,7 @@ export function BetaBrackets({ state }: { state: BetaState }) {
           onOpen={openMatchup}
           canOpen={canOpen}
           label="Toilet Bowl bracket"
+          highlight={highlight}
         />
         <Box sx={{ mt: 1.5 }}>
           <Rules rules={TOILET_RULES} />

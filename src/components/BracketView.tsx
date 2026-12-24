@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
@@ -21,7 +22,7 @@ export type OpenGame = (week: number, a: string, b: string) => void;
 // A round that doesn't feed the next in pairs (Round 1 into the reseeded semifinals, or Second Season's
 // Wild Card round into the Divisional) is joined by dashed lines, since who meets whom isn't fixed until
 // the round is over. On a phone it's the same
-// drawing, scrolled sideways, with the placement games stacked under it. With `onOpen`, a game whose two teams are known is a button that opens
+// drawing, scrolled sideways, with the placement games side by side under it. With `onOpen`, a game whose two teams are known is a button that opens
 // the matchup screen (only for weeks `canOpen` allows: ones with lineups to show). Placement games sit
 // under the bracket, each in its week's column.
 
@@ -37,7 +38,7 @@ function slotSeed(slot: Slot): number {
 }
 
 /** Index of the slot that wins: higher score, or the higher seed on a tie. */
-export function winnerIndex(game: BracketGame): 0 | 1 | null {
+function winnerIndex(game: BracketGame): 0 | 1 | null {
   if (!game.scores) return null;
   const [a, b] = game.scores;
   if (a !== b) return a > b ? 0 : 1;
@@ -55,6 +56,7 @@ function TeamRow({
   tag,
   byeSeed,
   last,
+  narrow,
 }: {
   slot: Slot;
   seeded: SeededTeam[];
@@ -64,16 +66,17 @@ function TeamRow({
   tag?: Tag;
   byeSeed: (seed: number) => boolean;
   last?: boolean;
+  narrow?: boolean;
 }) {
   const team = "seed" in slot ? seeded.find((t) => t.seed === slot.seed) : undefined;
   return (
     <Stack
       direction="row"
-      spacing={1}
+      spacing={narrow ? 0.75 : 1}
       sx={{
         alignItems: "center",
         minHeight: 44,
-        px: 1.25,
+        px: narrow ? 0.875 : 1.25,
         py: 0.5,
         borderBottom: last ? 0 : 1,
         borderColor: "divider",
@@ -117,7 +120,12 @@ function TeamRow({
         {team ? (
           <Typography
             component="span"
-            sx={{ fontWeight: bold ? 700 : 500, fontSize: "0.9rem", display: "block", lineHeight: 1.25 }}
+            sx={{
+              fontWeight: bold ? 700 : 500,
+              fontSize: narrow ? "0.84rem" : "0.9rem",
+              display: "block",
+              lineHeight: 1.25,
+            }}
             noWrap
           >
             {team.manager}
@@ -163,7 +171,7 @@ function TeamRow({
               display: "block",
               fontWeight: bold ? 700 : 400,
               fontVariantNumeric: "tabular-nums",
-              fontSize: "0.95rem",
+              fontSize: narrow ? "0.84rem" : "0.95rem",
             }}
           >
             {score.toFixed(2)}
@@ -194,6 +202,7 @@ function GameCard({
   week,
   weekLabel,
   byeSeed,
+  narrow = false,
   onOpen,
 }: {
   game: BracketGame;
@@ -207,14 +216,18 @@ function GameCard({
   week: number;
   weekLabel: (week: number) => string;
   byeSeed: (seed: number) => boolean;
+  /** On a phone: tighter, with shorter words, so a row stays two lines. */
+  narrow?: boolean;
   onOpen?: () => void;
 }) {
   const w = winnerIndex(game);
   const tagFor = (i: 0 | 1): Tag | undefined => {
     if (w === null) return undefined;
     const won = i === w;
-    if (place)
-      return { label: `Finishes ${ordinal(won ? place : place + 1)}`, color: won ? "success.main" : "text.secondary" };
+    if (place) {
+      const finish = ordinal(won ? place : place + 1);
+      return { label: narrow ? finish : `Finishes ${finish}`, color: won ? "success.main" : "text.secondary" };
+    }
     // Lost, and went through on points. Short enough to fit beside the record and score.
     if (game.saved === i) return { label: "Through", color: "success.main" };
     if (advances === "winner")
@@ -242,6 +255,8 @@ function GameCard({
         : {})}
       sx={{
         width: "100%",
+        // Never wider than its column, or the line to the next one runs into the box there.
+        minWidth: 0,
         border: 1,
         borderColor: "divider",
         borderRadius: 1,
@@ -266,7 +281,7 @@ function GameCard({
           justifyContent: "space-between",
           alignItems: "center",
           minHeight: 28,
-          px: 1.25,
+          px: narrow ? 0.875 : 1.25,
           bgcolor: "action.hover",
           borderBottom: 1,
           borderColor: "divider",
@@ -299,7 +314,7 @@ function GameCard({
             color="text.secondary"
             sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase" }}
           >
-            {game.scores ? "Final" : "Too close to call"}
+            {game.scores ? "Final" : narrow ? "Too close" : "Too close to call"}
           </Typography>
         ) : null}
       </Stack>
@@ -314,6 +329,7 @@ function GameCard({
           tag={tagFor(i)}
           byeSeed={byeSeed}
           last={i === 1}
+          narrow={narrow}
         />
       ))}
     </Box>
@@ -380,7 +396,8 @@ function EndBox({
 }
 
 /**
- * A postseason bracket. `live` fills in the points of the week being played. `dense` is kept for the
+ * A postseason bracket. `live` fills in the points of the week being played, and `highlight` makes one
+ * week's games stand out. `dense` is kept for the
  * beta's callers; the bracket looks the same everywhere.
  */
 export default function BracketView({
@@ -392,6 +409,7 @@ export default function BracketView({
   canOpen = () => true,
   weekLabel = (week) => `Week ${week}`,
   championLabel = "League champion",
+  highlight,
 }: {
   bracket: PostseasonBracket;
   seeded: SeededTeam[];
@@ -404,7 +422,22 @@ export default function BracketView({
   /** What to call a week, where they aren't numbered (Second Season's rounds). */
   weekLabel?: (week: number) => string;
   championLabel?: string;
+  /** The week whose games stand out. `taps` goes up when it's picked, which slides the bracket to it. */
+  highlight?: { week: number; taps: number };
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const picked = highlight?.week;
+  const taps = highlight?.taps ?? 0;
+  useEffect(() => {
+    const box = scroller.current;
+    const column = box?.querySelector<HTMLElement>(`[data-week="${picked}"]`);
+    if (!taps || !box || !column) return;
+    const pad = parseFloat(getComputedStyle(box).paddingLeft) || 0;
+    const left = column.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft - pad;
+    box.scrollTo({ left, behavior: "smooth" });
+  }, [picked, taps]);
+  const fade = (week: number | undefined) =>
+    picked === undefined ? {} : { opacity: week === picked ? 1 : 0.5, transition: "opacity 160ms" };
   const phone = useMediaQuery((t: Theme) => t.breakpoints.down("sm"));
   const managerOf = (slot: Slot) => ("seed" in slot ? seeded.find((t) => t.seed === slot.seed)?.manager : undefined);
   const openerFor = (game: BracketGame, week: number) => {
@@ -432,6 +465,7 @@ export default function BracketView({
       week={rounds[r].week}
       weekLabel={weekLabel}
       byeSeed={byeSeed}
+      narrow={phone}
       onOpen={openerFor(g, rounds[r].week)}
     />
   );
@@ -448,6 +482,7 @@ export default function BracketView({
       week={g.week}
       weekLabel={weekLabel}
       byeSeed={byeSeed}
+      narrow={phone}
       onOpen={openerFor(g, g.week)}
     />
   );
@@ -493,6 +528,7 @@ export default function BracketView({
     <Box component="section" aria-label={label}>
       {/* On a phone it runs to the screen's edges, so a cut-off round shows there's more to scroll to. */}
       <Box
+        ref={scroller}
         data-testid="bracket-scroll"
         sx={{ overflowX: "auto", overscrollBehaviorX: "contain", pb: 1, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 } }}
       >
@@ -515,7 +551,14 @@ export default function BracketView({
               <Box
                 key={round.week}
                 data-testid="bracket-round"
-                sx={{ display: "grid", gridColumn: r + 1, gridRow: "1 / span 3", gridTemplateRows: "subgrid" }}
+                data-week={round.week}
+                sx={{
+                  display: "grid",
+                  gridColumn: r + 1,
+                  gridRow: "1 / span 3",
+                  gridTemplateRows: "subgrid",
+                  ...fade(round.week),
+                }}
               >
                 <Typography
                   variant="overline"
@@ -586,7 +629,15 @@ export default function BracketView({
               </Box>
             );
           })}
-          <Box sx={{ display: "grid", gridColumn: columns, gridRow: "1 / span 3", gridTemplateRows: "subgrid" }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridColumn: columns,
+              gridRow: "1 / span 3",
+              gridTemplateRows: "subgrid",
+              ...fade(rounds[last]?.week),
+            }}
+          >
             <Typography
               variant="overline"
               color="text.secondary"
@@ -623,7 +674,7 @@ export default function BracketView({
               <Box
                 key={g.place}
                 data-testid="placement-game"
-                sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5 }}
+                sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5, ...fade(g.week) }}
               >
                 {placementCard(g)}
               </Box>
@@ -631,20 +682,20 @@ export default function BracketView({
         </Box>
       </Box>
       {phone && placement.length > 0 && (
-        <Stack spacing={2} sx={{ mt: 1 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1.25, mt: 1 }}>
           {placement.map((g) => (
-            <Box key={g.place} data-testid="placement-game">
+            <Box key={g.place} data-testid="placement-game" sx={fade(g.week)}>
               <Typography
                 variant="overline"
                 color="text.secondary"
                 sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}
               >
-                {weekLabel(g.week)} · {placeLabel(g.place)}
+                {weekLabel(g.week)}
               </Typography>
               {placementCard(g)}
             </Box>
           ))}
-        </Stack>
+        </Box>
       )}
     </Box>
   );
