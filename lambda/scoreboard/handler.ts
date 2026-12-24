@@ -25,6 +25,7 @@ import type { LivePoints } from "../../src/lib/live/types";
 // the full scoring only while a game is on or finished in the last few hours
 // (to catch late stat changes), once a day, after Tuesday's stat corrections,
 // or when invoked with {"force": true} or {"week": N} (to rebuild a given week).
+// {"ping": true} only checks it can reach the open pages (see the handler).
 // Finished games are also re-scored in data/season-points.json after the
 // post-game window and after Tuesday's corrections (see season.ts).
 //
@@ -118,7 +119,16 @@ async function publish(live: LivePoints, now: number) {
   await broadcast(pages, diff && fits(diff) ? diff : { type: "live" }, now);
 }
 
-export async function handler(event: { force?: boolean; week?: number } = {}) {
+export async function handler(event: { force?: boolean; week?: number; ping?: boolean } = {}) {
+  // {"ping": true}, invoked by hand: tells every open page to load the file again (each loads it once), to
+  // check before a game day that this function can still reach them. Its log says how many it reached.
+  if (event.ping) {
+    const pages = openPages();
+    const open = pages ? (await pages.getSockets()).sockets.length : 0;
+    if (pages) await broadcast(pages, { type: "live" });
+    console.log(`Ping: ${open} open pages`);
+    return { open };
+  }
   const startedAt = Date.now();
   const now = new Date(startedAt);
   // A backfill of a past week starts fresh; the current week never loses what the last file had.

@@ -78,6 +78,8 @@ export async function broadcast(store: SocketStore, message: PushMessage, now = 
         } catch (err) {
           const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
           if (e.name === "GoneException" || e.$metadata?.httpStatusCode === 410) await store.removeSocket(s.id);
+          // Anything else (no permission, API Gateway throttling) would otherwise leave no trace.
+          else console.error("push to a page failed", e.name ?? err);
         }
       }),
     );

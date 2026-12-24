@@ -166,11 +166,17 @@ export function quickScorer(board: EspnScoreboard, now: number, waitMs = 4_000):
     }
     asked.add(eventId);
     const sig = signature(e);
-    if (sig !== c.sig) Object.assign(c, { sig, sigAt: now });
-    if (e.status.type.state !== "in") return c.result;
+    const changed = sig !== c.sig;
+    if (changed) Object.assign(c, { sig, sigAt: now });
+    // A game that isn't on is left to the minute's run, except once right after it changes: a game that
+    // ends on a score (a walk-off field goal) flips to final and moves the score at the same moment, and
+    // the box score held from before the kick wouldn't have it.
+    const on = e.status.type.state === "in";
+    if (!on && !changed) return c.result;
     const score = scoreOf(e);
-    const needSummary = now - c.sigAt < HOT_MS || now - c.summaryAt >= SUMMARY_MS;
-    const needPlays = now - c.playsAt >= PLAYS_MS || (score !== c.playsScore && now - c.playsAt >= SCORE_PLAYS_MS);
+    const needSummary = !on || now - c.sigAt < HOT_MS || now - c.summaryAt >= SUMMARY_MS;
+    const needPlays =
+      !on || now - c.playsAt >= PLAYS_MS || (score !== c.playsScore && now - c.playsAt >= SCORE_PLAYS_MS);
     if (!needSummary && !needPlays) return c.result;
     const [summary, plays] = await Promise.all([
       needSummary ? getSummary(eventId, waitMs) : c.summary,

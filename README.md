@@ -80,6 +80,8 @@ with the league's own scoring ([`rules/scoring.json`](rules/scoring.json)):
 
 Points never drop off because of a problem at ESPN ([`src/lib/live/keep.ts`](src/lib/live/keep.ts)). If ESPN fails, or answers with part of a game, no games, or the wrong week, the last good points stay until it gives a full answer. A real change, like a stat correction, still lowers a score. `data/season-points.json` follows the same rule, and season totals come from it, not from ESPN's stats list. The reason is in the scoreboard Lambda's log whenever points are held.
 
+`npm run live:check` checks the live site before a game day without logging in or changing anything ([`scripts/live-check.mjs`](scripts/live-check.mjs)): every version connects, and a made-up change slipped into the Matchups tab's connection shows up at once.
+
 ESPN's box score refreshes about every 5 seconds; the play-by-play (first downs, field goal distances, 2-point conversions) about every 3 minutes, so those bonus points can lag the rest. Points can differ from Yahoo's by a little until Yahoo's stat corrections settle.
 
 The Lambdas deploy with the site: every push to `main` builds them and updates any whose code changed (see Deployment). Infrastructure changes in `infra/` go out with the same push, and leave the Lambdas' code alone.

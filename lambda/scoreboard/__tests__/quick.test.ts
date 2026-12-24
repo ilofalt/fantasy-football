@@ -98,8 +98,19 @@ it("reads the play-by-play at least once a minute while the game is on", async (
 
 it("leaves a finished game to the minute's run", async () => {
   await minuteRun(board("p9", "21", "post"));
+  await check(board("p9", "21", "post"), 30_000);
+  await check(board("p9", "21", "post"), 90_000);
+  expect(reads).toEqual([]);
+});
+
+it("reads a game once more the moment it ends, for a walk-off score's stats, then leaves it", async () => {
+  await minuteRun(board("p8", "21"));
+  // The kick is good as time runs out: final, a new play and 3 more points all in the same check.
+  await check(board("p9", "24", "post"), 5_000);
+  expect(reads.sort()).toEqual(["plays", "summary"]);
+  reads = [];
+  await check(board("p9", "24", "post"), 10_000);
   await check(board("p9", "24", "post"), 30_000);
-  await check(board("p9", "24", "post"), 90_000);
   expect(reads).toEqual([]);
 });
 
