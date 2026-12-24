@@ -83,7 +83,7 @@ function Tile({
   return (
     <Box
       sx={(t) => ({
-        height: { xs: 66, sm: 72 },
+        height: { xs: 70, sm: 76 },
         px: { xs: 0.75, sm: 1.25 },
         py: 0.75,
         display: "flex",
@@ -171,10 +171,21 @@ function Tile({
                 {proj !== undefined && (
                   <Typography
                     component="span"
-                    color="text.secondary"
-                    aria-label={`Projected ${proj.toFixed(2)}`}
-                    sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.2 }}
+                    sx={{
+                      display: "block",
+                      fontSize: { xs: "0.8rem", sm: "0.88rem" },
+                      fontWeight: 600,
+                      lineHeight: 1.25,
+                      color: "text.primary",
+                    }}
                   >
+                    {/* Beside the photo there's no room for the word on a phone; the line at the top says what it is. */}
+                    <Box
+                      component="span"
+                      sx={{ display: { xs: "none", sm: "inline" }, mr: 0.5, fontWeight: 400, color: "text.secondary" }}
+                    >
+                      proj
+                    </Box>
                     {proj.toFixed(2)}
                   </Typography>
                 )}
@@ -253,7 +264,14 @@ function Game({
       tag={w === null ? undefined : tags?.[w === i ? 0 : 1]}
     />
   ));
-  const sx = { width: "100%", display: "grid", gap: "3px" } as const;
+  // The column is spelled out because a button centers what's in it, which shrank the game to its text.
+  const sx = {
+    width: "100%",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    alignItems: "stretch",
+    gap: "3px",
+  } as const;
   if (!both || week > current)
     return (
       <Box data-testid="tree-game" sx={sx}>
@@ -452,6 +470,9 @@ export default function PlayoffTree({
   return (
     <Box>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", mb: 1 }}>
+        <Typography color="text.secondary" sx={{ mr: "auto", fontSize: "0.8rem", lineHeight: 1.3 }}>
+          Score on top, projection below
+        </Typography>
         <IconButton aria-label="Earlier week" disabled={selected <= from} onClick={() => setPicked(selected - 1)}>
           <ChevronLeftIcon />
         </IconButton>
@@ -488,7 +509,7 @@ export default function PlayoffTree({
           bracket={toiletbowl}
           label="Toilet Bowl bracket"
           finalTitle="💩 Last Place"
-          finalTags={["11th", "Last place"]}
+          finalTags={["11th", "12th"]}
           reseeds
         />
         <Box sx={{ mt: 2 }}>{toiletRules}</Box>
