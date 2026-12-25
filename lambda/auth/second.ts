@@ -185,9 +185,9 @@ async function touchdowns(store: AuthStore, state: BetaState, now: number): Prom
     return g ? scoring(g[0] === m ? g[1] : g[0]) : null;
   };
   return Object.keys(state.teams).flatMap((m) =>
-    touchdownAlerts(scoring(m)!, opponentOf(m), before, after, live, now).map((n) => ({
+    touchdownAlerts(scoring(m)!, opponentOf(m), before, after, live, now).map(({ hash, ...n }) => ({
       ...n,
-      url: "/ss.html#matchups",
+      url: `/ss.html${hash}`,
     })),
   );
 }

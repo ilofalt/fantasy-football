@@ -35,6 +35,17 @@ import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
 import { gameLabel, isEliminated, MatchupStrip } from "./Matchups";
 import StatsPoints from "./StatsPopover";
+import {
+  InGameGlow,
+  inGameTint,
+  LiveDot,
+  paceColor,
+  PLAY_ROW,
+  PlayDelta,
+  PlayOverlay,
+  PlayTableRow,
+  useInGame,
+} from "./LivePlay";
 import VsRank from "./VsRank";
 import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
@@ -79,6 +90,7 @@ export default function TeamPanel() {
   } = useBeta();
   const { value: statOf } = useStatValue();
   const names = useSlotNames();
+  const inGame = useInGame();
   const [viewing, setViewing] = useState(me ?? "");
   const team = state?.teams[viewing];
   const mine = viewing === me;
@@ -461,9 +473,11 @@ export default function TeamPanel() {
                   const landing = aiming ? plan(dragging, slot, r) : null;
                   const why = typeof landing === "string" ? landing : null;
                   const canDrop = !!landing && !why;
+                  const { on: playing, pace } = inGame(r);
                   return (
-                    <TableRow
+                    <PlayTableRow
                       key={key}
+                      player={r}
                       data-starter={section.label === "Starters" ? slot : undefined}
                       hover
                       draggable={canEdit && !!r && !locked && !state.settings.lineupsLocked}
@@ -506,14 +520,17 @@ export default function TeamPanel() {
                               ? "action.hover"
                               : out
                                 ? outTint
-                                : undefined,
+                                : playing
+                                  ? inGameTint
+                                  : undefined,
                         boxShadow: out ? outEdge : undefined,
                         outline: over === key ? "2px dashed" : undefined,
                         outlineColor: why ? "error.main" : "primary.main",
                         outlineOffset: -2,
                       }}
                     >
-                      <TableCell>
+                      <TableCell sx={{ position: "relative" }}>
+                        {playing && !out && <InGameGlow bar sx={{ zIndex: 0 }} />}
                         <Tooltip open={over === key && !!why} title={why ?? ""} placement="top-start" arrow>
                           <Box
                             sx={
@@ -539,7 +556,8 @@ export default function TeamPanel() {
                       </TableCell>
                       {r ? (
                         <>
-                          <TableCell>
+                          <TableCell sx={{ position: "relative" }}>
+                            <PlayOverlay p={r} flash={false} sx={{ top: 3, bottom: 3 }} />
                             <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
                               <PlayerAvatar p={r} size={32} />
                               <Box sx={{ minWidth: 0 }}>
@@ -573,8 +591,15 @@ export default function TeamPanel() {
                           <TableCell sx={{ color: "text.secondary" }}>
                             <Typography
                               variant="caption"
-                              sx={isEliminated(gameOf(r.team)) ? { color: "error.main", fontWeight: 700 } : undefined}
+                              sx={
+                                isEliminated(gameOf(r.team))
+                                  ? { color: "error.main", fontWeight: 700 }
+                                  : playing
+                                    ? { color: "text.primary", fontWeight: 700 }
+                                    : undefined
+                              }
                             >
+                              {playing && <LiveDot />}
                               {gameLabel(gameOf(r.team))}
                             </Typography>
                             {r && <VsRank team={r.team} pos={r.pos} />}
@@ -582,10 +607,21 @@ export default function TeamPanel() {
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
                             {cell(liveProjOf(r))}
                           </TableCell>
-                          <TableCell align="right" sx={{ fontWeight: 700 }}>
-                            <StatsPoints points={pointsOf(r)} stats={statsOf(r)}>
-                              {cell(pointsOf(r), 2)}
-                            </StatsPoints>
+                          <TableCell
+                            align="right"
+                            data-pace={pace ?? undefined}
+                            sx={{
+                              fontWeight: playing ? 800 : 700,
+                              fontSize: playing ? "1.05rem" : undefined,
+                              color: paceColor(pace),
+                            }}
+                          >
+                            <Box component="span" sx={{ position: "relative", display: "inline-block" }}>
+                              <PlayDelta p={r} />
+                              <StatsPoints points={pointsOf(r)} stats={statsOf(r)}>
+                                {cell(pointsOf(r), 2)}
+                              </StatsPoints>
+                            </Box>
                           </TableCell>
                           <TableCell align="right">{cell(statOf(r, "fpts"))}</TableCell>
                           {mine && (
@@ -656,7 +692,7 @@ export default function TeamPanel() {
                           )}
                         </TableCell>
                       )}
-                    </TableRow>
+                    </PlayTableRow>
                   );
                 }),
                 ...(section.label === "Starters"
@@ -779,13 +815,17 @@ export default function TeamPanel() {
                 const out = section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
                 const status = gameLabel(gameOf(r.team), true);
                 const p = pointsOf(r);
+                const { on: playing, pace } = inGame(r);
                 return (
                   <Stack
                     key={r.id}
                     data-starter={section.label === "Starters" ? slot : undefined}
                     direction="row"
                     spacing={0.75}
+                    // By gap, so his play laid over the row doesn't shift what's in it.
+                    useFlexGap
                     sx={{
+                      ...PLAY_ROW,
                       alignItems: "center",
                       py: 0.375,
                       px: 0.5,
@@ -795,6 +835,8 @@ export default function TeamPanel() {
                       boxShadow: out ? outEdge : undefined,
                     }}
                   >
+                    {playing && !out && <InGameGlow />}
+                    <PlayOverlay p={r} />
                     {/* On your own team the slot label is the lineup picker. */}
                     {canEdit ? (
                       // Tapping the slot opens the swap sheet, Sleeper-style.
@@ -888,16 +930,21 @@ export default function TeamPanel() {
                         color="text.secondary"
                         sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}
                       >
-                        {r.pos} · {r.team}
-                        {status ? " · " : ""}
+                        {/* His position's on the badge: the room goes to the score and the clock while he plays. */}
+                        {playing ? `${r.team} ` : `${r.pos} · ${r.team}${status ? " · " : ""}`}
                         {isEliminated(gameOf(r.team)) ? (
                           <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>
+                            {status}
+                          </Box>
+                        ) : playing ? (
+                          <Box component="span" sx={{ color: "text.primary", fontWeight: 700 }}>
+                            <LiveDot />
                             {status}
                           </Box>
                         ) : (
                           status
                         )}
-                        <VsRank team={r.team} pos={r.pos} />
+                        {!playing && <VsRank team={r.team} pos={r.pos} />}
                       </Typography>
                     </Box>
                     {/* Season points get their own column, so a long game line can't cut them off. */}
@@ -915,6 +962,7 @@ export default function TeamPanel() {
                     {/* Points once his game starts, over his live projection until it ends; before that his projection, in gray. */}
                     <Box
                       sx={{
+                        position: "relative",
                         flexShrink: 0,
                         minWidth: 40,
                         textAlign: "right",
@@ -922,9 +970,18 @@ export default function TeamPanel() {
                         lineHeight: 1.15,
                       }}
                     >
+                      <PlayDelta p={r} />
                       {p !== null ? (
                         <>
-                          <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>
+                          <Typography
+                            data-pace={pace ?? undefined}
+                            sx={{
+                              fontWeight: playing ? 800 : 700,
+                              fontSize: playing ? "0.95rem" : "0.85rem",
+                              lineHeight: playing ? 1.2 : undefined,
+                              color: paceColor(pace),
+                            }}
+                          >
                             <StatsPoints points={p} stats={statsOf(r)}>
                               {p.toFixed(2)}
                             </StatsPoints>

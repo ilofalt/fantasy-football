@@ -37,7 +37,7 @@ import Notices from "./Notices";
 import ColorwayPicker from "@/components/ColorwayPicker";
 import FootballIcon from "@/components/FootballIcon";
 import LeagueName from "@/components/LeagueName";
-import { parseHash } from "@/lib/permalink";
+import { parseHash, splitTouchdown } from "@/lib/permalink";
 import SitePage from "./SitePage";
 import LeagueHub, { type HubTile } from "./LeagueHub";
 import { reactionLine } from "@/lib/beta/chat";
@@ -48,6 +48,7 @@ import { weekName } from "@/lib/beta/rules";
 import { BetaActivity, BetaRules, BetaStandings } from "./LeaguePanel";
 import LeagueSource from "./LeagueSource";
 import { SecondWelcome } from "./Second";
+import { celebrate } from "./LivePlay";
 import MatchupProvider, { BetaMatchups, BetaSchedule, useOpenMatchup } from "./Matchups";
 import MarketPanels from "./MarketPanels";
 import PlayerCardProvider from "./PlayerCard";
@@ -187,6 +188,17 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
   // Power Rankings moved onto the Standings page.
   if (tab === "power") return { tab: "standings", anchor: "power-rankings" };
   return isTab(tab) ? { tab, anchor } : null;
+}
+
+/** Plays the touchdown a notification was about, but not again when the page is only reloaded. */
+function playOnce(scorer: string) {
+  try {
+    if (sessionStorage.getItem("ff-td") === window.location.hash) return;
+    sessionStorage.setItem("ff-td", window.location.hash);
+  } catch {
+    // No storage (a private window): a reload plays it again.
+  }
+  celebrate(scorer);
 }
 
 /** "isaiah-vs-daniel" as its two names, or null. */
@@ -376,7 +388,7 @@ function Body({ header }: { header?: ReactNode }) {
   const [showAbout, setShowAbout] = useState(false);
   // Item to scroll to from a "#tab/item" link; `n` bumps so the same link scrolls again.
   const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
-  // A game to open from a link (league site): two managers, in lower case.
+  // A game to open from a link: two managers, in lower case.
   const [linked, setLinked] = useState<{ names: [string, string]; n: number } | null>(null);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
@@ -403,8 +415,9 @@ function Body({ header }: { header?: ReactNode }) {
       const found = tabFromHash(window.location.hash);
       if (!found) return;
       setTab(found.tab);
-      const { anchor } = found;
+      const { anchor, scorer } = splitTouchdown(found.anchor);
       if (found.tab !== "matchups" || anchor) setLanding(false);
+      if (scorer) playOnce(scorer);
       // The league site's old links to one matchup: "#matchups/isaiah-vs-daniel".
       const game = found.tab === "matchups" && anchor ? matchupOf(anchor) : null;
       if (game) {
@@ -425,11 +438,11 @@ function Body({ header }: { header?: ReactNode }) {
   const openedGame = useRef(0);
   const stickyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!league || !state || !linked || openedGame.current === linked.n) return;
+    if (!state || !linked || openedGame.current === linked.n) return;
     openedGame.current = linked.n;
     const [a, b] = linked.names.map((x) => Object.keys(state.teams).find((m) => m.toLowerCase() === x));
     if (a && b) openMatchup(state.week, a, b);
-  }, [league, state, linked, openMatchup]);
+  }, [state, linked, openMatchup]);
 
   useEffect(() => {
     // Runs after the tab has rendered (nothing renders until the login check is done). A League or News

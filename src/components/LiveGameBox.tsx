@@ -37,6 +37,7 @@ export default function LiveGameBox({
   kickoff,
   rank,
   projected,
+  color,
   eliminated = false,
 }: {
   /** The game from ESPN's live file, if his team plays this week. */
@@ -49,6 +50,8 @@ export default function LiveGameBox({
   /** The opponent's rank against his position (VsRank), shown next to it until kickoff. */
   rank?: ReactNode;
   projected?: number | null;
+  /** His points' color while he's playing: ahead of or behind his projection. */
+  color?: string;
   /** Second Season: the game knocked his team out of the playoffs. */
   eliminated?: boolean;
 }) {
@@ -101,7 +104,9 @@ export default function LiveGameBox({
       </Stack>
       {started ? (
         <>
-          <Typography sx={{ fontWeight: 800, fontSize: "1.6rem", lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
+          <Typography
+            sx={{ fontWeight: 800, fontSize: "1.6rem", lineHeight: 1.1, fontVariantNumeric: "tabular-nums", color }}
+          >
             {(entry?.points ?? 0).toFixed(2)}
             <Typography component="span" color="text.secondary" sx={{ fontSize: "0.85rem", fontWeight: 400, ml: 0.75 }}>
               pts{projected !== null && projected !== undefined ? ` · proj ${projected.toFixed(2)}` : ""}

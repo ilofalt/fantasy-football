@@ -159,9 +159,9 @@ describe("touchdown and recap alerts", () => {
     );
     await leagueAlerts(store, NOW);
     expect(sent.map((s) => [s.to, s.title, s.url]).sort()).toEqual([
-      ["Isaiah", "Touchdown! Braelon Allen", "/"],
-      ["Isaiah", "Touchdown! Chargers", "/"],
-      ["Isaiah", "Touchdown! George Kittle", "/"],
+      ["Isaiah", "Touchdown! Braelon Allen", "/#matchups/isaiah-vs-daniel/td/braelon%20allen%7CNYJ/1"],
+      ["Isaiah", "Touchdown! Chargers", "/#matchups/isaiah-vs-daniel/td/DEF%7CLAC/1"],
+      ["Isaiah", "Touchdown! George Kittle", "/#matchups/isaiah-vs-daniel/td/george%20kittle%7CSF/2"],
     ]);
     const says = (name: string) => sent.find((s) => s.title.endsWith(name))!.body;
     expect(says("Kittle")).toMatch(

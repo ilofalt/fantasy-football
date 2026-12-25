@@ -218,7 +218,11 @@ test("each manager hears about his own players' touchdowns during the round, onc
   const [note] = touchdowns();
   const body = note.body ?? "";
   expect(note).toEqual(
-    expect.objectContaining({ to: "Chris", title: `Touchdown! ${p.name}`, url: "/ss.html#matchups" }),
+    expect.objectContaining({
+      to: "Chris",
+      title: `Touchdown! ${p.name}`,
+      url: expect.stringMatching(/^\/ss\.html#matchups\/chris-vs-[a-z]+\/td\/.+\/1$/),
+    }),
   );
   expect(body.startsWith(`Rushing touchdown, 9.50 points. ${score}`)).toBe(true);
   if (mine) expect(roastsFor(opp, "them", mine, "Chris").some((r) => body.endsWith(r))).toBe(true);

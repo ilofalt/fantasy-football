@@ -170,7 +170,7 @@ async function newTouchdowns(
   const week = live.week === currentMatchups.week ? currentMatchups : await upcoming(results);
   if (week?.week !== live.week) return [];
   // Everyone hears about his own players' touchdowns, with the score when he has a game that week.
-  // Tapping one opens the league site, which opens on your own matchup.
+  // Tapping one opens your matchup on the league site and plays the touchdown.
   const scored = applyLivePoints(week, live);
   return [
     ...scored.matchups.flatMap(({ teams: [a, b] }) => [
@@ -178,7 +178,7 @@ async function newTouchdowns(
       ...touchdownAlerts(b, a, before, after, live, now),
     ]),
     ...(scored.byes ?? []).flatMap((b) => touchdownAlerts(b.team, null, before, after, live, now)),
-  ].map((n) => ({ ...n, url: "/" }));
+  ].map(({ hash, ...n }) => ({ ...n, url: `/${hash}` }));
 }
 
 /** Next week's matchups, once this week's scores are corrected (Tuesday evening) and the brackets are set. */

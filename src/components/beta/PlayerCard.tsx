@@ -25,6 +25,7 @@ import { clearDay, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
 import { liveNow, posTeam } from "@/lib/beta/rules";
 import LiveGameBox from "@/components/LiveGameBox";
 import StatsPoints from "./StatsPopover";
+import { paceColor, useInGame } from "./LivePlay";
 import PlayerStatTable from "@/components/PlayerStatTable";
 import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile } from "@/lib/beta/client";
 import type { BetaPlayer, BetaSeed, LogEntry, Pos } from "@/lib/beta/types";
@@ -309,6 +310,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
     run,
     busy,
   } = useBeta();
+  const inGame = useInGame();
   // The league site is open to everyone, so it reads the public copies.
   const open = !!league;
   const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
@@ -526,6 +528,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                   rank={<VsRank team={p.team} pos={p.pos} />}
                   // Live while he's playing; once it's over, what he was projected for next to what he scored.
                   projected={thisWeek?.games[p.team]?.state === "in" ? liveProjOf(p) : proj}
+                  color={paceColor(inGame(p).pace)}
                   eliminated={!!game?.out}
                 />
               );

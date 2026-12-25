@@ -47,6 +47,7 @@ import { finalLine, liveLine, playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
 import StatsPoints, { type GameStats } from "./StatsPopover";
+import { InGameGlow, LiveDot, paceColor, PLAY_ROW, PlayDelta, PlayOverlay, useInGame } from "./LivePlay";
 import LiveFreshness from "./LiveFreshness";
 import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
@@ -235,6 +236,9 @@ interface Row {
   line: string;
   /** His game and stat line, for the popup on his points (once his game has started). */
   stats?: GameStats | null;
+  /** Only the week in progress: his game is on now, and whether he's ahead of his projection. */
+  playing?: boolean;
+  pace?: "over" | "under" | null;
 }
 
 interface Side {
@@ -280,6 +284,7 @@ function useSides(
   game: ScheduleGame | null,
 ): { sides: [Side, Side]; loading: boolean } {
   const { state, live, pointsOf, statsOf, liveProjOf, gameOf } = useBeta();
+  const inGame = useInGame();
   const score = useTeamScore();
   const projection = useTeamProjection();
   const fromYahoo = game?.source === "yahoo";
@@ -331,7 +336,10 @@ function useSides(
     const rows = state.teams[m].roster.map((r: RosterEntry): Row => {
       const g = thisWeek ? live!.games[r.team] : undefined;
       const started = !!g && g.state !== "pre";
+      const { on: playing, pace } = inGame(r);
       return {
+        playing,
+        pace,
         slot: r.slot,
         p: r,
         points: pointsOf(r),
@@ -616,6 +624,7 @@ function Lineups({
               <Box
                 key={`${s.label}-${i}`}
                 sx={{
+                  ...PLAY_ROW,
                   display: "grid",
                   gridTemplateColumns: {
                     xs: "minmax(0,1fr) 2.5rem 2.75rem 2.5rem minmax(0,1fr)",
@@ -628,6 +637,8 @@ function Lineups({
                   borderColor: "divider",
                 }}
               >
+                <LiveSide row={x} side="left" />
+                <LiveSide row={y} side="right" />
                 <PlayerCell row={x} side="left" week={week} manager={managers[0]} />
                 <Points row={x} other={y} showProj={showProj} align="right" />
                 <Typography
@@ -653,12 +664,37 @@ function Lineups({
   );
 }
 
+/** Behind and over one player's half of the row: a tint while he's playing, and his plays as they come in. */
+function LiveSide({ row, side }: { row: Row; side: "left" | "right" }) {
+  // Half the row, short of the slot in the middle.
+  const half = {
+    position: "absolute",
+    top: 2,
+    bottom: 2,
+    width: { xs: "calc(50% - 1.4rem)", sm: "calc(50% - 1.6rem)" },
+  };
+  return (
+    <>
+      {row.playing && <InGameGlow edge={side} sx={{ ...half, inset: undefined, [side]: 0 }} />}
+      <PlayOverlay p={row.p} sx={{ ...half, inset: undefined, [side]: 0 }} />
+    </>
+  );
+}
+
 function Points({ row, other, showProj, align }: { row: Row; other: Row; showProj: boolean; align: "left" | "right" }) {
   const ahead =
     row.points !== null && other.points !== null && row.points > other.points && row.slot !== "BN" && row.slot !== "IR";
   return (
-    <Box sx={{ textAlign: align, fontVariantNumeric: "tabular-nums" }}>
-      <Typography sx={{ fontWeight: ahead ? 800 : 500, fontSize: { xs: "0.85rem", sm: "0.95rem" } }}>
+    <Box sx={{ position: "relative", textAlign: align, fontVariantNumeric: "tabular-nums" }}>
+      <PlayDelta p={row.p} align={align} under />
+      <Typography
+        data-pace={row.pace ?? undefined}
+        sx={{
+          fontWeight: ahead || row.playing ? 800 : 500,
+          fontSize: row.playing ? { xs: "0.92rem", sm: "1.1rem" } : { xs: "0.85rem", sm: "0.95rem" },
+          color: paceColor(row.pace ?? null),
+        }}
+      >
         {row.p ? (
           row.points === null ? (
             "–"
@@ -734,11 +770,19 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
             color="text.secondary"
             sx={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
           >
-            {p.pos} · {p.team}
-            {row.status ? " · " : ""}
+            {/* On a phone there's only room for the clock once his game is on. */}
+            <Box component="span" sx={{ display: row.playing ? { xs: "none", sm: "inline" } : "inline" }}>
+              {p.pos} · {p.team}
+              {row.status ? " · " : ""}
+            </Box>
             {/* Second Season: his NFL team is out ("Eliminated"). */}
             {row.status.startsWith("Eliminated") ? (
               <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>
+                {row.status}
+              </Box>
+            ) : row.playing ? (
+              <Box component="span" sx={{ color: "text.primary", fontWeight: 700 }}>
+                <LiveDot />
                 {row.status}
               </Box>
             ) : (

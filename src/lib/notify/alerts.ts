@@ -3,6 +3,7 @@ import { playerKey, type LivePoints } from "@/lib/live/types";
 import { POST_GAME_MS } from "@/lib/live/season";
 import type { RosterPlayer, RosterTeam } from "@/lib/matchups/types";
 import type { SeededTeam } from "@/lib/playoffs/seed";
+import { scorerKey, touchdownHash } from "@/lib/permalink";
 import { hashOf, roast, touchdownRoast } from "./roasts";
 
 // What the league site's notifications say. Touchdowns are only for the Toilet Bowl's own games: not a
@@ -119,6 +120,9 @@ export type ScoringTeam = Pick<RosterTeam, "manager" | "points"> & {
   players: Pick<RosterPlayer, "name" | "nflTeam" | "position" | "slot">[];
 };
 
+/** `hash` opens the scorer's matchup and plays his touchdown there. */
+export type TouchdownAlert = Alert & { hash: string };
+
 /**
  * One alert for each of a team's players who has scored since the last look, with the score of the matchup
  * and a roast of whoever's behind (when there's a matchup), harsher the further behind they are (roasts.ts).
@@ -132,9 +136,8 @@ export function touchdownAlerts(
   after: Touchdowns,
   live: LivePoints,
   now: number,
-): Alert[] {
-  const keyOf = (p: ScoringTeam["players"][number]) =>
-    p.position === "DEF" ? `DEF|${p.nflTeam}` : playerKey(p.name, p.nflTeam);
+): TouchdownAlert[] {
+  const keyOf = (p: ScoringTeam["players"][number]) => scorerKey({ name: p.name, team: p.nflTeam, pos: p.position });
   const sum = (ns: number[] = []) => ns.reduce((a, n) => a + Math.max(0, n), 0);
   // How many touchdowns this manager has heard about this week, from a starting point that changes each
   // week: the roasts are taken in turn by it, so nobody sees the same one twice until the list runs out.
@@ -155,8 +158,11 @@ export function touchdownAlerts(
       return [];
     const entry = p.position === "DEF" ? live.defenses[p.nflTeam] : live.players[key];
     const what = `${listOf(fresh)}${p.slot === "BN" || p.slot === "IR" ? " (on your bench)" : ""}${entry ? `, ${entry.points.toFixed(2)} points` : ""}`;
+    const hash = touchdownHash(key, sum(after[key]), opponent && [team.manager, opponent.manager]);
     if (!opponent)
-      return [{ to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}.` }];
+      return [
+        { hash, to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}.` },
+      ];
     const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
     const [won, name] = [mine > theirs, opponent.manager];
     const score =
@@ -175,6 +181,7 @@ export function touchdownAlerts(
           );
     return [
       {
+        hash,
         to: team.manager,
         title: `Touchdown! ${p.name}`,
         body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim(),
