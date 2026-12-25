@@ -34,11 +34,16 @@ export function touchdownHash(scorer: string, n: number, points: number, game: [
   return game ? `#matchups/${game.join("-vs-").toLowerCase()}/${to}` : `#team/${to}`;
 }
 
+/** One touchdown, the same from its notification's link as from the live points: who scored and his how-manieth. */
+export const touchdownId = (scorer: string, n: number) => `${scorer}/${n}`;
+
 /** A link's anchor, with the touchdown taken off the end if it has one. */
 export function splitTouchdown(anchor: string | null): {
   anchor: string | null;
-  touchdown: { scorer: string; points: number } | null;
+  touchdown: { scorer: string; n: number; points: number } | null;
 } {
-  const m = /^(?:(.+)\/)?td\/([^/]+)\/\d+\/(\d{1,2})$/.exec(anchor ?? "");
-  return m ? { anchor: m[1] ?? null, touchdown: { scorer: m[2], points: Number(m[3]) } } : { anchor, touchdown: null };
+  const m = /^(?:(.+)\/)?td\/([^/]+)\/(\d+)\/(\d{1,2})$/.exec(anchor ?? "");
+  return m
+    ? { anchor: m[1] ?? null, touchdown: { scorer: m[2], n: Number(m[3]), points: Number(m[4]) } }
+    : { anchor, touchdown: null };
 }

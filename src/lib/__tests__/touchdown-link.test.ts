@@ -11,7 +11,7 @@ describe("a touchdown notification's link", () => {
     expect(open(touchdownHash(scorer, 2, 6, ["Nicholas", "Matthew"]))).toEqual({
       tab: "matchups",
       anchor: "nicholas-vs-matthew",
-      touchdown: { scorer, points: 6 },
+      touchdown: { scorer, n: 2, points: 6 },
     });
   });
 
@@ -20,7 +20,7 @@ describe("a touchdown notification's link", () => {
     expect(open(touchdownHash(scorer, 1, 8, null))).toEqual({
       tab: "team",
       anchor: null,
-      touchdown: { scorer: "DEF|DET", points: 8 },
+      touchdown: { scorer: "DEF|DET", n: 1, points: 8 },
     });
   });
 

@@ -48,7 +48,7 @@ self.addEventListener("fetch", (event) => {
  * the notification is then shown silently, so there's one sound, not two. No answer in time (the page
  * is busy, sounds are off, or the phone hasn't let it play yet) leaves the phone's own sound.
  */
-async function playedOnPage(sound) {
+async function playedOnPage(sound, url) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   const page = pages.find((p) => p.focused) || pages.find((p) => p.visibilityState === "visible");
   if (!page) return false;
@@ -56,7 +56,7 @@ async function playedOnPage(sound) {
     const line = new MessageChannel();
     line.port1.onmessage = (e) => done(e.data === true);
     setTimeout(() => done(false), 1000);
-    page.postMessage({ type: "ff-sound", sound }, [line.port2]);
+    page.postMessage({ type: "ff-sound", sound, url }, [line.port2]);
   });
 }
 
@@ -68,7 +68,7 @@ self.addEventListener("push", (event) => {
   } catch {}
   if (!note.title) return;
   event.waitUntil(
-    playedOnPage(note.sound || "ding")
+    playedOnPage(note.sound || "ding", note.url)
       .catch(() => false)
       .then((played) =>
         self.registration.showNotification(note.title, {

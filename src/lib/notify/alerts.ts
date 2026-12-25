@@ -164,6 +164,8 @@ export function touchdownAlerts(
       newTouchdownPoints(before[key] ?? [], after[key], p.position === "DEF"),
       opponent && [team.manager, opponent.manager],
     );
+    // The clip is for starters. A bench player's gets the plain sound.
+    const sound = p.slot === "BN" || p.slot === "IR" ? {} : { sound: "touchdown" as const };
     if (!opponent)
       return [
         {
@@ -171,7 +173,7 @@ export function touchdownAlerts(
           to: team.manager,
           title: `Touchdown! ${p.name}`,
           body: `${what[0].toUpperCase()}${what.slice(1)}.`,
-          sound: "touchdown",
+          ...sound,
         },
       ];
     const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
@@ -196,7 +198,7 @@ export function touchdownAlerts(
         to: team.manager,
         title: `Touchdown! ${p.name}`,
         body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim(),
-        sound: "touchdown",
+        ...sound,
       },
     ];
   });

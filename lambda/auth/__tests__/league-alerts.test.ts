@@ -158,8 +158,9 @@ describe("touchdown and recap alerts", () => {
       { LAC: entry("LAC", "LAC", "2 Sack, 1 TD, 14 Pts Allow, 200 Yds Allow", 14) },
     );
     await leagueAlerts(store, NOW);
+    // The clip is for starters: Allen's on the bench, so his has the plain sound.
     expect(sent.map((s) => [s.to, s.title, s.url, s.sound]).sort()).toEqual([
-      ["Isaiah", "Touchdown! Braelon Allen", "/#matchups/isaiah-vs-daniel/td/braelon%20allen%7CNYJ/1/6", "touchdown"],
+      ["Isaiah", "Touchdown! Braelon Allen", "/#matchups/isaiah-vs-daniel/td/braelon%20allen%7CNYJ/1/6", undefined],
       ["Isaiah", "Touchdown! Chargers", "/#matchups/isaiah-vs-daniel/td/DEF%7CLAC/1/6", "touchdown"],
       ["Isaiah", "Touchdown! George Kittle", "/#matchups/isaiah-vs-daniel/td/george%20kittle%7CSF/2/6", "touchdown"],
     ]);

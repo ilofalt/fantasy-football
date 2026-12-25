@@ -17,8 +17,18 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import { liveEntryOf } from "@/lib/beta/engine";
 import { liveNow } from "@/lib/beta/rules";
 import type { BetaPlayer } from "@/lib/beta/types";
-import { paceOf, playBetween, resultOf, type BigPlay, type Pace, type Play, type Reading } from "@/lib/live/play";
-import { scorerKey } from "@/lib/permalink";
+import {
+  paceOf,
+  playBetween,
+  resultOf,
+  touchdownCounts,
+  type BigPlay,
+  type Pace,
+  type Play,
+  type Reading,
+} from "@/lib/live/play";
+import { scorerKey, touchdownId } from "@/lib/permalink";
+import { readyTouchdown, touchdownOpened, touchdownSeen } from "../NotificationSound";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useBeta } from "./BetaContext";
 
@@ -106,7 +116,7 @@ const msOf = (kind: Play["kind"]) => (kind === "td" ? TOUCHDOWN_MS : kind === "b
 /** `fromNote`: a touchdown from a notification, already in his points when the page opened. */
 const rank = (play: Play | null) => (play?.kind === "td" ? 2 : play?.kind === "big" ? 1 : 0);
 
-type Shown = Play & { n: number; fromNote?: true };
+type Shown = Play & { n: number; fromNote?: true; id?: string };
 
 // --- A touchdown from a notification ---------------------------------------------------
 // Tapping "Touchdown! Tank Bigsby" opens his matchup, and his touchdown plays there once his row is on screen.
@@ -136,6 +146,7 @@ const endParty = (which: Party) => {
 /** Plays this scorer's touchdown (scorerKey) and what it was worth on his row, as soon as it's on the page. */
 export function celebrate(scorer: string, points: number) {
   const next = { scorer, points, n: ++parties };
+  readyTouchdown();
   setParty(next);
   clearTimeout(waiting);
   waiting = setTimeout(() => endParty(next), WAIT_MS);
@@ -168,6 +179,15 @@ function useParty(p: BetaPlayer | null): { party: Party | null; shown: Shown | n
   };
 }
 
+/** His latest touchdown's id, as its notification has it. */
+const touchdownOf = (p: BetaPlayer | null, line: string | undefined) =>
+  p
+    ? touchdownId(
+        scorerKey(p),
+        touchdownCounts(line).reduce((a, n) => a + n, 0),
+      )
+    : undefined;
+
 /**
  * The play that just moved this player's points, for as long as it's on screen. Only a change seen while
  * the page is open counts: opening it, or a new player in the row, shows nothing (unless it was opened from
@@ -195,7 +215,12 @@ export function usePlay(p: BetaPlayer | null): Shown | null {
     // The page catching up on the touchdown it was opened for: that's already playing.
     const again = !!celebrating && play?.kind === "td";
     const n = seen.n + 1;
-    setSeen({ id, was: now, n, play: keep ? seen.play : again ? null : play && { ...play, n } });
+    setSeen({
+      id,
+      was: now,
+      n,
+      play: keep ? seen.play : again ? null : play && { ...play, n, id: touchdownOf(p, now.line) },
+    });
   }
   const { play } = seen;
   useEffect(() => {
@@ -289,6 +314,7 @@ export const PLAY_ROW = {
  * touchdown or a big play. It takes no space and no taps. `flash` false leaves the color to PlayTableRow.
  */
 export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; flash?: boolean; sx?: object }) {
+  const { state, me } = useBeta();
   const play = usePlay(p);
   // Opened from a notification: he may be further down the lineup than fits on a phone.
   const box = useRef<HTMLDivElement>(null);
@@ -298,6 +324,18 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     box.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
   }, [fromNote]);
+  // The sound that goes with the gold banner: only for your own starters, not your bench or the other team.
+  const slot = me && p ? state?.teams[me]?.roster.find((r) => r.id === p.id)?.slot : undefined;
+  const starter = !!slot && slot !== "BN" && slot !== "IR";
+  const goldN = play?.kind === "td" ? play.n : null;
+  const id = play?.id;
+  const points = play?.points ?? 0;
+  const scorer = p ? scorerKey(p) : null;
+  useEffect(() => {
+    if (goldN === null || !scorer || !starter) return;
+    if (fromNote) touchdownOpened(goldN, () => celebrate(scorer, points));
+    else if (id) touchdownSeen(id);
+  }, [goldN, fromNote, id, points, scorer, starter]);
   if (!play) return null;
   const place = { position: "absolute", inset: 0, pointerEvents: "none", ...sx };
   const td = play.kind === "td";

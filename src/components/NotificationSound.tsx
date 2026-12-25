@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import Button from "@mui/material/Button";
+import Portal from "@mui/material/Portal";
+import VolumeUpIcon from "@mui/icons-material/VolumeUp";
+import { parseHash, splitTouchdown, touchdownId } from "@/lib/permalink";
 import type { Sound } from "@/lib/notify/sound";
 
 // The sound a notification makes when it comes in while the site is open on screen. The service worker
@@ -223,10 +227,14 @@ function playClip(
   src.buffer = buf;
   src.connect(amp).connect(out);
   src.start(start, from, len);
+  return src;
 }
 
+/** The recorded clip playing now, if any. */
+let clipOn: AudioBufferSourceNode | null = null;
+
 /** Plays one if it can be heard now. True once it's playing. */
-async function play(sound: Sound | undefined): Promise<boolean> {
+async function play(sound: Sound | undefined, loadWait = LOAD_WAIT_MS): Promise<boolean> {
   if (!wanted() || document.visibilityState !== "visible") return false;
   const c = context();
   if (!c) return false;
@@ -235,25 +243,100 @@ async function play(sound: Sound | undefined): Promise<boolean> {
   const kind: Sound = sound && sound in TUNES ? sound : "ding";
   const clip = CLIPS[kind];
   const buf = clip
-    ? await Promise.race([load(c, clip.src), new Promise<null>((r) => setTimeout(() => r(null), LOAD_WAIT_MS))])
+    ? await Promise.race([load(c, clip.src), new Promise<null>((r) => setTimeout(() => r(null), loadWait))])
     : null;
   const out = c.createDynamicsCompressor();
   out.connect(c.destination);
   const start = c.currentTime + 0.02;
-  if (clip && buf) playClip(c, out, start, buf, clip);
-  else for (const t of TUNES[kind]) tone(c, out, start, t);
+  if (clip && buf) {
+    const src = playClip(c, out, start, buf, clip);
+    clipOn = src;
+    src.onended = () => {
+      if (clipOn === src) clipOn = null;
+    };
+  } else for (const t of TUNES[kind]) tone(c, out, start, t);
   return true;
 }
 
+// --- With the gold banner (beta/LivePlay.tsx) --------------------------------------
+// A touchdown's clip plays with its banner. The live points and the notification come separately, up to a
+// minute or so apart, so whichever is first plays it and the other stays quiet. Opened from its notification,
+// however much later, it always plays.
+
+const played = new Set<string>();
+
+/** The touchdown a notification's link is for (touchdownId), if it is one. */
+const touchdownIn = (url: unknown) => {
+  if (typeof url !== "string" || !url.includes("#")) return null;
+  const { touchdown } = splitTouchdown(parseHash(url.slice(url.indexOf("#"))).anchor);
+  return touchdown && touchdownId(touchdown.scorer, touchdown.n);
+};
+
+/** Asks for a tap when the browser won't let the page make a sound yet (the app was closed until now). */
+let offer: (replay: () => void) => void = () => {};
+
+/** Gets the clip ready ahead of a banner that's about to play. */
+export function readyTouchdown() {
+  const c = wanted() ? context() : null;
+  if (c) void load(c, CLIPS.touchdown!.src);
+}
+
+/** A touchdown's banner came up by itself. */
+export function touchdownSeen(id: string) {
+  if (!wanted() || played.has(id)) return;
+  played.add(id);
+  // Two at once: one clip is enough.
+  if (clipOn) return;
+  void play("touchdown", 1500).then((ok) => {
+    // Not heard, so its notification can still make a sound.
+    if (!ok) played.delete(id);
+  });
+}
+
+let openedLast: number | null = null;
+/** A touchdown's banner came up because its notification was tapped. `n` is that tap; `replay` plays both again. */
+export function touchdownOpened(n: number, replay: () => void) {
+  // A row can be on the page twice (its phone and computer layouts).
+  if (!wanted() || openedLast === n) return;
+  openedLast = n;
+  // Still playing from when the notification came in: start over with the banner.
+  clipOn?.stop();
+  clipOn = null;
+  void play("touchdown", 1500).then((ok) => {
+    if (!ok) offer(replay);
+  });
+}
+
+const OFFER_MS = 20_000;
+
 /** Lets the site make its sounds: listens for the service worker, and readies the sound on a tap. */
 export default function NotificationSound() {
+  const [replay, setReplay] = useState<{ go: () => void } | null>(null);
+  useEffect(() => {
+    offer = (go) => setReplay({ go });
+    return () => {
+      offer = () => {};
+    };
+  }, []);
+  useEffect(() => {
+    if (!replay) return;
+    const t = window.setTimeout(() => setReplay(null), OFFER_MS);
+    return () => window.clearTimeout(t);
+  }, [replay]);
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     const heard = (e: MessageEvent) => {
       if (e.data?.type !== "ff-sound") return;
       const answer = e.ports[0];
+      const id = e.data.sound === "touchdown" ? touchdownIn(e.data.url) : null;
+      // Its banner played it already: the notification comes in without a sound.
+      if (id && played.has(id)) return answer?.postMessage(true);
+      if (id) played.add(id);
       play(e.data.sound).then(
-        (played) => answer?.postMessage(played),
+        (ok) => {
+          if (id && !ok) played.delete(id);
+          answer?.postMessage(ok);
+        },
         () => answer?.postMessage(false),
       );
     };
@@ -288,5 +371,31 @@ export default function NotificationSound() {
       document.removeEventListener("visibilitychange", shown);
     };
   }, []);
-  return null;
+  if (!replay) return null;
+  return (
+    // At the end of the page, over the matchup's window.
+    <Portal>
+      <Button
+        variant="contained"
+        size="large"
+        startIcon={<VolumeUpIcon />}
+        onClick={() => {
+          setReplay(null);
+          replay.go();
+        }}
+        sx={{
+          position: "fixed",
+          left: "50%",
+          bottom: "calc(24px + env(safe-area-inset-bottom))",
+          transform: "translateX(-50%)",
+          zIndex: "snackbar",
+          borderRadius: 99,
+          whiteSpace: "nowrap",
+          boxShadow: 8,
+        }}
+      >
+        Hear the touchdown
+      </Button>
+    </Portal>
+  );
 }
