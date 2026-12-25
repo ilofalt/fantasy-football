@@ -1,7 +1,7 @@
 // Touchdown roasts about one particular matchup, mixing both managers' bits: VS[behind][ahead]. `them` goes
 // to whoever's ahead, about whoever's behind; `you` goes to whoever's behind. They're spread through the
-// usual lines (see roastsFor in ./roasts), and they work at any margin. Chris still only gets praise, and
-// Noah and Zachary, brothers, get extra.
+// usual lines (see roastsFor in ./roasts), and they work at any margin. Noah and Zachary, brothers, get
+// extra, and so do pairs whose bits collide (Ethan's borrowed chips and Andrew's casino, for one).
 
 type Pair = { them: string[]; you: string[] };
 
@@ -112,10 +112,12 @@ export const VS: Record<string, Record<string, Pair>> = {
       them: [
         "Ethan's losing to Jonathan's bad hamstring.",
         "Jonathan's out-lifting Ethan, and Jonathan can barely walk.",
+        "Jonathan's beating Ethan without ever doing a bench day.",
       ],
       you: [
         "Losing to Jonathan, who pulled something getting out of bed.",
         "Jonathan's winning without PPR. Go lift something.",
+        "Losing to Jonathan, who skips bench day every week.",
       ],
     },
     Zachary: {
@@ -129,8 +131,16 @@ export const VS: Record<string, Record<string, Pair>> = {
       ],
     },
     lanny: {
-      them: ["Ethan's getting beaten by a binder full of cards.", "lanny's cards are lifting more than Ethan."],
-      you: ["Losing to a card collector. Post that on IG.", "lanny's binder is heavier than your PR."],
+      them: [
+        "Ethan's getting beaten by a binder full of cards.",
+        "lanny's cards are lifting more than Ethan.",
+        "lanny's beating Ethan without putting down the vape.",
+      ],
+      you: [
+        "Losing to a card collector. Post that on IG.",
+        "lanny's binder is heavier than your PR.",
+        "Losing to someone who vapes between plays.",
+      ],
     },
     Nicholas: {
       them: ["Ethan's losing to Nicholas, who doesn't even lift.", "Nicholas's AI is out-lifting Ethan."],
@@ -168,8 +178,16 @@ export const VS: Record<string, Record<string, Pair>> = {
       ],
     },
     Andrew: {
-      them: ["Andrew bet against Ethan's lift. It's paying out.", "Andrew's autopilot is out-lifting Ethan."],
-      you: ["Losing to Andrew, who's watching car videos.", "Andrew put money on your failed rep."],
+      them: [
+        "Andrew bet against Ethan's lift. It's paying out.",
+        "Andrew's autopilot is out-lifting Ethan.",
+        "Andrew's beating Ethan, and Ethan's asking Andrew for chips.",
+      ],
+      you: [
+        "Losing to Andrew, who's watching car videos.",
+        "Andrew put money on your failed rep.",
+        "Losing to Andrew. Ask Andrew for a chip, like always.",
+      ],
     },
     Noah: {
       them: ["Noah's dynasty team is out-repping Ethan.", "Ethan's losing to the five-year plan."],
@@ -191,8 +209,13 @@ export const VS: Record<string, Record<string, Pair>> = {
       them: [
         "Ethan's lifting Jonathan like a warm-up set.",
         "Jonathan's getting out-muscled by Ethan, and the shorts are slipping.",
+        "Ethan benches more than Jonathan has ever tried to.",
       ],
-      you: ["Losing to Ethan. Stretch, then cry.", "Ethan's going to post this on IG. Nobody will like it, but still."],
+      you: [
+        "Losing to Ethan. Stretch, then cry.",
+        "Ethan's going to post this on IG. Nobody will like it, but still.",
+        "Losing to Ethan. At least Ethan trains bench.",
+      ],
     },
     Zachary: {
       them: [
@@ -332,8 +355,16 @@ export const VS: Record<string, Record<string, Pair>> = {
       you: ["Losing to the rookie. That's a bad pull.", "Matthew's beginner's luck is a holo. You're commons."],
     },
     Ethan: {
-      them: ["Ethan's lifting lanny's binder for a warm-up.", "lanny's losing to Ethan. Glare damage on every card."],
-      you: ["Losing to Ethan. Glare on the binder.", "Ethan's going to post a lift about beating you."],
+      them: [
+        "Ethan's lifting lanny's binder for a warm-up.",
+        "lanny's losing to Ethan. Glare damage on every card.",
+        "Ethan's lifting while lanny's vaping. The scoreboard noticed.",
+      ],
+      you: [
+        "Losing to Ethan. Glare on the binder.",
+        "Ethan's going to post a lift about beating you.",
+        "Losing to Ethan. Lift something besides the vape.",
+      ],
     },
     Jonathan: {
       them: ["Jonathan's beating lanny and still wants PPR.", "lanny's losing to Jonathan's hamstring."],
@@ -782,8 +813,13 @@ export const VS: Record<string, Record<string, Pair>> = {
       them: [
         "Ethan's lifting more than Andrew's lineup.",
         "Andrew's losing to Ethan. The house always wins, and so does the gym.",
+        "Ethan's beating Andrew with chips borrowed from Andrew.",
       ],
-      you: ["Losing to Ethan. Bet on the gym next time.", "Ethan's beating you. Put down the car magazine."],
+      you: [
+        "Losing to Ethan. Bet on the gym next time.",
+        "Ethan's beating you. Put down the car magazine.",
+        "Losing to Ethan, who's playing with your chips.",
+      ],
     },
     Jonathan: {
       them: ["Jonathan's hobbling past Andrew.", "Andrew's losing to Jonathan's hamstring. Bad odds."],

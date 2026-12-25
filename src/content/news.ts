@@ -58,7 +58,7 @@ export const news: NewsArticle[] = [
       {
         label: "Semifinal: 1 Matthew vs. 6 Nicholas · Proj: Matthew 117.55, Nicholas 102.48",
         detail:
-          "They've played once: Matthew won 111.02 to 102.66 in Week 6. Matthew has Jahmyr Gibbs (25.56) on Monday night and Kenneth Walker III (18.86) against the 49ers. He's starting J.J. McCarthy (16.49) with Bo Nix (17.34) on the bench, so the quarterback question from Week 15 is back, and this time he has until Christmas to answer it. Nicholas has Brock Purdy (19.84) and Christian McCaffrey (17.00) at Kansas City and Brock Bowers (14.67), and he's starting Raheim Sanders (4.32) over Quinshon Judkins (7.83). The AI is very confident. Matthew is playing in his first playoff game ever, and he has never passed up a big opportunity.",
+          "They've played once: Matthew won 111.02 to 102.66 in Week 6. Matthew has Jahmyr Gibbs (25.56) on Monday night and Kenneth Walker III (18.86) against the 49ers. He's starting J.J. McCarthy (16.49) with Bo Nix (17.34) on the bench, so the quarterback question from Week 15 is back, and this time he has until Christmas to answer it. Nicholas has Brock Purdy (19.84) and Christian McCaffrey (17.00) at Kansas City and Brock Bowers (14.67), and he's starting Raheim Sanders (4.32) over Quinshon Judkins (7.83). The AI is very confident. Matthew is playing in his first playoff game ever, and he has never passed up a big opportunity. Settling down is another story: this playoff run is the longest Matthew has committed to anything. If Nicholas loses, expect a trade offer on Tuesday that no human being would accept.",
       },
       {
         label: "Semifinal: 2 Ethan vs. 4 Zachary · Proj: Ethan 118.62, Zachary 102.16",
@@ -68,12 +68,12 @@ export const news: NewsArticle[] = [
       {
         label: "5th place: Jonathan vs. lanny · Proj: Jonathan 110.55, lanny 106.98",
         detail:
-          "Last season this was the championship game: Jonathan won it 145.27 to 118.24. This year it's for 5th. They're 4-4 all-time and split this season. Jonathan has Joe Burrow (24.19) and Drake London (12.60) starting again, after London's 0.00. lanny is starting Jordan Love (18.90) with Bryce Young (17.53) on the bench, again, after Young outscored Love on that bench in Week 15. Somebody should tell Jonathan that 5th place doesn't pay more in PPR either.",
+          "Last season this was the championship game: Jonathan won it 145.27 to 118.24. This year it's for 5th. They're 4-4 all-time and split this season. Jonathan has Joe Burrow (24.19) and Drake London (12.60) starting again, after London's 0.00. lanny is starting Jordan Love (18.90) with Bryce Young (17.53) on the bench, again, after Young outscored Love on that bench in Week 15. Somebody should tell Jonathan that 5th place doesn't pay more in PPR either. Jonathan's lineup is like Jonathan's workout, all deadlift and no bench. lanny will watch it through a cloud of mango vape.",
       },
       {
         label: "Toilet Bowl Round 2: 12 Noah vs. 8 Chris · Proj: Chris 106.36, Noah 104.86",
         detail:
-          "The loser goes to the Toilet Bowl in Week 17. Noah is 2-1 against Chris and won Week 4, 124.66 to 71.34. Noah has Kirk Cousins (17.65) starting with Justin Herbert (18.39) on the bench, plus Ashton Jeanty (15.74) and Justin Jefferson (14.75). Chris has Caleb Williams (20.10) on Christmas, Jonathan Taylor (15.29), Blake Corum (14.68), and Parker Washington (14.22), and he moved Harrison Wallace III (7.06) into the flex. Chris is projected to win, which is exactly the kind of courage this league has come to expect from him. Noah is projected to lose, which he'll call a long-term investment.",
+          "The loser goes to the Toilet Bowl in Week 17. Noah is 2-1 against Chris and won Week 4, 124.66 to 71.34. Noah has Kirk Cousins (17.65) starting with Justin Herbert (18.39) on the bench, plus Ashton Jeanty (15.74) and Justin Jefferson (14.75). Chris has Caleb Williams (20.10) on Christmas, Jonathan Taylor (15.29), Blake Corum (14.68), and Parker Washington (14.22), and he moved Harrison Wallace III (7.06) into the flex. Chris is projected to win, which is exactly the kind of courage this league has come to expect from him. Noah is projected to lose, which he'll call a long-term investment. Whatever happens, Chris has the complaint drafted already.",
       },
       {
         label: "Toilet Bowl Round 2: 11 Andrew vs. 10 Daniel · Proj: Andrew 111.92, Daniel 102.56",
@@ -83,7 +83,7 @@ export const news: NewsArticle[] = [
       {
         label: "7th place: Isaiah vs. Raymond · Proj: Isaiah 115.16, Raymond 113.00",
         detail:
-          "Isaiah leads the series 6-3 and won both meetings this season, by 9.64 in Week 2 and 2.78 in Week 13. Isaiah is starting Geno Smith (16.88) with Trevor Lawrence (21.51) back and on the bench. Ray has Josh Allen (22.44) on Christmas, Amon-Ra St. Brown (15.16), and Jared Goff (19.92) on the bench, as usual. Ray just scored the best score of Week 15 in a game that decided nothing. This one decides 7th. Fuck Ray.",
+          "Isaiah leads the series 6-3 and won both meetings this season, by 9.64 in Week 2 and 2.78 in Week 13. Isaiah is starting Geno Smith (16.88) with Trevor Lawrence (21.51) back and on the bench. Ray has Josh Allen (22.44) on Christmas, Amon-Ra St. Brown (15.16), and Jared Goff (19.92) on the bench, as usual. Ray just scored the best score of Week 15 in a game that decided nothing. This one decides 7th. Ray has taken up running lately, which mostly helps Ray leave parties faster. Fuck Ray.",
       },
     ],
     outro:
@@ -98,7 +98,7 @@ export const news: NewsArticle[] = [
     paragraphs: [
       "Yahoo has Ethan by 16.46: 118.62 to 102.16. Ethan has won both meetings this season, 160.86 to 67.16 in Week 1, Zachary's lowest score of the year, and 147.06 to 115.06 in Week 12. All-time it's 2-2. The model gives Ethan a 64% chance to reach the final and makes him the title favorite at 39%.",
       "Zachary's lineup has two decisions in it. He's starting Jayden Daniels (18.79) over Patrick Mahomes (18.71), basically a coin flip, and Tommy Tremble (5.02), his 5 a.m. pickup, at tight end over Tyler Warren (8.29). James Cook III (17.22) and Pat Bryant (9.65) play in Denver on Christmas. Ethan's top three are Cam Ward (20.32), Jaxon Smith-Njigba (17.74), and Chuba Hubbard (17.35), and he set the best lineup in the league in Week 15.",
-      "There's also the points record. Ethan is at 1,867.74 and needs 227.17 over the last two weeks, about 113.6 a week, to pass Isaiah's 2024 record of 2,094.91. His projection this week is 118.62. Our pick: Ethan. Zachary will make it close, and he'll write Ethan up for something afterward, but the glare is just too strong.",
+      "There's also the points record. Ethan is at 1,867.74 and needs 227.17 over the last two weeks, about 113.6 a week, to pass Isaiah's 2024 record of 2,094.91. His projection this week is 118.62. Our pick: Ethan. Zachary will make it close, and he'll write Ethan up for something afterward, but the glare is just too strong. Win or lose, Ethan's celebrating at the casino afterward, on chips borrowed from friends.",
     ],
   },
   {

@@ -280,14 +280,17 @@ describe("touchdown and recap alerts", () => {
     for (const line of VS.Isaiah.Daniel.you) expect(seen).toContain(line);
   });
 
-  it("has fifteen touchdown roasts for every manager, side and margin, plus some for every matchup", () => {
+  it("has at least fifteen touchdown roasts for every manager, side and margin, plus some for every matchup", () => {
     const managers = Object.keys(ROASTS).sort();
     const sets = Object.values(TD_ROASTS);
-    for (const set of sets) {
-      expect(Object.keys(set).sort()).toEqual(managers);
-      for (const lines of Object.values(set))
-        for (const about of [lines.them, lines.you]) expect(about).toHaveLength(15);
-    }
+    for (const set of sets) expect(Object.keys(set).sort()).toEqual(managers);
+    // As many at every margin, so taking them in turn lines up the same way whatever the score.
+    for (const m of managers)
+      for (const about of ["them", "you"] as const) {
+        const [close, behind, blowout] = sets.map((set) => set[m][about].length);
+        expect(close).toBeGreaterThanOrEqual(15);
+        expect([behind, blowout]).toEqual([close, close]);
+      }
     expect(Object.keys(VS).sort()).toEqual(managers);
     for (const behind of managers) {
       expect(Object.keys(VS[behind]).sort()).toEqual(managers.filter((m) => m !== behind));
@@ -295,7 +298,7 @@ describe("touchdown and recap alerts", () => {
         for (const about of ["them", "you"] as const) {
           // The brothers get extra.
           const brothers = [behind, ahead].sort().join() === "Noah,Zachary";
-          expect(VS[behind][ahead][about]).toHaveLength(brothers ? 4 : 2);
+          expect(VS[behind][ahead][about].length).toBeGreaterThanOrEqual(brothers ? 4 : 2);
           // Nothing twice in anyone's rotation, at any margin.
           const all = sets.flatMap((set) => set[behind][about]).concat(VS[behind][ahead][about]);
           expect(new Set(all).size).toBe(all.length);
@@ -303,11 +306,6 @@ describe("touchdown and recap alerts", () => {
           for (const line of all) expect(line).not.toMatch(/\blost\b/i);
         }
     }
-    const chris = [
-      ...sets.flatMap((set) => [...set.Chris.them, ...set.Chris.you]),
-      ...Object.values(VS.Chris).flatMap((p) => [...p.them, ...p.you]),
-    ];
-    for (const line of chris) expect(line).not.toMatch(/fuck|lose like|scam|worst/i);
   });
 
   it("changes the wording with the margin", () => {
