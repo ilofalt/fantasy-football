@@ -1,8 +1,8 @@
 {
   "week": 16,
   "updated": "2026-12-24",
-  "status": "upcoming",
-  "note": "Week 16: the playoff semifinals (Matthew vs Nicholas, Ethan vs Zachary), the 5th place game (Jonathan vs lanny), Toilet Bowl Round 2 (Noah vs Chris, Andrew vs Daniel), where the losers move on to the Toilet Bowl, and the 7th place game (Isaiah vs Raymond). Every team's score counts toward the Most Points Race.",
+  "status": "live",
+  "note": "Week 16 is in progress: scores as of Thursday night, Dec 24, after the Texans' 17-13 win in Philadelphia. Christmas Day, Saturday, Sunday and Monday night are still to be played.",
   "matchups": [
     {
       "id": "matthew-vs-nicholas",
@@ -13,7 +13,7 @@
           "record": "12-2",
           "rank": 1,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/18d4a9b4cb747f0c07df01eea83f3057f6b21d00273f645c8eb8e45179904124.png",
-          "projected": 115.38,
+          "projected": 101.95,
           "players": [
             {
               "slot": "QB",
@@ -48,8 +48,10 @@
               "nflTeam": "HOU",
               "position": "WR",
               "projected": 10.14,
-              "game": "Thu 6:15 pm @ Phi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9m7QHlYUM8K3hdPH0uzFCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33477.2.png"
+              "game": "Final W 17-13 @ Phi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9m7QHlYUM8K3hdPH0uzFCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33477.2.png",
+              "points": 1.8,
+              "line": "5 Rush Yds, 1 Rush 1st Downs, 8 Rec Yds"
             },
             {
               "slot": "WR",
@@ -57,8 +59,10 @@
               "nflTeam": "PHI",
               "position": "WR",
               "projected": 10.49,
-              "game": "Thu 6:15 pm vs Hou",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VijS7gY7HFXT8GZWp.hjdQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33398.1.png"
+              "game": "Final L 13-17 vs Hou",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VijS7gY7HFXT8GZWp.hjdQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33398.1.png",
+              "points": 5.4,
+              "line": "44 Rec Yds, 2 Rec 1st Downs"
             },
             {
               "slot": "TE",
@@ -141,14 +145,15 @@
               "game": "Sun 6:20 pm @ Dal",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/d77St_n_vTyi_sehTmN_zQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32725.1.png"
             }
-          ]
+          ],
+          "points": 7.2
         },
         {
           "manager": "Nicholas",
           "record": "8-6",
           "rank": 6,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/31dde0cc550a581b65897270db107b4d812f5002ca3964ec895ddc3ed7a8af6d.png",
-          "projected": 113.38,
+          "projected": 113.71,
           "players": [
             {
               "slot": "QB",
@@ -174,8 +179,10 @@
               "nflTeam": "PHI",
               "position": "RB",
               "projected": 12.87,
-              "game": "Thu 6:15 pm vs Hou",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Mit_mr89305eKbRDyY_PMQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/40095.1.png"
+              "game": "Final L 13-17 vs Hou",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Mit_mr89305eKbRDyY_PMQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/40095.1.png",
+              "points": 13.2,
+              "line": "69 Rush Yds, 1 Rush TD, 3 Rush 1st Downs, -12 Rec Yds"
             },
             {
               "slot": "WR",
@@ -285,7 +292,8 @@
               "game": "Sun 11:00 am vs Cle",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/P3gP9Qs8jUjmPlextXxE7Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31002.1.png"
             }
-          ]
+          ],
+          "points": 13.2
         }
       ]
     },
@@ -414,8 +422,9 @@
               "nflTeam": "HOU",
               "position": "RB",
               "projected": 9.69,
-              "game": "Thu 6:15 pm @ Phi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yKGBLKrwnX1oT.GcAX.jJw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41064.2.png"
+              "game": "Final W 17-13 @ Phi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yKGBLKrwnX1oT.GcAX.jJw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41064.2.png",
+              "points": 0
             },
             {
               "slot": "BN",
@@ -435,7 +444,8 @@
               "game": "Fri 6:15 pm @ Sea",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wuwanyyS6mGdDgkKED_STA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/27581.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "Zachary",
@@ -570,7 +580,8 @@
               "game": "Sun 11:00 am @ Atl",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t_fJrPw4deR2iWuJ3vEGEQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/40993.1.png"
             }
-          ]
+          ],
+          "points": 0
         }
       ]
     },
@@ -712,7 +723,8 @@
               "game": "Fri 2:30 pm @ Den",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BUF_wbg.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "lanny",
@@ -847,7 +859,8 @@
               "game": "Fri 2:30 pm vs Buf",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uuM2cNmHUn9P3p9C2azJIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33394.1.png"
             }
-          ]
+          ],
+          "points": 0
         }
       ]
     },
@@ -985,8 +998,10 @@
               "nflTeam": "HOU",
               "position": "DEF",
               "projected": 9.26,
-              "game": "Thu 6:15 pm @ Phi",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_HOU_wbg.png"
+              "game": "Final W 17-13 @ Phi",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_HOU_wbg.png",
+              "points": 13.5,
+              "line": "3 Sack, 1 Fum Rec, 1 4 Dwn Stops, 8 TFL, 7 3 and Outs, 13 Pts Allow, 217 Yds Allow"
             },
             {
               "slot": "IR",
@@ -997,7 +1012,8 @@
               "game": "Sun 11:00 am @ NYJ",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/3tnla_jUszzqjOx23fsaAA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40881.1.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "Chris",
@@ -1132,7 +1148,8 @@
               "game": "Fri 6:15 pm @ Sea",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7jLRKfsNcQR_7yniN3O3qA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40168.2.png"
             }
-          ]
+          ],
+          "points": 0
         }
       ]
     },
@@ -1145,7 +1162,7 @@
           "record": "5-9",
           "rank": 11,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/ed17bcc6c9ea53336061eece8894a01ed47a344026a66ed61e4e59b69da9256b.png",
-          "projected": 105.46,
+          "projected": 102.13,
           "players": [
             {
               "slot": "QB",
@@ -1153,8 +1170,10 @@
               "nflTeam": "HOU",
               "position": "QB",
               "projected": 17.16,
-              "game": "Thu 6:15 pm @ Phi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H_L47a3uZzJ8m4PfZufl9g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40030.2.png"
+              "game": "Final W 17-13 @ Phi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H_L47a3uZzJ8m4PfZufl9g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40030.2.png",
+              "points": 15.06,
+              "line": "114 Pass Yds, 2 Pass TD, 15 Rush Yds, 2 Rush 1st Downs"
             },
             {
               "slot": "RB",
@@ -1207,8 +1226,10 @@
               "nflTeam": "HOU",
               "position": "RB",
               "projected": 10.63,
-              "game": "Thu 6:15 pm @ Phi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0Jvq.WPJiyVPVCKZ5JuRhw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41902.2.png"
+              "game": "Final W 17-13 @ Phi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0Jvq.WPJiyVPVCKZ5JuRhw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41902.2.png",
+              "points": 9.4,
+              "line": "68 Rush Yds, 2 Rush 1st Downs, 11 Rec Yds, 1 Rec 1st Downs"
             },
             {
               "slot": "K",
@@ -1270,8 +1291,10 @@
               "nflTeam": "PHI",
               "position": "DEF",
               "projected": 5.29,
-              "game": "Thu 6:15 pm vs Hou",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_PHI_wbg.png"
+              "game": "Final L 13-17 vs Hou",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_PHI_wbg.png",
+              "points": 3,
+              "line": "4 TFL, 6 3 and Outs, 17 Pts Allow, 256 Yds Allow"
             },
             {
               "slot": "IR",
@@ -1282,7 +1305,8 @@
               "game": "Sun 11:00 am @ NO",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/bQkFtmZRqeM_c_v2535pNw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/42625.1.png"
             }
-          ]
+          ],
+          "points": 24.46
         },
         {
           "manager": "Daniel",
@@ -1417,7 +1441,8 @@
               "game": "Fri 6:15 pm vs LAR",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/AY1RoZF9Mibw9ObRJ0urbw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/30161.png"
             }
-          ]
+          ],
+          "points": 0
         }
       ]
     },
@@ -1559,14 +1584,15 @@
               "game": "Fri 2:30 pm vs Buf",
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XEJImYiyCkI.Kkn5HlaDOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41845.1.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "Raymond",
           "record": "5-9",
           "rank": 9,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/f5febe9c9870c42f87c486d4d421b9a9ee9fe08bd9e75347bab3ef109e13810c.jpg",
-          "projected": 107.54,
+          "projected": 100.67,
           "players": [
             {
               "slot": "QB",
@@ -1637,8 +1663,10 @@
               "nflTeam": "HOU",
               "position": "K",
               "projected": 9.07,
-              "game": "Thu 6:15 pm @ Phi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.zdwqRqqw89gaOLR.iJBUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/29792.png"
+              "game": "Final W 17-13 @ Phi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.zdwqRqqw89gaOLR.iJBUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/29792.png",
+              "points": 2.2,
+              "line": "1-3 FG (42 made; 50, 54 missed), 2 PAT Made"
             },
             {
               "slot": "DEF",
@@ -1700,10 +1728,12 @@
               "nflTeam": "HOU",
               "position": "RB",
               "projected": 0,
-              "game": "Thu 6:15 pm @ Phi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7arJk2R0P6aMZZoTYHLBuQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31905.2.png"
+              "game": "Final W 17-13 @ Phi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7arJk2R0P6aMZZoTYHLBuQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31905.2.png",
+              "points": 0
             }
-          ]
+          ],
+          "points": 2.2
         }
       ]
     }

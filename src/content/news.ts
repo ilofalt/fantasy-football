@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 15 final, including Monday night (Dec 21, 2026).
+// Last updated: Week 16 in progress, after Thursday night (Dec 24, 2026).
 
 export type NewsCategory =
   "Recap" | "Preview" | "Matchup of the Week" | "Awards" | "Waiver Wire" | "Power Rankings" | "Feature";
@@ -28,6 +28,21 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-16-thursday",
+    category: "Recap",
+    title: "Week 16, Thursday night: Tank Bigsby flips the semifinal, and Andrew is up on somebody for once",
+    dek: "The Texans won 17-13 in Philadelphia on a C.J. Stroud touchdown with 46 seconds left. Nicholas is now projected to beat the 1 seed, and Ray's kicker missed from 50 and 54.",
+    date: "2026-12-24",
+    paragraphs: [
+      "Nicholas leads Matthew 13.20 to 7.20 after one game, and the projections have flipped: Nicholas 113.71, Matthew 101.95. On Monday Matthew was the favorite by 15. Tank Bigsby ran for 69 yards and a 19-yard touchdown (13.20). Matthew started both Nico Collins (1.80) and DeVonta Smith (5.40) out of the same game, and the two of them caught 52 yards between them. Matthew likes them thick. His receivers came in at 7.20 combined. He has Bo Nix and Cairo Santos on Christmas and Jahmyr Gibbs on Monday night to get it back. Bigsby, meanwhile, is the first thing Nick has ever acquired that anybody else would want.",
+      "In the Toilet Bowl, where the loser moves on, Andrew leads Daniel 24.46 to 0.00. C.J. Stroud threw two touchdowns (15.06), the 29-yard game-winner to Marvin Harrison Jr. included, and Woody Marks ran for 68 yards (9.40). The Eagles defense scored 3.00 on Andrew's bench, so he even sat the right one. It's the first time all season Andrew has walked away from a night up money. Daniel is still projected to win, 111.21 to 102.13, and has nobody playing until Christmas, which gives him all day to sell everyone at dinner a peptide for patience.",
+      "For 7th place, Raymond leads Isaiah 2.20 to 0.00. Ka'imi Fairbairn made a 42-yarder and missed from 50 (off the upright) and 54 (wide right), which is 2.20 the way Yahoo scores it. Ray has taken up running lately, and his kicker spent the night pulling up short too. Isaiah is still projected to win, 121.05 to 100.67, and he doesn't have anybody playing until Christmas morning, which is fine. He has nowhere to be.",
+      "On the benches: Noah left the Texans defense (13.50: three sacks, a fumble recovery, 13 points allowed) out of his lineup and is starting the Jaguars on Sunday night. The dynasty guy is saving his best defense for 2029. Ethan's Jawhar Jordan didn't record a stat on his bench, which still got more attention than Ethan's last bench-press post.",
+    ],
+    outro:
+      "Christmas Day: Packers-Bears at 11:00 AM, Bills-Broncos at 2:30 PM, and Rams-Seahawks at 6:15 PM (Mountain). Caleb Williams, Josh Allen, Bo Nix, Josh Jacobs, and Jaxon Smith-Njigba all play. Ethan-Zachary, Jonathan-lanny, and Noah-Chris haven't started yet.",
+  },
   {
     id: "week-15-recap",
     category: "Recap",
