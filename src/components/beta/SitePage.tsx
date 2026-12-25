@@ -17,11 +17,14 @@ export default function SitePage({ children, showAbout }: { children: ReactNode;
       sx={{
         // The page's own wrapper: the beta's container already sets the width and the bottom room.
         "& > section": { pb: 0 },
-        "& > section > .MuiContainer-root": { px: 0, maxWidth: "none" },
+        "& > section > .MuiContainer-root": { px: 0, maxWidth: "none", position: "relative" },
         // Its heading, alone or in a row with a date or a link, gives way to the beta's title row.
         "& > section > .MuiContainer-root > h2:first-child, & > section > .MuiContainer-root > .MuiStack-root:first-child > h2":
           { display: "none" },
-        "& > section > .MuiContainer-root > .MuiStack-root:first-child": { mb: 0.5 },
+        "& > section > .MuiContainer-root > .MuiStack-root:first-child": { mb: { xs: 1, sm: 1.5 } },
+        // A page's copy-link button on its own goes up beside the week in the title row, not on a line by itself.
+        "& > section > .MuiContainer-root > .MuiStack-root:first-child:has(> h2:first-child + .MuiIconButton-root:last-child)":
+          { position: "absolute", top: { xs: -33, sm: -43 }, right: 64, mb: 0 },
         "& > section > .MuiContainer-root > .MuiStack-root:first-child > *": { m: 0 },
         // Its intro reads like a beta tab's blurb.
         "& > section > .MuiContainer-root > :first-child + p.MuiTypography-root": {
@@ -55,7 +58,7 @@ export default function SitePage({ children, showAbout }: { children: ReactNode;
         },
         [`& .MuiCard-root > ${TITLE_ROW} > h3, & .MuiCard-root > h3.MuiTypography-h6:first-child`]: {
           fontWeight: 700,
-          fontSize: { xs: "0.72rem", sm: "0.78rem" },
+          fontSize: { xs: "0.75rem", sm: "0.78rem" },
           textTransform: "uppercase",
           letterSpacing: "0.04em",
           lineHeight: 1.6,

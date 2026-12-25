@@ -152,7 +152,7 @@ export function BetaCompare({
             <li key={key} {...props}>
               <Box>
                 <Typography sx={{ fontWeight: 600 }}>{o.name}</Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {o.pos} · {o.team}
                 </Typography>
               </Box>

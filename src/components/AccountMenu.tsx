@@ -150,7 +150,13 @@ export default function AccountMenu({
       <Button size="small" color="inherit" onClick={openLogin}>
         Log in
       </Button>
-      <ResponsiveDialog open={open} onClose={close} fullWidth maxWidth="xs">
+      <ResponsiveDialog
+        open={open}
+        onClose={close}
+        fullWidth
+        maxWidth="xs"
+        aria-label={mode === "login" ? "Log in" : "Sign up"}
+      >
         <form onSubmit={submit}>
           <DialogTitle>
             <Tabs

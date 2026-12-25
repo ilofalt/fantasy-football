@@ -39,7 +39,7 @@ function ResetRosters() {
   }, []);
   return (
     <Section title="Reset rosters to Yahoo">
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Puts every team&apos;s roster and FAAB back to what Yahoo has, from the league site&apos;s copy (Week{" "}
         {seed?.week ?? "?"}). Records, scores and the schedule stay. Players on waivers, waiver claims, trade blocks and
         open trades are cleared.
@@ -75,7 +75,7 @@ function Start() {
   }, []);
   return (
     <Section title={state ? "Restart the beta" : "Start the beta"}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Copies each team&apos;s roster, record and FAAB from the league site&apos;s own data (Week {seed?.week ?? "?"}).
         Yahoo isn&apos;t touched.
         {state && " Restarting wipes everything done in the beta so far."}
@@ -180,7 +180,7 @@ export default function CommissionerPanel() {
       </Section>
 
       <Section title="Waivers">
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Waivers settle on their own at 11:59 PM Mountain, with nobody online. This settles every claim right now
           instead, whatever day its player clears.
         </Typography>
@@ -238,7 +238,7 @@ export default function CommissionerPanel() {
 
       {!second && (
         <Section title="Set a week's games">
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             For the playoff and Toilet Bowl rounds. Teams not listed are on a bye.
           </Typography>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
@@ -306,7 +306,7 @@ export default function CommissionerPanel() {
       )}
 
       <Section title="Finish a week">
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Locks in each team&apos;s score (starters&apos; points). For the current week it starts from the live ESPN
           points; check them against Yahoo, then close the week.
           {second &&
@@ -349,7 +349,7 @@ export default function CommissionerPanel() {
       </Section>
 
       <Section title="Edit team points">
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Like Yahoo&apos;s Commissioner → Edit Team Points. Beta scoring already uses −1 for a missed 50+ yard field
           goal, so the Yahoo double-charge fix isn&apos;t needed here.
         </Typography>

@@ -252,7 +252,15 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
   const [inWindow] = useState(() => !!document.querySelector(".MuiDialog-root"));
   if (!desktop) {
     return (
-      <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
+      <ResponsiveDialog
+        open
+        onClose={onClose}
+        fullWidth
+        maxWidth="sm"
+        aria-labelledby="player-card-name"
+        // One height for every tab, so the tabs don't jump under your thumb as you switch.
+        paperSx={{ height: "min(calc(100dvh - 32px), 760px)" }}
+      >
         {children}
       </ResponsiveDialog>
     );
@@ -415,10 +423,10 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           {p.pos}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h6" component="h2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+          <Typography id="player-card-name" variant="h6" component="h2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
             {p.name}
           </Typography>
-          <Typography color="text.secondary">{posTeam(state, p)}</Typography>
+          <Typography color="textSecondary">{posTeam(state, p)}</Typography>
           <Stack direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: "wrap", rowGap: 0.5 }}>
             <Chip
               size="small"
@@ -471,7 +479,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
         {tab === "history" && (
           <Stack spacing={1}>
             {moves.length === 0 ? (
-              <Typography color="text.secondary">No trades, pickups or drops this season.</Typography>
+              <Typography color="textSecondary">No trades, pickups or drops this season.</Typography>
             ) : (
               <Box component="ol" sx={{ listStyle: "none", p: 0, m: 0, position: "relative" }}>
                 {moves.map((mv, i) => (
@@ -489,7 +497,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                   >
                     <Typography
                       variant="body2"
-                      color="text.secondary"
+                      color="textSecondary"
                       sx={{ width: 52, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}
                     >
                       {mv.at ? new Date(mv.at).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}
@@ -547,7 +555,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
               {news === null ? (
                 <CircularProgress size={20} />
               ) : news.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   No recent news.
                 </Typography>
               ) : (
@@ -562,9 +570,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           (profile?.gamelog ? (
             <PlayerStatTable t={profile.gamelog} />
           ) : (
-            <Typography color="text.secondary">
-              No games this season, or ESPN isn&apos;t answering right now.
-            </Typography>
+            <Typography color="textSecondary">No games this season, or ESPN isn&apos;t answering right now.</Typography>
           ))}
 
         {tab === "stats" &&
@@ -572,7 +578,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           (profile && profile.stats.length > 0 ? (
             profile.stats.map((t) => <PlayerStatTable key={t.title} t={t} />)
           ) : (
-            <Typography color="text.secondary">
+            <Typography color="textSecondary">
               {p.pos === "DEF"
                 ? "Team defenses don't have season stats here. Their points are on the Game log tab."
                 : "No season stats available right now."}

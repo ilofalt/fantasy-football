@@ -11,6 +11,8 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 type Props = Pick<DialogProps, "open" | "maxWidth" | "fullWidth" | "children"> & {
   onClose: () => void;
   "aria-labelledby"?: string;
+  /** Its name for a screen reader, when no heading in it says so. */
+  "aria-label"?: string;
   /** Extra styles for the dialog's paper on desktop and the sheet's paper on phones. */
   paperSx?: SxProps<Theme>;
 };
@@ -41,6 +43,7 @@ export default function ResponsiveDialog({ open, onClose, maxWidth, fullWidth, c
         maxWidth={maxWidth}
         fullWidth={fullWidth}
         aria-labelledby={rest["aria-labelledby"]}
+        aria-label={rest["aria-label"]}
         slotProps={paperSx ? { paper: { sx: paperSx } } : undefined}
         disableEnforceFocus={room > 0}
         sx={{
@@ -65,6 +68,7 @@ export default function ResponsiveDialog({ open, onClose, maxWidth, fullWidth, c
           role: "dialog",
           "aria-modal": true,
           "aria-labelledby": rest["aria-labelledby"],
+          "aria-label": rest["aria-label"],
           sx: [
             {
               borderTopLeftRadius: 16,

@@ -31,7 +31,7 @@ export default function Footer() {
       <Container maxWidth="md">
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <FootballIcon size={18} />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             © {new Date().getFullYear()} Isaiah Ofalt. Built with Next.js and React.{" "}
             <Link href="https://isaiahofalt.com" color="inherit">
               isaiahofalt.com

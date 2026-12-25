@@ -92,7 +92,7 @@ export default function StatsPoints({
         }}
       >
         <Typography sx={{ fontWeight: 700, fontSize: "0.95rem", lineHeight: 1.25 }}>{stats.name}</Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+        <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
           {stats.pos} · {stats.team}
           {stats.game ? ` · ${stats.game}` : ""}
         </Typography>
@@ -130,7 +130,7 @@ export default function StatsPoints({
             ))}
           </Box>
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             No scoring stats yet.
           </Typography>
         )}

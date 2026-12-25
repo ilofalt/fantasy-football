@@ -33,7 +33,7 @@ import { KeeperPicks } from "./CommissionerTools";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag, injuryLabel } from "./PlayerNews";
 import { useStatValue } from "./PlayerGrid";
-import { gameLabel, isEliminated, MatchupStrip } from "./Matchups";
+import { gameLabel, isEliminated, MatchupStrip, teamLabel } from "./Matchups";
 import StatsPoints from "./StatsPopover";
 import {
   InGameGlow,
@@ -407,12 +407,12 @@ export default function TeamPanel() {
       )}
 
       {!mine && (
-        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.8rem", md: "0.875rem" } }}>
+        <Typography variant="body2" color="textSecondary" sx={{ fontSize: { xs: "0.8rem", md: "0.875rem" } }}>
           You&apos;re looking at {viewing}&apos;s team.{league ? "" : ` Only ${viewing} can change it.`}
         </Typography>
       )}
       {league && (
-        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.75rem", md: "0.875rem" } }}>
+        <Typography variant="body2" color="textSecondary" sx={{ fontSize: { xs: "0.75rem", md: "0.875rem" } }}>
           {league.lineups} Changes are made on Yahoo.
         </Typography>
       )}
@@ -582,7 +582,7 @@ export default function TeamPanel() {
                                     />
                                   )}
                                 </Stack>
-                                <Typography variant="caption" color="text.secondary">
+                                <Typography variant="caption" color="textSecondary">
                                   {r.pos} · {r.team}
                                 </Typography>
                               </Box>
@@ -733,12 +733,12 @@ export default function TeamPanel() {
               }}
             >
               <Typography
-                sx={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.04em" }}
+                sx={{ fontWeight: 700, fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.04em" }}
               >
                 {section.label}
               </Typography>
               {section.label === "Starters" && (
-                <Typography sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums" }}>
+                <Typography sx={{ fontSize: "0.75rem", fontVariantNumeric: "tabular-nums" }}>
                   {anyPts ? `${fmt(pts)} pts` : ""}
                   {anyPts && anyProj ? " · " : ""}
                   {anyProj ? `proj ${fmt(proj)}` : ""}
@@ -775,11 +775,11 @@ export default function TeamPanel() {
                     >
                       <Box
                         sx={{
-                          width: 52,
+                          width: 46,
                           flexShrink: 0,
                           textAlign: "center",
                           fontWeight: 700,
-                          fontSize: "0.72rem",
+                          fontSize: "0.75rem",
                           py: 0.25,
                           borderRadius: 2,
                           border: 1,
@@ -813,7 +813,7 @@ export default function TeamPanel() {
                 }
                 const locked = lockedOf(r);
                 const out = section.label === "Starters" && isOutStatus(injuryOf(r)?.status);
-                const status = gameLabel(gameOf(r.team), true);
+                const g = gameOf(r.team);
                 const p = pointsOf(r);
                 const { on: playing, pace } = inGame(r);
                 return (
@@ -849,19 +849,17 @@ export default function TeamPanel() {
                         sx={
                           [
                             {
-                              width: 52,
+                              width: 46,
                               minWidth: 0,
                               flexShrink: 0,
                               px: 0,
                               py: 0.25,
-                              fontSize: "0.72rem",
+                              fontSize: "0.75rem",
                               fontWeight: 700,
                               lineHeight: 1.6,
                               borderRadius: 2,
                             },
                             posBadgeSx(r.pos, slotOf(r)),
-                            // Locked players keep their color, faded, so the lineup still reads by position.
-                            { "&.Mui-disabled": { opacity: 0.55 } },
                           ] as SxProps<Theme>
                         }
                       >
@@ -873,11 +871,11 @@ export default function TeamPanel() {
                           sx={
                             [
                               {
-                                width: 52,
+                                width: 46,
                                 flexShrink: 0,
                                 textAlign: "center",
                                 fontWeight: 700,
-                                fontSize: "0.72rem",
+                                fontSize: "0.75rem",
                                 py: 0.25,
                                 borderRadius: 2,
                                 border: 1,
@@ -894,11 +892,11 @@ export default function TeamPanel() {
                         sx={
                           [
                             {
-                              width: 52,
+                              width: 46,
                               flexShrink: 0,
                               textAlign: "center",
                               fontWeight: 700,
-                              fontSize: "0.72rem",
+                              fontSize: "0.75rem",
                               py: 0.25,
                               borderRadius: 2,
                               border: 1,
@@ -916,7 +914,7 @@ export default function TeamPanel() {
                         <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, fontSize: "0.82rem", lineHeight: 1.25 }}>
                           <PlayerName p={r} />
                         </Typography>
-                        <InjuryTag p={r} />
+                        <InjuryTag p={r} short="always" />
                         {locked && (
                           <LockIcon
                             aria-label="Game started: locked"
@@ -927,35 +925,35 @@ export default function TeamPanel() {
                       </Stack>
                       <Typography
                         noWrap
-                        color="text.secondary"
-                        sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}
+                        color="textSecondary"
+                        sx={{ display: "block", fontSize: "0.75rem", lineHeight: 1.3 }}
                       >
-                        {/* His position's on the badge: the room goes to the score and the clock while he plays. */}
-                        {playing ? `${r.team} ` : `${r.pos} · ${r.team}${status ? " · " : ""}`}
-                        {isEliminated(gameOf(r.team)) ? (
-                          <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>
-                            {status}
-                          </Box>
+                        {/* His position's on the badge, unless he's in a flex, bench or IR spot. */}
+                        {playing || slot === r.pos ? "" : `${r.pos} · `}
+                        {isEliminated(g) ? (
+                          <>
+                            {r.team} ·{" "}
+                            <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>
+                              {gameLabel(g, true)}
+                            </Box>
+                          </>
                         ) : playing ? (
                           <Box component="span" sx={{ color: "text.primary", fontWeight: 700 }}>
                             <LiveDot />
-                            {status}
+                            {teamLabel(r.team, g)}
                           </Box>
                         ) : (
-                          status
+                          teamLabel(r.team, g)
                         )}
                         {!playing && <VsRank team={r.team} pos={r.pos} />}
                       </Typography>
                     </Box>
                     {/* Season points get their own column, so a long game line can't cut them off. */}
-                    <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-                      <Typography
-                        color="text.secondary"
-                        sx={{ fontWeight: 600, fontSize: "0.75rem", lineHeight: 1.15 }}
-                      >
+                    <Box sx={{ flexShrink: 0, minWidth: 42, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      <Typography color="textSecondary" sx={{ fontWeight: 600, fontSize: "0.75rem", lineHeight: 1.15 }}>
                         {cell(statOf(r, "fpts"))}
                       </Typography>
-                      <Typography color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1 }}>
+                      <Typography color="textSecondary" sx={{ fontSize: "0.6875rem", lineHeight: 1.1 }}>
                         season
                       </Typography>
                     </Box>
@@ -964,7 +962,8 @@ export default function TeamPanel() {
                       sx={{
                         position: "relative",
                         flexShrink: 0,
-                        minWidth: 40,
+                        // Room for "proj 12.34" whether or not he's playing, so the season points beside it line up.
+                        minWidth: 54,
                         textAlign: "right",
                         fontVariantNumeric: "tabular-nums",
                         lineHeight: 1.15,
@@ -988,8 +987,8 @@ export default function TeamPanel() {
                           </Typography>
                           {leftOf(r) > 0 && liveProjOf(r) !== null && (
                             <Typography
-                              color="text.secondary"
-                              sx={{ fontSize: "0.6rem", lineHeight: 1.1, whiteSpace: "nowrap" }}
+                              color="textSecondary"
+                              sx={{ fontSize: "0.6875rem", lineHeight: 1.1, whiteSpace: "nowrap" }}
                             >
                               proj {cell(liveProjOf(r))}
                             </Typography>
@@ -998,12 +997,12 @@ export default function TeamPanel() {
                       ) : (
                         <>
                           <Typography
-                            color="text.secondary"
+                            color="textSecondary"
                             sx={{ fontWeight: 600, fontSize: "0.8rem", lineHeight: 1.15 }}
                           >
                             {cell(projOf(r))}
                           </Typography>
-                          <Typography color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1 }}>
+                          <Typography color="textSecondary" sx={{ fontSize: "0.6875rem", lineHeight: 1.1 }}>
                             proj
                           </Typography>
                         </>
@@ -1017,7 +1016,7 @@ export default function TeamPanel() {
       </Box>
 
       {canEdit && !state.settings.lineupsLocked && (
-        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
+        <Typography variant="body2" color="textSecondary" sx={{ display: { xs: "none", md: "block" } }}>
           {state.ss
             ? tight
               ? "Drag a player onto another spot, then save. Only players on a bye can go on the bench."
@@ -1193,7 +1192,7 @@ function BestLineupSheet({
         <Typography id="best-title" sx={{ fontWeight: 700, fontSize: "1.05rem" }}>
           Best projected lineup
         </Typography>
-        <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+        <Typography color="textSecondary" sx={{ fontSize: "0.8rem" }}>
           The most projected points your roster can start, from this week&apos;s ESPN projections. Players whose game
           has started stay where they are, and nobody on a bye or listed as Out starts.
         </Typography>
@@ -1295,7 +1294,7 @@ function SwapSheet({
         <Typography id="swap-title" sx={{ fontWeight: 700, fontSize: "1.05rem" }}>
           Swap {player.name}
         </Typography>
-        <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+        <Typography color="textSecondary" sx={{ fontSize: "0.8rem" }}>
           Pick who trades places with him. It saves right away.
         </Typography>
       </Box>
@@ -1310,7 +1309,7 @@ function SwapSheet({
       </Stack>
       <Box sx={{ pb: 2 }}>
         {groups.length === 0 && (
-          <Typography color="text.secondary" sx={{ px: 2, py: 2, fontSize: "0.85rem" }}>
+          <Typography color="textSecondary" sx={{ px: 2, py: 2, fontSize: "0.85rem" }}>
             Nobody on your roster can trade places with {player.name} right now.
           </Typography>
         )}
@@ -1389,7 +1388,7 @@ function SheetRow({
               width: 48,
               flexShrink: 0,
               textAlign: "center",
-              fontSize: "0.72rem",
+              fontSize: "0.75rem",
               fontWeight: 700,
               py: 0.25,
               borderRadius: 2,
@@ -1443,7 +1442,7 @@ function SheetRow({
             </Typography>
           )}
         </Stack>
-        <Typography noWrap color="text.secondary" sx={{ fontSize: "0.72rem" }}>
+        <Typography noWrap color="textSecondary" sx={{ fontSize: "0.75rem" }}>
           {p
             ? `${p.pos} · ${p.team}${gameLabel(gameOf(p.team), true) ? ` · ${gameLabel(gameOf(p.team), true)}` : ""}`
             : extra}
@@ -1453,12 +1452,12 @@ function SheetRow({
         <Box sx={{ flexShrink: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
           <Typography
             sx={{ fontWeight: 700, fontSize: "0.85rem" }}
-            color={score(p).proj ? "text.secondary" : "text.primary"}
+            color={score(p).proj ? "textSecondary" : "textPrimary"}
           >
             {score(p).v}
           </Typography>
           {score(p).proj && (
-            <Typography color="text.secondary" sx={{ fontSize: "0.6rem" }}>
+            <Typography color="textSecondary" sx={{ fontSize: "0.6875rem" }}>
               proj
             </Typography>
           )}
@@ -1499,7 +1498,7 @@ function FillSheet({
         <Typography id="fill-title" sx={{ fontWeight: 700, fontSize: "1.05rem" }}>
           Fill the empty {slot === "BN" ? "bench" : name} spot
         </Typography>
-        <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+        <Typography color="textSecondary" sx={{ fontSize: "0.8rem" }}>
           {slot === "BN"
             ? "Pick a player to move to the bench. His spot is left empty."
             : "Pick who moves in. It saves right away."}
@@ -1515,7 +1514,7 @@ function FillSheet({
       </Stack>
       <Box sx={{ pb: 2 }}>
         {groups.length === 0 && (
-          <Typography color="text.secondary" sx={{ px: 2, py: 2, fontSize: "0.85rem" }}>
+          <Typography color="textSecondary" sx={{ px: 2, py: 2, fontSize: "0.85rem" }}>
             Nobody on your roster can move into this spot right now.
           </Typography>
         )}

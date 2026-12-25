@@ -55,10 +55,10 @@ export default function LeagueHub({
         <Box key={g.title} component="section" aria-label={g.title} sx={{ mb: { xs: 2, sm: 3 } }}>
           <Typography
             component="h3"
-            color="text.secondary"
+            color="textSecondary"
             sx={{
               fontWeight: 700,
-              fontSize: { xs: "0.72rem", sm: "0.78rem" },
+              fontSize: { xs: "0.75rem", sm: "0.78rem" },
               textTransform: "uppercase",
               letterSpacing: "0.04em",
               mb: 1,
@@ -81,7 +81,11 @@ export default function LeagueHub({
                   key={t.id}
                   onClick={() => onOpen(t.id)}
                   sx={{
-                    display: "block",
+                    // Its text starts at the top: a button would center it in a row with a taller tile.
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "stretch",
+                    justifyContent: "flex-start",
                     textAlign: "left",
                     border: 1,
                     borderColor: "divider",
@@ -113,7 +117,7 @@ export default function LeagueHub({
                             borderRadius: 9,
                             bgcolor: "error.main",
                             color: "error.contrastText",
-                            fontSize: "0.7rem",
+                            fontSize: "0.75rem",
                             fontWeight: 700,
                             lineHeight: "18px",
                             verticalAlign: "middle",
@@ -125,7 +129,7 @@ export default function LeagueHub({
                     </Typography>
                   </Stack>
                   <Typography
-                    color={now ? "text.primary" : "text.secondary"}
+                    color={now ? "textPrimary" : "textSecondary"}
                     sx={{
                       fontSize: { xs: "0.75rem", sm: "0.8125rem" },
                       mt: 0.25,

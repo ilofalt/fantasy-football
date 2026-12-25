@@ -41,17 +41,17 @@ function PickupList({ pickups, label, showWeeks }: { pickups: Pickup[]; label: s
             "&:last-of-type": { borderBottom: 0 },
           }}
         >
-          <Typography color="text.secondary" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+          <Typography color="textSecondary" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
             {i + 1}
           </Typography>
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontWeight: 600 }}>
               {p.player}{" "}
-              <Typography component="span" variant="body2" color="text.secondary">
+              <Typography component="span" variant="body2" color="textSecondary">
                 {p.position}
               </Typography>
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {p.manager} · {acquiredLabel(p)}
               {showWeeks && ` · ${p.weeksOnRoster} ${p.weeksOnRoster === 1 ? "week" : "weeks"}`}
               {p.status && ` · ${p.status}`}
@@ -92,17 +92,17 @@ function DropList({ drops, label, showWeeks }: { drops: Drop[]; label: string; s
             "&:last-of-type": { borderBottom: 0 },
           }}
         >
-          <Typography color="text.secondary" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+          <Typography color="textSecondary" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
             {i + 1}
           </Typography>
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontWeight: 600 }}>
               {d.player}{" "}
-              <Typography component="span" variant="body2" color="text.secondary">
+              <Typography component="span" variant="body2" color="textSecondary">
                 {d.position}
               </Typography>
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Dropped by {d.manager} · {d.dropped}
               {showWeeks && ` · ${d.weeksAfter} ${d.weeksAfter === 1 ? "week" : "weeks"} since`}
               {` · ${d.whereNow}`}
@@ -145,7 +145,7 @@ function Section({
         </Typography>
         <Permalink tab="waivers" anchor={id} label={title} />
       </Stack>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         {subtitle}
       </Typography>
       {children}
@@ -167,11 +167,11 @@ export default function Waivers() {
           <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
             Waiver Wire
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             Updated {WAIVERS_UPDATED}
           </Typography>
         </Stack>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           The best pickups, scored by the fantasy points each player put up while on the roster of the team that added
           him, and the worst drops, scored by what players put up after being let go. Re-adding your own draft pick
           doesn&apos;t count as a pickup.
@@ -293,7 +293,7 @@ export default function Waivers() {
                 >
                   <Typography>
                     {m.manager}{" "}
-                    <Typography component="span" variant="body2" color="text.secondary">
+                    <Typography component="span" variant="body2" color="textSecondary">
                       · {m.drops} {m.drops === 1 ? "drop" : "drops"}
                     </Typography>
                   </Typography>

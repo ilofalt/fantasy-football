@@ -17,11 +17,12 @@ test("links back to the main site", async ({ page }) => {
   await expect(page.getByRole("link", { name: "isaiahofalt.com" })).toHaveAttribute("href", "https://isaiahofalt.com");
 });
 
-test("dark mode toggle actually changes the rendered background color", async ({ page }) => {
+test("picking a dark colorway actually changes the rendered background color", async ({ page }) => {
   await page.goto("/");
   const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-  await page.getByLabel("Toggle color mode").click();
+  await page.getByRole("button", { name: "Colors" }).click();
+  await page.getByRole("menuitemradio", { name: /^Night game/ }).click();
 
   await expect(async () => {
     const after = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);

@@ -43,7 +43,7 @@ export default function PlayerStatTable({ t }: { t: ProfileTable }) {
         </TableBody>
       </Table>
       {t.note && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ display: "block", mt: 0.5 }}>
           {t.note}
         </Typography>
       )}

@@ -79,13 +79,13 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
   };
 
   return (
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="add-title">
+      <DialogTitle id="add-title">
         {onWaivers ? "Waiver claim" : "Add"} <PlayerName p={player} />
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography color="text.secondary">
+          <Typography color="textSecondary">
             {player.pos} · {player.team}
             {onWaivers
               ? `. He's on waivers until ${until === null ? "Wednesday night" : clearDay(until)}; the highest FAAB bid wins then, and ties go to whoever is first on the rolling list. Nobody can see your claim before that.`
@@ -174,9 +174,19 @@ function PlayerRow({
           <Typography noWrap sx={{ fontWeight: 600, fontSize: { xs: "0.85rem", sm: "0.95rem" }, lineHeight: 1.3 }}>
             <PlayerName p={p} />
           </Typography>
-          <InjuryTag p={p} />
+          <InjuryTag p={p} short />
         </Stack>
-        <Typography noWrap color="text.secondary" sx={{ fontSize: { xs: "0.7rem", sm: "0.78rem" }, lineHeight: 1.3 }}>
+        <Typography
+          color="textSecondary"
+          // Wraps on a phone: a claim's row is short on room, and who he'd drop has to show.
+          sx={{
+            fontSize: { xs: "0.75rem", sm: "0.78rem" },
+            lineHeight: 1.3,
+            whiteSpace: { sm: "nowrap" },
+            overflow: { sm: "hidden" },
+            textOverflow: "ellipsis",
+          }}
+        >
           {p.pos} · {p.team}
           {proj !== null ? ` · proj ${proj.toFixed(2)}` : ""}
           {tag ? <> · {tag}</> : null}
@@ -205,7 +215,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   // Players picked to compare side by side, and whether the comparison is open.
   const compare = useCompareList();
   const [comparing, setComparing] = useState(false);
-  const { value: statOf, loaded: statsLoaded, season } = useStatValue();
+  const { value: statOf, loaded: statsLoaded, failed: statsFailed, season } = useStatValue();
   const onSort = (id: string) => {
     if (id === sort) setDir((d) => (d === "asc" ? "desc" : "asc"));
     else {
@@ -277,7 +287,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
     return (
       <Stack spacing={{ xs: 1, md: 2 }}>
         {!poolLoaded || players.length < 40 ? (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             The full NFL player list isn&apos;t loaded yet, so only players already in the league show here. The
             commissioner builds it with <code>npm run beta:players</code>.
           </Typography>
@@ -298,7 +308,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               <li key={key} {...props}>
                 <Box>
                   <Typography sx={{ fontWeight: 600 }}>{o.name}</Typography>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="textSecondary">
                     {o.pos} · {o.team}
                   </Typography>
                 </Box>
@@ -312,7 +322,6 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             spacing={{ xs: 0.5, sm: 1 }}
             sx={{
               alignItems: "center",
-              ml: { xs: "0 !important", sm: 1 },
               overflowX: { xs: "auto", sm: "visible" },
               maxWidth: "100%",
               pb: { xs: 0.25, sm: 0 },
@@ -364,10 +373,12 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               />
             ))}
         </Stack>
-        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.72rem", sm: "0.875rem" } }}>
+        <Typography variant="body2" color="textSecondary" sx={{ fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
           {statsLoaded
             ? `${season} season stats from ESPN. FPTS uses the league's scoring. Sort by any stat.`
-            : "Loading season stats…"}
+            : statsFailed
+              ? "Season stats aren't available right now. Projections and this week's points still work."
+              : "Loading season stats…"}
         </Typography>
         <CompareBar
           ids={compare.ids}
@@ -423,7 +434,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                       variant="outlined"
                       disabled={busy}
                       onClick={() => setAdding(p)}
-                      sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.7rem", md: "0.8125rem" } }}
+                      sx={{ minWidth: 0, px: 1, py: { xs: 0, md: 0.25 }, fontSize: { xs: "0.75rem", md: "0.8125rem" } }}
                     >
                       {!league && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"}
                     </Button>
@@ -435,7 +446,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         />
         {available.length > limit && (
           <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Showing {limit} of {available.length}.
             </Typography>
             <Button size="small" onClick={() => setLimit((n) => n + 50)}>
@@ -444,7 +455,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
           </Stack>
         )}
         {available.length === 0 && (
-          <Typography color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
+          <Typography color="textSecondary" sx={{ display: { xs: "none", md: "block" } }}>
             No players match.
           </Typography>
         )}
@@ -528,7 +539,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                           borderRadius: "50%",
                           bgcolor: i === 0 ? "primary.main" : "action.selected",
                           color: i === 0 ? "primary.contrastText" : "text.primary",
-                          fontSize: "0.7rem",
+                          fontSize: "0.75rem",
                           fontWeight: 700,
                           display: "grid",
                           placeItems: "center",
@@ -587,7 +598,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                           color="error"
                           disabled={busy}
                           onClick={() => run("cancel-claim", { claimId: c.id })}
-                          sx={{ minWidth: 0, px: 0.75, fontSize: "0.72rem" }}
+                          sx={{ minWidth: 0, px: 0.75, fontSize: "0.75rem" }}
                         >
                           Cancel
                         </Button>
@@ -679,7 +690,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                             size="small"
                             label="you"
                             color="primary"
-                            sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }}
+                            sx={{ ml: 0.75, height: 18, fontSize: "0.6875rem" }}
                           />
                         )}
                       </TableCell>
@@ -725,7 +736,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               <Typography
                 sx={{
                   fontWeight: 700,
-                  fontSize: { xs: "0.7rem", sm: "0.78rem" },
+                  fontSize: { xs: "0.75rem", sm: "0.78rem" },
                   textTransform: "uppercase",
                   letterSpacing: "0.04em",
                 }}

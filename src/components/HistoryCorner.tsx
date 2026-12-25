@@ -36,7 +36,7 @@ function AllTimeStandings() {
         </Typography>
         <Permalink tab="history" anchor="all-time" label="the all-time standings" />
       </Stack>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
         Cumulative records since 2022, sorted by regular-season win percentage. Points for and against include every
         game: regular season, playoffs, and the Toilet Bowl.
       </Typography>
@@ -80,7 +80,7 @@ function AllTimeStandings() {
                 <td>
                   {r.manager}
                   {r.former && (
-                    <Typography component="span" variant="caption" color="text.secondary">
+                    <Typography component="span" variant="caption" color="textSecondary">
                       {" "}
                       (former)
                     </Typography>
@@ -110,7 +110,7 @@ export default function HistoryCorner() {
         <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           History Corner
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           Every season since 2022: career records, the best and worst teams and drafts, the biggest steals and busts,
           and the managers who never stop trading or working the wire.
         </Typography>

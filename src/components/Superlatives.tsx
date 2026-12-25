@@ -20,7 +20,7 @@ import { useAuth } from "./AuthProvider";
 function Results({ counts, candidates }: { counts: Record<string, number>; candidates: Candidate[] }) {
   const labelOf = (value: string) => candidates.find((c) => c.value === value)?.label ?? value;
   const rows = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  if (rows.length === 0) return <Typography color="text.secondary">No votes yet.</Typography>;
+  if (rows.length === 0) return <Typography color="textSecondary">No votes yet.</Typography>;
   const top = rows[0][1];
   return (
     <Stack spacing={0.5}>
@@ -54,7 +54,7 @@ function AwardCard({
       <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
         {award.title}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
         {award.blurb}
       </Typography>
       {state.revealed ? (
@@ -82,7 +82,7 @@ function AwardCard({
       )}
       {!state.revealed && state.tallies && (
         <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: "divider" }}>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="textSecondary">
             Running tally (only you can see this)
           </Typography>
           <Results counts={counts} candidates={candidates} />
@@ -177,7 +177,7 @@ export default function Superlatives() {
         <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           Superlatives
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           The league votes on this season&rsquo;s awards. One vote per award, and no voting for yourself.
         </Typography>
         {body}

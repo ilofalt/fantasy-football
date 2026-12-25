@@ -124,7 +124,7 @@ export default function PlayerCompare({
         <Typography id="compare-title" sx={{ fontWeight: 700, fontSize: "1.1rem" }}>
           Compare players
         </Typography>
-        <Typography color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+        <Typography color="textSecondary" sx={{ fontSize: "0.8rem" }}>
           The best number in each row is highlighted.
         </Typography>
       </Box>
@@ -212,8 +212,8 @@ export default function PlayerCompare({
               </Typography>
               <Typography
                 noWrap
-                color="text.secondary"
-                sx={{ fontSize: { xs: "0.66rem", sm: "0.75rem" }, maxWidth: "100%" }}
+                color="textSecondary"
+                sx={{ fontSize: { xs: "0.75rem", sm: "0.75rem" }, maxWidth: "100%" }}
               >
                 {p.pos} · {p.team}
                 {p.note ? ` · ${p.note}` : ""}
@@ -222,7 +222,7 @@ export default function PlayerCompare({
           ))}
         </Box>
         {players.length < 2 && (
-          <Typography color="text.secondary" sx={{ py: 2, fontSize: "0.9rem", textAlign: "center" }}>
+          <Typography color="textSecondary" sx={{ py: 2, fontSize: "0.9rem", textAlign: "center" }}>
             Add {players.length === 0 ? "two players" : "another player"} to compare.
           </Typography>
         )}
@@ -234,7 +234,7 @@ export default function PlayerCompare({
                   px: 0.5,
                   py: 0.25,
                   fontWeight: 700,
-                  fontSize: "0.7rem",
+                  fontSize: "0.75rem",
                   textTransform: "uppercase",
                   letterSpacing: "0.05em",
                   bgcolor: "action.hover",
@@ -258,9 +258,9 @@ export default function PlayerCompare({
                   }}
                 >
                   <Typography
-                    color="text.secondary"
+                    color="textSecondary"
                     title={r.title}
-                    sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, px: 0.5 }}
+                    sx={{ fontSize: { xs: "0.75rem", sm: "0.8rem" }, px: 0.5 }}
                     noWrap
                   >
                     {/* Phones get the grid's short labels ("Yds" under Rushing); wider screens the full name. */}

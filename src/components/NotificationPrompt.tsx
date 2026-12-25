@@ -81,7 +81,7 @@ export default function NotificationPrompt() {
         <Typography variant="h5" component="p" sx={{ fontSize: "1.05rem", mb: 0.5, pr: 4 }}>
           {on ? "Notifications are on" : "Turn on notifications?"}
         </Typography>
-        <Typography variant="body2" color="text.secondary" role="status">
+        <Typography variant="body2" color="textSecondary" role="status">
           {note ??
             "Find out how you did when each week's recap goes up. If you're in the Toilet Bowl, hear about your players' touchdowns too. Roasts included."}
         </Typography>

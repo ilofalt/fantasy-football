@@ -95,7 +95,7 @@ export function SecondWelcome({ children }: { children: ReactNode }) {
             {WELCOME.map(([title, text]) => (
               <Box key={title}>
                 <Typography sx={{ fontWeight: 700, fontSize: "0.95rem" }}>{title}</Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {text}
                 </Typography>
               </Box>
@@ -294,14 +294,14 @@ export function SecondStandings({ state }: { state: BetaState }) {
                     size="small"
                     color="success"
                     label="Champion"
-                    sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }}
+                    sx={{ ml: 0.75, height: 18, fontSize: "0.6875rem" }}
                   />
                 )}
                 {r.out !== undefined && (
                   <Chip
                     size="small"
                     label={`Out · ${weekShort(state, r.out)}`}
-                    sx={{ ml: 0.75, height: 18, fontSize: "0.65rem" }}
+                    sx={{ ml: 0.75, height: 18, fontSize: "0.6875rem" }}
                   />
                 )}
               </TableCell>
@@ -375,7 +375,7 @@ export function SecondStart() {
         {state ? "Start over" : "Start Second Season"}
       </Typography>
       <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Copies every team&apos;s roster from the league site&apos;s latest Yahoo lineups. Before January 5 it&apos;s a
           practice run. The real one starts by itself, replacing the practice run, once Week 17&apos;s file has
           Yahoo&apos;s final numbers.

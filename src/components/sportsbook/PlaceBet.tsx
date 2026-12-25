@@ -179,7 +179,7 @@ export default function PlaceBet({
   return (
     <Stack spacing={2} sx={{ mt: 1 }}>
       <Box>
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 0.75 }}>
+        <Typography variant="caption" color="textSecondary" component="p" sx={{ mb: 0.75 }}>
           Kind of bet
         </Typography>
         <Stack
@@ -202,14 +202,14 @@ export default function PlaceBet({
           ))}
         </Stack>
         {blurb && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.75 }}>
             {blurb}
           </Typography>
         )}
       </Box>
 
       {unavailable ? (
-        <Typography color="text.secondary">{unavailable}</Typography>
+        <Typography color="textSecondary">{unavailable}</Typography>
       ) : (
         <>
           {onMatchup(kind) ? (
@@ -318,7 +318,7 @@ export default function PlaceBet({
           />
 
           {sides && amountValid && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               You&rsquo;re betting {amountNumber} FAAB that <strong>{sides.bettor}</strong>. Whoever takes it puts up
               the same {amountNumber} that <strong>{sides.taker}</strong>.
             </Typography>

@@ -87,7 +87,7 @@ export default function InstallPrompt() {
       <Typography variant="h5" component="p" sx={{ fontSize: "1.05rem", mb: 0.5 }}>
         Get the league app
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Tap{" "}
         <Box component="span" sx={{ display: "inline-flex", verticalAlign: "text-bottom", color: "primary.main" }}>
           <IosShareIcon fontSize="small" aria-label="Share" />

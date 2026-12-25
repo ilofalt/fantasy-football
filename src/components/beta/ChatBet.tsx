@@ -49,7 +49,7 @@ export default function ChatBet({ id }: { id: string }) {
   if (!bets)
     return (
       <Box sx={frame}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Loading the bet…
         </Typography>
       </Box>
@@ -57,7 +57,7 @@ export default function ChatBet({ id }: { id: string }) {
   if (!bet)
     return (
       <Box sx={frame}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           That bet isn&rsquo;t in the SportsBook anymore.
         </Typography>
       </Box>
@@ -89,14 +89,14 @@ export default function ChatBet({ id }: { id: string }) {
     <Box sx={frame} aria-label={`Side bet: ${bet.bettor} bets ${bet.amount} FAAB that ${sides.bettor}`}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <CasinoOutlinedIcon sx={{ fontSize: 18, color: "secondary.main" }} aria-hidden />
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: "0.04em" }}>
+        <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 700, letterSpacing: "0.04em" }}>
           {betHeading(bet).toUpperCase()} · {bet.amount} FAAB
         </Typography>
       </Stack>
       <Typography sx={{ fontSize: bodyText, fontWeight: 700, mt: 0.5, overflowWrap: "anywhere" }}>
         {sides.bettor}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8125rem" }}>
+      <Typography variant="body2" color="textSecondary" sx={{ fontSize: "0.8125rem" }}>
         {bet.bettor} bets {bet.amount} FAAB on it. Whoever takes it is betting that {sides.taker}.
       </Typography>
 

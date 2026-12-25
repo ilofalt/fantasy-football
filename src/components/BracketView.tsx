@@ -6,7 +6,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import type { Theme } from "@mui/material/styles";
+import type { CSSObject, Theme } from "@mui/material/styles";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import WcIcon from "@mui/icons-material/Wc";
 import { ordinal, placeLabel, type BracketGame, type PostseasonBracket, type Slot } from "@/content/postseason";
@@ -27,6 +27,8 @@ export type OpenGame = (week: number, a: string, b: string) => void;
 // under the bracket, each in its week's column.
 
 const GAP = 32; // px between columns, where the lines run
+/** The picked week's outline, on top of the card's own border. */
+const MARK = "0 0 0 1px var(--mui-palette-primary-main)";
 const LINE = "text.disabled";
 
 function record(t: SeededTeam): string {
@@ -93,7 +95,7 @@ function TeamRow({
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: "0.72rem",
+            fontSize: "0.75rem",
             fontWeight: 700,
             bgcolor: byeSeed(team.seed) ? "primary.main" : "secondary.main",
             color: byeSeed(team.seed) ? "primary.contrastText" : "secondary.contrastText",
@@ -133,7 +135,7 @@ function TeamRow({
         ) : (
           <Typography
             component="span"
-            color="text.secondary"
+            color="textSecondary"
             sx={{ fontStyle: "italic", fontSize: "0.82rem", display: "block", lineHeight: 1.25 }}
           >
             {"label" in slot ? slot.label : "TBD"}
@@ -142,8 +144,8 @@ function TeamRow({
         {team && (
           <Typography
             component="span"
-            color="text.secondary"
-            sx={{ fontSize: "0.72rem", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", mr: 0.75 }}
+            color="textSecondary"
+            sx={{ fontSize: "0.75rem", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", mr: 0.75 }}
           >
             {record(team)}
           </Typography>
@@ -153,7 +155,7 @@ function TeamRow({
             component="span"
             sx={{
               color: tag.color,
-              fontSize: "0.68rem",
+              fontSize: "0.72rem",
               fontWeight: 700,
               textTransform: "uppercase",
               letterSpacing: "0.04em",
@@ -179,8 +181,8 @@ function TeamRow({
           {proj !== undefined && (
             <Typography
               component="span"
-              color="text.secondary"
-              sx={{ display: "block", fontSize: "0.68rem", fontVariantNumeric: "tabular-nums" }}
+              color="textSecondary"
+              sx={{ display: "block", fontSize: "0.72rem", fontVariantNumeric: "tabular-nums" }}
             >
               proj {proj.toFixed(2)}
             </Typography>
@@ -289,7 +291,7 @@ function GameCard({
       >
         <Typography
           component="span"
-          sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}
+          sx={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}
         >
           {title}
         </Typography>
@@ -297,7 +299,7 @@ function GameCard({
           <Box
             component="span"
             sx={{
-              fontSize: "0.62rem",
+              fontSize: "0.6875rem",
               fontWeight: 700,
               letterSpacing: "0.06em",
               color: "error.contrastText",
@@ -311,8 +313,8 @@ function GameCard({
         ) : game.scores || over ? (
           <Typography
             component="span"
-            color="text.secondary"
-            sx={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase" }}
+            color="textSecondary"
+            sx={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}
           >
             {game.scores ? "Final" : narrow ? "Too close" : "Too close to call"}
           </Typography>
@@ -384,7 +386,7 @@ function EndBox({
       >
         {who ?? "TBD"}
       </Typography>
-      <Typography color="text.secondary" sx={{ fontSize: "0.72rem" }}>
+      <Typography color="textSecondary" sx={{ fontSize: "0.75rem" }}>
         {who
           ? playoffs
             ? championLabel
@@ -431,13 +433,19 @@ export default function BracketView({
   useEffect(() => {
     const box = scroller.current;
     const column = box?.querySelector<HTMLElement>(`[data-week="${picked}"]`);
-    if (!taps || !box || !column) return;
+    if (!box || !column) return;
     const pad = parseFloat(getComputedStyle(box).paddingLeft) || 0;
     const left = column.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft - pad;
-    box.scrollTo({ left, behavior: "smooth" });
+    // A phone opens on the round being played; picking a week slides there.
+    if (taps) box.scrollTo({ left, behavior: "smooth" });
+    else box.scrollLeft = left;
   }, [picked, taps]);
-  const fade = (week: number | undefined) =>
-    picked === undefined ? {} : { opacity: week === picked ? 1 : 0.5, transition: "opacity 160ms" };
+  // The picked week's games stand out by their outline. The rest stay full strength: a finished score still has
+  // to be readable.
+  const mark = (week: number | undefined): CSSObject =>
+    week === undefined || week !== picked
+      ? {}
+      : { "& [data-testid=bracket-game]": { borderColor: "primary.main", boxShadow: MARK } };
   const phone = useMediaQuery((t: Theme) => t.breakpoints.down("sm"));
   const managerOf = (slot: Slot) => ("seed" in slot ? seeded.find((t) => t.seed === slot.seed)?.manager : undefined);
   const openerFor = (game: BracketGame, week: number) => {
@@ -490,10 +498,10 @@ export default function BracketView({
     <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75, mt: 1 }}>
       <Typography
         component="span"
-        color="text.secondary"
+        color="textSecondary"
         sx={{
           width: "100%",
-          fontSize: "0.68rem",
+          fontSize: "0.72rem",
           fontWeight: 700,
           textTransform: "uppercase",
           letterSpacing: "0.05em",
@@ -557,12 +565,12 @@ export default function BracketView({
                   gridColumn: r + 1,
                   gridRow: "1 / span 3",
                   gridTemplateRows: "subgrid",
-                  ...fade(round.week),
+                  ...mark(round.week),
                 }}
               >
                 <Typography
                   variant="overline"
-                  color="text.secondary"
+                  color="textSecondary"
                   sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}
                 >
                   {weekLabel(round.week)} · {round.name}
@@ -635,12 +643,12 @@ export default function BracketView({
               gridColumn: columns,
               gridRow: "1 / span 3",
               gridTemplateRows: "subgrid",
-              ...fade(rounds[last]?.week),
+              ...mark(rounds[last]?.week),
             }}
           >
             <Typography
               variant="overline"
-              color="text.secondary"
+              color="textSecondary"
               sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 1 }}
             >
               {bracket.advances === "winner" ? "Champion" : "Last place"}
@@ -652,7 +660,7 @@ export default function BracketView({
           {!phone && placement.length > 0 && (
             <Typography
               variant="overline"
-              color="text.secondary"
+              color="textSecondary"
               sx={{
                 gridColumn: "1 / -1",
                 gridRow: 4,
@@ -674,7 +682,7 @@ export default function BracketView({
               <Box
                 key={g.place}
                 data-testid="placement-game"
-                sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5, ...fade(g.week) }}
+                sx={{ gridColumn: rounds.findIndex((r) => r.week === g.week) + 1, gridRow: 5, ...mark(g.week) }}
               >
                 {placementCard(g)}
               </Box>
@@ -684,10 +692,10 @@ export default function BracketView({
       {phone && placement.length > 0 && (
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1.25, mt: 1 }}>
           {placement.map((g) => (
-            <Box key={g.place} data-testid="placement-game" sx={fade(g.week)}>
+            <Box key={g.place} data-testid="placement-game" sx={mark(g.week)}>
               <Typography
                 variant="overline"
-                color="text.secondary"
+                color="textSecondary"
                 sx={{ fontWeight: 700, display: "block", lineHeight: 1.6, mb: 0.5 }}
               >
                 {weekLabel(g.week)}

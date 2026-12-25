@@ -69,7 +69,7 @@ export function LeagueTrades() {
   return (
     <Stack spacing={1.5}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ fontSize: bodyText }}>
+        <Typography variant="body2" color="textSecondary" sx={{ fontSize: bodyText }}>
           Every trade made on Yahoo this season.
         </Typography>
         <YahooLock>

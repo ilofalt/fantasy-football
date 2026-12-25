@@ -68,7 +68,7 @@ const gameLine = (g: ManagerGame) =>
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Box sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 1.5, minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: "block" }}>
+      <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600, display: "block" }}>
         {label}
       </Typography>
       <Typography
@@ -79,7 +79,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
         {value}
       </Typography>
       {sub && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="textSecondary">
           {sub}
         </Typography>
       )}
@@ -111,7 +111,15 @@ function ManagerCard({ name, onOpen }: { name: string; onOpen: () => void }) {
       <CardActionArea
         onClick={onOpen}
         aria-label={`Open ${name}'s page`}
-        sx={{ p: 2, height: "100%", display: "block" }}
+        // A button centers what's in it, so in a row of cards the shorter ones started lower.
+        sx={{
+          p: 2,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "stretch",
+          justifyContent: "flex-start",
+        }}
       >
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5 }}>
           <ManagerAvatar name={name} size={56} />
@@ -119,7 +127,7 @@ function ManagerCard({ name, onOpen }: { name: string; onOpen: () => void }) {
             <Typography variant="h6" component="h3" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
               {name}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {recordText(s.regular)} career · {s.seasons.length} season{s.seasons.length === 1 ? "" : "s"}
             </Typography>
           </Box>
@@ -163,7 +171,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
               </Typography>
               <Permalink tab="managers" anchor={slug(name)} label={`${name}'s page`} />
             </Stack>
-            <Typography color="text.secondary" sx={{ mb: 1 }}>
+            <Typography color="textSecondary" sx={{ mb: 1 }}>
               {isCurrent ? "Manager" : "Former manager"} · {s.seasons[0].year}
               {s.seasons.length > 1 ? `–${s.seasons[s.seasons.length - 1].year}` : ""}
             </Typography>
@@ -196,7 +204,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
           <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>
             {SEASON} outlook
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
             {seed.ties ? `${seed.wins}-${seed.losses}-${seed.ties}` : `${seed.wins}-${seed.losses}`} in the regular
             season, the {seed.seed} seed. {post.status}
             {post.next ? ` in Week ${post.next.week}` : ""}. Odds use every team&apos;s scoring through Week{" "}
@@ -224,7 +232,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
           <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>
             {SEASON} outlook
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
             {seed.ties ? `${seed.wins}-${seed.losses}-${seed.ties}` : `${seed.wins}-${seed.losses}`} through Week{" "}
             {STANDINGS_THROUGH_WEEK}, {ordinal(seed.seed)} seed today. Odds from 10,000 simulations of the rest of the
             season.
@@ -290,7 +298,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
                     />
                   )}
                   {y.lastPlace && (
-                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+                    <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 0.75 }}>
                       last place
                     </Typography>
                   )}
@@ -326,7 +334,7 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
         <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>
           Head to head
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
           Every opponent, all games. Tap one for the full rivalry.
         </Typography>
         <Stack divider={<Box sx={{ borderBottom: 1, borderColor: "divider" }} />}>
@@ -396,7 +404,7 @@ export default function Managers() {
             <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
               Managers
             </Typography>
-            <Typography color="text.secondary" sx={{ mb: 3 }}>
+            <Typography color="textSecondary" sx={{ mb: 3 }}>
               Everyone who&apos;s played in the league since 2022, ranked by career regular-season win percentage. Tap a
               manager for their full history.
             </Typography>
