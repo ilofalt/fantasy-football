@@ -3,7 +3,7 @@
 //
 //   npm run beta:shots                      # My Team, Players and Waivers, desktop and phone
 //   npm run beta:shots -- waivers trades    # just these tabs ("home" is the main site's front page)
-//   npm run beta:shots -- site:playoffs        # a main league site tab
+//   npm run beta:shots -- site:bracket         # a main league site tab (Playoffs)
 //   npm run beta:shots -- "link:#matchups/a-vs-b/bad/<player>/int/1"   # a notification's link, banner mid-play
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
 //   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)

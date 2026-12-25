@@ -52,7 +52,13 @@ export function useBetaBrackets(): BetaBracketData | null {
       toiletbowl: betaBracket(toiletBowlBracket, "toiletbowl", state, seeded, over),
     };
   }, [state, doneKey]);
-  // The league site's own brackets, scored from Yahoo.
-  if (league) return league.brackets;
+  // The league site's own brackets, scored from Yahoo, with each team's color against its pre-game projection.
+  if (league) {
+    const { live: own } = league.brackets;
+    const teams = Object.fromEntries(
+      Object.entries(own.teams).map(([m, t]) => [m, { ...t, pace: projection(own.week, m)?.pace ?? null }]),
+    );
+    return { ...league.brackets, live: { ...own, teams } };
+  }
   return filled && { ...filled, live };
 }

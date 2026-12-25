@@ -51,9 +51,6 @@ import { COMMISSIONER } from "@/content/managers";
 import type { BetaBracketData } from "./useBrackets";
 
 /** The real Yahoo league, for the league site (see LeagueSource). The beta has none and runs its own. */
-/** A finished game's players show their pre-game projection. The beta has it; the league site once it's checked there. */
-const ORIGINAL_PROJ_ON_LEAGUE_SITE = false;
-
 export interface LeagueData {
   state: BetaState;
   live: LivePoints | null;
@@ -570,9 +567,9 @@ export default function BetaProvider({
   const shownProjOf = useCallback(
     (p: BetaPlayer): number | null => {
       const over = !!live && !!state && liveNow(state, live) && live.games[p.team]?.state === "post";
-      return over && (!league || ORIGINAL_PROJ_ON_LEAGUE_SITE) ? projOf(p) : liveProjOf(p);
+      return over ? projOf(p) : liveProjOf(p);
     },
-    [live, state, league, projOf, liveProjOf],
+    [live, state, projOf, liveProjOf],
   );
 
   const value: BetaContextValue = {

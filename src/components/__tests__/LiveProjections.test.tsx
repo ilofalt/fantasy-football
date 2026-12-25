@@ -96,9 +96,16 @@ describe("a player's live projection", () => {
     expect(await text("team")).toBe("28.30");
   });
 
-  it("stays live beside his points on the league site, and its teams aren't colored, until the beta's been checked", async () => {
+  it("shows his pre-game projection beside his points once it's over, and his team is colored against its own", async () => {
+    // 10.40 against 12.87: the team finishes 2.47 under what it was projected for before kickoff.
     open({ state: "post", detail: "Final" }, 10.4);
-    expect(await text("shown")).toBe("10.40");
+    expect(await text("shown")).toBe("12.87");
+    expect(await text("pace")).toBe("under");
+  });
+
+  it("shows the live projection while he plays", async () => {
+    open({ state: "in", detail: "15:00 - 4th", period: 4, clock: 900 }, 10.4);
+    expect(await text("shown")).toBe("13.62");
     expect(await text("pace")).toBe("none");
   });
 });

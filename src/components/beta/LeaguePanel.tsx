@@ -53,11 +53,8 @@ export function useTeamScore() {
  * counts starters yet to play; `gamesLeft` adds up the share of each starter's game still to come
  * (a starter at halftime counts half), which is what keeps the win probability honest.
  */
-/** Team scores in green or red against their pre-game projection. The beta has it; the league site once it's checked there. */
-const TEAM_PACE_ON_LEAGUE_SITE = false;
-
 export function useTeamProjection() {
-  const { state, league, pointsOf, projOf, leftOf, liveProjOf, gameOf } = useBeta();
+  const { state, pointsOf, projOf, leftOf, liveProjOf, gameOf } = useBeta();
   return (
     week: number,
     manager: string,
@@ -78,7 +75,7 @@ export function useTeamProjection() {
     return {
       total,
       before,
-      pace: league && !TEAM_PACE_ON_LEAGUE_SITE ? null : teamPaceOf(total, before),
+      pace: teamPaceOf(total, before),
       left: starters.filter((r) => pointsOf(r) === null && !noGame(r.team)).length,
       gamesLeft: starters.reduce((s, r) => s + leftOf(r), 0),
     };
