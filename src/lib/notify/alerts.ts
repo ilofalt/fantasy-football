@@ -3,7 +3,7 @@ import { playerKey, type LivePoints } from "@/lib/live/types";
 import { POST_GAME_MS } from "@/lib/live/season";
 import type { RosterPlayer, RosterTeam } from "@/lib/matchups/types";
 import type { SeededTeam } from "@/lib/playoffs/seed";
-import { roast } from "./roasts";
+import { hashOf, roast, touchdownRoast } from "./roasts";
 
 // What the league site's notifications say. Touchdowns are only for the Toilet Bowl's own games: not a
 // bye week, and not the 7th and 9th place games, whose teams are already out of it.
@@ -133,7 +133,19 @@ export function touchdownAlerts(
   live: LivePoints,
   now: number,
 ): Alert[] {
+  const keyOf = (p: ScoringTeam["players"][number]) =>
+    p.position === "DEF" ? `DEF|${p.nflTeam}` : playerKey(p.name, p.nflTeam);
+  const sum = (ns: number[] = []) => ns.reduce((a, n) => a + Math.max(0, n), 0);
+  // How many touchdowns this manager has heard about this week, from a starting point that changes each
+  // week: the roasts are taken in turn by it, so nobody sees the same one twice until the eleventh.
+  let heard =
+    (hashOf(`${live.week}|${team.manager}`) % 10) + team.players.reduce((n, p) => n + sum(before[keyOf(p)]), 0);
   return team.players.flatMap((p) => {
+    const key = keyOf(p);
+    const fresh = (after[key] ?? []).map((n, i) => n - (before[key]?.[i] ?? 0));
+    if (!fresh.some((n) => n > 0)) return [];
+    const nth = heard;
+    heard += sum(fresh);
     const game = live.games[p.nflTeam];
     // Only while his game is on or just over: a scoring change days later isn't news.
     if (
@@ -142,11 +154,7 @@ export function touchdownAlerts(
       (game.state === "post" && (!game.start || now - Date.parse(game.start) >= POST_GAME_MS))
     )
       return [];
-    const def = p.position === "DEF";
-    const key = def ? `DEF|${p.nflTeam}` : playerKey(p.name, p.nflTeam);
-    const fresh = (after[key] ?? []).map((n, i) => n - (before[key]?.[i] ?? 0));
-    if (!fresh.some((n) => n > 0)) return [];
-    const entry = def ? live.defenses[p.nflTeam] : live.players[key];
+    const entry = p.position === "DEF" ? live.defenses[p.nflTeam] : live.players[key];
     const what = `${listOf(fresh)}${p.slot === "BN" || p.slot === "IR" ? " (on your bench)" : ""}${entry ? `, ${entry.points.toFixed(2)} points` : ""}`;
     if (!opponent)
       return [{ to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}.` }];
@@ -159,12 +167,7 @@ export function touchdownAlerts(
     const line =
       mine === theirs
         ? ""
-        : roast(
-            won ? name : team.manager,
-            won ? "them" : "you",
-            `${live.week}|${key}|${after[key]}`,
-            Math.abs(mine - theirs),
-          );
+        : touchdownRoast(won ? name : team.manager, won ? "them" : "you", Math.abs(mine - theirs), nth);
     return [
       {
         to: team.manager,

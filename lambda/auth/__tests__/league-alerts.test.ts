@@ -5,7 +5,7 @@
  */
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from "node:crypto";
 import type { LivePoints } from "../../../src/lib/live/types";
-import { BLOWOUT_ROASTS, CLOSE_ROASTS, ROASTS } from "../../../src/lib/notify/roasts";
+import { ROASTS, TD_ROASTS } from "../../../src/lib/notify/roasts";
 import { resultAlert, touchdownAlerts } from "../../../src/lib/notify/alerts";
 import type { AuthStore } from "../core";
 import { leagueAlerts } from "../league";
@@ -250,25 +250,47 @@ describe("touchdown and recap alerts", () => {
         now,
         NOW,
       )[0].body;
-    expect(ROASTS.Daniel.them.some((r) => say(90, 80).endsWith(r))).toBe(true);
-    expect(ROASTS.Isaiah.you.some((r) => say(80, 90).endsWith(r))).toBe(true);
+    expect(TD_ROASTS.behind.Daniel.them.some((r) => say(90, 80).endsWith(r))).toBe(true);
+    expect(TD_ROASTS.behind.Isaiah.you.some((r) => say(80, 90).endsWith(r))).toBe(true);
     expect(say(80, 80)).toBe("Touchdown catch, 10.00 points. You and Daniel are tied at 80.00.");
 
     // Harsher the further behind: a jab under 10 points, no mercy at 30 or more.
-    expect(CLOSE_ROASTS.Daniel.them.some((r) => say(85, 80).endsWith(r))).toBe(true);
-    expect(CLOSE_ROASTS.Isaiah.you.some((r) => say(80, 89.99).endsWith(r))).toBe(true);
-    expect(ROASTS.Isaiah.you.some((r) => say(80, 109.99).endsWith(r))).toBe(true);
-    expect(BLOWOUT_ROASTS.Isaiah.you.some((r) => say(80, 110).endsWith(r))).toBe(true);
-    expect(BLOWOUT_ROASTS.Daniel.them.some((r) => say(140, 80).endsWith(r))).toBe(true);
+    expect(TD_ROASTS.close.Daniel.them.some((r) => say(85, 80).endsWith(r))).toBe(true);
+    expect(TD_ROASTS.close.Isaiah.you.some((r) => say(80, 89.99).endsWith(r))).toBe(true);
+    expect(TD_ROASTS.behind.Isaiah.you.some((r) => say(80, 109.99).endsWith(r))).toBe(true);
+    expect(TD_ROASTS.blowout.Isaiah.you.some((r) => say(80, 110).endsWith(r))).toBe(true);
+    expect(TD_ROASTS.blowout.Daniel.them.some((r) => say(140, 80).endsWith(r))).toBe(true);
+
+    // Ten touchdowns in a row, all with the same score, and no line twice.
+    const nth = (n: number) =>
+      touchdownAlerts(
+        team("Isaiah", 80),
+        team("Daniel", 100),
+        { "george kittle|SF": [0, 0, n, 0, 0] },
+        { "george kittle|SF": [0, 0, n + 1, 0, 0] },
+        now,
+        NOW,
+      )[0].body;
+    const seen = Array.from({ length: 10 }, (_, n) => TD_ROASTS.behind.Isaiah.you.find((r) => nth(n).endsWith(r)));
+    expect(seen.every(Boolean)).toBe(true);
+    expect(new Set(seen).size).toBe(10);
   });
 
-  it("has every tier of roast for every manager, and only praise for Chris", () => {
-    for (const set of [CLOSE_ROASTS, ROASTS, BLOWOUT_ROASTS]) {
+  it("has ten touchdown roasts for every manager, side and tier, none repeated, and only praise for Chris", () => {
+    const sets = Object.values(TD_ROASTS);
+    for (const set of sets) {
       expect(Object.keys(set).sort()).toEqual(Object.keys(ROASTS).sort());
       for (const lines of Object.values(set))
-        for (const about of [lines.them, lines.you]) expect(about.length).toBeGreaterThan(1);
+        for (const about of [lines.them, lines.you]) expect(about).toHaveLength(10);
     }
-    for (const set of [CLOSE_ROASTS, BLOWOUT_ROASTS])
+    for (const manager of Object.keys(ROASTS))
+      for (const about of ["them", "you"] as const) {
+        const all = sets.flatMap((set) => set[manager][about]);
+        expect(new Set(all).size).toBe(all.length);
+        // Written for a game that's still going.
+        for (const line of all) expect(line).not.toMatch(/\blost\b/i);
+      }
+    for (const set of sets)
       for (const line of [...set.Chris.them, ...set.Chris.you]) expect(line).not.toMatch(/fuck|lose like|scam|worst/i);
   });
 
