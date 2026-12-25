@@ -85,13 +85,53 @@ export function bigPlayBetween(was: string | undefined, now: string | undefined)
   return null;
 }
 
+/** A mistake that costs him points: a lost fumble, an interception thrown, a missed field goal or extra point. */
+export type Blunder = "fumble" | "int" | "fg" | "xp";
+
+/** How each shows in a scoring line ("1 Fum Lost", "2 FG Missed", "1 PAT Miss"), and what one costs, in BLUNDERS order. */
+export const BLUNDERS: { what: Blunder; label: RegExp; points: number }[] = [
+  { what: "fumble", label: /^Fum Lost$/, points: offense.fumbleLost },
+  { what: "int", label: /^Int$/, points: offense.interception },
+  // How long a miss was isn't in the line: the league charges the same at any distance.
+  { what: "fg", label: /^FG Miss(ed)?$/, points: rules.kicker.fieldGoalMissed.at(-1)!.points },
+  { what: "xp", label: /^PAT Miss(ed)?$/, points: rules.kicker.pointAfterMissed },
+];
+
+export interface BadPlay {
+  kind: "bad";
+  what: Blunder;
+  /** What it cost (below 0). */
+  points: number;
+  /** How many of them he has now, which tells this one from his next. */
+  count: number;
+}
+
+/**
+ * How many of each mistake a line has, in BLUNDERS order: "212 Pass Yds, 2 Int, 1 Fum Lost" is [1, 2, 0, 0].
+ * A defense's are all 0: its "Int" is one it made, which is good for it.
+ */
+export function blunderCounts(line: string | undefined, isDefense = false): number[] {
+  const parts = isDefense ? [] : (line ?? "").split(", ").map((p) => /^(\d+) (.+)$/.exec(p));
+  return BLUNDERS.map(({ label }) => parts.reduce((n, m) => (m && label.test(m[2]) ? n + Number(m[1]) : n), 0));
+}
+
+/** The newest mistake between two readings of his scoring line, if any. */
+export function badPlayBetween(was: string | undefined, now: string | undefined, isDefense: boolean): BadPlay | null {
+  const [n0, n1] = [blunderCounts(was, isDefense), blunderCounts(now, isDefense)];
+  const i = n1.findIndex((n, k) => n > n0[k]);
+  if (i < 0) return null;
+  const { what, points } = BLUNDERS[i];
+  return { kind: "bad", what, points: points * (n1[i] - n0[i]), count: n1[i] };
+}
+
 export type Play =
   | {
       kind: "td" | "up" | "down";
       /** A touchdown: what the touchdown is worth. Anything else: how far his points moved. */
       points: number;
     }
-  | BigPlay;
+  | BigPlay
+  | BadPlay;
 
 export interface Reading {
   points: number;
@@ -103,6 +143,8 @@ export interface Reading {
 export function playBetween(was: Reading, now: Reading, isDefense: boolean): Play | null {
   const td = newTouchdownPoints(touchdownCounts(was.line), touchdownCounts(now.line), isDefense);
   if (td > 0) return { kind: "td", points: td };
+  const bad = badPlayBetween(was.line, now.line, isDefense);
+  if (bad) return bad;
   const moved = Math.round((now.points - was.points) * 100) / 100;
   if (moved === 0) return null;
   // Not one that ended with him losing the ball and points for it.

@@ -22,12 +22,15 @@ import {
   playBetween,
   resultOf,
   touchdownCounts,
+  type BadPlay,
   type BigPlay,
+  type Blunder,
   type Pace,
   type Play,
   type Reading,
 } from "@/lib/live/play";
-import { scorerKey, touchdownId } from "@/lib/permalink";
+import { blunderId, scorerKey, touchdownId } from "@/lib/permalink";
+import { blunderSound } from "@/lib/notify/sound";
 import { readyTouchdown, touchdownOpened, touchdownSeen } from "../NotificationSound";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useBeta } from "./BetaContext";
@@ -111,10 +114,12 @@ export function InGameGlow({
 const FLASH_MS = 2600;
 const TOUCHDOWN_MS = 5000;
 const BIG_MS = 3400;
-const msOf = (kind: Play["kind"]) => (kind === "td" ? TOUCHDOWN_MS : kind === "big" ? BIG_MS : FLASH_MS);
+const BAD_MS = 3600;
+const msOf = (kind: Play["kind"]) =>
+  kind === "td" ? TOUCHDOWN_MS : kind === "big" ? BIG_MS : kind === "bad" ? BAD_MS : FLASH_MS;
 
 /** `fromNote`: a touchdown from a notification, already in his points when the page opened. */
-const rank = (play: Play | null) => (play?.kind === "td" ? 2 : play?.kind === "big" ? 1 : 0);
+const rank = (play: Play | null) => (play?.kind === "td" ? 2 : play?.kind === "big" || play?.kind === "bad" ? 1 : 0);
 
 type Shown = Play & { n: number; fromNote?: true; id?: string };
 
@@ -126,7 +131,8 @@ const SETTLE_MS = 500;
 /** A row that takes longer than this to show up missed it. */
 const WAIT_MS = 30_000;
 
-type Party = { scorer: string; points: number; n: number };
+/** `blunder`: his mistake's, not a touchdown. */
+type Party = { scorer: string; points: number; n: number; blunder?: { what: Blunder; count: number } };
 let party: Party | null = null;
 let parties = 0;
 let waiting: ReturnType<typeof setTimeout> | undefined;
@@ -143,10 +149,13 @@ const endParty = (which: Party) => {
   if (party === which) setParty(null);
 };
 
-/** Plays this scorer's touchdown (scorerKey) and what it was worth on his row, as soon as it's on the page. */
-export function celebrate(scorer: string, points: number) {
-  const next = { scorer, points, n: ++parties };
-  readyTouchdown();
+/**
+ * Plays this scorer's touchdown (scorerKey) and what it was worth on his row, as soon as it's on the page. With
+ * `blunder`, his mistake's red banner instead.
+ */
+export function celebrate(scorer: string, points: number, blunder?: { what: Blunder; count: number }) {
+  const next = { scorer, points, n: ++parties, blunder };
+  readyTouchdown(blunder ? blunderSound(blunder.what) : "touchdown");
   setParty(next);
   clearTimeout(waiting);
   waiting = setTimeout(() => endParty(next), WAIT_MS);
@@ -163,7 +172,7 @@ function useParty(p: BetaPlayer | null): { party: Party | null; shown: Shown | n
   useEffect(() => {
     if (!mine) return;
     const start = window.setTimeout(() => setOn(mine), SETTLE_MS);
-    const end = window.setTimeout(() => endParty(mine), SETTLE_MS + TOUCHDOWN_MS);
+    const end = window.setTimeout(() => endParty(mine), SETTLE_MS + (mine.blunder ? BAD_MS : TOUCHDOWN_MS));
     return () => {
       window.clearTimeout(start);
       window.clearTimeout(end);
@@ -173,7 +182,18 @@ function useParty(p: BetaPlayer | null): { party: Party | null; shown: Shown | n
   return {
     party: mine,
     shown: useMemo(
-      () => playing && { kind: "td", points: playing.points, n: -playing.n, fromNote: true as const },
+      (): Shown | null =>
+        playing &&
+        (playing.blunder
+          ? {
+              kind: "bad",
+              what: playing.blunder.what,
+              count: playing.blunder.count,
+              points: playing.points,
+              n: -playing.n,
+              fromNote: true as const,
+            }
+          : { kind: "td", points: playing.points, n: -playing.n, fromNote: true as const }),
       [playing],
     ),
   };
@@ -213,13 +233,21 @@ export function usePlay(p: BetaPlayer | null): Shown | null {
     // A banner stays up through whatever smaller change comes right behind it (his first down, say).
     const keep = same && (!play || rank(play) < rank(seen.play));
     // The page catching up on the touchdown it was opened for: that's already playing.
-    const again = !!celebrating && play?.kind === "td";
+    const again = !!celebrating && (play?.kind === "td" || play?.kind === "bad");
     const n = seen.n + 1;
     setSeen({
       id,
       was: now,
       n,
-      play: keep ? seen.play : again ? null : play && { ...play, n, id: touchdownOf(p, now.line) },
+      play: keep
+        ? seen.play
+        : again
+          ? null
+          : play && {
+              ...play,
+              n,
+              id: play.kind === "bad" && p ? blunderId(scorerKey(p), play.what, play.count) : touchdownOf(p, now.line),
+            },
     });
   }
   const { play } = seen;
@@ -275,7 +303,9 @@ function Confetti() {
 }
 
 const colorOf = (play: Pick<Play, "kind">) =>
-  play.kind === "td" ? FIRST_DOWN_YELLOW : `var(--mui-palette-${play.kind === "down" ? "error" : "success"}-main)`;
+  play.kind === "td"
+    ? FIRST_DOWN_YELLOW
+    : `var(--mui-palette-${play.kind === "down" || play.kind === "bad" ? "error" : "success"}-main)`;
 const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(2)}`;
 
 /** The flash itself: two slow pulses of color. Two names, so a second play right after the first starts it over. */
@@ -327,19 +357,26 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
   // The sound that goes with the gold banner: only for your own starters, not your bench or the other team.
   const slot = me && p ? state?.teams[me]?.roster.find((r) => r.id === p.id)?.slot : undefined;
   const starter = !!slot && slot !== "BN" && slot !== "IR";
-  const goldN = play?.kind === "td" ? play.n : null;
+  // A mistake's sound plays for anyone's, on either team.
+  const loudN = play?.kind === "td" || play?.kind === "bad" ? play.n : null;
   const id = play?.id;
   const points = play?.points ?? 0;
   const scorer = p ? scorerKey(p) : null;
+  const blunder = play?.kind === "bad" ? play.what : null;
+  const count = play?.kind === "bad" ? play.count : 0;
   useEffect(() => {
-    if (goldN === null || !scorer || !starter) return;
-    if (fromNote) touchdownOpened(goldN, () => celebrate(scorer, points));
-    else if (id) touchdownSeen(id);
-  }, [goldN, fromNote, id, points, scorer, starter]);
+    if (loudN === null || !scorer) return;
+    const sound = blunder ? blunderSound(blunder) : "touchdown";
+    // Opened from its notification: always the banner and the sound, whoever's player it is.
+    if (fromNote)
+      touchdownOpened(loudN, () => celebrate(scorer, points, blunder ? { what: blunder, count } : undefined), sound);
+    else if (id && (blunder || starter)) touchdownSeen(id, sound);
+  }, [loudN, fromNote, id, points, scorer, starter, blunder, count]);
   if (!play) return null;
   const place = { position: "absolute", inset: 0, pointerEvents: "none", ...sx };
   const td = play.kind === "td";
   const big = play.kind === "big";
+  const bad = play.kind === "bad";
   return (
     <Fragment key={play.n}>
       <Box
@@ -348,7 +385,7 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
         data-play={play.kind}
         sx={{
           ...place,
-          zIndex: td || big ? 1 : -1,
+          zIndex: td || big || bad ? 1 : -1,
           overflow: "hidden",
           borderRadius: 1,
           ...(flash ? flashSx(play) : {}),
@@ -356,6 +393,7 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
       >
         {td && <Touchdown points={play.points} />}
         {big && <Big play={play} />}
+        {bad && <Bad play={play} />}
       </Box>
       {td && (
         <Box aria-hidden sx={{ ...place, zIndex: 3 }}>
@@ -487,6 +525,181 @@ function Big({ play }: { play: BigPlay }) {
   );
 }
 
+const BAD_WORDS: Record<Blunder, string> = {
+  fumble: "FUMBLE!",
+  int: "INTERCEPTED!",
+  fg: "FG NO GOOD!",
+  xp: "XP NO GOOD!",
+};
+
+/**
+ * A mistake's banner: red, with the ball doing what it did. A lost fumble bounces loose, an interception gets
+ * grabbed, and a missed kick doinks off the upright.
+ */
+function Bad({ play }: { play: BadPlay }) {
+  const kick = play.what === "fg" || play.what === "xp";
+  const lost = Math.abs(play.points);
+  const ball = {
+    position: "absolute",
+    top: "50%",
+    mt: "-0.6rem",
+    fontSize: "1.2rem",
+    lineHeight: 1,
+    [STILL]: { display: "none" },
+  } as const;
+  return (
+    <Box
+      sx={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 0.75,
+        color: "#fff",
+        whiteSpace: "nowrap",
+        textShadow: "0 1px 2px rgba(0,0,0,.6)",
+        background: "linear-gradient(#a3122a, #6e0b1c)",
+        "@keyframes ffBadBanner": {
+          "0%": { clipPath: "inset(0 100% 0 0)" },
+          "9%, 82%": { clipPath: "inset(0 0 0 0)" },
+          "94%, 100%": { clipPath: "inset(0 0 0 100%)" },
+        },
+        animation: `ffBadBanner ${BAD_MS}ms ease-in-out both`,
+        [STILL]: { animation: "none" },
+      }}
+    >
+      <Typography
+        component="span"
+        sx={{
+          fontFamily: (t) => t.typography.h2.fontFamily,
+          fontWeight: 700,
+          fontSize: { xs: "0.9rem", sm: "1.1rem" },
+          lineHeight: 1,
+          letterSpacing: "0.04em",
+        }}
+      >
+        {BAD_WORDS[play.what]}
+      </Typography>
+      <Typography
+        component="span"
+        sx={{ fontWeight: 800, fontSize: { xs: "0.75rem", sm: "0.9rem" }, fontVariantNumeric: "tabular-nums" }}
+      >
+        −{lost} {lost === 1 ? "pt" : "pts"}
+      </Typography>
+      {play.what === "fumble" && (
+        <Box
+          component="span"
+          sx={{
+            ...ball,
+            "@keyframes ffBadLoose": {
+              "0%": { left: "-8%", transform: "translateY(-14px) rotate(0deg)" },
+              "15%": { transform: "translateY(10px) rotate(160deg)" },
+              "28%": { transform: "translateY(-12px) rotate(320deg)" },
+              "40%": { left: "40%", transform: "translateY(10px) rotate(380deg)" },
+              "52%": { transform: "translateY(-6px) rotate(250deg)" },
+              "64%": { left: "58%", transform: "translateY(10px) rotate(500deg)" },
+              "78%": { transform: "translateY(-14px) rotate(620deg)" },
+              "100%": { left: "108%", transform: "translateY(10px) rotate(900deg)" },
+            },
+            animation: "ffBadLoose 2400ms linear 250ms both",
+          }}
+        >
+          🏈
+        </Box>
+      )}
+      {play.what === "int" && (
+        <>
+          <Box
+            component="span"
+            sx={{
+              ...ball,
+              "@keyframes ffBadPicked": {
+                from: { left: "-8%", transform: "translateY(-12px) rotate(-30deg)" },
+                to: { left: "90%", transform: "translateY(0) rotate(15deg)" },
+              },
+              animation: "ffBadPicked 1100ms ease-in 250ms both",
+            }}
+          >
+            🏈
+          </Box>
+          <Box
+            component="span"
+            sx={{
+              ...ball,
+              mt: "-0.85rem",
+              fontSize: "1.45rem",
+              left: "88%",
+              "@keyframes ffBadHand": {
+                "0%, 38%": { opacity: 0, transform: "translateY(-22px) scale(.6)" },
+                "42%": { opacity: 1, transform: "translateY(0) scale(1.15)" },
+                "50%": { transform: "scale(1)" },
+                "60%": { left: "88%" },
+                "100%": { left: "112%", opacity: 1 },
+              },
+              animation: "ffBadHand 2600ms ease-in-out 250ms both",
+            }}
+          >
+            🫳
+          </Box>
+        </>
+      )}
+      {kick && (
+        <>
+          <Box
+            component="span"
+            sx={{
+              position: "absolute",
+              right: "4%",
+              top: 4,
+              bottom: 4,
+              width: 26,
+              border: `3px solid ${FIRST_DOWN_YELLOW}`,
+              borderBottom: 0,
+              borderRadius: "2px 2px 0 0",
+            }}
+          />
+          <Box
+            component="span"
+            sx={{
+              position: "absolute",
+              right: "1%",
+              top: 0,
+              fontWeight: 900,
+              fontSize: "0.7rem",
+              color: FIRST_DOWN_YELLOW,
+              "@keyframes ffBadDoinkWord": {
+                "0%": { opacity: 0, transform: "scale(.3)" },
+                "40%": { opacity: 1, transform: "scale(1.3)" },
+                "100%": { opacity: 0, transform: "scale(1)" },
+              },
+              animation: "ffBadDoinkWord 700ms ease-out 1050ms both",
+              [STILL]: { display: "none" },
+            }}
+          >
+            DOINK
+          </Box>
+          <Box
+            component="span"
+            sx={{
+              ...ball,
+              "@keyframes ffBadDoink": {
+                "0%": { left: "-8%", transform: "translateY(8px) rotate(0deg)", opacity: 1 },
+                "45%": { left: "88%", transform: "translateY(-12px) rotate(540deg)" },
+                "50%": { left: "89%", transform: "translateY(-12px) rotate(560deg)" },
+                "100%": { left: "20%", transform: "translateY(22px) rotate(300deg)", opacity: 0 },
+              },
+              animation: "ffBadDoink 1800ms linear 250ms both",
+            }}
+          >
+            🏈
+          </Box>
+        </>
+      )}
+    </Box>
+  );
+}
+
 /** "+1.30" beside his points as a play comes in (the box around his points has to be `position: relative`). */
 export function PlayDelta({
   p,
@@ -499,7 +712,7 @@ export function PlayDelta({
 }) {
   const play = usePlay(p);
   // The banners have the points on them.
-  if (!play || play.kind === "td" || play.kind === "big") return null;
+  if (!play || play.kind === "td" || play.kind === "big" || play.kind === "bad") return null;
   return (
     <Box
       key={play.n}

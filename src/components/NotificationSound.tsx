@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Button from "@mui/material/Button";
 import Portal from "@mui/material/Portal";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
-import { parseHash, splitTouchdown, touchdownId } from "@/lib/permalink";
+import { blunderId, parseHash, splitTouchdown, touchdownId } from "@/lib/permalink";
 import type { Sound } from "@/lib/notify/sound";
 
 // The sound a notification makes when it comes in while the site is open on screen. The service worker
@@ -117,6 +117,16 @@ const TUNES: Record<Sound, Tone[]> = {
     { at: 0.9, freq: C4, to: C4 * 0.97, len: 0.4 },
     { at: 1.35, freq: B3, len: 1.2, vibrato: 6 },
   ].flatMap((t) => horn({ bright: 1100, vol: 0.16, ...t })),
+  // A mistake: two notes sliding down, the last one longer.
+  fumble: [
+    { at: 0, freq: E5, to: E5 * 0.8, len: 0.25, wave: "triangle" },
+    { at: 0.28, freq: C5, to: C5 * 0.7, len: 0.6, wave: "triangle" },
+  ],
+  int: [
+    { at: 0, freq: G5, to: G5 * 0.8, len: 0.25, wave: "triangle" },
+    { at: 0.28, freq: D4 * 2, to: D4 * 1.4, len: 0.6, wave: "triangle" },
+  ],
+  kick: [{ at: 0, freq: B3, to: B3 * 0.6, len: 1, ...{ wave: "sawtooth" as const, vol: 0.12 } }],
 };
 
 function tone(c: AudioContext, out: AudioNode, start: number, t: Tone) {
@@ -185,6 +195,9 @@ const CLIPS: Partial<Record<Sound, { src: string; from?: number; to?: number }>>
   loss: { src: "/sounds/loss.mp3" },
   chat: { src: "/sounds/chat.mp3" },
   ding: { src: "/sounds/ding.mp3" },
+  fumble: { src: "/sounds/fumble.mp3" },
+  int: { src: "/sounds/int.mp3" },
+  kick: { src: "/sounds/kick.mp3" },
 };
 const MAX_S = 8;
 /** How long a sound waits for its file before the tune plays instead (the service worker waits 1s). */
@@ -265,29 +278,31 @@ async function play(sound: Sound | undefined, loadWait = LOAD_WAIT_MS): Promise<
 
 const played = new Set<string>();
 
-/** The touchdown a notification's link is for (touchdownId), if it is one. */
+/** The touchdown (touchdownId) or mistake (blunderId) a notification's link is for, if it is one. */
 const touchdownIn = (url: unknown) => {
   if (typeof url !== "string" || !url.includes("#")) return null;
-  const { touchdown } = splitTouchdown(parseHash(url.slice(url.indexOf("#"))).anchor);
+  const { touchdown, blunder } = splitTouchdown(parseHash(url.slice(url.indexOf("#"))).anchor);
+  if (blunder) return blunderId(blunder.scorer, blunder.what, blunder.n);
   return touchdown && touchdownId(touchdown.scorer, touchdown.n);
 };
 
 /** Asks for a tap when the browser won't let the page make a sound yet (the app was closed until now). */
-let offer: (replay: () => void) => void = () => {};
+let offer: (replay: () => void, sound: Sound) => void = () => {};
 
 /** Gets the clip ready ahead of a banner that's about to play. */
-export function readyTouchdown() {
+export function readyTouchdown(sound: Sound = "touchdown") {
   const c = wanted() ? context() : null;
-  if (c) void load(c, CLIPS.touchdown!.src);
+  const clip = CLIPS[sound];
+  if (c && clip) void load(c, clip.src);
 }
 
 /** A touchdown's banner came up by itself. */
-export function touchdownSeen(id: string) {
+export function touchdownSeen(id: string, sound: Sound = "touchdown") {
   if (!wanted() || played.has(id)) return;
   played.add(id);
   // Two at once: one clip is enough.
   if (clipOn) return;
-  void play("touchdown", 1500).then((ok) => {
+  void play(sound, 1500).then((ok) => {
     // Not heard, so its notification can still make a sound.
     if (!ok) played.delete(id);
   });
@@ -295,15 +310,15 @@ export function touchdownSeen(id: string) {
 
 let openedLast: number | null = null;
 /** A touchdown's banner came up because its notification was tapped. `n` is that tap; `replay` plays both again. */
-export function touchdownOpened(n: number, replay: () => void) {
+export function touchdownOpened(n: number, replay: () => void, sound: Sound = "touchdown") {
   // A row can be on the page twice (its phone and computer layouts).
   if (!wanted() || openedLast === n) return;
   openedLast = n;
   // Still playing from when the notification came in: start over with the banner.
   clipOn?.stop();
   clipOn = null;
-  void play("touchdown", 1500).then((ok) => {
-    if (!ok) offer(replay);
+  void play(sound, 1500).then((ok) => {
+    if (!ok) offer(replay, sound);
   });
 }
 
@@ -311,9 +326,9 @@ const OFFER_MS = 20_000;
 
 /** Lets the site make its sounds: listens for the service worker, and readies the sound on a tap. */
 export default function NotificationSound() {
-  const [replay, setReplay] = useState<{ go: () => void } | null>(null);
+  const [replay, setReplay] = useState<{ go: () => void; sound: Sound } | null>(null);
   useEffect(() => {
-    offer = (go) => setReplay({ go });
+    offer = (go, sound) => setReplay({ go, sound });
     return () => {
       offer = () => {};
     };
@@ -328,7 +343,7 @@ export default function NotificationSound() {
     const heard = (e: MessageEvent) => {
       if (e.data?.type !== "ff-sound") return;
       const answer = e.ports[0];
-      const id = e.data.sound === "touchdown" ? touchdownIn(e.data.url) : null;
+      const id = touchdownIn(e.data.url);
       // Its banner played it already: the notification comes in without a sound.
       if (id && played.has(id)) return answer?.postMessage(true);
       if (id) played.add(id);
@@ -394,7 +409,7 @@ export default function NotificationSound() {
           boxShadow: 8,
         }}
       >
-        Hear the touchdown
+        {replay.sound === "touchdown" ? "Hear the touchdown" : "Hear it"}
       </Button>
     </Portal>
   );

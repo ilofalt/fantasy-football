@@ -4,6 +4,7 @@
 //   npm run beta:shots                      # My Team, Players and Waivers, desktop and phone
 //   npm run beta:shots -- waivers trades    # just these tabs ("home" is the main site's front page)
 //   npm run beta:shots -- site:playoffs        # a main league site tab
+//   npm run beta:shots -- "link:#matchups/a-vs-b/bad/<player>/int/1"   # a notification's link, banner mid-play
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
 //   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
@@ -467,6 +468,22 @@ async function main() {
         // Logged in, the front page opens your matchup in a popup; close it to see the page.
         await page.waitForTimeout(2000);
         await page.keyboard.press("Escape");
+      } else if (tab.startsWith("link:")) {
+        // "link:<hash>" opens the league site at a notification's link, like
+        // link:#matchups/isaiah-vs-raymond/bad/geno%20smith%7CNYJ/int/1, and catches its banner mid-play.
+        const hash = tab.slice(5);
+        await page.goto(`${WEB}/${hash}`, { timeout: 180_000 });
+        const banner = page.locator("[data-play=td], [data-play=bad]").first();
+        const seen = await banner
+          .waitFor({ timeout: 60_000 })
+          .then(() => true)
+          .catch(() => false);
+        await page.waitForTimeout(1300);
+        results.push({ ok: seen, what: `${tab} · ${device}: ${seen ? "its banner played" : "no banner"}` });
+        const path = `${OUT}/link-${device}.png`;
+        await page.screenshot({ path });
+        shots.push(path);
+        continue;
       } else if (tab.startsWith("site:")) {
         // "site:<tab>" is one of the main league site's tabs, like site:playoffs.
         const id = tab.slice(5);

@@ -73,7 +73,7 @@ describe("the touchdown clip", () => {
 
   it("plays with your starter's banner, named as his notification names it", async () => {
     await score(starter);
-    expect(touchdownSeen).toHaveBeenCalledWith("tank bigsby|PHI/1");
+    expect(touchdownSeen).toHaveBeenCalledWith("tank bigsby|PHI/1", "touchdown");
   });
 
   it("doesn't for your bench or the other team", async () => {
@@ -82,10 +82,10 @@ describe("the touchdown clip", () => {
     expect(touchdownSeen).not.toHaveBeenCalled();
   });
 
-  it("plays when his notification is opened, but not a bench player's", async () => {
+  it("plays when his notification is opened, a bench player's too", async () => {
     for (const [p, times] of [
       [starter, 1],
-      [bench, 1],
+      [bench, 2],
     ] as const) {
       celebrate(p.id, 6);
       const { container, unmount } = render(page(p, true));

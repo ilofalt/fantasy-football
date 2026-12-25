@@ -1,12 +1,13 @@
 import { ordinal, type PostseasonBracket } from "@/content/postseason";
 import { playerKey, type LivePoints } from "@/lib/live/types";
-import { newTouchdownPoints, touchdownCounts } from "@/lib/live/play";
+import { BLUNDERS, blunderCounts, newTouchdownPoints, touchdownCounts, type Blunder } from "@/lib/live/play";
 import { POST_GAME_MS } from "@/lib/live/season";
 import type { RosterPlayer, RosterTeam } from "@/lib/matchups/types";
 import type { SeededTeam } from "@/lib/playoffs/seed";
-import { scorerKey, touchdownHash } from "@/lib/permalink";
+import { blunderHash, scorerKey, touchdownHash } from "@/lib/permalink";
 import { hashOf, roast, touchdownRoast } from "./roasts";
-import type { Sound } from "./sound";
+import { blunderRoast } from "./blunder-roasts";
+import { blunderSound, type Sound } from "./sound";
 
 // What the league site's notifications say. Every manager hears about his own players' touchdowns, in any
 // game that week (or none), and how his game came out once the recap is up; the bracket only changes the words.
@@ -201,5 +202,102 @@ export function touchdownAlerts(
         ...sound,
       },
     ];
+  });
+}
+
+// --- Mistakes ---------------------------------------------------------------------
+// A starter's lost fumble, interception, or missed field goal or extra point: his manager hears about it
+// (a roast about himself), and so does the other team's (a roast about him). A bench player's don't cost
+// anything, so they're not news.
+
+/** Mistakes so far, in BLUNDERS order, by playerKey. Only those with one. */
+export type Blunders = Record<string, number[]>;
+
+/** Everyone's mistakes now. Someone missing from the live file keeps what he had. */
+export function blundersIn(live: LivePoints, before: Blunders = {}): Blunders {
+  const out = { ...before };
+  for (const e of Object.values(live.players)) {
+    const key = playerKey(e.name, e.team);
+    const n = blunderCounts(e.line);
+    if (n.some(Boolean)) out[key] = n;
+    else delete out[key];
+  }
+  return out;
+}
+
+const TITLE: Record<Blunder, string> = {
+  fumble: "Fumble!",
+  int: "Interception!",
+  fg: "Missed field goal!",
+  xp: "Missed extra point!",
+};
+const did = (what: Blunder, n: number) =>
+  ({
+    fumble: n === 1 ? "lost a fumble" : `lost ${n} fumbles`,
+    int: n === 1 ? "threw an interception" : `threw ${n} interceptions`,
+    fg: n === 1 ? "missed a field goal" : `missed ${n} field goals`,
+    xp: n === 1 ? "missed an extra point" : `missed ${n} extra points`,
+  })[what];
+
+/** One alert to each side for each of `team`'s starters with a new mistake. `opponent` is null on a bye. */
+export function blunderAlerts(
+  team: ScoringTeam,
+  opponent: ScoringTeam | null,
+  before: Blunders,
+  after: Blunders,
+  live: LivePoints,
+  now: number,
+): TouchdownAlert[] {
+  return team.players.flatMap((p) => {
+    if (p.position === "DEF" || p.slot === "BN" || p.slot === "IR") return [];
+    const key = playerKey(p.name, p.nflTeam);
+    const i = (after[key] ?? []).findIndex((n, k) => n > (before[key]?.[k] ?? 0));
+    if (i < 0) return [];
+    const game = live.games[p.nflTeam];
+    if (
+      !game ||
+      game.state === "pre" ||
+      (game.state === "post" && (!game.start || now - Date.parse(game.start) >= POST_GAME_MS))
+    )
+      return [];
+    const { what, points } = BLUNDERS[i];
+    const count = after[key][i];
+    const fresh = count - (before[key]?.[i] ?? 0);
+    const cost = `${(points * fresh).toFixed(0).replace("-", "\u2212")} ${Math.abs(points * fresh) === 1 ? "point" : "points"}`;
+    const sound = blunderSound(what);
+    const seed = `${live.week}|${key}|${what}|${count}`;
+    const [mine, theirs] = [team.points ?? 0, opponent?.points ?? 0];
+    // How far behind the manager whose player it was is (below 0: ahead).
+    const behind = theirs - mine;
+    const youLine = blunderRoast(team.manager, "you", opponent?.manager ?? null, behind, seed);
+    const toYou: TouchdownAlert = {
+      hash: blunderHash(key, what, count, opponent && [team.manager, opponent.manager]),
+      to: team.manager,
+      title: `${TITLE[what]} ${p.name}`,
+      body: `${p.name} ${did(what, fresh)}, ${cost}.${
+        opponent
+          ? ` ${
+              mine === theirs
+                ? `You and ${opponent.manager} are tied at ${mine.toFixed(2)}.`
+                : `You're ${mine > theirs ? "beating" : "losing to"} ${opponent.manager} ${mine.toFixed(2)} to ${theirs.toFixed(2)}.`
+            }`
+          : ""
+      } ${youLine}`.trim(),
+      sound,
+    };
+    if (!opponent) return [toYou];
+    const themLine = blunderRoast(team.manager, "them", opponent.manager, behind, seed);
+    const toThem: TouchdownAlert = {
+      hash: blunderHash(key, what, count, [opponent.manager, team.manager]),
+      to: opponent.manager,
+      title: `${TITLE[what]} ${team.manager}'s ${p.name}`,
+      body: `${p.name} ${did(what, fresh)}, ${cost} for ${team.manager}. ${
+        mine === theirs
+          ? `You and ${team.manager} are tied at ${mine.toFixed(2)}.`
+          : `You're ${theirs > mine ? "beating" : "losing to"} ${team.manager} ${theirs.toFixed(2)} to ${mine.toFixed(2)}.`
+      } ${themLine}`.trim(),
+      sound,
+    };
+    return [toYou, toThem];
   });
 }

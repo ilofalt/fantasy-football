@@ -1,8 +1,11 @@
-import { parseHash, scorerKey, splitTouchdown, touchdownHash } from "../permalink";
+import { blunderHash, parseHash, scorerKey, splitTouchdown, touchdownHash } from "../permalink";
 
 const open = (hash: string) => {
   const { tab, anchor } = parseHash(hash);
-  return { tab, ...splitTouchdown(anchor) };
+  // These are touchdown links (or none): a mistake's link is checked below.
+  const { blunder, ...rest } = splitTouchdown(anchor);
+  expect(blunder).toBeNull();
+  return { tab, ...rest };
 };
 
 describe("a touchdown notification's link", () => {
@@ -31,5 +34,18 @@ describe("a touchdown notification's link", () => {
       touchdown: null,
     });
     expect(open("#news")).toEqual({ tab: "news", anchor: null, touchdown: null });
+  });
+});
+
+describe("a mistake's link", () => {
+  it("opens the matchup and names the mistake", () => {
+    const hash = blunderHash("sam darnold|SEA", "int", 2, ["isaiah", "daniel"]);
+    expect(hash).toBe("#matchups/isaiah-vs-daniel/bad/sam%20darnold%7CSEA/int/2");
+    expect(splitTouchdown(parseHash(hash).anchor)).toEqual({
+      anchor: "isaiah-vs-daniel",
+      touchdown: null,
+      blunder: { scorer: "sam darnold|SEA", what: "int", n: 2 },
+    });
+    expect(splitTouchdown("isaiah-vs-daniel/bad/x/oops/1").blunder).toBeNull();
   });
 });

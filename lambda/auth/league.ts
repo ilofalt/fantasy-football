@@ -9,11 +9,14 @@ import { POST_GAME_MS } from "../../src/lib/live/season";
 import { playerKey, type LivePoints } from "../../src/lib/live/types";
 import { LEAGUE_ALERTS } from "../../src/lib/notify/config";
 import {
+  blunderAlerts,
+  blundersIn,
   byeAlert,
   gamesIn,
   resultAlert,
   touchdownAlerts,
   touchdownsIn,
+  type Blunders,
   type Touchdowns,
 } from "../../src/lib/notify/alerts";
 import { FUTURES_WEEK, isFuture, outcomeOf, race, winnerOf } from "../../src/lib/bets/kinds";
@@ -159,25 +162,36 @@ async function newTouchdowns(
     !Object.values(live.games).some((g) => g.state !== "pre")
   )
     return [];
-  const key = `alert-td-${live.week}`;
-  const before = seen[key] ? (JSON.parse(seen[key]) as Touchdowns) : null;
-  const after = touchdownsIn(live, before ?? {});
-  const saved = JSON.stringify(after);
-  if (saved === seen[key]) return [];
-  await store.setSeen(key, saved);
+  // Touchdowns and mistakes (lost fumbles, interceptions, missed kicks), each saved under its own key.
+  const tdKey = `alert-td-${live.week}`;
+  const badKey = `alert-bad-${live.week}`;
+  const tdBefore = seen[tdKey] ? (JSON.parse(seen[tdKey]) as Touchdowns) : null;
+  const badBefore = seen[badKey] ? (JSON.parse(seen[badKey]) as Blunders) : null;
+  const tdAfter = touchdownsIn(live, tdBefore ?? {});
+  const badAfter = blundersIn(live, badBefore ?? {});
+  const [tdSaved, badSaved] = [JSON.stringify(tdAfter), JSON.stringify(badAfter)];
+  const tdNew = tdSaved !== seen[tdKey];
+  const badNew = badSaved !== seen[badKey];
+  if (!tdNew && !badNew) return [];
+  if (tdNew) await store.setSeen(tdKey, tdSaved);
+  if (badNew) await store.setSeen(badKey, badSaved);
   // The first look at a week only records what's already happened.
-  if (!before) return [];
+  const tellTd = tdNew && !!tdBefore;
+  const tellBad = badNew && !!badBefore;
+  if (!tellTd && !tellBad) return [];
   const week = live.week === currentMatchups.week ? currentMatchups : await upcoming(results);
   if (week?.week !== live.week) return [];
-  // Everyone hears about his own players' touchdowns, with the score when he has a game that week.
-  // Tapping one opens your matchup on the league site and plays the touchdown.
+  // Everyone hears about his own players' touchdowns, with the score when he has a game that week, and
+  // about his own starters' mistakes and his opponent's. Tapping one opens your matchup on the league site
+  // and plays it there.
   const scored = applyLivePoints(week, live);
+  const each = (a: Parameters<typeof touchdownAlerts>[0], b: Parameters<typeof touchdownAlerts>[1]) => [
+    ...(tellTd ? touchdownAlerts(a, b, tdBefore!, tdAfter, live, now) : []),
+    ...(tellBad ? blunderAlerts(a, b, badBefore!, badAfter, live, now) : []),
+  ];
   return [
-    ...scored.matchups.flatMap(({ teams: [a, b] }) => [
-      ...touchdownAlerts(a, b, before, after, live, now),
-      ...touchdownAlerts(b, a, before, after, live, now),
-    ]),
-    ...(scored.byes ?? []).flatMap((b) => touchdownAlerts(b.team, null, before, after, live, now)),
+    ...scored.matchups.flatMap(({ teams: [a, b] }) => [...each(a, b), ...each(b, a)]),
+    ...(scored.byes ?? []).flatMap((b) => each(b.team, null)),
   ].map(({ hash, ...n }) => ({ ...n, url: `/${hash}` }));
 }
 

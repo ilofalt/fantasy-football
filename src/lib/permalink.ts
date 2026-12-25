@@ -1,3 +1,4 @@
+import type { Blunder } from "@/lib/live/play";
 import { playerKey } from "@/lib/live/types";
 
 // Deep links: "#<tab>" opens a tab, "#<tab>/<item>" opens the tab and scrolls
@@ -37,13 +38,30 @@ export function touchdownHash(scorer: string, n: number, points: number, game: [
 /** One touchdown, the same from its notification's link as from the live points: who scored and his how-manieth. */
 export const touchdownId = (scorer: string, n: number) => `${scorer}/${n}`;
 
-/** A link's anchor, with the touchdown taken off the end if it has one. */
+// A mistake's link is the same with "/bad/<player>/<what>/<n>" on the end: his lost fumble, interception, or
+// missed field goal or extra point (what), and how many of those he has (n).
+
+export function blunderHash(scorer: string, what: Blunder, n: number, game: [string, string] | null): string {
+  const to = `bad/${encodeURIComponent(scorer)}/${what}/${n}`;
+  return game ? `#matchups/${game.join("-vs-").toLowerCase()}/${to}` : `#team/${to}`;
+}
+
+/** One mistake, the same from its notification's link as from the live points. */
+export const blunderId = (scorer: string, what: Blunder, n: number) => `${scorer}/${what}/${n}`;
+
+const BLUNDER_WORDS: readonly Blunder[] = ["fumble", "int", "fg", "xp"];
+
+/** A link's anchor, with the touchdown or mistake taken off the end if it has one. */
 export function splitTouchdown(anchor: string | null): {
   anchor: string | null;
   touchdown: { scorer: string; n: number; points: number } | null;
+  blunder: { scorer: string; what: Blunder; n: number } | null;
 } {
   const m = /^(?:(.+)\/)?td\/([^/]+)\/(\d+)\/(\d{1,2})$/.exec(anchor ?? "");
-  return m
-    ? { anchor: m[1] ?? null, touchdown: { scorer: m[2], n: Number(m[3]), points: Number(m[4]) } }
-    : { anchor, touchdown: null };
+  if (m)
+    return { anchor: m[1] ?? null, touchdown: { scorer: m[2], n: Number(m[3]), points: Number(m[4]) }, blunder: null };
+  const b = /^(?:(.+)\/)?bad\/([^/]+)\/([a-z]+)\/(\d+)$/.exec(anchor ?? "");
+  if (b && (BLUNDER_WORDS as string[]).includes(b[3]))
+    return { anchor: b[1] ?? null, touchdown: null, blunder: { scorer: b[2], what: b[3] as Blunder, n: Number(b[4]) } };
+  return { anchor, touchdown: null, blunder: null };
 }

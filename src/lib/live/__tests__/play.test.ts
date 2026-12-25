@@ -1,4 +1,4 @@
-import { bigPlayBetween, paceOf, playBetween, resultOf, touchdownCounts } from "../play";
+import { badPlayBetween, bigPlayBetween, paceOf, playBetween, resultOf, touchdownCounts } from "../play";
 
 describe("resultOf", () => {
   it("is above or below his projection once he's done, however close", () => {
@@ -54,7 +54,9 @@ describe("playBetween", () => {
 
   it("gives anything else what his points moved", () => {
     expect(play([4, "1 Rush TD"], [4.8, "8 Rush Yds, 1 Rush TD"])).toEqual({ kind: "up", points: 0.8 });
-    expect(play([4, ""], [2, "1 Fum Lost"])).toEqual({ kind: "down", points: -2 });
+    expect(play([4, "10 Rush Yds"], [2, "10 Rush Yds"])).toEqual({ kind: "down", points: -2 });
+    // A lost fumble has its own banner (badPlayBetween).
+    expect(play([4, ""], [2, "1 Fum Lost"])?.kind).toBe("bad");
     expect(play([4, ""], [4, ""])).toBeNull();
     // A touchdown taken back on review.
     expect(play([10.7, "1 Rush TD"], [4, ""])?.kind).toBe("down");
@@ -99,6 +101,46 @@ describe("bigPlayBetween", () => {
     expect(playBetween(was, { points: 13.5, line: "75 Rec Yds, 1 Rec TD", box }, false)?.kind).toBe("td");
     expect(playBetween(was, { points: 7.5, line: "75 Rec Yds", box }, false)?.kind).toBe("big");
     const lost = { points: 3, line: "50 Rec Yds, 1 Fum Lost", box: "4 tgt, 4 rec, 50 yds" };
-    expect(playBetween({ ...was, points: 3.5 }, lost, false)?.kind).toBe("down");
+    expect(playBetween({ ...was, points: 3.5 }, lost, false)?.kind).toBe("bad");
+  });
+});
+
+describe("badPlayBetween", () => {
+  it("sees a lost fumble, an interception and a missed kick, with what each cost", () => {
+    expect(badPlayBetween("44 Rush Yds", "44 Rush Yds, 1 Fum Lost", false)).toEqual({
+      kind: "bad",
+      what: "fumble",
+      points: -2,
+      count: 1,
+    });
+    expect(badPlayBetween("212 Pass Yds, 1 Int", "212 Pass Yds, 2 Int", false)).toEqual({
+      kind: "bad",
+      what: "int",
+      points: -1,
+      count: 2,
+    });
+    expect(badPlayBetween("42 FG Yds, 1 FG Missed", "42 FG Yds, 2 FG Missed, 2 PAT Made", false)).toMatchObject({
+      what: "fg",
+      points: -1,
+    });
+    expect(badPlayBetween("2 PAT Made", "2 PAT Made, 1 PAT Miss", false)).toMatchObject({ what: "xp", points: -1 });
+  });
+
+  it("is nothing without a new one, or for a defense's own interception", () => {
+    expect(badPlayBetween("1 Fum Lost", "38 Rush Yds, 1 Fum Lost", false)).toBeNull();
+    expect(badPlayBetween("2 PAT Made", "3 PAT Made", false)).toBeNull();
+    expect(badPlayBetween("4 Sack", "4 Sack, 1 Int", true)).toBeNull();
+  });
+});
+
+describe("playBetween, with a mistake", () => {
+  it("shows the mistake, not just the points going down", () => {
+    expect(
+      playBetween({ points: 13.06, line: "200 Pass Yds" }, { points: 12.06, line: "200 Pass Yds, 1 Int" }, false),
+    ).toMatchObject({ kind: "bad", what: "int" });
+    // A touchdown in the same update comes first.
+    expect(
+      playBetween({ points: 10, line: "200 Pass Yds" }, { points: 13, line: "220 Pass Yds, 1 Pass TD, 1 Int" }, false),
+    ).toMatchObject({ kind: "td" });
   });
 });

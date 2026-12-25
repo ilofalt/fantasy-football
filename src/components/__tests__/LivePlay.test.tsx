@@ -81,8 +81,15 @@ describe("a play coming in", () => {
     expect([row.kind(), row.text()]).toEqual(["up", "+1.20"]);
     act(() => jest.advanceTimersByTime(3000));
     expect([row.kind(), row.text()]).toEqual([null, ""]);
-    row.next([-0.8, "12 Rush Yds, 1 Fum Lost"]);
+    row.next([-0.8, "-8 Rush Yds"]);
     expect([row.kind(), row.text()]).toEqual(["down", "−2.00"]);
+  });
+
+  it("puts up the red banner for a lost fumble, an interception or a missed kick", async () => {
+    const row = await open([1.2, "12 Rush Yds"]);
+    row.next([-0.8, "12 Rush Yds, 1 Fum Lost"]);
+    expect(row.kind()).toBe("bad");
+    expect(row.text()).toContain("FUMBLE!−2 pts");
   });
 
   it("puts up the banner for a touchdown, and keeps it through the next small change", async () => {

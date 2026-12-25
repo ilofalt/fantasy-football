@@ -8,6 +8,7 @@ import type { LivePoints } from "../../../src/lib/live/types";
 import { ROASTS, roastsFor, TD_ROASTS } from "../../../src/lib/notify/roasts";
 import { VS } from "../../../src/lib/notify/rivalries";
 import { resultAlert, touchdownAlerts } from "../../../src/lib/notify/alerts";
+import { BLUNDER_ROASTS, blunderRoast } from "../../../src/lib/notify/blunder-roasts";
 import type { AuthStore } from "../core";
 import { leagueAlerts } from "../league";
 import { createMemoryStore } from "../memory";
@@ -172,6 +173,71 @@ describe("touchdown and recap alerts", () => {
     sent = [];
     await leagueAlerts(store, NOW);
     expect(sent).toEqual([]);
+  });
+
+  it("tells both managers about a starter's mistake, with the right sound and a roast each", async () => {
+    live = game({ "george kittle|SF": entry("George Kittle", "SF", "20 Rec Yds") });
+    live.games.SEA = live.games.SF;
+    await leagueAlerts(store, NOW);
+    expect(sent).toEqual([]); // the first look only records what already happened
+
+    live = game({
+      "george kittle|SF": entry("George Kittle", "SF", "20 Rec Yds, 1 Fum Lost", 0),
+      "sam darnold|SEA": entry("Sam Darnold", "SEA", "180 Pass Yds, 1 Int", 6.2),
+      // A defense's interception is a good thing for it.
+      "nobody|GB": entry("Nobody", "GB", "1 Fum Lost"),
+    });
+    live.games.SEA = live.games.SF;
+    await leagueAlerts(store, NOW);
+    expect(sent.map((s) => [s.to, s.title, s.url, s.sound]).sort()).toEqual([
+      [
+        "Daniel",
+        "Fumble! Isaiah's George Kittle",
+        "/#matchups/daniel-vs-isaiah/bad/george%20kittle%7CSF/fumble/1",
+        "fumble",
+      ],
+      ["Daniel", "Interception! Sam Darnold", "/#matchups/daniel-vs-isaiah/bad/sam%20darnold%7CSEA/int/1", "int"],
+      ["Isaiah", "Fumble! George Kittle", "/#matchups/isaiah-vs-daniel/bad/george%20kittle%7CSF/fumble/1", "fumble"],
+      [
+        "Isaiah",
+        "Interception! Daniel's Sam Darnold",
+        "/#matchups/isaiah-vs-daniel/bad/sam%20darnold%7CSEA/int/1",
+        "int",
+      ],
+    ]);
+    const body = (to: string, title: string) => sent.find((s) => s.to === to && s.title === title)!.body;
+    expect(body("Isaiah", "Fumble! George Kittle")).toMatch(
+      /^George Kittle lost a fumble, \u22122 points\. You're (beating|losing to) Daniel [\d.]+ to [\d.]+\. ./,
+    );
+    expect(body("Isaiah", "Interception! Daniel's Sam Darnold")).toMatch(
+      /^Sam Darnold threw an interception, \u22121 point for Daniel\. You're (beating|losing to) Daniel [\d.]+ to [\d.]+\. ./,
+    );
+    sent = [];
+    await leagueAlerts(store, NOW);
+    expect(sent).toEqual([]);
+  });
+
+  it("has mistake roasts for every manager, both sides and every margin", () => {
+    for (const side of ["them", "you"] as const)
+      for (const tier of ["close", "behind", "blowout"] as const)
+        for (const m of [
+          "Matthew",
+          "Ethan",
+          "Andrew",
+          "Nicholas",
+          "Isaiah",
+          "Raymond",
+          "Noah",
+          "Zachary",
+          "Daniel",
+          "Chris",
+          "Jonathan",
+          "lanny",
+        ])
+          expect(BLUNDER_ROASTS[side][tier][m]?.length).toBeGreaterThanOrEqual(4);
+    // Harsher the further behind: the same moment gets a blowout line in a blowout.
+    expect(BLUNDER_ROASTS.them.blowout.Andrew).toContain(blunderRoast("Andrew", "them", "Daniel", 45, "x"));
+    expect(BLUNDER_ROASTS.you.close.Andrew).toContain(blunderRoast("Andrew", "you", "Daniel", -20, "x"));
   });
 
   it("says nothing about a scoring change long after the game", async () => {

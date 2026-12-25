@@ -38,6 +38,7 @@ import ColorwayPicker from "@/components/ColorwayPicker";
 import FootballIcon from "@/components/FootballIcon";
 import LeagueName from "@/components/LeagueName";
 import { parseHash, splitTouchdown } from "@/lib/permalink";
+import { BLUNDERS, type Blunder } from "@/lib/live/play";
 import SitePage from "./SitePage";
 import LeagueHub, { type HubTile } from "./LeagueHub";
 import { reactionLine } from "@/lib/beta/chat";
@@ -191,14 +192,14 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
 }
 
 /** Plays the touchdown a notification was about, but not again when the page is only reloaded. */
-function playOnce({ scorer, points }: { scorer: string; points: number }) {
+function playOnce({ scorer, points }: { scorer: string; points: number }, blunder?: { what: Blunder; count: number }) {
   try {
     if (sessionStorage.getItem("ff-td") === window.location.hash) return;
     sessionStorage.setItem("ff-td", window.location.hash);
   } catch {
     // No storage (a private window): a reload plays it again.
   }
-  celebrate(scorer, points);
+  celebrate(scorer, points, blunder);
 }
 
 /** "isaiah-vs-daniel" as its two names, or null. */
@@ -415,9 +416,14 @@ function Body({ header }: { header?: ReactNode }) {
       const found = tabFromHash(window.location.hash);
       if (!found) return;
       setTab(found.tab);
-      const { anchor, touchdown } = splitTouchdown(found.anchor);
+      const { anchor, touchdown, blunder } = splitTouchdown(found.anchor);
       if (found.tab !== "matchups" || anchor) setLanding(false);
       if (touchdown) playOnce(touchdown);
+      if (blunder)
+        playOnce(
+          { scorer: blunder.scorer, points: BLUNDERS.find((x) => x.what === blunder.what)?.points ?? -1 },
+          { what: blunder.what, count: blunder.n },
+        );
       // The league site's old links to one matchup: "#matchups/isaiah-vs-daniel".
       const game = found.tab === "matchups" && anchor ? matchupOf(anchor) : null;
       if (game) {
