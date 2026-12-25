@@ -42,6 +42,7 @@ import {
   type ChatTargetInput,
 } from "@/lib/beta/chat";
 import type { BetaPlayer, BetaState, RosterEntry } from "@/lib/beta/types";
+import { gameLeft, liveProjected } from "@/lib/live/progress";
 import { finalLine, liveLine, playerKey, type LivePoints } from "@/lib/live/types";
 import type { GameStats } from "./StatsPopover";
 import { useLivePoints } from "@/lib/live/liveStore";
@@ -92,8 +93,12 @@ interface BetaContextValue {
   espnIdOf: (p: BetaPlayer) => string | null;
   /** A picture for him: the main site's photo if it has one, else ESPN's headshot. */
   photoOf: (p: BetaPlayer) => string | undefined;
-  /** His projected points for the current week, or null when there is no projection for him. */
+  /** His projection for the whole week as it stood before kickoff, or null when there is none for him. */
   projOf: (p: BetaPlayer) => number | null;
+  /** Share of his game still to play: 1 before kickoff, 0 once it's over or when he has no game. */
+  leftOf: (p: BetaPlayer) => number;
+  /** His projection as it stands now: his points so far plus projOf for the rest of his game. The one to show. */
+  liveProjOf: (p: BetaPlayer) => number | null;
   /** Points this week for a rostered player, or null if his game hasn't started. */
   pointsOf: (p: BetaPlayer) => number | null;
   /** His game and stat line this week once it's started (live or over), for the popup on his points. */
@@ -538,6 +543,23 @@ export default function BetaProvider({
     [nfl, live, state],
   );
 
+  const leftOf = useCallback(
+    (p: BetaPlayer): number => {
+      const game = gameOf(p.team);
+      if (game === "bye" || game === "out") return 0;
+      if (pointsOf(p) === null) return 1;
+      return live && liveNow(state, live) ? gameLeft(live.games[p.team]) : 0;
+    },
+    [gameOf, pointsOf, live, state],
+  );
+  const liveProjOf = useCallback(
+    (p: BetaPlayer): number | null => {
+      const proj = projOf(p);
+      return proj === null ? null : liveProjected(pointsOf(p) ?? 0, proj, leftOf(p));
+    },
+    [projOf, pointsOf, leftOf],
+  );
+
   const value: BetaContextValue = {
     league,
     second,
@@ -561,6 +583,8 @@ export default function BetaProvider({
     espnIdOf,
     photoOf,
     projOf,
+    leftOf,
+    liveProjOf,
     pointsOf,
     statsOf,
     chat: shownChat,

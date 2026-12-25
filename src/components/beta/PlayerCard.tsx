@@ -303,6 +303,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
     pointsOf,
     statsOf,
     projOf,
+    liveProjOf,
     lockedOf,
     gameOf,
     run,
@@ -523,7 +524,8 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
                   }
                   kickoff={game?.start}
                   rank={<VsRank team={p.team} pos={p.pos} />}
-                  projected={proj}
+                  // Live while he's playing; once it's over, what he was projected for next to what he scored.
+                  projected={thisWeek?.games[p.team]?.state === "in" ? liveProjOf(p) : proj}
                   eliminated={!!game?.out}
                 />
               );

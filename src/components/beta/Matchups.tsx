@@ -58,7 +58,6 @@ import { useRecap } from "@/components/WeeklyRecap";
 import { parseHash } from "@/lib/permalink";
 import { NeedBox, shortName } from "@/components/MatchupDetail";
 import { seriesText } from "@/lib/history/stats";
-import { gameLeft } from "@/lib/live/progress";
 import { aPct, needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/need";
 
 // The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
@@ -280,7 +279,7 @@ function useSides(
   managers: [string, string],
   game: ScheduleGame | null,
 ): { sides: [Side, Side]; loading: boolean } {
-  const { state, live, pointsOf, statsOf, projOf, gameOf } = useBeta();
+  const { state, live, pointsOf, statsOf, liveProjOf, gameOf } = useBeta();
   const score = useTeamScore();
   const projection = useTeamProjection();
   const fromYahoo = game?.source === "yahoo";
@@ -336,7 +335,7 @@ function useSides(
         slot: r.slot,
         p: r,
         points: pointsOf(r),
-        proj: projOf(r),
+        proj: liveProjOf(r),
         // The kickoff, the score or the final, as on the league site. Second Season has its own lookup: the
         // round's games are known before the live file moves on to them, and a player whose team is out
         // says so, even on the day it lost.
@@ -369,27 +368,23 @@ function useSides(
  * one (everyone else playing to projection), and the chance he gets there. Null once the week's over.
  */
 function useNeed(week: number, a: string, b: string) {
-  const { state, live, pointsOf, projOf } = useBeta();
+  const { state, pointsOf, projOf, leftOf } = useBeta();
   const projection = useTeamProjection();
   if (!state || week !== state.week || !state.teams[a] || !state.teams[b]) return null;
   const pa = projection(week, a);
   const pb = projection(week, b);
   if (!pa || !pb || pa.total === pb.total) return null;
   const [behind, ahead, from, target] = pa.total < pb.total ? [a, b, pa.total, pb.total] : [b, a, pb.total, pa.total];
-  // The same share of each game still to play that the projections use.
-  const thisWeek = liveNow(state, live);
   const players = state.teams[behind].roster
     .filter((r) => r.slot !== "BN" && r.slot !== "IR")
-    .map((r): NeedPlayer => {
-      const pts = pointsOf(r);
-      return {
-        name: r.name,
-        points: pts ?? 0,
-        projected: projOf(r) ?? 0,
-        left: pts === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0,
-        defense: r.pos === "DEF",
-      };
-    });
+    .map((r): NeedPlayer => ({
+      name: r.name,
+      points: pointsOf(r) ?? 0,
+      projected: projOf(r) ?? 0,
+      // The same share of each game still to play that the projections use.
+      left: leftOf(r),
+      defense: r.pos === "DEF",
+    }));
   const need = pointsNeeded({ projection: from, players }, target);
   return need ? { team: behind, opponent: ahead, need } : null;
 }

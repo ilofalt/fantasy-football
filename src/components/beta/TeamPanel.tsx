@@ -61,8 +61,22 @@ const SECTIONS: { label: string; slots: readonly string[] }[] = [
 ];
 
 export default function TeamPanel() {
-  const { league, me, state, run, busy, pointsOf, statsOf, projOf, injuryOf, injuriesLoaded, lockedOf, gameOf } =
-    useBeta();
+  const {
+    league,
+    me,
+    state,
+    run,
+    busy,
+    pointsOf,
+    statsOf,
+    projOf,
+    leftOf,
+    liveProjOf,
+    injuryOf,
+    injuriesLoaded,
+    lockedOf,
+    gameOf,
+  } = useBeta();
   const { value: statOf } = useStatValue();
   const names = useSlotNames();
   const [viewing, setViewing] = useState(me ?? "");
@@ -158,8 +172,8 @@ export default function TeamPanel() {
     );
   });
   const anyPts = team.roster.some((r) => pointsOf(r) !== null);
-  // Projected total: points already scored plus projections for players who haven't played.
-  const proj = starters.reduce((s, r) => s + (pointsOf(r) ?? projOf(r) ?? 0), 0);
+  // Projected total: points so far plus the projection for what's left of each game, as in the matchup.
+  const proj = starters.reduce((s, r) => s + (liveProjOf(r) ?? pointsOf(r) ?? 0), 0);
   const anyProj = starters.some((r) => projOf(r) !== null);
 
   const draggingIn = dragId ? team.roster.find((x) => x.id === dragId) : undefined;
@@ -566,7 +580,7 @@ export default function TeamPanel() {
                             {r && <VsRank team={r.team} pos={r.pos} />}
                           </TableCell>
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
-                            {cell(projOf(r))}
+                            {cell(liveProjOf(r))}
                           </TableCell>
                           <TableCell align="right" sx={{ fontWeight: 700 }}>
                             <StatsPoints points={pointsOf(r)} stats={statsOf(r)}>
@@ -898,7 +912,7 @@ export default function TeamPanel() {
                         season
                       </Typography>
                     </Box>
-                    {/* Points once his game starts; until then his projection, in gray. */}
+                    {/* Points once his game starts, over his live projection until it ends; before that his projection, in gray. */}
                     <Box
                       sx={{
                         flexShrink: 0,
@@ -909,11 +923,21 @@ export default function TeamPanel() {
                       }}
                     >
                       {p !== null ? (
-                        <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>
-                          <StatsPoints points={p} stats={statsOf(r)}>
-                            {p.toFixed(2)}
-                          </StatsPoints>
-                        </Typography>
+                        <>
+                          <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>
+                            <StatsPoints points={p} stats={statsOf(r)}>
+                              {p.toFixed(2)}
+                            </StatsPoints>
+                          </Typography>
+                          {leftOf(r) > 0 && liveProjOf(r) !== null && (
+                            <Typography
+                              color="text.secondary"
+                              sx={{ fontSize: "0.6rem", lineHeight: 1.1, whiteSpace: "nowrap" }}
+                            >
+                              proj {cell(liveProjOf(r))}
+                            </Typography>
+                          )}
+                        </>
                       ) : (
                         <>
                           <Typography
@@ -1093,9 +1117,9 @@ function BestLineupSheet({
   onClose: () => void;
   onUse: () => void;
 }) {
-  const { busy, state, pointsOf, projOf } = useBeta();
+  const { busy, state, pointsOf, liveProjOf } = useBeta();
   const starting = (slot: string) => slot !== "BN" && slot !== "IR";
-  const value = (r: RosterEntry) => pointsOf(r) ?? projOf(r) ?? 0;
+  const value = (r: RosterEntry) => liveProjOf(r) ?? pointsOf(r) ?? 0;
   const slotIn = (r: RosterEntry) => best[r.id] ?? slotOf(r);
   const total = (slot: (r: RosterEntry) => string) =>
     roster.filter((r) => starting(slot(r))).reduce((s, r) => s + value(r), 0);

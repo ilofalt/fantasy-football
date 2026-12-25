@@ -8,7 +8,6 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { standings, weekScore } from "@/lib/beta/engine";
-import { liveNow } from "@/lib/beta/rules";
 import type { BetaState, LogEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { LinkedText } from "./PlayerCard";
@@ -17,7 +16,6 @@ import { moveTarget } from "@/lib/beta/chat";
 import { yahooActivity } from "@/lib/beta/yahoo";
 import { bodyText, DenseTable, Empty, Note, Section } from "./ui";
 import { SECOND_RULES, SecondStandings } from "./Second";
-import { gameLeft } from "@/lib/live/progress";
 
 const fmt = (n: number) => n.toFixed(2);
 const when = (t: number) =>
@@ -50,7 +48,7 @@ export function useTeamScore() {
  * (a starter at halftime counts half), which is what keeps the win probability honest.
  */
 export function useTeamProjection() {
-  const { state, live, pointsOf, projOf, gameOf } = useBeta();
+  const { state, pointsOf, projOf, leftOf, liveProjOf, gameOf } = useBeta();
   return (week: number, manager: string): { total: number; left: number; gamesLeft: number } | null => {
     if (!state || week !== state.week || weekScore(state, week, manager) !== null) return null;
     const starters = state.teams[manager].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR");
@@ -61,14 +59,11 @@ export function useTeamProjection() {
     // Like Yahoo and Sleeper: points so far plus the projection for the part of his game still to
     // play, so a starter with 0 a minute in is still projected nearly his full total.
     const noGame = (team: string) => gameOf(team) === "bye" || gameOf(team) === "out";
-    const thisWeek = liveNow(state, live);
-    const share = (r: (typeof starters)[number]) =>
-      noGame(r.team) ? 0 : pointsOf(r) === null ? 1 : thisWeek ? gameLeft(live!.games[r.team]) : 0;
-    const total = starters.reduce((s, r) => s + (pointsOf(r) ?? 0) + (projOf(r) ?? 0) * share(r), 0) + adj;
+    const total = starters.reduce((s, r) => s + (liveProjOf(r) ?? pointsOf(r) ?? 0), 0) + adj;
     return {
       total,
       left: starters.filter((r) => pointsOf(r) === null && !noGame(r.team)).length,
-      gamesLeft: starters.reduce((s, r) => s + share(r), 0),
+      gamesLeft: starters.reduce((s, r) => s + leftOf(r), 0),
     };
   };
 }

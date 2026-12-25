@@ -151,8 +151,8 @@ function PlayerRow({
   tag?: React.ReactNode;
   action: React.ReactNode;
 }) {
-  const { projOf } = useBeta();
-  const proj = projOf(p);
+  const { liveProjOf } = useBeta();
+  const proj = liveProjOf(p);
   return (
     <Stack
       component="li"
