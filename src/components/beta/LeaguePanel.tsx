@@ -13,6 +13,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { standings, weekScore } from "@/lib/beta/engine";
+import { teamPaceOf, type Pace } from "@/lib/live/play";
 import type { BetaState, LogEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { LinkedText } from "./PlayerCard";
@@ -52,9 +53,15 @@ export function useTeamScore() {
  * counts starters yet to play; `gamesLeft` adds up the share of each starter's game still to come
  * (a starter at halftime counts half), which is what keeps the win probability honest.
  */
+/** Team scores in green or red against their pre-game projection. The beta has it; the league site once it's checked there. */
+const TEAM_PACE_ON_LEAGUE_SITE = false;
+
 export function useTeamProjection() {
-  const { state, pointsOf, projOf, leftOf, liveProjOf, gameOf } = useBeta();
-  return (week: number, manager: string): { total: number; left: number; gamesLeft: number } | null => {
+  const { state, league, pointsOf, projOf, leftOf, liveProjOf, gameOf } = useBeta();
+  return (
+    week: number,
+    manager: string,
+  ): { total: number; before: number; pace: Pace | null; left: number; gamesLeft: number } | null => {
     if (!state || week !== state.week || weekScore(state, week, manager) !== null) return null;
     const starters = state.teams[manager].roster.filter((r) => r.slot !== "BN" && r.slot !== "IR");
     if (!starters.some((r) => projOf(r) !== null)) return null;
@@ -65,8 +72,13 @@ export function useTeamProjection() {
     // play, so a starter with 0 a minute in is still projected nearly his full total.
     const noGame = (team: string) => gameOf(team) === "bye" || gameOf(team) === "out";
     const total = starters.reduce((s, r) => s + (liveProjOf(r) ?? pointsOf(r) ?? 0), 0) + adj;
+    // Before kickoff: each starter's own projection. One without a projection counts as whatever he scores,
+    // so he doesn't push the team over or under.
+    const before = starters.reduce((s, r) => s + (projOf(r) ?? pointsOf(r) ?? 0), 0) + adj;
     return {
       total,
+      before,
+      pace: league && !TEAM_PACE_ON_LEAGUE_SITE ? null : teamPaceOf(total, before),
       left: starters.filter((r) => pointsOf(r) === null && !noGame(r.team)).length,
       gamesLeft: starters.reduce((s, r) => s + leftOf(r), 0),
     };

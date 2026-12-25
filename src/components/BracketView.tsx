@@ -13,7 +13,11 @@ import { ordinal, placeLabel, type BracketGame, type PostseasonBracket, type Slo
 import type { SeededTeam } from "@/lib/playoffs/seed";
 
 /** Live points for the week being played, by manager, for games that aren't final yet. */
-export type LiveScores = { week: number; teams: Record<string, { points: number; proj: number; done?: boolean }> };
+export type LiveScores = {
+  week: number;
+  /** `pace`: ahead of ("over") or behind ("under") the team's pre-game projection. */
+  teams: Record<string, { points: number; proj: number; done?: boolean; pace?: "over" | "under" | null }>;
+};
 
 /** Opens the matchup screen for a bracket game: its week and both managers. */
 export type OpenGame = (week: number, a: string, b: string) => void;
@@ -54,6 +58,7 @@ function TeamRow({
   seeded,
   score,
   proj,
+  pace,
   bold,
   tag,
   byeSeed,
@@ -64,6 +69,7 @@ function TeamRow({
   seeded: SeededTeam[];
   score?: number;
   proj?: number;
+  pace?: "over" | "under" | null;
   bold?: boolean;
   tag?: Tag;
   byeSeed: (seed: number) => boolean;
@@ -174,7 +180,9 @@ function TeamRow({
               fontWeight: bold ? 700 : 400,
               fontVariantNumeric: "tabular-nums",
               fontSize: narrow ? "0.84rem" : "0.95rem",
+              color: pace === "over" ? "success.main" : pace === "under" ? "error.main" : undefined,
             }}
+            data-pace={pace ?? undefined}
           >
             {score.toFixed(2)}
           </Typography>
@@ -327,6 +335,7 @@ function GameCard({
           seeded={seeded}
           score={scores?.[i]}
           proj={isLive && !over ? liveRows![i]!.proj : undefined}
+          pace={isLive ? liveRows![i]!.pace : undefined}
           bold={leader === i}
           tag={tagFor(i)}
           byeSeed={byeSeed}

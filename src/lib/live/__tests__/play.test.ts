@@ -1,4 +1,4 @@
-import { badPlayBetween, bigPlayBetween, paceOf, playBetween, resultOf, touchdownCounts } from "../play";
+import { badPlayBetween, bigPlayBetween, paceOf, playBetween, resultOf, teamPaceOf, touchdownCounts } from "../play";
 
 describe("resultOf", () => {
   it("is above or below his projection once he's done, however close", () => {
@@ -142,5 +142,17 @@ describe("playBetween, with a mistake", () => {
     expect(
       playBetween({ points: 10, line: "200 Pass Yds" }, { points: 13, line: "220 Pass Yds, 1 Pass TD, 1 Int" }, false),
     ).toMatchObject({ kind: "td" });
+  });
+});
+
+describe("teamPaceOf", () => {
+  it("is over or under once a team is a point or more off its pre-game projection", () => {
+    expect(teamPaceOf(112.5, 110)).toBe("over");
+    expect(teamPaceOf(104, 110)).toBe("under");
+  });
+  it("is on pace within a point, as before kickoff", () => {
+    expect(teamPaceOf(110, 110)).toBeNull();
+    expect(teamPaceOf(110.6, 110)).toBeNull();
+    expect(teamPaceOf(109.2, 110)).toBeNull();
   });
 });

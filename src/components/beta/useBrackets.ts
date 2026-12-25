@@ -29,7 +29,8 @@ export function useBetaBrackets(): BetaBracketData | null {
       const proj = projection(state.week, manager);
       const { points } = score(state.week, manager);
       // Nobody has played yet: no score to show, just as the Matchups tab shows none.
-      if (proj && points !== null) live.teams[manager] = { points, proj: proj.total, done: proj.gamesLeft === 0 };
+      if (proj && points !== null)
+        live.teams[manager] = { points, proj: proj.total, done: proj.gamesLeft === 0, pace: proj.pace };
     }
     for (const [a, b] of state.matchups[String(state.week)] ?? [])
       if (live.teams[a]?.done && live.teams[b]?.done) for (const m of [a, b]) done[m] = live.teams[m].points;

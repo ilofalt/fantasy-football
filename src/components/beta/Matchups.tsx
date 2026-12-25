@@ -47,6 +47,7 @@ import { finalLine, liveLine, playerKey } from "@/lib/live/types";
 import type { WeekData } from "@/lib/weekly/types";
 import { useBeta } from "./BetaContext";
 import StatsPoints, { type GameStats } from "./StatsPopover";
+import type { Pace } from "@/lib/live/play";
 import { InGameGlow, LiveDot, paceColor, PLAY_ROW, PlayDelta, PlayOverlay, useInGame } from "./LivePlay";
 import LiveFreshness from "./LiveFreshness";
 import { DenseTable, Section } from "./ui";
@@ -277,6 +278,8 @@ interface Side {
   proj: number | null;
   /** Starters still to play, for a week in progress. */
   left: number | null;
+  /** The week in progress: whether the team is ahead of or behind its pre-game projection. */
+  pace?: Pace | null;
   final: boolean;
   /** Null when no lineup was saved for the week, only the score. */
   rows: Row[] | null;
@@ -394,6 +397,7 @@ function useSides(
       total: score(week, m).points,
       proj: pr?.total ?? null,
       left: pr?.left ?? null,
+      pace: pr?.pace ?? null,
       final: false,
       rows,
     };
@@ -527,7 +531,9 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
                   lineHeight: 1.1,
                   fontVariantNumeric: "tabular-nums",
                   opacity: winner && winner !== s.manager ? 0.55 : 1,
+                  color: paceColor(s.pace ?? null),
                 }}
+                data-pace={s.pace ?? undefined}
               >
                 {s.total === null ? "–" : fmt(s.total)}
               </Typography>
@@ -1067,7 +1073,9 @@ function ByeCard({ manager, week, mine }: { manager: string; week: number; mine:
             fontWeight: 600,
             fontSize: { xs: "0.9rem", sm: "1rem" },
             fontVariantNumeric: "tabular-nums",
+            color: paceColor(proj?.pace ?? null),
           }}
+          data-pace={proj?.pace ?? undefined}
         >
           {points === null ? "–" : fmt(points)}
         </Typography>
@@ -1219,7 +1227,9 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
                   fontVariantNumeric: "tabular-nums",
                   fontWeight: won ? 800 : 600,
                   opacity: result && !won ? 0.6 : 1,
+                  color: paceColor(p?.pace ?? null),
                 }}
+                data-pace={p?.pace ?? undefined}
               >
                 {pts === null ? "–" : fmt(pts)}
               </Typography>
@@ -1309,7 +1319,9 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
                   fontVariantNumeric: "tabular-nums",
                   fontWeight: won ? 800 : 600,
                   opacity: result && !won ? 0.6 : 1,
+                  color: paceColor(p?.pace ?? null),
                 }}
+                data-pace={p?.pace ?? undefined}
               >
                 {pts === null ? "–" : fmt(pts)}
               </Typography>
@@ -1619,7 +1631,13 @@ export function MatchupStrip({ manager }: { manager: string }) {
       )}
       {scored && (
         <Typography sx={text}>
-          {mine === null ? "–" : fmt(mine)} – {theirs === null ? "–" : fmt(theirs)}
+          <Box component="span" sx={{ color: paceColor(pa?.pace ?? null) }} data-pace={pa?.pace ?? undefined}>
+            {mine === null ? "–" : fmt(mine)}
+          </Box>
+          {" – "}
+          <Box component="span" sx={{ color: paceColor(pb?.pace ?? null) }} data-pace={pb?.pace ?? undefined}>
+            {theirs === null ? "–" : fmt(theirs)}
+          </Box>
         </Typography>
       )}
       {over && mine !== null && theirs !== null && (

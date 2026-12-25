@@ -24,6 +24,16 @@ export function resultOf(points: number, projected: number | null): Pace | null 
   return points > projected ? "over" : "under";
 }
 
+/**
+ * Whether a whole team is ahead of or behind its pre-game projection: its projection now (points so far plus
+ * what's still to play) against what it was projected before kickoff. Within a point either way it's on pace,
+ * so a team doesn't flash red the moment its first starter takes the field.
+ */
+export function teamPaceOf(now: number, before: number): Pace | null {
+  const ahead = now - before;
+  return ahead >= 1 ? "over" : ahead <= -1 ? "under" : null;
+}
+
 /** The touchdowns in a scoring line. "TD" by itself is a defense's. */
 export const TD_KINDS = ["Pass TD", "Rush TD", "Rec TD", "Ret TD", "TD"] as const;
 
