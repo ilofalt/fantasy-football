@@ -8,8 +8,8 @@ import { scorerKey, touchdownHash } from "@/lib/permalink";
 import { hashOf, roast, touchdownRoast } from "./roasts";
 import type { Sound } from "./sound";
 
-// What the league site's notifications say. Touchdowns are only for the Toilet Bowl's own games: not a
-// bye week, and not the 7th and 9th place games, whose teams are already out of it.
+// What the league site's notifications say. Every manager hears about his own players' touchdowns, in any
+// game that week (or none), and how his game came out once the recap is up; the bracket only changes the words.
 
 export interface Alert {
   to: string;
