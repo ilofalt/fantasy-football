@@ -45,7 +45,7 @@ jest.mock("../../../src/content/matchups", () => ({
 
 const NOW = Date.parse("2026-12-20T21:00:00Z");
 let store: AuthStore;
-let sent: { to: string; title: string; body: string; url: string }[];
+let sent: { to: string; title: string; body: string; url: string; sound?: string }[];
 const phones: Record<string, { ecdh: ReturnType<typeof createECDH>; auth: Buffer }> = {};
 
 /** Opens a message the way a phone does (RFC 8291). */
@@ -137,8 +137,8 @@ beforeEach(async () => {
   }) as unknown as typeof fetch;
   for (const m of ["Isaiah", "Daniel", "Andrew"]) expect((await join(m)).body).toEqual({ on: true, sent: 201 });
   // Each phone gets a test as soon as it's turned on.
-  expect(sent.map((s) => [s.to, s.title])).toEqual(
-    ["Isaiah", "Daniel", "Andrew"].map((m) => [m, "Notifications are on 🏈"]),
+  expect(sent.map((s) => [s.to, s.title, s.sound])).toEqual(
+    ["Isaiah", "Daniel", "Andrew"].map((m) => [m, "Notifications are on 🏈", "touchdown"]),
   );
   sent = [];
 });
@@ -158,10 +158,10 @@ describe("touchdown and recap alerts", () => {
       { LAC: entry("LAC", "LAC", "2 Sack, 1 TD, 14 Pts Allow, 200 Yds Allow", 14) },
     );
     await leagueAlerts(store, NOW);
-    expect(sent.map((s) => [s.to, s.title, s.url]).sort()).toEqual([
-      ["Isaiah", "Touchdown! Braelon Allen", "/#matchups/isaiah-vs-daniel/td/braelon%20allen%7CNYJ/1/6"],
-      ["Isaiah", "Touchdown! Chargers", "/#matchups/isaiah-vs-daniel/td/DEF%7CLAC/1/6"],
-      ["Isaiah", "Touchdown! George Kittle", "/#matchups/isaiah-vs-daniel/td/george%20kittle%7CSF/2/6"],
+    expect(sent.map((s) => [s.to, s.title, s.url, s.sound]).sort()).toEqual([
+      ["Isaiah", "Touchdown! Braelon Allen", "/#matchups/isaiah-vs-daniel/td/braelon%20allen%7CNYJ/1/6", "touchdown"],
+      ["Isaiah", "Touchdown! Chargers", "/#matchups/isaiah-vs-daniel/td/DEF%7CLAC/1/6", "touchdown"],
+      ["Isaiah", "Touchdown! George Kittle", "/#matchups/isaiah-vs-daniel/td/george%20kittle%7CSF/2/6", "touchdown"],
     ]);
     const says = (name: string) => sent.find((s) => s.title.endsWith(name))!.body;
     expect(says("Kittle")).toMatch(
@@ -223,6 +223,8 @@ describe("touchdown and recap alerts", () => {
     expect(ROASTS.Daniel.them.some((r) => by.Isaiah.body.endsWith(r))).toBe(true);
     // A playoff loser isn't headed for the Toilet Bowl.
     expect(by.Zachary.body).toMatch(/^Uh Oh, time to work on that 40 time, you lost to lanny by 1\.00\. ./);
+    // While the site is open, a win and a loss each have their own sound; a bye has the plain one.
+    expect([by.Isaiah.sound, by.Daniel.sound, by.Matthew.sound]).toEqual(["win", "loss", undefined]);
     expect([by.Matthew.title, by.Matthew.body]).toEqual([
       "Week 15: you scored 90.00",
       "You had a bye, and that was the 5th-best score of the week. Good week to have off. Your recap is up.",

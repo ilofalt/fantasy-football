@@ -43,6 +43,23 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+/**
+ * Asks the site, if it's open on screen, to play a note's sound (NotificationSound.tsx). True once it has:
+ * the notification is then shown silently, so there's one sound, not two. No answer in time (the page
+ * is busy, sounds are off, or the phone hasn't let it play yet) leaves the phone's own sound.
+ */
+async function playedOnPage(sound) {
+  const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const page = pages.find((p) => p.focused) || pages.find((p) => p.visibilityState === "visible");
+  if (!page) return false;
+  return new Promise((done) => {
+    const line = new MessageChannel();
+    line.port1.onmessage = (e) => done(e.data === true);
+    setTimeout(() => done(false), 1000);
+    page.postMessage({ type: "ff-sound", sound }, [line.port2]);
+  });
+}
+
 // Notifications (src/lib/notify/config.ts says which ones are on).
 self.addEventListener("push", (event) => {
   let note = {};
@@ -51,11 +68,16 @@ self.addEventListener("push", (event) => {
   } catch {}
   if (!note.title) return;
   event.waitUntil(
-    self.registration.showNotification(note.title, {
-      body: note.body,
-      icon: "/icons/icon-192.png",
-      data: { url: note.url || "/" },
-    }),
+    playedOnPage(note.sound || "ding")
+      .catch(() => false)
+      .then((played) =>
+        self.registration.showNotification(note.title, {
+          body: note.body,
+          icon: "/icons/icon-192.png",
+          silent: played,
+          data: { url: note.url || "/" },
+        }),
+      ),
   );
 });
 

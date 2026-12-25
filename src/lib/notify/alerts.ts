@@ -6,6 +6,7 @@ import type { RosterPlayer, RosterTeam } from "@/lib/matchups/types";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { scorerKey, touchdownHash } from "@/lib/permalink";
 import { hashOf, roast, touchdownRoast } from "./roasts";
+import type { Sound } from "./sound";
 
 // What the league site's notifications say. Touchdowns are only for the Toilet Bowl's own games: not a
 // bye week, and not the 7th and 9th place games, whose teams are already out of it.
@@ -14,6 +15,8 @@ export interface Alert {
   to: string;
   title: string;
   body: string;
+  /** Played if it comes in while the site is open (sound.ts). */
+  sound?: Sound;
 }
 
 // --- How a game came out ----------------------------------------------------------
@@ -52,6 +55,7 @@ export function resultAlert(
     to: me.manager,
     title: `Week ${week} final: ${score}`,
     body: line ? `${body.replace(/\.$/, "")}. ${line}` : body,
+    sound: margin === 0 ? undefined : won ? "win" : "loss",
   };
 }
 
@@ -162,7 +166,13 @@ export function touchdownAlerts(
     );
     if (!opponent)
       return [
-        { hash, to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}.` },
+        {
+          hash,
+          to: team.manager,
+          title: `Touchdown! ${p.name}`,
+          body: `${what[0].toUpperCase()}${what.slice(1)}.`,
+          sound: "touchdown",
+        },
       ];
     const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
     const [won, name] = [mine > theirs, opponent.manager];
@@ -186,6 +196,7 @@ export function touchdownAlerts(
         to: team.manager,
         title: `Touchdown! ${p.name}`,
         body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim(),
+        sound: "touchdown",
       },
     ];
   });

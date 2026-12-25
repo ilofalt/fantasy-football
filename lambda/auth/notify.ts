@@ -12,6 +12,7 @@ import {
 import { ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
 import type { BetaState } from "../../src/lib/beta/types";
 import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON, SS_NOTIFICATIONS } from "../../src/lib/notify/config";
+import type { Sound } from "../../src/lib/notify/sound";
 import { loadInjuries, nameKey } from "./beta-news";
 import type { AuthResult, AuthStore, PushState } from "./core";
 
@@ -26,6 +27,8 @@ export interface Note {
   body: string;
   /** The page it opens. */
   url: string;
+  /** Played if it comes in while the site is open (src/lib/notify/sound.ts). */
+  sound?: Sound;
 }
 
 /**
@@ -145,7 +148,12 @@ export async function deliver(store: AuthStore, notes: Note[]): Promise<void> {
         Object.entries(push.subs)
           .filter(([, s]) => s.manager === n.to)
           .map(async ([id, s]) => {
-            const status = await send(s, push.keys!, { title: n.title, body: n.body, url: n.url }).catch(() => 0);
+            const status = await send(s, push.keys!, {
+              title: n.title,
+              body: n.body,
+              url: n.url,
+              sound: n.sound,
+            }).catch(() => 0);
             if (status === 404 || status === 410) gone.push(id);
           }),
       ),
@@ -183,10 +191,12 @@ export async function pushKey(store: AuthStore): Promise<AuthResult> {
   return { status: 200, body: { key: push.keys.publicKey } };
 }
 
+// It comes in while the site is open, so it plays the touchdown horn.
 const TEST = {
   title: "Notifications are on 🏈",
   body: "This is a test. The next one will have a roast in it.",
   url: "/",
+  sound: "touchdown" satisfies Sound,
 };
 
 /**

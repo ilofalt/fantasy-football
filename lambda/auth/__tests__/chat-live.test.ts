@@ -99,7 +99,7 @@ describe("notifications", () => {
   it("tell whoever's @-named, once each, in any case, but not the sender", async () => {
     await postChat(store, "Daniel", { text: "@chris you and @CHRIS and @Daniel and @nobody and @lanny" });
     expect(mockNotes).toEqual([
-      expect.objectContaining({ to: "Chris", title: "Daniel mentioned you", url: "/#chat" }),
+      expect.objectContaining({ to: "Chris", title: "Daniel mentioned you", url: "/#chat", sound: "chat" }),
       expect.objectContaining({ to: "lanny", title: "Daniel mentioned you" }),
     ]);
     expect(mockNotes[0].body).toBe("@chris you and @CHRIS and @Daniel and @nobody and @lanny");
@@ -111,7 +111,13 @@ describe("notifications", () => {
     const target = { kind: "lineup", week: s.week, manager: "Nicholas", playerId: starter.id };
     await postChat(store, "Daniel", { reaction: "laugh", text: "lol", target });
     expect(mockNotes).toEqual([
-      { to: "Nicholas", title: `😂 Daniel laughed at Nicholas starting ${starter.name}`, body: "lol", url: "/#chat" },
+      {
+        to: "Nicholas",
+        title: `😂 Daniel laughed at Nicholas starting ${starter.name}`,
+        body: "lol",
+        url: "/#chat",
+        sound: "chat",
+      },
     ]);
     mockNotes.length = 0;
     await postChat(store, "Nicholas", { reaction: "fire", target });
