@@ -137,9 +137,8 @@ export function touchdownAlerts(
     p.position === "DEF" ? `DEF|${p.nflTeam}` : playerKey(p.name, p.nflTeam);
   const sum = (ns: number[] = []) => ns.reduce((a, n) => a + Math.max(0, n), 0);
   // How many touchdowns this manager has heard about this week, from a starting point that changes each
-  // week: the roasts are taken in turn by it, so nobody sees the same one twice until the eleventh.
-  let heard =
-    (hashOf(`${live.week}|${team.manager}`) % 10) + team.players.reduce((n, p) => n + sum(before[keyOf(p)]), 0);
+  // week: the roasts are taken in turn by it, so nobody sees the same one twice until the list runs out.
+  let heard = hashOf(`${live.week}|${team.manager}`) + team.players.reduce((n, p) => n + sum(before[keyOf(p)]), 0);
   return team.players.flatMap((p) => {
     const key = keyOf(p);
     const fresh = (after[key] ?? []).map((n, i) => n - (before[key]?.[i] ?? 0));
@@ -167,7 +166,13 @@ export function touchdownAlerts(
     const line =
       mine === theirs
         ? ""
-        : touchdownRoast(won ? name : team.manager, won ? "them" : "you", Math.abs(mine - theirs), nth);
+        : touchdownRoast(
+            won ? name : team.manager,
+            won ? "them" : "you",
+            Math.abs(mine - theirs),
+            nth,
+            won ? team.manager : name,
+          );
     return [
       {
         to: team.manager,

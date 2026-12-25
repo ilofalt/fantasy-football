@@ -5,7 +5,8 @@
  */
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from "node:crypto";
 import type { LivePoints } from "../../../src/lib/live/types";
-import { ROASTS, TD_ROASTS } from "../../../src/lib/notify/roasts";
+import { ROASTS, roastsFor, TD_ROASTS } from "../../../src/lib/notify/roasts";
+import { VS } from "../../../src/lib/notify/rivalries";
 import { resultAlert, touchdownAlerts } from "../../../src/lib/notify/alerts";
 import type { AuthStore } from "../core";
 import { leagueAlerts } from "../league";
@@ -261,7 +262,7 @@ describe("touchdown and recap alerts", () => {
     expect(TD_ROASTS.blowout.Isaiah.you.some((r) => say(80, 110).endsWith(r))).toBe(true);
     expect(TD_ROASTS.blowout.Daniel.them.some((r) => say(140, 80).endsWith(r))).toBe(true);
 
-    // Ten touchdowns in a row, all with the same score, and no line twice.
+    // A whole rotation's worth of touchdowns, all with the same score: every line once, this matchup's included.
     const nth = (n: number) =>
       touchdownAlerts(
         team("Isaiah", 80),
@@ -271,27 +272,42 @@ describe("touchdown and recap alerts", () => {
         now,
         NOW,
       )[0].body;
-    const seen = Array.from({ length: 10 }, (_, n) => TD_ROASTS.behind.Isaiah.you.find((r) => nth(n).endsWith(r)));
+    const all = roastsFor("Isaiah", "you", 20, "Daniel");
+    expect(all).toHaveLength(17);
+    const seen = all.map((_, n) => all.find((r) => nth(n).endsWith(r)));
     expect(seen.every(Boolean)).toBe(true);
-    expect(new Set(seen).size).toBe(10);
+    expect(new Set(seen).size).toBe(17);
+    for (const line of VS.Isaiah.Daniel.you) expect(seen).toContain(line);
   });
 
-  it("has ten touchdown roasts for every manager, side and tier, none repeated, and only praise for Chris", () => {
+  it("has fifteen touchdown roasts for every manager, side and margin, plus some for every matchup", () => {
+    const managers = Object.keys(ROASTS).sort();
     const sets = Object.values(TD_ROASTS);
     for (const set of sets) {
-      expect(Object.keys(set).sort()).toEqual(Object.keys(ROASTS).sort());
+      expect(Object.keys(set).sort()).toEqual(managers);
       for (const lines of Object.values(set))
-        for (const about of [lines.them, lines.you]) expect(about).toHaveLength(10);
+        for (const about of [lines.them, lines.you]) expect(about).toHaveLength(15);
     }
-    for (const manager of Object.keys(ROASTS))
-      for (const about of ["them", "you"] as const) {
-        const all = sets.flatMap((set) => set[manager][about]);
-        expect(new Set(all).size).toBe(all.length);
-        // Written for a game that's still going.
-        for (const line of all) expect(line).not.toMatch(/\blost\b/i);
-      }
-    for (const set of sets)
-      for (const line of [...set.Chris.them, ...set.Chris.you]) expect(line).not.toMatch(/fuck|lose like|scam|worst/i);
+    expect(Object.keys(VS).sort()).toEqual(managers);
+    for (const behind of managers) {
+      expect(Object.keys(VS[behind]).sort()).toEqual(managers.filter((m) => m !== behind));
+      for (const ahead of Object.keys(VS[behind]))
+        for (const about of ["them", "you"] as const) {
+          // The brothers get extra.
+          const brothers = [behind, ahead].sort().join() === "Noah,Zachary";
+          expect(VS[behind][ahead][about]).toHaveLength(brothers ? 4 : 2);
+          // Nothing twice in anyone's rotation, at any margin.
+          const all = sets.flatMap((set) => set[behind][about]).concat(VS[behind][ahead][about]);
+          expect(new Set(all).size).toBe(all.length);
+          // Written for a game that's still going.
+          for (const line of all) expect(line).not.toMatch(/\blost\b/i);
+        }
+    }
+    const chris = [
+      ...sets.flatMap((set) => [...set.Chris.them, ...set.Chris.you]),
+      ...Object.values(VS.Chris).flatMap((p) => [...p.them, ...p.you]),
+    ];
+    for (const line of chris) expect(line).not.toMatch(/fuck|lose like|scam|worst/i);
   });
 
   it("changes the wording with the margin", () => {

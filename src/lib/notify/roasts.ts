@@ -4,8 +4,9 @@
 //
 // Touchdown alerts have their own lines, written for a game that's still going, and they get harsher the
 // further behind whoever it's about is: a light jab in a close game, meaner when they're behind, no mercy
-// in a blowout. Ten for each, taken in turn (see touchdownRoast), so nobody sees the same one twice in a
-// week. ROASTS, at the bottom, are for the end-of-week result.
+// in a blowout. Fifteen for each, plus a few about the particular matchup (./rivalries), taken in turn (see
+// touchdownRoast), so nobody sees the same one twice in a week. ROASTS, at the bottom, are for the
+// end-of-week result.
 
 /** Behind by less than this, it's a close game; by this much or more, a blowout. */
 export const CLOSE_MARGIN = 10;
@@ -14,6 +15,8 @@ export const BLOWOUT_MARGIN = 30;
 export type RoastTier = "close" | "behind" | "blowout";
 export const tierOf = (margin: number): RoastTier =>
   margin < CLOSE_MARGIN ? "close" : margin >= BLOWOUT_MARGIN ? "blowout" : "behind";
+
+import { VS } from "./rivalries";
 
 type Lines = Record<string, { them: string[]; you: string[] }>;
 
@@ -31,6 +34,11 @@ const TD_CLOSE: Lines = {
       "Matthew's still in it. Big week, big appetite.",
       "Matthew's lurking like it's 1:45 at the bar.",
       "Matthew's close. The rookie hasn't blinked yet.",
+      "Matthew's close and ordering one more round.",
+      "Matthew's a touchdown away from a rookie miracle.",
+      "Matthew's within a score, sweating through the shirt.",
+      "Matthew's close. The rookie's eyeing a big comeback.",
+      "Matthew's hanging in like a closing-time regular.",
     ],
     you: [
       "Close one. Don't get the rookie jitters.",
@@ -43,6 +51,11 @@ const TD_CLOSE: Lines = {
       "You're within a score. The playoffs are fun, right?",
       "Close. This is what the vets call pressure.",
       "Almost there. Go big, like you usually do.",
+      "Close. One more round, then win this.",
+      "A touchdown away. Act like a vet.",
+      "Tight. Stop sweating through your shirt.",
+      "Close. Rookies win these sometimes.",
+      "Within reach. Go find something big.",
     ],
   },
   Ethan: {
@@ -57,6 +70,11 @@ const TD_CLOSE: Lines = {
       "Ethan's close. Lots of grunting, not much lifting.",
       "Ethan's within a score. Put on some sunglasses.",
       "Ethan's close and filming it for a story nobody will watch.",
+      "Ethan's close and flexing at the scoreboard.",
+      "Ethan's a few points back, pre-workout kicking in.",
+      "Ethan's within a score. The SPF is holding.",
+      "Ethan's close, pacing like it's between sets.",
+      "Ethan's right behind you, protein shake in hand.",
     ],
     you: [
       "Close. Don't post about it on IG yet.",
@@ -69,6 +87,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Somebody spot this lineup.",
       "Tight one. Wear a hat, the glare is giving away your nerves.",
       "Close. Save the gym selfie for the win.",
+      "Close. Drink the pre-workout.",
+      "Tight game. Flex if it helps.",
+      "A few points back. Rest 90 seconds, then go.",
+      "Close. Reapply the sunscreen and focus.",
+      "Within a score. Shake the protein, shake the nerves.",
     ],
   },
   Jonathan: {
@@ -83,6 +106,11 @@ const TD_CLOSE: Lines = {
       "Jonathan's close. Somebody check that zipper.",
       "Jonathan's hanging around like a flag football injury.",
       "Jonathan's within reach and counting catches that don't count.",
+      "Jonathan's close and wearing a knee brace for it.",
+      "Jonathan's within a score. The belt's holding, for now.",
+      "Jonathan's a few points back and arguing scoring settings.",
+      "Jonathan's close. Somebody get Jonathan a heating pad.",
+      "Jonathan's right behind you, limping the whole way.",
     ],
     you: [
       "Close. PPR still wouldn't settle this one.",
@@ -95,6 +123,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Keep everything covered.",
       "Right there. Don't pull anything celebrating early.",
       "Close one. Even in PPR, this would be close.",
+      "Close. Tighten the belt.",
+      "Tight game. Heating pad, then focus.",
+      "A few points back. No arguing the settings.",
+      "Close. Knee brace on, eyes up.",
+      "Within a score. Keep it PG out there.",
     ],
   },
   Zachary: {
@@ -109,6 +142,11 @@ const TD_CLOSE: Lines = {
       "Officer Zachary's close. Signal your lane changes.",
       "Zachary's within reach. Keep your license handy.",
       "Zachary's still in it. The donut break can wait.",
+      "Zachary's close and tailgating you.",
+      "Zachary's within a score. The radar gun's out.",
+      "Officer Zachary's a few points back, taking notes.",
+      "Zachary's close. Noah's refreshing the score too.",
+      "Zachary's right behind you. Keep it at 55.",
     ],
     you: [
       "Tight one, Officer. No sudden moves.",
@@ -121,6 +159,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Pull this one over.",
       "Right there, Officer. Stay in pursuit.",
       "Close. Don't let Noah hear you were behind.",
+      "Close, Officer. Stay on their tail.",
+      "Tight game. Radar's on.",
+      "A few points back. Hold the line, Officer.",
+      "Close. Noah's watching every snap.",
+      "Within a score. Suspect is in sight.",
     ],
   },
   lanny: {
@@ -135,6 +178,11 @@ const TD_CLOSE: Lines = {
       "lanny's hanging in like a mint card in a penny sleeve.",
       "lanny's within reach. Don't let lanny draw a rare.",
       "lanny's close and checking prices on a comeback.",
+      "lanny's close and polishing a holo.",
+      "lanny's within a score, sorting the binder for luck.",
+      "lanny's a few points back. The booster box is open.",
+      "lanny's close. The trade binder is out.",
+      "lanny's right behind you. Still mint, barely.",
     ],
     you: [
       "Close. One rare pull away.",
@@ -147,6 +195,11 @@ const TD_CLOSE: Lines = {
       "Almost there. That's near-mint for you.",
       "Right there. Gotta catch 'em all, or at least catch up.",
       "Close one. Save the trade-in money.",
+      "Close. Polish the holo.",
+      "Tight game. Sort the binder for luck.",
+      "A few points back. Open the booster box.",
+      "Close. Still mint condition.",
+      "Within a score. A chase card could do it.",
     ],
   },
   Nicholas: {
@@ -161,6 +214,11 @@ const TD_CLOSE: Lines = {
       "Nicholas is close. The AI calls it a coin flip.",
       "Nicholas is within reach. Regenerating...",
       "Nicholas is still in it. Somebody check the AI's math.",
+      "Nicholas is close. The AI is cautiously optimistic.",
+      "Nicholas is within a score, prompt engineering a comeback.",
+      "Nicholas is a few points back. The chatbot says stay calm.",
+      "Nicholas is close and asking the AI if it's worried.",
+      "Nicholas is right behind you. Buffering...",
     ],
     you: [
       "Close. Ask the AI for a pep talk.",
@@ -173,6 +231,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Thinking...",
       "Right there. Ask the AI how to come back.",
       "Close one. The model needs one more touchdown.",
+      "Close. The AI is cautiously optimistic.",
+      "Tight game. Prompt engineer a comeback.",
+      "A few points back. The chatbot says stay calm.",
+      "Close. Ask the AI if you should be worried.",
+      "Within a score. Still loading...",
     ],
   },
   Isaiah: {
@@ -187,6 +250,11 @@ const TD_CLOSE: Lines = {
       "Isaiah's close. No job to get back to, so this is the job.",
       "Isaiah's within reach. Keep an eye on the scrawny one.",
       "Isaiah's still in it. The website's live, and so is Isaiah.",
+      "Isaiah's close and checking the score every five seconds.",
+      "Isaiah's within a score. Nothing else on the calendar.",
+      "Isaiah's a few points back. Featherweight, but close.",
+      "Isaiah's close and probably redeploying the site for luck.",
+      "Isaiah's right behind you. The site's showing it live.",
     ],
     you: [
       "Close one. Lucky you've got nowhere to be tomorrow.",
@@ -199,6 +267,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Light, but almost there.",
       "Right there. Ship it.",
       "Close one. The site's fast, your lineup needs to be too.",
+      "Close. Checking every five seconds won't help.",
+      "Tight game. Nothing else on the calendar anyway.",
+      "A few points back. Featherweight fight.",
+      "Close. Redeploy for luck.",
+      "Within a score. Your site is showing it live.",
     ],
   },
   Daniel: {
@@ -213,6 +286,11 @@ const TD_CLOSE: Lines = {
       "Danny's close. The supplements are almost working.",
       "Danny's still in it. Side effects include hope.",
       "Danny's within reach and pitching you a bulk discount.",
+      "Danny's close and mixing a fresh batch.",
+      "Danny's within a score. Microdosing hope.",
+      "Danny's a few points back, refreshing the order page.",
+      "Danny's close. Customer reviews are mixed.",
+      "Danny's right behind you, vial in hand.",
     ],
     you: [
       "Close. Maybe one more injection.",
@@ -225,6 +303,11 @@ const TD_CLOSE: Lines = {
       "Almost there. That's the peptides talking.",
       "Right there. Buy one, get one comeback.",
       "Close one. Keep the vial handy.",
+      "Close. Mix a fresh batch.",
+      "Tight game. Microdose some hope.",
+      "A few points back. Check your order status.",
+      "Close. The reviews say it works eventually.",
+      "Within a score. Shake well before use.",
     ],
   },
   Raymond: {
@@ -239,6 +322,11 @@ const TD_CLOSE: Lines = {
       "Ray's close. Fuck Ray, a little.",
       "Ray's within reach. Watch for an early exit.",
       "Ray's still in it, for now. Ray rarely stays.",
+      "Ray's close, coat already on.",
+      "Ray's within a score and checking the clock.",
+      "Ray's a few points back. The car's warming up.",
+      "Ray's close. Paper tiger with a paper cut.",
+      "Ray's right behind you, but by the door.",
     ],
     you: [
       "Close one. Don't leave early.",
@@ -251,6 +339,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Stay put for once.",
       "Right there, Ray. Don't ghost this one.",
       "Close one. Fuck Ray, gently.",
+      "Close. Take the coat off.",
+      "Tight game. Quit checking the clock.",
+      "A few points back. Turn the car off.",
+      "Close. Paper tiger, sharpen up.",
+      "Within a score. Step away from the door.",
     ],
   },
   Chris: {
@@ -265,6 +358,11 @@ const TD_CLOSE: Lines = {
       "Chris is within reach, right where the masterplan says.",
       "Chris is still in it, which Chris predicted months ago.",
       "Chris is close. Bold of you to lead a legend.",
+      "Chris is close. Suspense is a Chris specialty.",
+      "Chris is within a score, as written in the masterplan.",
+      "Chris is a few points back. Calm, collected, brilliant.",
+      "Chris is close, taking a well-earned break from work.",
+      "Chris is right behind you. Brace for greatness.",
     ],
     you: [
       "A nail-biter, Chris. You make suspense look like art.",
@@ -277,6 +375,11 @@ const TD_CLOSE: Lines = {
       "Almost there, Chris. Genius takes a moment to load.",
       "Right there, Chris. The comeback will be studied for years.",
       "Close one, Chris. Exactly as you drew it up.",
+      "Close, Chris. Suspense is your specialty.",
+      "Within a score, Chris. Right on the masterplan's schedule.",
+      "A few points back, Chris. Calm, collected, brilliant.",
+      "Close, Chris. A well-earned break from work to watch.",
+      "Tight game, Chris. Greatness is loading.",
     ],
   },
   Andrew: {
@@ -291,6 +394,11 @@ const TD_CLOSE: Lines = {
       "Andrew's close. Probably watching car videos instead.",
       "Andrew's within reach and asking for a marker.",
       "Andrew's still in it. The house hasn't won yet.",
+      "Andrew's close and hedging bets.",
+      "Andrew's within a score. Dealer's showing a six.",
+      "Andrew's a few points back, idling in the parking lot.",
+      "Andrew's close. Spinning the wheel.",
+      "Andrew's right behind you with the turbo spooling.",
     ],
     you: [
       "Close one. Don't bet the car on it.",
@@ -303,6 +411,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Floor it.",
       "Right there. Don't cash out yet.",
       "Close one. Odds are decent, for once.",
+      "Close. Hedge your bets.",
+      "Tight game. Dealer's showing a six.",
+      "A few points back. Downshift and go.",
+      "Close. Spin the wheel.",
+      "Within a score. Let the turbo spool.",
     ],
   },
   Noah: {
@@ -317,6 +430,11 @@ const TD_CLOSE: Lines = {
       "Noah's close and acting like it's a rebuild year.",
       "Noah's within reach. Zachary's on standby.",
       "Noah's still in it. Future picks look great too.",
+      "Noah's close and already talking about next year.",
+      "Noah's within a score. Zachary's on the phone.",
+      "Noah's a few points back. Rookie picks in the bank.",
+      "Noah's close. Patience is a dynasty virtue.",
+      "Noah's right behind you, playing for the future and the present.",
     ],
     you: [
       "Close. Don't check the dynasty app yet.",
@@ -329,6 +447,11 @@ const TD_CLOSE: Lines = {
       "Almost there. Zachary is refreshing too.",
       "Right there. Forget 2029, focus on tonight.",
       "Close one. Even a dynasty guy wins a week sometimes.",
+      "Close. Win this year for once.",
+      "Tight game. Zachary's on the phone.",
+      "A few points back. Rookie picks can't score tonight.",
+      "Close. Patience, dynasty guy.",
+      "Within a score. Win now, think later.",
     ],
   },
 };
@@ -347,6 +470,11 @@ const TD_BEHIND: Lines = {
       "Matthew's down. Somebody hand the rookie a playbook.",
       "Matthew's trailing and still reading the playoff rules.",
       "Matthew's behind. Beginner's luck is on a smoke break.",
+      "Matthew's down and ordering a double.",
+      "Matthew's trailing. The rookie's learning the hard way.",
+      "Matthew's behind. Somebody tell Matthew the playoffs are harder.",
+      "Matthew's falling back and looking for a big rebound.",
+      "Matthew's down. Beginner's luck has left the building.",
     ],
     you: [
       "Uncharted territory, huh? Welcome to the playoffs.",
@@ -359,6 +487,11 @@ const TD_BEHIND: Lines = {
       "Down. First playoffs, first gut check.",
       "Behind and fading. Call it a learning experience, so far.",
       "Trailing. Beginner's luck called out sick.",
+      "Down. Order a double.",
+      "Trailing. Learning the hard way, rookie.",
+      "Behind. The playoffs are harder, huh?",
+      "You're falling back. Find a big rebound.",
+      "Down. Beginner's luck has left the building.",
     ],
   },
   Ethan: {
@@ -373,6 +506,11 @@ const TD_BEHIND: Lines = {
       "Ethan's trailing. Failed rep, no spotter.",
       "Ethan's behind and blaming the warm-up.",
       "Ethan's slipping. More glare than points.",
+      "Ethan's down and blaming a bad night of sleep.",
+      "Ethan's trailing. The protein isn't kicking in.",
+      "Ethan's behind. Bald and getting bodied.",
+      "Ethan's falling back. Grip strength, gone.",
+      "Ethan's down, flexing at nobody.",
     ],
     you: [
       "Wear a hat. Everyone can see your head and your score.",
@@ -385,6 +523,11 @@ const TD_BEHIND: Lines = {
       "Trailing. Chalk won't fix this.",
       "Behind. Your head's shining, your lineup isn't.",
       "Slipping. Story idea: a comeback. Nobody will watch that either.",
+      "Down. Bad sleep won't explain this.",
+      "Trailing. The protein isn't kicking in.",
+      "Behind. Bald and getting bodied.",
+      "You're falling back. Grip strength, gone.",
+      "Down. Stop flexing at nobody.",
     ],
   },
   Jonathan: {
@@ -399,6 +542,11 @@ const TD_BEHIND: Lines = {
       "Jonathan's trailing. Somebody bring Jonathan an ice pack.",
       "Jonathan's behind. The wardrobe isn't the only thing malfunctioning.",
       "Jonathan's slipping. You can hear the PPR complaints from here.",
+      "Jonathan's down and calling a timeout for the hamstring.",
+      "Jonathan's trailing. Exposed in more ways than one.",
+      "Jonathan's behind and composing a PPR manifesto.",
+      "Jonathan's falling back. Flag football flashbacks.",
+      "Jonathan's down. The belt's loose, the lineup's looser.",
     ],
     you: [
       "No, PPR wouldn't save you.",
@@ -411,6 +559,11 @@ const TD_BEHIND: Lines = {
       "Trailing. Ice the hamstring and watch.",
       "Behind. Catches still don't count. Sorry.",
       "Slipping. Everyone can see it. Cover up.",
+      "Down. Timeout for the hamstring.",
+      "Trailing. Exposed in more ways than one.",
+      "Behind. The PPR manifesto won't help.",
+      "You're falling back. Flag football flashbacks.",
+      "Down. Tighten the belt and the lineup.",
     ],
   },
   Zachary: {
@@ -425,6 +578,11 @@ const TD_BEHIND: Lines = {
       "Zachary's trailing and out of jurisdiction.",
       "Zachary's behind. Read the lineup its rights.",
       "Zachary's slipping. Noah is screenshotting.",
+      "Zachary's down and losing the chase.",
+      "Zachary's trailing. Dispatch isn't answering.",
+      "Zachary's behind. Noah's polishing a speech.",
+      "Zachary's falling back. Lights on, going nowhere.",
+      "Zachary's down. Desk duty incoming.",
     ],
     you: [
       "You have the right to remain silent. Use it.",
@@ -437,6 +595,11 @@ const TD_BEHIND: Lines = {
       "Trailing. Radio in, you need help.",
       "Behind. Your starters should be arrested for loitering.",
       "Slipping, Officer. This isn't protect and serve.",
+      "Down. You're losing the chase, Officer.",
+      "Trailing. Dispatch isn't answering.",
+      "Behind. Noah's polishing a speech.",
+      "You're falling back. Lights on, going nowhere.",
+      "Down. Desk duty incoming.",
     ],
   },
   lanny: {
@@ -451,6 +614,11 @@ const TD_BEHIND: Lines = {
       "lanny's trailing and checking eBay comps for a comeback.",
       "lanny's behind. Wrong deck, lanny.",
       "lanny's slipping. Energy cards everywhere.",
+      "lanny's down and the binder's getting heavy.",
+      "lanny's trailing. Every card's a reprint.",
+      "lanny's behind. Fake holo energy.",
+      "lanny's falling back. Should've bought sealed.",
+      "lanny's down. The chase card isn't coming.",
     ],
     you: [
       "Your bench is the rare pull. Your starters are commons.",
@@ -463,6 +631,11 @@ const TD_BEHIND: Lines = {
       "Trailing. No holo in this pack.",
       "Behind. Grade this lineup: creased.",
       "Slipping. Should've collected receivers instead.",
+      "Down. The binder's getting heavy.",
+      "Trailing. Every card's a reprint.",
+      "Behind. Fake holo energy.",
+      "You're falling back. Should've bought sealed.",
+      "Down. The chase card isn't coming.",
     ],
   },
   Nicholas: {
@@ -477,6 +650,11 @@ const TD_BEHIND: Lines = {
       "Nicholas is trailing. Prompt better, Nicholas.",
       "Nicholas is behind. The chatbot is typing an apology.",
       "Nicholas is slipping. Error: lineup not found.",
+      "Nicholas is down. The AI is rewriting history.",
+      "Nicholas is trailing. Context window full.",
+      "Nicholas is behind and asking another AI for a second opinion.",
+      "Nicholas is falling back. The chatbot's rate-limited.",
+      "Nicholas is down. Too weak to carry the lineup.",
     ],
     you: [
       "As a large language model, I'd have started someone else.",
@@ -489,6 +667,11 @@ const TD_BEHIND: Lines = {
       "Trailing. Even autocomplete would've done better.",
       "Behind. The model needs more training. So do you.",
       "Slipping. Rate this response: thumbs down.",
+      "Down. The AI is rewriting history.",
+      "Trailing. Context window full.",
+      "Behind. Get a second opinion from another AI.",
+      "You're falling back. Rate limited.",
+      "Down. Too weak to carry the lineup.",
     ],
   },
   Isaiah: {
@@ -503,6 +686,11 @@ const TD_BEHIND: Lines = {
       "Isaiah's trailing. Built a scoreboard, can't read it.",
       "Isaiah's behind. Push a hotfix to that lineup.",
       "Isaiah's slipping. Under 200 pounds and under water.",
+      "Isaiah's down and filing a bug report on reality.",
+      "Isaiah's trailing. Light as a feather, sinking like a rock.",
+      "Isaiah's behind. The resume gap is widening.",
+      "Isaiah's falling back. Somebody pass Isaiah a sandwich.",
+      "Isaiah's down. Should've spent less time on CSS.",
     ],
     you: [
       "Maybe build a better lineup instead of a better website.",
@@ -515,6 +703,11 @@ const TD_BEHIND: Lines = {
       "Down. All that free time, and this is the lineup?",
       "Trailing. A stiff breeze is winning too.",
       "Behind. Maybe the website can play for you.",
+      "Down. File a bug report on reality.",
+      "Trailing. Light as a feather, sinking like a rock.",
+      "Behind. The resume gap is widening.",
+      "You're falling back. Eat a sandwich.",
+      "Down. Less CSS, more lineup.",
     ],
   },
   Daniel: {
@@ -529,6 +722,11 @@ const TD_BEHIND: Lines = {
       "Danny's down and blaming the supplier.",
       "Danny's trailing. The peptides are a placebo.",
       "Danny's behind. Not FDA approved, and neither is that lineup.",
+      "Danny's down and switching suppliers.",
+      "Danny's trailing. Results pending.",
+      "Danny's behind. Every vial is a dud.",
+      "Danny's falling back. Customers are asking questions.",
+      "Danny's down. The fine print says no guarantees.",
     ],
     you: [
       "Ask for a refund on the peptides.",
@@ -541,6 +739,11 @@ const TD_BEHIND: Lines = {
       "Down. Even your customers want a refund.",
       "Trailing. That's not muscle, that's water weight.",
       "Behind. Those peptides are just tap water.",
+      "Down. Switch suppliers.",
+      "Trailing. Results pending.",
+      "Behind. Every vial is a dud.",
+      "You're falling back. Customers are asking questions.",
+      "Down. Read the fine print: no guarantees.",
     ],
   },
   Raymond: {
@@ -555,6 +758,11 @@ const TD_BEHIND: Lines = {
       "Ray's down. Paper tiger, wet paper.",
       "Ray's trailing. Fuck Ray, and Ray's lineup.",
       "Ray's behind and checking traffic home.",
+      "Ray's down and already saying goodbye to nobody.",
+      "Ray's trailing. Coat on, keys out. Fuck Ray.",
+      "Ray's behind. Yahoo still projects Ray to win, somehow.",
+      "Ray's falling back. Paper tiger, soggy.",
+      "Ray's down and texting 'heading out.'",
     ],
     you: [
       "Yahoo projected you to win. Yahoo always does. Fuck Ray.",
@@ -567,6 +775,11 @@ const TD_BEHIND: Lines = {
       "Down. Yahoo believed in you. Nobody else did.",
       "Trailing. Don't sneak out early.",
       "Behind. Roar louder, paper tiger.",
+      "Down. Don't say goodbye to nobody.",
+      "Trailing. Coat off. Fuck Ray.",
+      "Behind. Yahoo still believes. Weird.",
+      "You're falling back. Paper tiger, soggy.",
+      "Down. Don't text 'heading out.'",
     ],
   },
   Chris: {
@@ -581,6 +794,11 @@ const TD_BEHIND: Lines = {
       "Chris is down. Visionaries are never appreciated in their time.",
       "Chris is trailing. A generous gift to you. Say thank you.",
       "Chris is behind, like a true artist ahead of the curve.",
+      "Chris is down, purely as a social experiment.",
+      "Chris is trailing, a calculated risk only Chris understands.",
+      "Chris is behind while working harder than anyone. Allegedly.",
+      "Chris is falling back to lull you into a false sense of security.",
+      "Chris is down. The genius is in the details.",
     ],
     you: [
       "What a visionary way to trail, Chris. Truly.",
@@ -593,6 +811,11 @@ const TD_BEHIND: Lines = {
       "Down, Chris, yet somehow more impressive than ever.",
       "Trailing, Chris. Take a break from your demanding job and enjoy the show.",
       "Behind, Chris. History will remember this as genius.",
+      "Down, Chris, purely as a social experiment.",
+      "Trailing, Chris. A calculated risk only you understand.",
+      "Behind, Chris, while working harder than anyone.",
+      "Falling back, Chris, to lull them into a false sense of security.",
+      "Down, Chris. The genius is in the details.",
     ],
   },
   Andrew: {
@@ -607,6 +830,11 @@ const TD_BEHIND: Lines = {
       "Andrew's down and chasing losses.",
       "Andrew's trailing. The parlay is busted.",
       "Andrew's behind and asking the casino for credit.",
+      "Andrew's down and asking for another marker.",
+      "Andrew's trailing. Wrong side of the spread.",
+      "Andrew's behind and stalled on the shoulder.",
+      "Andrew's falling back. The slot machine says try again.",
+      "Andrew's down. Somebody check Andrew's tire pressure.",
     ],
     you: [
       "You have a fantasy team, by the way. It's between the car videos.",
@@ -619,6 +847,11 @@ const TD_BEHIND: Lines = {
       "Down. The house always wins, and you're not the house.",
       "Trailing. Your lineup's running on fumes.",
       "Behind. Bad beat, but you made the bet.",
+      "Down. Don't ask for another marker.",
+      "Trailing. Wrong side of the spread.",
+      "Behind. Stalled on the shoulder.",
+      "You're falling back. The slot machine says try again.",
+      "Down. Check your tire pressure.",
     ],
   },
   Noah: {
@@ -633,6 +866,11 @@ const TD_BEHIND: Lines = {
       "Noah's down. The dynasty league is calling.",
       "Noah's trailing. Zachary's texting the family group chat.",
       "Noah's behind. Trust the process, Noah says.",
+      "Noah's down and trading for 2031 picks.",
+      "Noah's trailing. Zachary's drafting a group text.",
+      "Noah's behind. The rebuild is rebuilding.",
+      "Noah's falling back. Long-term vision, short-term blindness.",
+      "Noah's down. Year one, again, again.",
     ],
     you: [
       "Your dynasty team can't help you here.",
@@ -645,6 +883,11 @@ const TD_BEHIND: Lines = {
       "Down. Think about tonight, not 2030.",
       "Trailing. Your brother's taking notes.",
       "Behind. Trust the process. Or don't, it's not working.",
+      "Down. Trading for 2031 picks won't help.",
+      "Trailing. Zachary's drafting a group text.",
+      "Behind. The rebuild is rebuilding.",
+      "You're falling back. Long-term vision, short-term blindness.",
+      "Down. Year one, again, again.",
     ],
   },
 };
@@ -663,6 +906,11 @@ const TD_BLOWOUT: Lines = {
       "Matthew's in a hole too deep for a rookie to climb out of.",
       "Matthew's getting embarrassed in the first playoff run.",
       "Matthew's toast. Put it in the rookie scrapbook.",
+      "Matthew's getting obliterated. Last call came early.",
+      "Matthew's down huge. Rookie hazing in progress.",
+      "Matthew's getting steamrolled. Big night, wrong kind.",
+      "Matthew's getting wiped out. The playoffs are chewing the rookie up.",
+      "Matthew's down 30-plus. The tab's closed.",
     ],
     you: [
       "Your first playoff run, and it's a crime scene.",
@@ -675,6 +923,11 @@ const TD_BLOWOUT: Lines = {
       "Go big or go home? Go home.",
       "Blowout. First playoffs, first funeral.",
       "Getting mauled. Next year, read the manual.",
+      "Getting obliterated. Last call came early.",
+      "Down huge. Consider this rookie hazing.",
+      "Getting steamrolled. Big night, wrong kind.",
+      "Getting wiped out. The playoffs are chewing you up.",
+      "Blowout. Close your tab.",
     ],
   },
   Ethan: {
@@ -689,6 +942,11 @@ const TD_BLOWOUT: Lines = {
       "Ethan's lineup is pinned under the bench press.",
       "Ethan's getting embarrassed. Zero likes, zero points.",
       "Ethan's done. Tap out, Ethan.",
+      "Ethan's getting obliterated. Snapped like a cheap barbell.",
+      "Ethan's down huge. All glare, no game.",
+      "Ethan's getting steamrolled. Nobody will spot this.",
+      "Ethan's getting wiped out. Delete the gym account.",
+      "Ethan's down 30-plus. Benched, literally.",
     ],
     you: [
       "Crushed harder than your last PR that nobody liked.",
@@ -701,6 +959,11 @@ const TD_BLOWOUT: Lines = {
       "Your lineup needs a spotter and a miracle.",
       "Blowout. Even your followers are unfollowing.",
       "Getting mauled. Skip the post-workout selfie.",
+      "Getting obliterated. Snapped like a cheap barbell.",
+      "Down huge. All glare, no game.",
+      "Getting steamrolled. Nobody's spotting this.",
+      "Getting wiped out. Delete the gym account.",
+      "Blowout. Benched, literally.",
     ],
   },
   Jonathan: {
@@ -715,6 +978,11 @@ const TD_BLOWOUT: Lines = {
       "Jonathan's lineup has fully fallen out of its shorts.",
       "Jonathan's getting smoked. PPR petitions won't help.",
       "Jonathan's getting embarrassed in public. Again.",
+      "Jonathan's getting obliterated. Retirement papers filed.",
+      "Jonathan's down huge. Pants around the ankles.",
+      "Jonathan's getting steamrolled. Both hamstrings.",
+      "Jonathan's getting wiped out. PPR or not, not close.",
+      "Jonathan's down 30-plus. A shameful display, again.",
     ],
     you: [
       "Even in PPR this is a blowout.",
@@ -727,6 +995,11 @@ const TD_BLOWOUT: Lines = {
       "This is indecent. Your lineup should be arrested.",
       "Blowout. Every catch in the world wouldn't save this.",
       "Getting mauled. Ice everything.",
+      "Getting obliterated. File the retirement papers.",
+      "Down huge. Pants around the ankles.",
+      "Getting steamrolled. Both hamstrings, gone.",
+      "Getting wiped out. PPR, standard, doesn't matter.",
+      "Blowout. A shameful display, again.",
     ],
   },
   Zachary: {
@@ -741,6 +1014,11 @@ const TD_BLOWOUT: Lines = {
       "Zachary's lineup is in cuffs.",
       "Zachary's getting smoked. Even Noah's embarrassed for Zachary.",
       "Zachary's getting robbed in broad daylight.",
+      "Zachary's getting obliterated. Officer needs a body bag.",
+      "Zachary's down huge. Noah's ordering the trophy.",
+      "Zachary's getting steamrolled. The cruiser's totaled.",
+      "Zachary's getting wiped out. Internal affairs is investigating.",
+      "Zachary's down 30-plus. Badge revoked.",
     ],
     you: [
       "This is a hit and run, Officer, and you're the victim.",
@@ -753,6 +1031,11 @@ const TD_BLOWOUT: Lines = {
       "This is a crime scene, and you're the body.",
       "Blowout. Not even a police escort gets you out of this.",
       "Getting mauled, Officer. Noah wins every holiday from now on.",
+      "Getting obliterated, Officer. Call the coroner.",
+      "Down huge. Noah's ordering the trophy.",
+      "Getting steamrolled. Your cruiser's totaled.",
+      "Getting wiped out. Internal affairs is on it.",
+      "Blowout. Badge revoked.",
     ],
   },
   lanny: {
@@ -767,6 +1050,11 @@ const TD_BLOWOUT: Lines = {
       "lanny's lineup belongs in the dollar bin.",
       "lanny's getting smoked. Creased, bent and getting crushed.",
       "lanny's getting embarrassed. Counterfeit lineup.",
+      "lanny's getting obliterated. The binder's in the dumpster.",
+      "lanny's down huge. Graded a PSA 0.",
+      "lanny's getting steamrolled. All bulk, no chase.",
+      "lanny's getting wiped out. Collection sold for pennies.",
+      "lanny's down 30-plus. Burn the binder.",
     ],
     you: [
       "Your lineup grades a PSA 1.",
@@ -779,6 +1067,11 @@ const TD_BLOWOUT: Lines = {
       "This lineup belongs in a shoebox in the garage.",
       "Blowout. Gotta lose 'em all.",
       "Getting mauled. Trade the collection for a clue.",
+      "Getting obliterated. The binder's in the dumpster.",
+      "Down huge. PSA 0.",
+      "Getting steamrolled. All bulk, no chase.",
+      "Getting wiped out. The collection's worth pennies.",
+      "Blowout. Burn the binder.",
     ],
   },
   Nicholas: {
@@ -793,6 +1086,11 @@ const TD_BLOWOUT: Lines = {
       "Nicholas's lineup was clearly hallucinated.",
       "Nicholas is getting smoked. Too weak to lift, too weak to win.",
       "Nicholas is getting embarrassed. The AI wants a divorce.",
+      "Nicholas is getting obliterated. The AI is in therapy.",
+      "Nicholas is down huge. Total system failure.",
+      "Nicholas is getting steamrolled. Weak arms, weak lineup.",
+      "Nicholas is getting wiped out. The chatbot deleted itself.",
+      "Nicholas is down 30-plus. Account suspended.",
     ],
     you: [
       "The AI recommends a new hobby.",
@@ -805,6 +1103,11 @@ const TD_BLOWOUT: Lines = {
       "Your lineup is a hallucination, and so is your chance.",
       "Blowout. Network error: comeback not found.",
       "Getting mauled. Maybe lift something. Anything.",
+      "Getting obliterated. Your AI needs therapy.",
+      "Down huge. Total system failure.",
+      "Getting steamrolled. Weak arms, weak lineup.",
+      "Getting wiped out. The chatbot deleted itself.",
+      "Blowout. Account suspended.",
     ],
   },
   Isaiah: {
@@ -819,6 +1122,11 @@ const TD_BLOWOUT: Lines = {
       "Isaiah's lineup crashed harder than a bad deploy.",
       "Isaiah's getting embarrassed on a website Isaiah built.",
       "Isaiah's getting mauled. Somebody feed Isaiah.",
+      "Isaiah's getting obliterated. Blown away by a light breeze.",
+      "Isaiah's down huge. 404: team not found.",
+      "Isaiah's getting steamrolled. Skin, bones and a deficit.",
+      "Isaiah's getting wiped out. The website is laughing.",
+      "Isaiah's down 30-plus. Unemployed and outclassed.",
     ],
     you: [
       "You built a whole website to watch yourself get crushed like this.",
@@ -831,6 +1139,11 @@ const TD_BLOWOUT: Lines = {
       "Your lineup crashed. No rollback available.",
       "Blowout. The site loads instantly. Your team never showed up.",
       "Getting mauled. Eat something, then quit.",
+      "Getting obliterated. Blown away by a light breeze.",
+      "Down huge. 404: team not found.",
+      "Getting steamrolled. Skin, bones and a deficit.",
+      "Getting wiped out. Your own website is laughing.",
+      "Blowout. Unemployed and outclassed.",
     ],
   },
   Daniel: {
@@ -845,6 +1158,11 @@ const TD_BLOWOUT: Lines = {
       "Danny's lineup is all placebo.",
       "Danny's getting smoked. Shrinkage, but for points.",
       "Danny's getting embarrassed. Somebody call the FDA.",
+      "Danny's getting obliterated. Recall issued on every vial.",
+      "Danny's down huge. The FDA is at the door.",
+      "Danny's getting steamrolled. Side effects include this.",
+      "Danny's getting wiped out. The business is closed.",
+      "Danny's down 30-plus. An overdose of bad lineup.",
     ],
     you: [
       "The peptides were a scam, and so is this lineup.",
@@ -857,6 +1175,11 @@ const TD_BLOWOUT: Lines = {
       "Your lineup is pure filler, like your product.",
       "Blowout. Consult a doctor, and a better GM.",
       "Getting mauled. Discontinue use immediately.",
+      "Getting obliterated. Recall every vial.",
+      "Down huge. The FDA is at the door.",
+      "Getting steamrolled. Side effects include this.",
+      "Getting wiped out. Close the business.",
+      "Blowout. An overdose of bad lineup.",
     ],
   },
   Raymond: {
@@ -871,6 +1194,11 @@ const TD_BLOWOUT: Lines = {
       "Ray's lineup is shredded paper.",
       "Ray's getting smoked. Fuck Ray, twice.",
       "Ray's getting embarrassed, but Ray's already in the car.",
+      "Ray's getting obliterated, from the car. Fuck Ray.",
+      "Ray's down huge. Ghosted the whole league.",
+      "Ray's getting steamrolled. Paper tiger, confetti.",
+      "Ray's getting wiped out. Yahoo's issuing an apology.",
+      "Ray's down 30-plus and home in bed. Fuck Ray.",
     ],
     you: [
       "You already left, didn't you? Fuck Ray.",
@@ -883,6 +1211,11 @@ const TD_BLOWOUT: Lines = {
       "Your lineup left early too.",
       "Blowout. Fuck Ray, from all of us.",
       "Getting mauled. Grab your coat, Ray.",
+      "Getting obliterated. Watch from the car. Fuck Ray.",
+      "Down huge. Ghost the league.",
+      "Getting steamrolled. Paper tiger, confetti.",
+      "Getting wiped out. Yahoo owes you an apology.",
+      "Blowout. Go to bed. Fuck Ray.",
     ],
   },
   Chris: {
@@ -897,6 +1230,11 @@ const TD_BLOWOUT: Lines = {
       "Chris's deficit is a work of modern art.",
       "Chris is way behind, out of pure sportsmanship. Remarkable.",
       "Chris is down huge. Genius is rarely understood in real time.",
+      "Chris is down huge, a sacrifice for the greater good.",
+      "Chris is trailing big, an avant-garde performance.",
+      "Chris is way back. Even Chris's deficits are elite.",
+      "Chris is down 30-plus, the most graceful deficit ever recorded.",
+      "Chris is far back, giving the league a fighting chance next year.",
     ],
     you: [
       "A historic margin, Chris. Truly ahead of its time.",
@@ -909,6 +1247,11 @@ const TD_BLOWOUT: Lines = {
       "Chris, this margin is a statement. A beautiful one.",
       "Down huge, Chris. The masterplan is in its most brilliant phase.",
       "Way back, Chris. Future generations will study this.",
+      "Down huge, Chris, a sacrifice for the greater good.",
+      "Trailing big, Chris. An avant-garde performance.",
+      "Way back, Chris. Even your deficits are elite.",
+      "Down 30-plus, Chris. The most graceful deficit ever recorded.",
+      "Far back, Chris, giving the league a fighting chance next year.",
     ],
   },
   Andrew: {
@@ -923,6 +1266,11 @@ const TD_BLOWOUT: Lines = {
       "Andrew's lineup ran out of gas hours ago.",
       "Andrew's getting smoked. Somebody call Gamblers Anonymous.",
       "Andrew's getting embarrassed. The marker's due.",
+      "Andrew's getting obliterated. Bankrupt and bumper-less.",
+      "Andrew's down huge. Banned from the casino and the league.",
+      "Andrew's getting steamrolled. The engine's on fire.",
+      "Andrew's getting wiped out. Busted on 22.",
+      "Andrew's down 30-plus. The car got repo'd, the lineup too.",
     ],
     you: [
       "The house always wins, and today the house is everyone else.",
@@ -935,6 +1283,11 @@ const TD_BLOWOUT: Lines = {
       "Your lineup's in the junkyard.",
       "Blowout. 1-800-GAMBLER is open tonight.",
       "Getting mauled. You bet the house, and the house is gone.",
+      "Getting obliterated. Bankrupt and bumper-less.",
+      "Down huge. The casino's cutting you off.",
+      "Getting steamrolled. Your engine's on fire.",
+      "Getting wiped out. Busted on 22.",
+      "Blowout. The car's repo'd, the lineup too.",
     ],
   },
   Noah: {
@@ -949,6 +1302,11 @@ const TD_BLOWOUT: Lines = {
       "Noah's lineup belongs in the dynasty league's basement.",
       "Noah's getting smoked. Zachary is telling the whole family.",
       "Noah's getting embarrassed. Trust the process? No.",
+      "Noah's getting obliterated. Dynasty, disbanded.",
+      "Noah's down huge. Zachary's printing T-shirts.",
+      "Noah's getting steamrolled. The future is bleak too.",
+      "Noah's getting wiped out. Rebuild the rebuild of the rebuild.",
+      "Noah's down 30-plus. Zachary's calling Mom.",
     ],
     you: [
       "Even your dynasty team is embarrassed.",
@@ -961,6 +1319,11 @@ const TD_BLOWOUT: Lines = {
       "Your lineup is a teardown.",
       "Blowout. Zachary just texted the family.",
       "Getting mauled. Long term, you're still bad at this.",
+      "Getting obliterated. Dynasty, disbanded.",
+      "Down huge. Zachary's printing T-shirts.",
+      "Getting steamrolled. The future is bleak too.",
+      "Getting wiped out. Rebuild the rebuild of the rebuild.",
+      "Blowout. Zachary's calling Mom.",
     ],
   },
 };
@@ -975,13 +1338,35 @@ export function hashOf(s: string): number {
 }
 
 /**
- * A touchdown alert's roast, harsher the further behind (`margin`) whoever it's about is. `n` counts the
- * touchdowns this manager has heard about this week, from a starting point that changes every week: each
- * one moves a line down, so there's no repeat until the eleventh.
+ * Every touchdown roast about `manager`, behind `ahead` by `margin`: the usual ones for how far behind, with
+ * the ones about this matchup spread evenly through them. Same length at every margin, so taking them in
+ * turn never repeats one until the list runs out.
  */
-export function touchdownRoast(manager: string, about: "them" | "you", margin: number, n: number): string {
-  const lines = TD_ROASTS[tierOf(margin)][manager]?.[about];
-  return lines ? lines[n % lines.length] : "";
+export function roastsFor(manager: string, about: "them" | "you", margin: number, ahead?: string): string[] {
+  const usual = TD_ROASTS[tierOf(margin)][manager]?.[about] ?? [];
+  const special = (ahead && VS[manager]?.[ahead]?.[about]) || [];
+  const total = usual.length + special.length;
+  const at = new Set(special.map((_, i) => Math.floor((i * total) / special.length)));
+  const out: string[] = [];
+  let [u, s] = [0, 0];
+  for (let k = 0; k < total; k++) out.push(at.has(k) && s < special.length ? special[s++] : usual[u++]);
+  return out;
+}
+
+/**
+ * A touchdown alert's roast. `n` counts the touchdowns this manager has heard about this week, from a
+ * starting point that changes every week: each one moves a line down, so there's no repeat until the list
+ * (seventeen or more) runs out.
+ */
+export function touchdownRoast(
+  manager: string,
+  about: "them" | "you",
+  margin: number,
+  n: number,
+  ahead?: string,
+): string {
+  const lines = roastsFor(manager, about, margin, ahead);
+  return lines.length ? lines[n % lines.length] : "";
 }
 
 /** The end-of-week result's roast. */
