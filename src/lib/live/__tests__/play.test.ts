@@ -1,4 +1,14 @@
-import { bigPlayBetween, paceOf, playBetween, touchdownCounts } from "../play";
+import { bigPlayBetween, paceOf, playBetween, resultOf, touchdownCounts } from "../play";
+
+describe("resultOf", () => {
+  it("is above or below his projection once he's done, however close", () => {
+    expect(resultOf(12.9, 12.87)).toBe("over");
+    expect(resultOf(12.8, 12.87)).toBe("under");
+    expect(resultOf(0, 6)).toBe("under");
+    expect(resultOf(6, 6)).toBeNull();
+    expect(resultOf(6, null)).toBeNull();
+  });
+});
 
 describe("paceOf", () => {
   it("goes by the clock, not the whole projection", () => {

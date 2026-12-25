@@ -17,7 +17,7 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import { liveEntryOf } from "@/lib/beta/engine";
 import { liveNow } from "@/lib/beta/rules";
 import type { BetaPlayer } from "@/lib/beta/types";
-import { paceOf, playBetween, type BigPlay, type Pace, type Play, type Reading } from "@/lib/live/play";
+import { paceOf, playBetween, resultOf, type BigPlay, type Pace, type Play, type Reading } from "@/lib/live/play";
 import { scorerKey } from "@/lib/permalink";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useBeta } from "./BetaContext";
@@ -27,15 +27,19 @@ import { useBeta } from "./BetaContext";
 // points his row flashes green or red with what it was worth, and a 20-yard play gets a banner and a
 // touchdown gets a bigger one, with confetti.
 
-/** A player's game is on right now, and how he's doing against his projection so far. */
+/**
+ * Whether a player's game is on right now, and how he's doing against his projection so far. Once it's over
+ * `pace` is how he finished, so his points keep their color and it's clear he's played.
+ */
 export function useInGame() {
   const { state, live, pointsOf, projOf, leftOf } = useBeta();
   return (p: BetaPlayer | null): { on: boolean; pace: Pace | null } => {
-    const on = !!p && !!live && liveNow(state, live) && live.games[p.team]?.state === "in";
-    const points = on ? pointsOf(p) : null;
+    const game = p && live && liveNow(state, live) ? live.games[p.team] : undefined;
+    const on = game?.state === "in";
+    const points = p && (on || game?.state === "post") ? pointsOf(p) : null;
     // Started, but ESPN has no stats for the game yet: its zeros aren't real.
-    if (!on || points === null || live.games[p.team].unscored) return { on, pace: null };
-    return { on, pace: paceOf(points, projOf(p), leftOf(p)) };
+    if (!p || points === null || game?.unscored) return { on, pace: null };
+    return { on, pace: on ? paceOf(points, projOf(p), leftOf(p)) : resultOf(points, projOf(p)) };
   };
 }
 

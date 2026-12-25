@@ -18,6 +18,12 @@ export function paceOf(points: number, projected: number | null, left: number): 
   return ahead >= close ? "over" : ahead <= -close ? "under" : null;
 }
 
+/** The same once his game is over: above or below his projection, however close. Null only if he hit it exactly. */
+export function resultOf(points: number, projected: number | null): Pace | null {
+  if (projected === null || points === projected) return null;
+  return points > projected ? "over" : "under";
+}
+
 /** The touchdowns in a scoring line. "TD" by itself is a defense's. */
 export const TD_KINDS = ["Pass TD", "Rush TD", "Rec TD", "Ret TD", "TD"] as const;
 
