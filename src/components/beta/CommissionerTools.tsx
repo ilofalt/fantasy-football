@@ -52,7 +52,7 @@ export function RosterEditor() {
   );
   return (
     <>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Add, drop or move players on any team. Game locks don&apos;t apply. Players you take off go on waivers, and the
         change shows in Activity.
       </Typography>
@@ -148,11 +148,11 @@ export function UndoMoves() {
   const moves = state.log.filter((l) => l.undo && !l.undone);
   return (
     <>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Puts the players, FAAB and picks back where they were before that one move. It won&apos;t work if a player in it
         has moved again since. Only moves made after Dec 21, 2026 can be undone.
       </Typography>
-      {moves.length === 0 && <Typography color="text.secondary">Nothing to undo yet.</Typography>}
+      {moves.length === 0 && <Typography color="textSecondary">Nothing to undo yet.</Typography>}
       <Stack spacing={1} sx={{ width: "100%" }}>
         {moves.slice(0, all ? undefined : 8).map((l) => (
           <Stack
@@ -163,7 +163,7 @@ export function UndoMoves() {
           >
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2">{l.text}</Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 {new Date(l.at).toLocaleString([], {
                   month: "short",
                   day: "numeric",
@@ -206,7 +206,7 @@ export function NextSeason() {
   const valid = shown !== "" && Number.isInteger(n) && n >= 0 && n <= ACTIVE_SIZE;
   return (
     <>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Open keeper picks and each manager chooses on My Team. Starting the next season saves this one, keeps only the
         keepers, and resets records, FAAB and waiver order. After the live draft, add everyone&apos;s picks with Edit a
         roster.
@@ -261,7 +261,7 @@ export function NextSeason() {
         Start the {state.season + 1} season
       </Button>
       {!over && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="textSecondary">
           Opens once Week {LAST_WEEK} is final.
         </Typography>
       )}

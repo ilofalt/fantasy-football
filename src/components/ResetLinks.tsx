@@ -40,7 +40,7 @@ export default function ResetLinks() {
 
   return (
     <Stack spacing={1.5}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         For a manager who forgot their password. The link works once and lasts two days; setting a new password logs
         them out everywhere else.
       </Typography>

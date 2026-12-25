@@ -110,7 +110,7 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
       >
         {wins}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         {avg(align === "left" ? "pf" : "pa").toFixed(2)} avg
       </Typography>
     </Stack>
@@ -132,20 +132,23 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
         </Typography>
         <Permalink tab="rivalries" anchor={pairId(a, b)} label={`${a} vs. ${b}`} />
       </Stack>
-      <Stack direction="row" spacing={1.5} sx={{ mb: 3 }}>
+      <Stack direction="row" spacing={1.5} sx={{ mt: 0.75, mb: 3 }}>
         {select(a, "Manager", (v) => onChange(v, b), b)}
         {select(b, "Opponent", (v) => onChange(a, v), a)}
       </Stack>
 
       {n === 0 ? (
-        <Typography color="text.secondary">
+        <Typography color="textSecondary">
           {a} and {b} have never played each other.
         </Typography>
       ) : (
         <>
           <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start", mb: 2 }}>
             {side(a, h.overall.wins, "left")}
-            <Typography color="text.secondary" sx={{ pt: 13, fontWeight: 700 }}>
+            <Typography
+              color="textSecondary" // Level with the two win counts: past the picture and the name.
+              sx={{ pt: 15.5, fontWeight: 700 }}
+            >
               {h.overall.ties ? `${h.overall.ties} tie` : "–"}
             </Typography>
             {side(b, h.overall.losses, "right")}
@@ -169,7 +172,7 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
               const g = big[i];
               return (
                 <Box key={name} sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 1.5 }}>
-                  <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, lineHeight: 1.5 }}>
+                  <Typography variant="overline" color="textSecondary" sx={{ fontWeight: 700, lineHeight: 1.5 }}>
                     {name}&apos;s biggest win
                   </Typography>
                   {g ? (
@@ -178,7 +181,7 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
                       {g.type !== "regular" ? ` (${typeLabel(g)})` : ""}
                     </Typography>
                   ) : (
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="textSecondary">
                       Still looking for one.
                     </Typography>
                   )}
@@ -187,7 +190,7 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
             })}
           </Box>
 
-          <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+          <Typography variant="overline" color="textSecondary" sx={{ fontWeight: 700 }}>
             Every meeting
           </Typography>
           <Box
@@ -274,11 +277,11 @@ function RivalryCard({
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", my: 1 }}>
           <ManagerAvatar name={a} size={32} />
           <Typography sx={{ fontWeight: 700 }}>{a}</Typography>
-          <Typography color="text.secondary">vs.</Typography>
+          <Typography color="textSecondary">vs.</Typography>
           <Typography sx={{ fontWeight: 700 }}>{b}</Typography>
           <ManagerAvatar name={b} size={32} />
         </Stack>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {a} leads {recordText(h2h.overall)} · {detail}
         </Typography>
       </CardActionArea>
@@ -358,7 +361,7 @@ export default function Rivalries() {
         <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           Rivalries
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           Every game since 2022 — {allGames.length} of them, playoffs and Toilet Bowl included. Pick any two managers to
           see who really owns who.
         </Typography>
@@ -394,7 +397,7 @@ export default function Rivalries() {
                       <span>
                         <strong>{x}</strong> vs. <strong>{y}</strong>
                       </span>
-                      <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+                      <Typography component="span" variant="body2" color="textSecondary" sx={{ ml: 1 }}>
                         {lead}
                       </Typography>
                     </Button>
@@ -473,7 +476,7 @@ export default function Rivalries() {
               </Typography>
               <Permalink tab="rivalries" anchor="grid" label="the head-to-head grid" />
             </Stack>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
               Read across: the row manager&apos;s record against each column. Tap a cell for the full history.
             </Typography>
             <Box sx={{ overflowX: "auto", mx: { xs: -2, md: 0 } }}>

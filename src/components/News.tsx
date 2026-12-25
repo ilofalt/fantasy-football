@@ -28,7 +28,7 @@ export function ArticleCard({
       <Stack spacing={2}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
           <Chip size="small" label={article.category} color="primary" variant="outlined" />
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="textSecondary">
             {formatDate(article.date)}
           </Typography>
           <Permalink tab={tab} anchor={article.id} label={article.title} />
@@ -41,7 +41,7 @@ export function ArticleCard({
           >
             {article.title}
           </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
+          <Typography color="textSecondary" sx={{ mt: 1 }}>
             {article.dek}
           </Typography>
           {article.recapWeek !== undefined && <RecapLink week={article.recapWeek} />}
@@ -56,7 +56,7 @@ export function ArticleCard({
             {article.list.map((item) => (
               <Box component="li" key={item.label} sx={{ py: 1.5, borderBottom: 1, borderColor: "divider" }}>
                 <Typography sx={{ fontWeight: 600 }}>{item.label}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>
                   {item.detail}
                 </Typography>
               </Box>
@@ -85,7 +85,7 @@ export default function News() {
             ))}
           </Stack>
         ) : (
-          <Typography color="text.secondary">No stories yet. Check back after this week&apos;s games.</Typography>
+          <Typography color="textSecondary">No stories yet. Check back after this week&apos;s games.</Typography>
         )}
       </Container>
     </Box>

@@ -43,7 +43,7 @@ function Rules({ rules }: { rules: string[] }) {
   return (
     <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
       {rules.map((r) => (
-        <Typography component="li" key={r} variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+        <Typography component="li" key={r} variant="body2" color="textSecondary" sx={{ lineHeight: 1.7 }}>
           {r}
         </Typography>
       ))}

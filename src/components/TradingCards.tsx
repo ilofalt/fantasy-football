@@ -89,7 +89,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
           >
             {name}
           </Box>
-          <Box component="span" sx={{ display: "block", fontSize: "0.7rem", fontStyle: "italic", color: "#5b554a" }}>
+          <Box component="span" sx={{ display: "block", fontSize: "0.75rem", fontStyle: "italic", color: "#5b554a" }}>
             {text?.position}
           </Box>
         </Box>
@@ -97,7 +97,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
           component="span"
           sx={{ fontFamily: display, fontWeight: 700, color: "#b42318", whiteSpace: "nowrap", fontSize: "0.95rem" }}
         >
-          <Box component="span" sx={{ fontSize: "0.65rem", mr: 0.25 }}>
+          <Box component="span" sx={{ fontSize: "0.6875rem", mr: 0.25 }}>
             HP
           </Box>
           {Math.round(team.pointsFor)}
@@ -107,7 +107,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
       <Box
         sx={{
           position: "relative",
-          aspectRatio: "16 / 10",
+          aspectRatio: "5 / 4",
           borderRadius: 1,
           overflow: "hidden",
           border: "3px solid",
@@ -127,6 +127,8 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
               width: "100%",
               height: "100%",
               objectFit: "cover",
+              // The photos are square with the face near the top: keep the whole face in the frame.
+              objectPosition: "50% 45%",
               filter: rarity === "Bust" ? "grayscale(1) contrast(1.1)" : undefined,
             }}
           />
@@ -156,7 +158,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
             bgcolor: "rgba(0,0,0,0.65)",
             color: "#fff",
             fontFamily: display,
-            fontSize: "0.7rem",
+            fontSize: "0.75rem",
             letterSpacing: "0.08em",
           }}
         >
@@ -175,7 +177,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
             color: rarity === "Common" || rarity === "Bust" ? "#fff" : "#1c1a16",
             fontFamily: display,
             fontWeight: 700,
-            fontSize: "0.7rem",
+            fontSize: "0.75rem",
             letterSpacing: "0.1em",
             textTransform: "uppercase",
             boxShadow: "0 1px 2px rgba(0,0,0,0.4)",
@@ -194,7 +196,13 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
           <Box key={label} sx={{ bgcolor: "rgba(0,0,0,0.06)", borderRadius: 0.75, py: 0.4 }}>
             <Box
               component="span"
-              sx={{ display: "block", fontSize: "0.6rem", letterSpacing: "0.1em", color: "#5b554a", fontWeight: 700 }}
+              sx={{
+                display: "block",
+                fontSize: "0.6875rem",
+                letterSpacing: "0.08em",
+                color: "#5b554a",
+                fontWeight: 700,
+              }}
             >
               {label.toUpperCase()}
             </Box>
@@ -221,7 +229,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
               <Box
                 component="span"
                 sx={{
-                  fontSize: "0.6rem",
+                  fontSize: "0.6875rem",
                   fontWeight: 800,
                   letterSpacing: "0.08em",
                   color: "#fff",
@@ -240,7 +248,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
               {text.ability.text}
             </Box>
           </Box>
-          <Box component="span" sx={{ display: "block", fontSize: "0.72rem", lineHeight: 1.35 }}>
+          <Box component="span" sx={{ display: "block", fontSize: "0.75rem", lineHeight: 1.35 }}>
             <Box component="strong" sx={{ color: "#5b554a" }}>
               Weakness:{" "}
             </Box>
@@ -250,7 +258,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
             component="span"
             sx={{
               display: "block",
-              fontSize: "0.68rem",
+              fontSize: "0.75rem",
               fontStyle: "italic",
               color: "#5b554a",
               lineHeight: 1.35,
@@ -265,7 +273,7 @@ function Front({ team, rarity }: { team: SeededTeam; rarity: Rarity }) {
       )}
       <Stack
         direction="row"
-        sx={{ justifyContent: "space-between", fontSize: "0.6rem", color: "#7a7365", letterSpacing: "0.06em" }}
+        sx={{ justifyContent: "space-between", fontSize: "0.6875rem", color: "#5b554a", letterSpacing: "0.04em" }}
       >
         <span>LEAGUE 55635 · {SEASON} SERIES</span>
         <span>
@@ -332,7 +340,7 @@ function Back({ team }: { team: SeededTeam }) {
         sx={{
           mt: "auto !important",
           textAlign: "center",
-          fontSize: "0.65rem",
+          fontSize: "0.6875rem",
           letterSpacing: "0.1em",
           color: "rgba(255,255,255,0.7)",
         }}
@@ -498,7 +506,7 @@ export default function TradingCards() {
           </Typography>
           <Permalink tab="cards" anchor="cards" label="the trading cards" />
         </Stack>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           The complete {SEASON} set, numbered by current seed. The 1 seed is Legendary, the rest of the playoff field is
           Rare, and last place is a Bust. Tap a card to flip it for career stats.
         </Typography>

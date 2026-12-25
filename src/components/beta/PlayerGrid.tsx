@@ -40,13 +40,17 @@ let statsPromise: Promise<SeasonStats | null> | null = null;
 export function useStatValue() {
   const { espnIdOf, liveProjOf, pointsOf } = useBeta();
   const [stats, setStats] = useState<SeasonStats | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     // A failed load isn't kept: the next place that needs the stats asks again.
     statsPromise ??= loadSeasonStats().then((s) => {
       if (!s) statsPromise = null;
       return s;
     });
-    statsPromise.then(setStats);
+    statsPromise.then((s) => {
+      setStats(s);
+      setFailed(!s);
+    });
   }, []);
   const index = useMemo(() => new Map((stats?.columns ?? []).map((c, i) => [c, i])), [stats]);
   const value = useCallback(
@@ -78,7 +82,7 @@ export function useStatValue() {
     },
     [stats, index, espnIdOf, liveProjOf, pointsOf],
   );
-  return { value, loaded: stats !== null, season: stats?.season ?? 0 };
+  return { value, loaded: stats !== null, failed, season: stats?.season ?? 0 };
 }
 
 // --- Phone card ---------------------------------------------------------------------------
@@ -181,74 +185,74 @@ function PhoneRow({
   const big = value(p, key);
   const digits = key === "proj" || key === "fpts" || key === "fptsPerGame" || key === "wk" ? 2 : 0;
   return (
-    <Stack
-      direction="row"
-      spacing={0.75}
-      sx={{ alignItems: "center", px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}
-    >
-      <PlayerAvatar p={p} size={26} />
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, fontSize: "0.82rem", lineHeight: 1.25 }}>
-            <PlayerName p={p} />
+    <Box sx={{ px: 1, py: 0.625, borderBottom: 1, borderColor: "divider" }}>
+      <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+        <PlayerAvatar p={p} size={26} />
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+            <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, fontSize: "0.82rem", lineHeight: 1.25 }}>
+              <PlayerName p={p} />
+            </Typography>
+            <InjuryTag p={p} short="always" />
+          </Stack>
+          <Typography color="textSecondary" sx={{ display: "block", fontSize: "0.75rem", lineHeight: 1.3 }}>
+            {p.pos} · {p.team}
+            {/* The Add or Claim button already says these two, and his season points need the room. */}
+            {status === "FA" || status === "Waivers" ? "" : ` · ${status}`}
+            {key !== "fpts" && value(p, "fpts") !== null ? ` · ${fmt(value(p, "fpts"), 2)} FPTS` : ""}
           </Typography>
-          <InjuryTag p={p} />
-        </Stack>
-        <Typography noWrap color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3 }}>
-          {p.pos} · {p.team} · {status}
-          {key !== "fpts" && value(p, "fpts") !== null ? ` · ${fmt(value(p, "fpts"), 2)} FPTS` : ""}
-        </Typography>
-        {lines.length > 0 && (
+        </Box>
+        {/* The number the list is sorted by. */}
+        <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
           <Typography
-            noWrap
-            color="text.secondary"
-            sx={{ display: "block", fontSize: "0.68rem", lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}
+            sx={{
+              fontWeight: 700,
+              fontSize: "0.85rem",
+              lineHeight: 1.15,
+              color: big === null ? "text.secondary" : undefined,
+            }}
           >
-            {lines.map((l, li) => (
-              <Box component="span" key={l.group}>
-                {li > 0 ? " | " : ""}
-                <Box component="span" sx={{ fontWeight: 700 }}>
-                  {GROUP_SHORT[l.group] ?? l.group}
-                </Box>{" "}
-                {l.parts.map((x, i) => (
-                  <Box
-                    component="span"
-                    key={x.id}
-                    sx={x.id === sortKey || x.of === sortKey ? { fontWeight: 700, color: "primary.main" } : undefined}
-                  >
-                    {i > 0 ? " · " : ""}
-                    {x.text}
-                  </Box>
-                ))}
-              </Box>
-            ))}
+            {key === "wk" ? (
+              <StatsPoints points={big} stats={statsOf(p)}>
+                {fmt(big, digits)}
+              </StatsPoints>
+            ) : (
+              fmt(big, digits)
+            )}
           </Typography>
-        )}
-      </Box>
-      {/* The number the list is sorted by. */}
-      <Box sx={{ flexShrink: 0, minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+          <Typography noWrap color="textSecondary" sx={{ fontSize: "0.6875rem", lineHeight: 1.1, maxWidth: 60 }}>
+            {sortLabel}
+          </Typography>
+        </Box>
+        <Box sx={{ flexShrink: 0 }}>{actions}</Box>
+      </Stack>
+      {/* The whole width of the row, so a quarterback's passing and rushing fit. */}
+      {lines.length > 0 && (
         <Typography
-          sx={{
-            fontWeight: 700,
-            fontSize: "0.85rem",
-            lineHeight: 1.15,
-            color: big === null ? "text.secondary" : undefined,
-          }}
+          color="textSecondary"
+          sx={{ display: "block", fontSize: "0.75rem", lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}
         >
-          {key === "wk" ? (
-            <StatsPoints points={big} stats={statsOf(p)}>
-              {fmt(big, digits)}
-            </StatsPoints>
-          ) : (
-            fmt(big, digits)
-          )}
+          {lines.map((l) => (
+            // Each kind of stat on its own line.
+            <Box component="span" key={l.group} sx={{ display: "block" }}>
+              <Box component="span" sx={{ fontWeight: 700 }}>
+                {GROUP_SHORT[l.group] ?? l.group}
+              </Box>{" "}
+              {l.parts.map((x, i) => (
+                <Box
+                  component="span"
+                  key={x.id}
+                  sx={x.id === sortKey || x.of === sortKey ? { fontWeight: 700, color: "primary.main" } : undefined}
+                >
+                  {i > 0 ? " · " : ""}
+                  {x.text}
+                </Box>
+              ))}
+            </Box>
+          ))}
         </Typography>
-        <Typography noWrap color="text.secondary" sx={{ fontSize: "0.6rem", lineHeight: 1.1, maxWidth: 56 }}>
-          {sortLabel}
-        </Typography>
-      </Box>
-      <Box sx={{ flexShrink: 0 }}>{actions}</Box>
-    </Stack>
+      )}
+    </Box>
   );
 }
 
@@ -329,7 +333,7 @@ export default function PlayerGrid({
           title="Players"
           action={
             <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>
-              <Typography sx={{ fontSize: "0.68rem", color: "text.secondary" }}>Sort</Typography>
+              <Typography sx={{ fontSize: "0.75rem", color: "text.secondary" }}>Sort</Typography>
               <Select
                 variant="standard"
                 disableUnderline
@@ -337,7 +341,7 @@ export default function PlayerGrid({
                 onChange={(e) => e.target.value !== sortKey && onSort(e.target.value)}
                 inputProps={{ "aria-label": "Sort by" }}
                 renderValue={(v) => (v === "name" ? "Name" : (cols.find((c) => c.id === v)?.label ?? v))}
-                sx={{ fontSize: "0.72rem", fontWeight: 700, "& .MuiSelect-select": { py: 0, pr: "18px !important" } }}
+                sx={{ fontSize: "0.75rem", fontWeight: 700, "& .MuiSelect-select": { py: 0, pr: "18px !important" } }}
               >
                 <MenuItem value="name" dense>
                   Name
@@ -354,7 +358,7 @@ export default function PlayerGrid({
                   sortDir === "desc" ? "Highest first: tap for lowest first" : "Lowest first: tap for highest first"
                 }
                 onClick={() => onSort(sortKey)}
-                sx={{ p: 0.25 }}
+                sx={{ width: 36, height: 36, my: -1 }}
               >
                 {sortDir === "desc" ? (
                   <ArrowDownwardIcon sx={{ fontSize: 14 }} />
@@ -479,7 +483,7 @@ export default function PlayerGrid({
                         </Typography>
                         <InjuryTag p={p} />
                       </Stack>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" color="textSecondary">
                         {p.pos} · {p.team} · {status(p)}
                       </Typography>
                     </Box>

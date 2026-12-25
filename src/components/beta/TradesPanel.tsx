@@ -147,7 +147,7 @@ function SendsBox({
         sx={{ px: 1.5, py: 0.75, bgcolor: "action.hover", justifyContent: "space-between", alignItems: "baseline" }}
       >
         <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{m === me ? "You send" : `${m} sends`}</Typography>
-        <Typography color="text.secondary" sx={{ fontSize: "0.75rem" }}>
+        <Typography color="textSecondary" sx={{ fontSize: "0.75rem" }}>
           {activeCount(team)}/{rulesOf(state).activeSize} active · ${team.faab} FAAB
         </Typography>
       </Stack>
@@ -163,7 +163,7 @@ function SendsBox({
                       width: 40,
                       flexShrink: 0,
                       textAlign: "center",
-                      fontSize: "0.68rem",
+                      fontSize: "0.75rem",
                       fontWeight: 700,
                       py: 0.25,
                       borderRadius: 2,
@@ -179,7 +179,7 @@ function SendsBox({
                 <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.85rem" }}>
                   {l.name}
                 </Typography>
-                <Typography noWrap color="text.secondary" sx={{ fontSize: "0.7rem" }}>
+                <Typography noWrap color="textSecondary" sx={{ fontSize: "0.75rem" }}>
                   {l.meta}
                 </Typography>
               </Box>
@@ -200,7 +200,7 @@ function SendsBox({
                 </TextField>
               ) : (
                 <Typography
-                  color="text.secondary"
+                  color="textSecondary"
                   sx={{ fontSize: "0.75rem", flexShrink: 0, display: "flex", alignItems: "center", gap: 0.25 }}
                 >
                   <ArrowForwardIcon sx={{ fontSize: 14 }} /> {youOr(it.to, me)}
@@ -349,8 +349,8 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
   const others = Object.keys(state.teams).filter((m) => m !== me && !knockedOut(state, m));
   return (
     // Three teams side by side need the extra width.
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth={three ? "lg" : "md"}>
-      <DialogTitle sx={{ pb: 1 }}>
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth={three ? "lg" : "md"} aria-labelledby="trade-title">
+      <DialogTitle id="trade-title" sx={{ pb: 1 }}>
         {initial?.counterOf ? "Counter-offer" : three ? "Propose a three-way trade" : "Propose a trade"}
       </DialogTitle>
       <DialogContent>
@@ -450,7 +450,7 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
             onChange={(e) => setNote(e.target.value)}
             slotProps={{ htmlInput: { maxLength: MAX_TRADE_MESSAGE } }}
           />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {initial?.counterOf ? "Sending this turns down the offer you're countering. " : ""}
             {three ? "Both other teams have to accept. " : ""}
             {state.settings.tradeReviewHours > 0
@@ -488,8 +488,8 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
   const need = overAfter(state, trade, me, []);
   const still = waitingOn(trade).filter((m) => m !== me);
   return (
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="accept-title">
+      <DialogTitle id="accept-title">
         Accept {trade.from}&apos;s {parties.length > 2 ? "three-way trade" : "offer"}
       </DialogTitle>
       <DialogContent>
@@ -512,7 +512,7 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
           )}
           <TradeAnalyzer me={me} parties={parties} legs={legs} />
           {still.length > 0 && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {and(still)} still {still.length > 1 ? "have" : "has"} to accept before it goes through.
             </Typography>
           )}
@@ -578,7 +578,7 @@ function TradeThread({ t, me }: { t: BetaTrade; me: string }) {
               <strong>{youOr(m.manager, me)}</strong>
               {m.kind === "counter" ? " countered" : m.kind === "reject" ? " turned it down" : ""}
               {m.text ? `${m.kind ? ": " : " "}${m.text}` : m.kind ? "." : ""}
-              <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+              <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 0.75 }}>
                 {when(m.at)}
               </Typography>
             </Typography>
@@ -639,8 +639,8 @@ function RejectDialog({ trade, backOut, onClose }: { trade: BetaTrade; backOut: 
   const { run, busy } = useBeta();
   const [reason, setReason] = useState("");
   return (
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="decline-title">
+      <DialogTitle id="decline-title">
         {backOut
           ? "Back out of this trade?"
           : `Turn down ${trade.from}'s ${partiesOf(trade).length > 2 ? "three-way trade" : "offer"}?`}
@@ -648,7 +648,7 @@ function RejectDialog({ trade, backOut, onClose }: { trade: BetaTrade; backOut: 
       <DialogContent>
         <Stack spacing={1.5} sx={{ pt: 1 }}>
           {backOut && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               It&apos;s turned down for everyone.
             </Typography>
           )}
@@ -763,7 +763,7 @@ export default function TradesPanel() {
             label={STATUS[t.status]}
             color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"}
           />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {when(t.createdAt)}
           </Typography>
         </Stack>
@@ -774,12 +774,12 @@ export default function TradesPanel() {
         </Stack>
         {t.status === "proposed" && <Replies t={t} me={me} />}
         {t.reason && !(t.status === "rejected" && t.reason.startsWith("Countered")) && (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t.reason}
           </Typography>
         )}
         {t.status === "review" && t.reviewUntil && (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             Goes through {when(t.reviewUntil)} unless the commissioner rejects it.
           </Typography>
         )}
@@ -849,7 +849,7 @@ export default function TradesPanel() {
     <Stack spacing={1.5}>
       {/* No trade deadline in the beta: trades are open all season. */}
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ fontSize: bodyText }}>
+        <Typography variant="body2" color="textSecondary" sx={{ fontSize: bodyText }}>
           Trade with one team, or bring in a third.
         </Typography>
         <Button

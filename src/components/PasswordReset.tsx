@@ -70,9 +70,11 @@ export default function PasswordReset() {
   }
 
   return (
-    <ResponsiveDialog open onClose={close} fullWidth maxWidth="xs">
+    <ResponsiveDialog open onClose={close} fullWidth maxWidth="xs" aria-labelledby="reset-title">
       <form onSubmit={submit}>
-        <DialogTitle>{done ? "You're all set" : manager ? `New password for ${manager}` : "Reset link"}</DialogTitle>
+        <DialogTitle id="reset-title">
+          {done ? "You're all set" : manager ? `New password for ${manager}` : "Reset link"}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}

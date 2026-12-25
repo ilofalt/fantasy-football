@@ -437,7 +437,7 @@ function Big({ play }: { play: BigPlay }) {
       </Typography>
       <Typography
         component="span"
-        sx={{ fontWeight: 800, fontSize: { xs: "0.72rem", sm: "0.85rem" }, fontVariantNumeric: "tabular-nums" }}
+        sx={{ fontWeight: 800, fontSize: { xs: "0.75rem", sm: "0.85rem" }, fontVariantNumeric: "tabular-nums" }}
       >
         +{play.points} pts
       </Typography>
@@ -473,7 +473,7 @@ export function PlayDelta({
         zIndex: 2,
         px: 0.5,
         borderRadius: 1,
-        fontSize: "0.7rem",
+        fontSize: "0.75rem",
         fontWeight: 800,
         lineHeight: 1.4,
         whiteSpace: "nowrap",

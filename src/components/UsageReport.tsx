@@ -56,7 +56,7 @@ function Two({ top, bottom }: { top: string; bottom: string }) {
 }
 
 function SiteTable({ rows, now, timeZone, label }: { rows: UsageRow[]; now: number; timeZone: string; label: string }) {
-  if (!rows.length) return <Typography color="text.secondary">Nobody yet.</Typography>;
+  if (!rows.length) return <Typography color="textSecondary">Nobody yet.</Typography>;
   return (
     <Box sx={{ overflowX: "auto" }}>
       <Table size="small" aria-label={label}>
@@ -138,7 +138,7 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
   useEffect(load, [load]);
 
   if (error) return <Typography color="error">{error}</Typography>;
-  if (!report) return <Typography color="text.secondary">Loading…</Typography>;
+  if (!report) return <Typography color="textSecondary">Loading…</Typography>;
 
   const { accounts, timeZone } = report;
   const withAccount = accounts.filter((a) => a.hasAccount);
@@ -151,7 +151,7 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
   return (
     <Box sx={{ width: "100%" }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {report.since ? `Counting since ${dayLabel(report.since)}.` : "Nothing counted yet."} Today is{" "}
           {dayLabel(report.today)} (Mountain time). A visit is a page load; time is minutes with a page open and on
           screen.
@@ -162,7 +162,7 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
       </Stack>
 
       <Heading>Accounts</Heading>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         {withAccount.length} of {accounts.length} managers have an account.
         {noAccount.length ? ` No account: ${noAccount.join(", ")}.` : ""}
       </Typography>
@@ -196,7 +196,7 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
       </Box>
 
       <Heading>League site</Heading>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         Open to anyone with the link; an account adds the SportsBook, Suggestion Box and votes. Visits without logging
         in can&apos;t be told apart, so they&apos;re one row.
         {neverMain.length ? ` Has an account but hasn't visited logged in: ${neverMain.join(", ")}.` : ""}
@@ -204,7 +204,7 @@ export default function UsageReport({ second = false }: { second?: boolean }) {
       <SiteTable rows={report.main} now={now} timeZone={timeZone} label="League site usage" />
 
       <Heading>Beta</Heading>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         Any manager with an account can open it ({withAccount.length}).
         {neverBeta.length ? ` Hasn't opened it: ${neverBeta.join(", ")}.` : ""}
       </Typography>

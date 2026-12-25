@@ -96,7 +96,7 @@ function AwardCard({ card }: { card: ReportCard }) {
         </Typography>
         <Permalink tab="report" anchor={card.id} label={card.title} />
       </Stack>
-      <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ lineHeight: 1.6 }}>
         {card.text}
       </Typography>
       <Box sx={{ mt: "auto", pt: 0.5 }}>
@@ -114,12 +114,12 @@ function AwardCard({ card }: { card: ReportCard }) {
               <Typography sx={{ fontWeight: 700 }}>{card.player.name}</Typography>
               <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mt: 0.25 }}>
                 <TeamLogo manager={card.manager} logoUrl={card.logoUrl} size={18} />
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="textSecondary">
                   {card.player.position} · {card.player.nflTeam} · {card.manager}
                 </Typography>
               </Stack>
               {card.player.statLine && (
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                <Typography variant="caption" color="textSecondary" sx={{ display: "block", mt: 0.5 }}>
                   {card.player.statLine}
                 </Typography>
               )}
@@ -167,7 +167,7 @@ export default function WeeklyReport() {
             </Stack>
           )}
         </Stack>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           The weekly report is ready to view! Awards are computed from every team&apos;s lineup. A perfect lineup is the
           best possible starting lineup from a team&apos;s roster that week, IR excluded.
         </Typography>
@@ -185,7 +185,7 @@ export default function WeeklyReport() {
             </Typography>
             <Permalink tab="report" anchor="lineup-efficiency" label="lineup efficiency" />
           </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
             How close each manager came to their perfect lineup, and the points they left on the bench.
           </Typography>
           <Box
@@ -220,7 +220,7 @@ export default function WeeklyReport() {
                       <Box>
                         {l.manager}
                         {l.shouldHaveStarted.length > 0 && (
-                          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                          <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
                             Should&apos;ve started {l.shouldHaveStarted.map((p) => p.name).join(", ")}
                           </Typography>
                         )}

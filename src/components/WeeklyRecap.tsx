@@ -288,7 +288,7 @@ function StoryGif({ link }: { link: string }) {
           target="_blank"
           rel="noopener noreferrer"
           variant="caption"
-          color="text.secondary"
+          color="textSecondary"
           underline="hover"
         >
           via GIPHY
@@ -385,7 +385,7 @@ function RecapBody({
           </Stack>
           {story && story.mistakes.length > 0 && (
             <Box>
-              <Typography variant="overline" color="text.secondary" component="h3">
+              <Typography variant="overline" color="textSecondary" component="h3">
                 {story.filmRoomTitle ?? "Film room: what went wrong"}
               </Typography>
               <Stack component="ul" spacing={1.25} sx={{ listStyle: "none", p: 0, m: 0, mt: 0.5 }}>
@@ -416,7 +416,7 @@ function RecapBody({
               borderColor: "divider",
             }}
           >
-            <Typography variant="body2" color="text.secondary" sx={{ pt: 1 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ pt: 1 }}>
               {row && `Now ${row.wins}-${row.losses}${row.ties ? `-${row.ties}` : ""} (${row.streak})`}
               {row && next && " · "}
               {next && `Week ${currentMatchups.week}: vs ${next}`}

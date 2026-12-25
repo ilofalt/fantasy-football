@@ -21,7 +21,7 @@ export default function WinBar({ a, b, chance, me }: { a: string; b: string; cha
         <Typography variant="caption" sx={{ fontWeight: 700, color: left ?? undefined }}>
           {pct}%
         </Typography>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="textSecondary">
           Win probability
         </Typography>
         <Typography variant="caption" sx={{ fontWeight: 700, color: right ?? undefined }}>

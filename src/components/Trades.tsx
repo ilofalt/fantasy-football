@@ -70,7 +70,7 @@ function TradeList({ list }: { list: Trade[] }) {
         </Typography>
         <Permalink tab="trades" anchor="all-trades" label="the list of trades" />
       </Stack>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         Newest first. &quot;Worth it&quot; is whether it won him games, from If this trade never happened. Tap one for
         the full write-up.
       </Typography>
@@ -96,11 +96,11 @@ function TradeList({ list }: { list: Trade[] }) {
                   <Typography className="trade-name" sx={{ fontWeight: 600, color: "primary.main" }}>
                     {a.manager} ↔ {b.manager}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+                  <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: "nowrap" }}>
                     {shortDate(t.date)}
                   </Typography>
                 </Stack>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {ahead
                     ? `${ahead.manager} ahead on points, ${formatPoints(Math.max(ta, tb))} to ${formatPoints(Math.min(ta, tb))}`
                     : "Even on points"}
@@ -166,7 +166,7 @@ function SideColumn({ side, winning, record }: { side: TradeSide; winning: boole
       </Stack>
       <Typography
         variant="caption"
-        color="text.secondary"
+        color="textSecondary"
         component="p"
         data-testid="side-record"
         sx={{ mt: -1, mb: 1.5 }}
@@ -180,7 +180,7 @@ function SideColumn({ side, winning, record }: { side: TradeSide; winning: boole
               <Typography variant="body2" sx={{ fontWeight: 500 }}>
                 {player.name}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 {player.position}
                 {player.note && ` · ${player.note}`}
               </Typography>
@@ -207,7 +207,7 @@ function TradeCard({ trade }: { trade: Trade }) {
             color={trade.verdict ? "primary" : "default"}
             label={trade.verdict ? `${trade.verdict} winning` : "Too close to call"}
           />
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="textSecondary">
             Traded {formatDate(trade.date)} · points counted {weeksLabel(trade.weeksCounted)}
           </Typography>
           <Permalink tab="trades" anchor={trade.id} label={`${a.manager} and ${b.manager} trade`} />
@@ -243,11 +243,11 @@ export default function Trades() {
           <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
             Track Trades
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             Updated {TRADES_UPDATED}
           </Typography>
         </Stack>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           Every trade this season, scored by the fantasy points each side&apos;s players have put up since the deal.
           Byes and games not yet played count as zero. Under each one: if it never happened, each team&apos;s lineup
           rebuilt week by week without it. The players he gave up are back and start where Yahoo projected them higher;
@@ -256,7 +256,7 @@ export default function Trades() {
         </Typography>
 
         {trades.length === 0 ? (
-          <Typography color="text.secondary">No trades yet this season.</Typography>
+          <Typography color="textSecondary">No trades yet this season.</Typography>
         ) : (
           <Stack spacing={3}>
             <TradeList list={trades} />
@@ -267,7 +267,7 @@ export default function Trades() {
                 </Typography>
                 <Permalink tab="trades" anchor="trade-leaderboard" label="the trade leaderboard" />
               </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
                 Net points across all of a manager&apos;s trades: points received minus points given up. Under it, the
                 regular-season games his trades won him minus the ones they cost him.
               </Typography>
@@ -288,11 +288,11 @@ export default function Trades() {
                     <Box sx={{ minWidth: 0 }}>
                       <Typography>
                         {row.manager}{" "}
-                        <Typography component="span" variant="body2" color="text.secondary">
+                        <Typography component="span" variant="body2" color="textSecondary">
                           · {row.trades} {row.trades === 1 ? "trade" : "trades"}
                         </Typography>
                       </Typography>
-                      <Typography variant="caption" component="p" color="text.secondary">
+                      <Typography variant="caption" component="p" color="textSecondary">
                         {trades
                           .filter((t) => t.sides.some((s) => s.manager === row.manager))
                           .map((t, i) => {

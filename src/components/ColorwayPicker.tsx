@@ -128,7 +128,9 @@ export default function ColorwayPicker() {
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{ list: { "aria-label": "Colors", dense: true } }}
       >
-        <ListSubheader sx={{ lineHeight: 2.5, bgcolor: "transparent" }}>Colors</ListSubheader>
+        <ListSubheader role="presentation" sx={{ lineHeight: 2.5, bgcolor: "transparent" }}>
+          Colors
+        </ListSubheader>
         {item(
           AUTO,
           "Match my phone",

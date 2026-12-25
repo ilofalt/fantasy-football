@@ -78,7 +78,7 @@ export function TradeAnalyzer({
           </Box>
         </Typography>
       ))}
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
         {verdict} Uses this week&apos;s projections only; picks and FAAB aren&apos;t counted.
       </Typography>
     </Box>
@@ -142,7 +142,7 @@ export function TradeBlock({
                     size="small"
                     variant="outlined"
                     onClick={() => onOffer(m, id)}
-                    sx={{ py: 0, fontSize: "0.72rem" }}
+                    sx={{ py: 0, fontSize: "0.75rem" }}
                   >
                     Make an offer
                   </Button>

@@ -248,7 +248,7 @@ function ReactDialog({
           onChange={(e) => setText(e.target.value.slice(0, MAX_CHAT_TEXT))}
           slotProps={{ htmlInput: { maxLength: MAX_CHAT_TEXT } }}
         />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1, minHeight: "1.4em", fontSize: bodyText }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1, minHeight: "1.4em", fontSize: bodyText }}>
           {preview ? (
             <>
               Posts to the league chat
@@ -285,7 +285,7 @@ function ReactDialog({
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontSize: bodyText }}>
                       <strong>{m.manager}</strong> {reactionOf(m.reaction)?.emoji ?? ""}
-                      <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+                      <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 0.75 }}>
                         {dayLabel(m.at)} {time(m.at)}
                       </Typography>
                     </Typography>
@@ -332,7 +332,7 @@ function StoryCard({ news }: { news: NonNullable<ChatTarget["news"]> }) {
         maxWidth: 520,
       }}
     >
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
         📰 News{Number.isNaN(t) ? "" : ` · ${dayLabel(t)}`}
       </Typography>
       <Typography variant="body2" sx={{ fontSize: bodyText, fontWeight: 700, overflowWrap: "anywhere" }}>
@@ -341,7 +341,7 @@ function StoryCard({ news }: { news: NonNullable<ChatTarget["news"]> }) {
       {news.body && (
         <Typography
           variant="body2"
-          color="text.secondary"
+          color="textSecondary"
           sx={{ mt: 0.25, fontSize: bodyText, overflowWrap: "anywhere" }}
         >
           {news.body}
@@ -552,7 +552,7 @@ function MessageReactions({
         <Typography
           sx={{
             fontWeight: 700,
-            fontSize: "0.72rem",
+            fontSize: "0.75rem",
             textTransform: "uppercase",
             letterSpacing: "0.04em",
             color: "text.secondary",
@@ -668,7 +668,7 @@ function Message({
         {first && (
           <Typography variant="body2" sx={{ fontWeight: 700, fontSize: bodyText }}>
             {m.manager}
-            <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75, fontWeight: 400 }}>
+            <Typography component="span" variant="caption" color="textSecondary" sx={{ ml: 0.75, fontWeight: 400 }}>
               {time(m.at)}
             </Typography>
           </Typography>
@@ -717,7 +717,7 @@ function Message({
           </Typography>
         )}
         {sending && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
             Sending…
           </Typography>
         )}
@@ -798,7 +798,7 @@ function TradeCard({ t }: { t: BetaTrade }) {
             size="small"
             label={STATUS[t.status]}
             color={t.status === "review" ? "warning" : "default"}
-            sx={{ height: 20, fontSize: "0.7rem" }}
+            sx={{ height: 20, fontSize: "0.75rem" }}
           />
         )}
       </Stack>
@@ -808,7 +808,7 @@ function TradeCard({ t }: { t: BetaTrade }) {
         ))}
       </Stack>
       {t.note && (
-        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic", mt: 0.5, fontSize: bodyText }}>
+        <Typography variant="body2" color="textSecondary" sx={{ fontStyle: "italic", mt: 0.5, fontSize: bodyText }}>
           “{t.note}” — {t.from}
         </Typography>
       )}
@@ -825,7 +825,7 @@ function TradeDone({ t, at }: { t: BetaTrade; at: number }) {
     <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start", px: { xs: 0.5, sm: 1 }, pt: 1, pb: 0.25 }}>
       <Box sx={{ width: 34, flexShrink: 0 }} />
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="textSecondary">
           {time(at)}
         </Typography>
         <TradeCard t={t} />
@@ -1045,7 +1045,7 @@ export default function BetaChat() {
                 {newDay && (
                   <Typography
                     variant="caption"
-                    color="text.secondary"
+                    color="textSecondary"
                     sx={{
                       display: "block",
                       textAlign: "center",
@@ -1053,7 +1053,7 @@ export default function BetaChat() {
                       my: 1.5,
                       textTransform: "uppercase",
                       letterSpacing: "0.04em",
-                      fontSize: "0.7rem",
+                      fontSize: "0.75rem",
                     }}
                   >
                     {dayLabel(e.at)}
@@ -1125,7 +1125,7 @@ export default function BetaChat() {
             multiline
             maxRows={4}
             size="small"
-            placeholder="Message the league (@ to mention someone)"
+            placeholder="Message the league"
             aria-label="Message the league"
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, MAX_CHAT_TEXT))}

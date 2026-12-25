@@ -20,19 +20,58 @@ export function injuryLabel(p: BetaPlayer, injuryOf: ReturnType<typeof useBeta>[
   return i && !HEALTHY.test(i.status.trim()) ? `${i.status}${i.detail ? ` · ${i.detail}` : ""}` : null;
 }
 
-export function InjuryTag({ p }: { p: BetaPlayer }) {
+/** The letters Yahoo and Sleeper use beside a name, where there's no room for the word. */
+export function injuryShort(status: string): string {
+  const s = status.trim().toLowerCase();
+  if (/injured reserve|^ir\b/.test(s)) return "IR";
+  if (/pup|physically/.test(s)) return "PUP";
+  if (/suspen/.test(s)) return "SUS";
+  if (/day.to.day/.test(s)) return "DTD";
+  if (/^(questionable|doubtful|out)/.test(s)) return s[0].toUpperCase();
+  return status.trim();
+}
+
+/** `short` is just the letters ("Q", "IR") on phones, or on every screen with "always". */
+export function InjuryTag({ p, short }: { p: BetaPlayer; short?: true | "always" }) {
   const { injuryOf } = useBeta();
   const i = injuryOf(p);
   if (!i || HEALTHY.test(i.status.trim())) return null;
-  return (
+  const serious = SERIOUS.test(i.status);
+  const detail = [i.detail, i.comment].filter(Boolean).join(" · ");
+  const chip = (
     <Chip
       size="small"
-      color={SERIOUS.test(i.status) ? "error" : "warning"}
+      color={serious ? "error" : "warning"}
       variant="outlined"
       label={i.status}
-      title={[i.detail, i.comment].filter(Boolean).join(" · ") || undefined}
-      sx={{ height: 20, fontSize: "0.7rem" }}
+      title={detail || undefined}
+      sx={{ height: 20, fontSize: "0.75rem", display: short ? { xs: "none", sm: "inline-flex" } : undefined }}
     />
+  );
+  if (!short) return chip;
+  return (
+    <>
+      <Box
+        component="span"
+        role="img"
+        aria-label={i.status}
+        title={[i.status, detail].filter(Boolean).join(" · ")}
+        sx={{
+          display: short === "always" ? "inline-block" : { xs: "inline-block", sm: "none" },
+          flexShrink: 0,
+          px: 0.5,
+          borderRadius: 0.5,
+          fontSize: "0.6875rem",
+          fontWeight: 800,
+          lineHeight: "15px",
+          bgcolor: serious ? "error.main" : "warning.main",
+          color: serious ? "error.contrastText" : "warning.contrastText",
+        }}
+      >
+        {injuryShort(i.status)}
+      </Box>
+      {short !== "always" && chip}
+    </>
   );
 }
 
@@ -66,7 +105,7 @@ export function NewsList({ p, items }: { p: BetaPlayer; items: NewsItem[] }) {
             bgcolor: "action.hover",
           }}
         >
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 700 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: "block", fontWeight: 700 }}>
             {when(n.published)}
           </Typography>
           <Typography variant="body2" sx={{ fontWeight: 700 }}>

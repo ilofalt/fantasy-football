@@ -22,6 +22,8 @@ const shared = {
     borderRadius: 12,
   },
   components: {
+    // Space between items is a gap, not a margin on each: rows that wrap line up at the left edge.
+    MuiStack: { defaultProps: { useFlexGap: true } },
     MuiTabs: {
       styleOverrides: {
         // The selected tab is marked with the yellow first-down line.
@@ -84,9 +86,10 @@ export const COLORWAYS: Colorway[] = [
     palette: {
       primary: { main: "#1d5fd6" },
       secondary: { main: "#1b6e3a" },
-      success: { main: "#1b7a3e" },
-      error: { main: "#c62828" },
-      warning: { main: "#b25e00" },
+      // Dark enough to read as small text on the page and on the tint behind a player whose game is on.
+      success: { main: "#176c36" },
+      error: { main: "#b71c1c" },
+      warning: { main: "#9a5100" },
       background: { default: "#f4f6f8", paper: "#ffffff" },
       text: { primary: "#111a22", secondary: "#566370" },
       divider: "#e1e6ec",
@@ -156,9 +159,10 @@ export const COLORWAYS: Colorway[] = [
     palette: {
       primary: { main: "#1e7a46" },
       secondary: { main: "#b8860b" },
-      success: { main: "#1b7a3e" },
-      error: { main: "#c62828" },
-      warning: { main: "#b25e00" },
+      // Dark enough to read as small text on the page and on the tint behind a player whose game is on.
+      success: { main: "#176c36" },
+      error: { main: "#b71c1c" },
+      warning: { main: "#9a5100" },
       info: { main: "#1565c0" },
       background: { default: "#eef4ee", paper: "#ffffff" },
       text: { primary: "#10201a", secondary: "#4f6358" },
@@ -174,9 +178,9 @@ export const COLORWAYS: Colorway[] = [
     palette: {
       primary: { main: "#1f3a68" },
       secondary: { main: "#a12b2f" },
-      success: { main: "#2f7a3f" },
+      success: { main: "#256a34" },
       error: { main: "#b3261e" },
-      warning: { main: "#9a5b00" },
+      warning: { main: "#8a5000" },
       info: { main: "#1f5fa8" },
       background: { default: "#f3ecdf", paper: "#fffaf1" },
       text: { primary: "#2a2018", secondary: "#6b5b4a" },

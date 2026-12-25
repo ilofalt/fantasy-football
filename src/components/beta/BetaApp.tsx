@@ -468,8 +468,8 @@ function Body({ header }: { header?: ReactNode }) {
   useEffect(() => {
     document
       .querySelector('[role="tablist"] [aria-selected="true"].MuiChip-root')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [current]);
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [current, ready, loaded, state]);
 
   function select(next: TabId) {
     const sec = navOf(next);
@@ -544,9 +544,10 @@ function Body({ header }: { header?: ReactNode }) {
           top: 0,
           zIndex: "appBar",
           bgcolor: "background.paper",
-          borderBottom: { xs: 2, sm: 3 },
-          // The brand green (blue is for buttons in the beta's colors).
-          borderColor: "secondary.main",
+          // The brand color (the primary one is for buttons).
+          borderBottomStyle: "solid",
+          borderBottomWidth: { xs: 2, sm: 3 },
+          borderBottomColor: "secondary.main",
         }}
       >
         {header}
@@ -559,12 +560,9 @@ function Body({ header }: { header?: ReactNode }) {
               value={section?.id ?? false}
               onChange={(_, id: string) => openSection(id)}
               aria-label={league ? "League sections" : second ? "Second Season sections" : "Beta sections"}
-              variant="scrollable"
-              scrollButtons="auto"
-              allowScrollButtonsMobile
+              centered
               sx={{
                 minHeight: 48,
-                "& .MuiTabs-list, & .MuiTabs-flexContainer": { justifyContent: "safe center" },
                 "& .MuiTab-root": { px: { md: 2.5 } },
               }}
             >
@@ -635,7 +633,7 @@ function Body({ header }: { header?: ReactNode }) {
                             borderRadius: 9,
                             bgcolor: "error.main",
                             color: "error.contrastText",
-                            fontSize: "0.7rem",
+                            fontSize: "0.75rem",
                             fontWeight: 700,
                             lineHeight: "18px",
                           }}
@@ -663,6 +661,8 @@ function Body({ header }: { header?: ReactNode }) {
       <Box sx={{ height: { xs: 8, md: 16 } }} />
 
       <Box
+        // The league site's page has its own <main> around the app (see LeagueSite).
+        component={league ? "div" : "main"}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         sx={{ overflowX: "clip", pb: { xs: 8, md: 12 }, minHeight: "60vh" }}
@@ -720,7 +720,7 @@ function Body({ header }: { header?: ReactNode }) {
                       ? "Log in to play Second Season"
                       : "Log in to try the beta"}
                 </Typography>
-                <Typography color="text.secondary">
+                <Typography color="textSecondary">
                   {league
                     ? "It's for the league's managers. Everything else is open to anyone."
                     : "Use the same account as the rest of the league site."}
@@ -772,7 +772,7 @@ function Body({ header }: { header?: ReactNode }) {
                     </IconButton>
                   </Stack>
                   {state && (
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="textSecondary">
                       {weekName(state, state.week)}
                     </Typography>
                   )}
@@ -781,7 +781,7 @@ function Body({ header }: { header?: ReactNode }) {
                     A league site page brings its own blurb (see SitePage). */}
                 {!sitePage && description && (
                   <Typography
-                    color="text.secondary"
+                    color="textSecondary"
                     sx={{
                       mb: { xs: 1, sm: 3 },
                       fontSize: { xs: "0.8rem", sm: "1rem" },
@@ -893,7 +893,7 @@ function Header() {
                 <Link
                   href="https://isaiahofalt.com"
                   underline="hover"
-                  color="text.secondary"
+                  color="textSecondary"
                   variant="body2"
                   sx={{ display: { xs: "none", xl: "inline" }, "&:hover": { color: "text.primary" } }}
                 >
@@ -916,7 +916,7 @@ function Header() {
               <Link
                 href="/"
                 underline="hover"
-                color="text.secondary"
+                color="textSecondary"
                 variant="body2"
                 aria-label="Back to the league site"
                 sx={{ whiteSpace: "nowrap", display: { xs: user ? "none" : "inline", sm: "inline" } }}

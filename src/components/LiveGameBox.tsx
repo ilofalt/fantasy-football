@@ -83,12 +83,12 @@ export default function LiveGameBox({
                 {opponent}
                 {rank}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {upcoming}
               </Typography>
             </>
           ) : (
-            <Typography variant="body2" color="text.secondary" noWrap>
+            <Typography variant="body2" color="textSecondary" noWrap>
               {status}
               {game && opponent && !final ? ` · ${opponent}` : ""}
             </Typography>
@@ -108,7 +108,7 @@ export default function LiveGameBox({
             sx={{ fontWeight: 800, fontSize: "1.6rem", lineHeight: 1.1, fontVariantNumeric: "tabular-nums", color }}
           >
             {(entry?.points ?? 0).toFixed(2)}
-            <Typography component="span" color="text.secondary" sx={{ fontSize: "0.85rem", fontWeight: 400, ml: 0.75 }}>
+            <Typography component="span" color="textSecondary" sx={{ fontSize: "0.85rem", fontWeight: 400, ml: 0.75 }}>
               pts{projected !== null && projected !== undefined ? ` · proj ${projected.toFixed(2)}` : ""}
             </Typography>
           </Typography>
@@ -117,14 +117,14 @@ export default function LiveGameBox({
               {entry.box}
             </Typography>
           )}
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>
             {entry?.line || "No stats yet."}
           </Typography>
         </>
       ) : (
         projected !== null &&
         projected !== undefined && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             Projected {projected.toFixed(2)} pts
           </Typography>
         )

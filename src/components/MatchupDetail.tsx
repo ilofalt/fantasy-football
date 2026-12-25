@@ -24,7 +24,7 @@ export function NeedBox({ headline, detail }: { headline: string; detail: string
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
         {headline}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {detail}
       </Typography>
     </Box>

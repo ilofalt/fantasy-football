@@ -14,7 +14,7 @@ export default function Leaderboard({ bets, me }: { bets: Bet[]; me: string }) {
   const rows = leaderboard(bets);
   if (!rows.length)
     return (
-      <Typography color="text.secondary">
+      <Typography color="textSecondary">
         Nobody&rsquo;s won or lost a bet yet. The board fills in as bets settle.
       </Typography>
     );
@@ -49,7 +49,7 @@ export default function Leaderboard({ bets, me }: { bets: Bet[]; me: string }) {
               <Typography sx={{ fontWeight: 600 }} noWrap>
                 {r.manager}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 {record} · {r.wagered} FAAB bet
               </Typography>
             </Box>

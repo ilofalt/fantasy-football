@@ -1,7 +1,7 @@
 import { buildLivePoints, type EspnScoreboard } from "../../../../lambda/scoreboard/espn";
 import { applyLivePoints } from "../apply";
 import { finalLine, liveLine, type LivePoints } from "../types";
-import { gameLabel, gameStatus } from "@/components/beta/Matchups";
+import { briefLabel, gameLabel, gameStatus, teamLabel } from "@/components/beta/Matchups";
 import type { WeekMatchups } from "@/lib/matchups/types";
 
 // Once a game is over, every place that shows a player's game reads like Yahoo: "Final W 28-7 vs MIA".
@@ -151,5 +151,35 @@ describe("a finished game's line", () => {
     expect(gameStatus(g)).toBe("Final W 28-7 vs MIA");
     expect(gameLabel(g)).toBe("Final W 28-7 vs MIA");
     expect(gameLabel(g, true)).toBe("Final W 28-7 vs MIA");
+  });
+
+  it("fits a phone's line with his team in front, on My Team and in a matchup", () => {
+    const g = { opp: "MIA", home: true, state: "post" as const, detail: "Final/OT", score: 28, oppScore: 7 };
+    expect(teamLabel("KC", g)).toBe("KC W 28-7 vs MIA");
+    expect(briefLabel("KC", g)).toEqual(["KC W 28-7"]);
+  });
+});
+
+describe("a phone's line for a game that isn't over", () => {
+  const live = { opp: "MIA", home: false, state: "in" as const, detail: "Q3 4:12", score: 14, oppScore: 7 };
+  // 1:20 PM where the test runs, whatever its time zone.
+  const pre = { opp: "DAL", home: false, state: "pre" as const, start: new Date(2026, 11, 27, 13, 20).toISOString() };
+
+  it("reads like a scoreboard while it's on, with the whole clock", () => {
+    expect(teamLabel("KC", live)).toBe("KC 14-7 MIA · Q3 4:12");
+    expect(briefLabel("KC", live)).toEqual(["Q3 4:12"]);
+  });
+
+  it("gives the opponent and the kickoff before it", () => {
+    expect(teamLabel("JAX", pre)).toBe("JAX @ DAL Sun 1:20p");
+    expect(briefLabel("JAX", pre)).toEqual(["JAX @ DAL", "Sun 1:20p"]);
+  });
+
+  it("says why there's no game", () => {
+    expect(teamLabel("KC", "bye")).toBe("KC · Bye");
+    expect(teamLabel("KC", null)).toBe("KC");
+    expect(briefLabel("KC", "bye")).toEqual(["KC", "Bye"]);
+    expect(briefLabel("KC", "out")).toEqual(["KC", "Eliminated"]);
+    expect(briefLabel("KC", null)).toEqual(["KC"]);
   });
 });

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import BetaApp from "@/preview/components/beta/BetaApp";
+import BetaApp from "@/components/beta/BetaApp";
 
 export const metadata: Metadata = {
   title: "Yahoo replacement beta — Live Defined = Live Racist",

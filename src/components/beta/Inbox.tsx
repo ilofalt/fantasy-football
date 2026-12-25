@@ -87,7 +87,7 @@ export default function Inbox() {
       >
         <Typography sx={{ px: 2, pt: 1.5, pb: 1, fontWeight: 700 }}>Inbox</Typography>
         {items.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 2 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ px: 2, pb: 2 }}>
             Nothing in the last {INBOX_DAYS} days. Trade offers, answers to yours, and waiver results show up here.
           </Typography>
         ) : (
@@ -123,7 +123,7 @@ export default function Inbox() {
                       </Typography>
                       <Typography
                         variant="caption"
-                        color={i.action ? "error.main" : "text.secondary"}
+                        color={i.action ? "error" : "textSecondary"}
                         sx={{ fontWeight: i.action ? 700 : 400 }}
                       >
                         {i.action ? "Waiting on you · " : ""}

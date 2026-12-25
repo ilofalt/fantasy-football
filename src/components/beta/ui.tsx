@@ -16,7 +16,7 @@ import { useBeta } from "./BetaContext";
 
 const titleText = {
   fontWeight: 700,
-  fontSize: { xs: "0.72rem", sm: "0.78rem" },
+  fontSize: { xs: "0.75rem", sm: "0.78rem" },
   textTransform: "uppercase",
   letterSpacing: "0.04em",
   lineHeight: 1.6,
@@ -44,7 +44,7 @@ export function SectionTitle({ title, meta, action }: { title: string; meta?: Re
         {title}
       </Typography>
       {meta && (
-        <Typography sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, color: "text.secondary" }}>{meta}</Typography>
+        <Typography sx={{ fontSize: { xs: "0.75rem", sm: "0.8rem" }, color: "text.secondary" }}>{meta}</Typography>
       )}
       {action}
     </Stack>
@@ -101,7 +101,7 @@ export function Section({
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           {meta && (
-            <Typography sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, color: "text.secondary" }}>{meta}</Typography>
+            <Typography sx={{ fontSize: { xs: "0.75rem", sm: "0.8rem" }, color: "text.secondary" }}>{meta}</Typography>
           )}
           {action}
         </Stack>
@@ -143,7 +143,7 @@ export function DenseTable({ children, sx }: { children: ReactNode; sx?: SxProps
             },
             "& th": {
               fontWeight: 700,
-              fontSize: { xs: "0.72rem", sm: "0.875rem" },
+              fontSize: { xs: "0.75rem", sm: "0.875rem" },
               color: { xs: "text.secondary", sm: "text.primary" },
             },
             "& tbody tr:last-child td": { borderBottom: 0 },
@@ -161,7 +161,7 @@ export function DenseTable({ children, sx }: { children: ReactNode; sx?: SxProps
 
 /** A Section's "nothing here" line. */
 export const Empty = ({ children }: { children: ReactNode }) => (
-  <Typography color="text.secondary" sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 2 }, fontSize: bodyText }}>
+  <Typography color="textSecondary" sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 2 }, fontSize: bodyText }}>
     {children}
   </Typography>
 );
@@ -169,11 +169,11 @@ export const Empty = ({ children }: { children: ReactNode }) => (
 /** Small print along the bottom of a Section. */
 export const Note = ({ children }: { children: ReactNode }) => (
   <Typography
-    color="text.secondary"
+    color="textSecondary"
     sx={{
       px: { xs: 1.5, sm: 2 },
       py: { xs: 0.75, sm: 1 },
-      fontSize: { xs: "0.72rem", sm: "0.8rem" },
+      fontSize: { xs: "0.75rem", sm: "0.8rem" },
       borderTop: 1,
       borderColor: "divider",
     }}
@@ -184,7 +184,7 @@ export const Note = ({ children }: { children: ReactNode }) => (
 
 /** A one-line explanation above a tab's sections. */
 export const Lead = ({ children }: { children: ReactNode }) => (
-  <Typography color="text.secondary" sx={{ fontSize: { xs: "0.78rem", sm: "0.875rem" } }}>
+  <Typography color="textSecondary" sx={{ fontSize: { xs: "0.78rem", sm: "0.875rem" } }}>
     {children}
   </Typography>
 );
@@ -205,17 +205,23 @@ export const POS_COLORS: Record<string, { light: string; dark: string }> = {
  */
 export function posBadgeSx(pos: string | null | undefined, slot: string): SxProps<Theme> {
   const c = pos && slot !== "BN" && slot !== "IR" ? POS_COLORS[pos] : undefined;
-  if (!c) return { color: "text.secondary", borderColor: "divider" };
+  if (!c)
+    return {
+      color: "text.secondary",
+      borderColor: "divider",
+      "&.Mui-disabled": { color: "text.secondary", borderColor: "divider" },
+    };
+  const light = { backgroundColor: c.light, color: "#fff", borderColor: c.light };
+  const dark = { backgroundColor: `${c.dark}24`, color: c.dark, borderColor: `${c.dark}55` };
   return (t: Theme) => ({
-    bgcolor: c.light,
-    color: "#fff",
-    borderColor: c.light,
-    "&:hover": { bgcolor: c.light, filter: "brightness(1.1)" },
+    ...light,
+    "&:hover": { backgroundColor: c.light, filter: "brightness(1.1)" },
+    // A locked player's badge isn't a button any more, but still reads by position: the lock by his name says why.
+    "&.Mui-disabled": light,
     ...darkStyles(t, {
-      bgcolor: `${c.dark}24`,
-      color: c.dark,
-      borderColor: `${c.dark}55`,
-      "&:hover": { bgcolor: `${c.dark}38` },
+      ...dark,
+      "&:hover": { backgroundColor: `${c.dark}38` },
+      "&.Mui-disabled": dark,
     }),
   });
 }

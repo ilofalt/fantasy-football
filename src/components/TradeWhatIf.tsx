@@ -53,7 +53,7 @@ function WeekRow({ w }: { w: WhatIfWeek }) {
           {score(w.result, w.actual, w.oppActual)}
         </Typography>
       </Stack>
-      <Typography variant="caption" color="text.secondary" component="p">
+      <Typography variant="caption" color="textSecondary" component="p">
         Without it: {score(w.resultWithout, w.without, w.oppWithout)}
         {w.postseason && w.opponent && w.resultWithout === null ? " (a different postseason game)" : ""}
         {w.changes.length ? ` · ${w.changes.join(", ")}` : " · same lineup"}
@@ -103,7 +103,7 @@ function SideView({ s }: { s: WhatIfSide }) {
         <dd>{seedText(s)}</dd>
       </Box>
       {s.stopped && (
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.75 }}>
+        <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 0.75 }}>
           {s.stopped}
         </Typography>
       )}
@@ -134,7 +134,7 @@ export default function TradeWhatIf({ sides, fromWeek }: { sides: [WhatIfSide, W
       <Typography variant="subtitle1" component="h4" sx={{ fontWeight: 700 }}>
         If this trade never happened
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
         Each week&apos;s lineup rebuilt without it, from Week {first}
         {first > fromWeek ? " (the first lineups on file)" : ""}. Lineup points count only starters, so they can differ
         from the totals above.

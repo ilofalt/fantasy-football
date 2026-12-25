@@ -1,5 +1,10 @@
 "use client";
 
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import EditNoteIcon from "@mui/icons-material/EditNote";
+import RemoveIcon from "@mui/icons-material/Remove";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
@@ -89,7 +94,7 @@ export function BetaStandings({ state }: { state: BetaState }) {
         alignItems: "start",
       }}
     >
-      <Section title="Standings" meta="PF through Week 17">
+      <Section title="Standings" meta={state.week > 1 ? `PF through Week ${Math.min(state.week - 1, 17)}` : undefined}>
         <DenseTable>
           <TableHead>
             <TableRow>
@@ -185,6 +190,53 @@ export function BetaActivity({ state }: { state: BetaState }) {
   );
 }
 
+const MOVES: Partial<Record<LogEntry["kind"], { icon: typeof AddIcon; color: string }>> = {
+  add: { icon: AddIcon, color: "success.main" },
+  waiver: { icon: AttachMoneyIcon, color: "success.main" },
+  drop: { icon: RemoveIcon, color: "error.main" },
+  trade: { icon: SwapHorizIcon, color: "primary.main" },
+};
+
+/** What kind of move a line is, at a glance: a green plus, a red minus, a trade's arrows, a claim's dollar sign. */
+function MoveIcon({ kind }: { kind: LogEntry["kind"] }) {
+  const { icon: Icon, color } = MOVES[kind] ?? { icon: EditNoteIcon, color: "text.secondary" };
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        flexShrink: 0,
+        width: 24,
+        height: 24,
+        borderRadius: "50%",
+        display: "grid",
+        placeItems: "center",
+        border: 1,
+        borderColor: color,
+        color,
+      }}
+    >
+      <Icon sx={{ fontSize: 16 }} />
+    </Box>
+  );
+}
+
+const TRADE = /^(\S+) traded with (\S+): (\1 got .+), (\2 got .+)\.$/;
+
+/** A move's line. A trade's two sides each get their own, so it's clear who got whom. */
+export function MoveText({ text }: { text: string }) {
+  const trade = TRADE.exec(text);
+  if (!trade) return <LinkedText text={text} />;
+  return (
+    <>
+      {trade.slice(3).map((side) => (
+        <div key={side}>
+          <LinkedText text={side} />
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** A list of league log lines, newest first, with player names clickable. */
 const day = (t: number) => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
 
@@ -200,9 +252,9 @@ export function TransactionList({
   reactable?: boolean;
 }) {
   const { state } = useBeta();
+  if (!entries.length) return <Empty>{empty}</Empty>;
   return (
     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-      {entries.length === 0 && <Empty>{empty}</Empty>}
       {entries.map((l, i) => (
         <Box
           component="li"
@@ -214,20 +266,22 @@ export function TransactionList({
             borderColor: "divider",
             display: "flex",
             alignItems: "center",
-            gap: 1,
+            gap: 1.25,
           }}
         >
+          <MoveIcon kind={l.kind} />
           <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="body2" sx={{ fontSize: bodyText, lineHeight: 1.35 }}>
-              <LinkedText text={l.text} />
+            <Typography
+              variant="body2"
+              component="div"
+              // Player names stand out, so the list can be skimmed.
+              sx={{ fontSize: bodyText, lineHeight: 1.35, "& button": { fontWeight: 700 } }}
+            >
+              <MoveText text={l.text} />
               {l.undone && " (undone)"}
             </Typography>
             {/* The date sits tight under the line, small, so a phone shows more moves at once. */}
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ display: "block", fontSize: { xs: "0.68rem", sm: "0.75rem" }, lineHeight: 1.4 }}
-            >
+            <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.4 }}>
               {dateOnly ? day(l.at) : when(l.at)}
             </Typography>
           </Box>

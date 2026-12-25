@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
-import { MoveText } from "@/preview/components/beta/LeaguePanel";
-import { injuryShort } from "@/preview/components/beta/PlayerNews";
+import { MoveText } from "@/components/beta/LeaguePanel";
+import { injuryShort } from "@/components/beta/PlayerNews";
 
 jest.mock("../beta/BetaContext", () => ({ useBeta: () => ({ players: [] }) }));
 
@@ -10,7 +10,7 @@ describe("secondary text", () => {
   it("never asks for a color MUI ignores", () => {
     // Since MUI 9, <Typography color="text.secondary"> does nothing: the text comes out full strength. It's
     // color="textSecondary" there ("text.secondary" is still right inside sx).
-    const src = join(process.cwd(), "src/preview");
+    const src = join(process.cwd(), "src");
     const bad = readdirSync(src, { recursive: true, encoding: "utf8" })
       .filter((f) => f.endsWith(".tsx") && !f.includes("__tests__"))
       .filter((f) =>

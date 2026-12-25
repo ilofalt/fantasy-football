@@ -55,8 +55,6 @@ The league site (`/`) and the beta (`/beta.html`) are one app, [`src/components/
 - **League site:** the real Yahoo league, read-only, open to everyone (My Team, Players, Waivers, Trades and the chat need a login). [`LeagueSource`](src/components/beta/LeagueSource.tsx) builds the league from the weekly files ([`src/lib/league/state.ts`](src/lib/league/state.ts)). Live points come from ESPN; Yahoo's numbers replace them in the weekly update. Anything that changes the league is wrapped in [`YahooLock`](src/components/beta/YahooLock.tsx), which greys it out and says to use Yahoo. Wrap any new one too.
 - **Beta:** its own league, with every move working (see Yahoo replacement beta).
 
-The beta is trying out a new look: its changed screens are copies in [`src/preview`](src/preview/README.md). The league site and Second Season use the originals.
-
 `useBeta().league` is set on the league site and null in the beta, for the few places they differ. The league chat is shared.
 
 - **Share links:** a copy-link button ([`Permalink`](src/components/Permalink.tsx)) copies `/s/<tab>/<item>.html`, a page built for that item ([`src/app/s`](src/app/s)). It carries the item's own title, summary and picture (`/og/<tab>/<item>.png`, drawn at build time by [`src/app/og`](src/app/og)), so a text or chat previews the story, trade or award, and it opens the league site at the item. The items are listed in [`src/lib/share/items.ts`](src/lib/share/items.ts). A new copy-link button needs an item there (a test checks the fixed ones), or `share={false}` (sports book bets, which live on the server). Share pages exist only in the built site, not under `npm run dev`.

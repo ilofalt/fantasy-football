@@ -39,16 +39,16 @@ function Inbox() {
       <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
         Inbox{items?.length ? ` (${items.length})` : ""}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         Only you can see these.
       </Typography>
       {error && <Alert severity="error">{error}</Alert>}
-      {items && items.length === 0 && <Typography color="text.secondary">The box is empty.</Typography>}
+      {items && items.length === 0 && <Typography color="textSecondary">The box is empty.</Typography>}
       {items && items.length > 0 && (
         <Stack spacing={2} sx={{ mt: 1 }}>
           {items.map((s) => (
             <Box key={s.id} sx={{ borderTop: 1, borderColor: "divider", pt: 2 }}>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 {s.from} · {when(s.createdAt)}
               </Typography>
               <Typography sx={{ whiteSpace: "pre-wrap", my: 0.5 }}>{s.text}</Typography>
@@ -133,7 +133,7 @@ export default function SuggestionBox() {
         <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           Suggestion Box
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           Rule changes, site ideas, complaints about the commissioner. Only the commissioner reads them, signed with
           your name.
         </Typography>

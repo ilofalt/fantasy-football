@@ -25,7 +25,7 @@ export default function FaabBalances() {
       <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
         Who can bet what
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         Each manager&rsquo;s FAAB, so you know how much you can put up and how much the other side can match. Updated{" "}
         {FAAB_UPDATED}.
       </Typography>
@@ -70,7 +70,7 @@ export default function FaabBalances() {
         </Table>
       </TableContainer>
       {anyPlayMoney && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, fontStyle: "italic" }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5, fontStyle: "italic" }}>
           * The Great and Powerful Commish gave them FAAB as this is just a test. In reality they have zero.
         </Typography>
       )}

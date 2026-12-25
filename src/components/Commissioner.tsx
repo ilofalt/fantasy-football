@@ -19,10 +19,10 @@ export default function Commissioner() {
           Commissioner
         </Typography>
         {!ready ? null : user?.manager !== COMMISSIONER ? (
-          <Typography color="text.secondary">Only the commissioner can see this page.</Typography>
+          <Typography color="textSecondary">Only the commissioner can see this page.</Typography>
         ) : (
           <>
-            <Typography color="text.secondary" sx={{ mb: 3 }}>
+            <Typography color="textSecondary" sx={{ mb: 3 }}>
               Who uses the league site and the beta, and how much.
             </Typography>
             <Card variant="outlined" sx={{ p: { xs: 1.5, md: 3 } }}>

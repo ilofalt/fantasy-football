@@ -7,6 +7,7 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
+import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -25,8 +26,6 @@ import Permalink from "./Permalink";
 import Leaderboard from "./sportsbook/Leaderboard";
 import PlaceBet from "./sportsbook/PlaceBet";
 
-const display = "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif";
-
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <Card variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
@@ -34,7 +33,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
         {title}
       </Typography>
       {subtitle && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
           {subtitle}
         </Typography>
       )}
@@ -46,14 +45,14 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Box sx={{ flex: 1, minWidth: 120 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase", letterSpacing: "0.06em" }}>
+      <Typography variant="caption" color="textSecondary" sx={{ textTransform: "uppercase", letterSpacing: "0.06em" }}>
         {label}
       </Typography>
-      <Typography sx={{ fontFamily: display, fontSize: "1.9rem", fontWeight: 700, lineHeight: 1.15 }}>
+      <Typography variant="h5" component="p" sx={{ fontSize: "1.9rem", fontWeight: 700, lineHeight: 1.15 }}>
         {value}
       </Typography>
       {hint && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.4 }}>
           {hint}
         </Typography>
       )}
@@ -141,7 +140,7 @@ function OpenBetRow({
             {title}
             {countered && <Chip size="small" label="Countered" sx={{ ml: 1 }} />}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {betHeading(bet)} · {note}
           </Typography>
           {myTurn && !canAfford && (
@@ -283,7 +282,7 @@ export default function SportsBook() {
     body = (
       <Stack spacing={2.5}>
         <Card variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
-          <Typography variant="subtitle2" color="text.secondary">
+          <Typography variant="subtitle2" color="textSecondary">
             {user.manager}&rsquo;s FAAB
           </Typography>
           <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 2, mt: 1 }}>
@@ -313,9 +312,9 @@ export default function SportsBook() {
           subtitle="Think they're wrong? Accept a bet to take the other side, or counter with your own number. Only two managers can be in a bet."
         >
           {open.length === 0 ? (
-            <Typography color="text.secondary">No open bets right now. Place one below.</Typography>
+            <Typography color="textSecondary">No open bets right now. Place one below.</Typography>
           ) : (
-            <Stack spacing={2} sx={{ mt: 1 }}>
+            <Stack spacing={2} divider={<Divider flexItem />}>
               {open.map((b) => (
                 <OpenBetRow
                   key={b.id}
@@ -344,7 +343,7 @@ export default function SportsBook() {
           subtitle="Matched and waiting on the result. They settle themselves after Tuesday's stat corrections; a game closer than a point waits for Yahoo's final score."
         >
           {matched.length === 0 ? (
-            <Typography color="text.secondary">Nothing locked in yet.</Typography>
+            <Typography color="textSecondary">Nothing locked in yet.</Typography>
           ) : (
             <Stack spacing={1.5} sx={{ mt: 1 }}>
               {matched.map((b) => (
@@ -366,7 +365,7 @@ export default function SportsBook() {
                     <Typography sx={{ fontWeight: 600 }}>
                       {b.taker}: {sidesOf(b).taker}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="textSecondary">
                       {betHeading(b)} · {b.amount} FAAB each way
                     </Typography>
                   </Box>
@@ -448,7 +447,7 @@ export default function SportsBook() {
         <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
           SportsBook
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
+        <Typography color="textSecondary" sx={{ mb: 3 }}>
           Side bets on matchups, scores and the season&rsquo;s races, paid in FAAB. Every bet is one manager against
           another: whatever one wins, the other loses. They settle themselves from the final scores, and the{" "}
           {COMMISSIONER_TITLE} moves the FAAB in Yahoo.
