@@ -177,13 +177,12 @@ export function NotificationMenuItem() {
         <ListItemText primary="Send a test notification" secondary={note} />
       </MenuItem>
     ),
-    on && (
-      <MenuItem key="sounds" onClick={() => sounds.set(!sounds.on)} sx={sx}>
-        <ListItemText
-          primary={sounds.on ? "Turn off sounds" : "Turn on sounds"}
-          secondary={sounds.on ? "Soundbites for touchdowns, wins and more, while the site is open" : undefined}
-        />
-      </MenuItem>
-    ),
+    // For everyone: the banners make sounds with notifications off too.
+    <MenuItem key="sounds" onClick={() => sounds.set(!sounds.on)} sx={sx}>
+      <ListItemText
+        primary={sounds.on ? "Turn off sounds" : "Turn on sounds"}
+        secondary={sounds.on ? "Soundbites for touchdowns, mistakes, wins and more, while the site is open" : undefined}
+      />
+    </MenuItem>,
   ];
 }

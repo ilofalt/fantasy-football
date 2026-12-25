@@ -183,8 +183,11 @@ function context(): AudioContext | null {
   return ctx;
 }
 
-/** Notifications are on in this browser and nobody's turned the sounds off. */
-const wanted = () => "Notification" in window && Notification.permission === "granted" && read();
+/**
+ * Nobody's turned the sounds off in this browser. Notifications don't have to be on: the banners' sounds are
+ * for everyone (a notification's only comes with one anyway).
+ */
+const wanted = () => read();
 
 // --- Recorded soundbites (public/sounds) -----------------------------------------
 
@@ -339,6 +342,35 @@ export default function NotificationSound() {
     return () => window.clearTimeout(t);
   }, [replay]);
   useEffect(() => {
+    // A phone only lets a page start making sound from a tap.
+    const tapped = () => {
+      if (!wanted()) return;
+      const c = context();
+      if (!c) return;
+      // The soundbites load once, so one is ready when a banner or a notification comes in.
+      preload(c);
+      if (c.state === "running") return;
+      c.resume().catch(() => {});
+      const quiet = c.createBufferSource();
+      quiet.buffer = c.createBuffer(1, 1, 22050);
+      quiet.connect(c.destination);
+      quiet.start();
+    };
+    // Off while the site isn't on screen.
+    const shown = () => {
+      if (!ctx) return;
+      if (document.visibilityState === "visible") ctx.resume().catch(() => {});
+      else ctx.suspend().catch(() => {});
+    };
+    const taps = ["pointerup", "touchend", "click", "keydown"] as const;
+    for (const t of taps) window.addEventListener(t, tapped, { passive: true });
+    document.addEventListener("visibilitychange", shown);
+    return () => {
+      for (const t of taps) window.removeEventListener(t, tapped);
+      document.removeEventListener("visibilitychange", shown);
+    };
+  }, []);
+  useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     const heard = (e: MessageEvent) => {
       if (e.data?.type !== "ff-sound") return;
@@ -355,36 +387,9 @@ export default function NotificationSound() {
         () => answer?.postMessage(false),
       );
     };
-    // A phone only lets a page start making sound from a tap.
-    const tapped = () => {
-      if (!wanted()) return;
-      const c = context();
-      if (!c) return;
-      // The soundbites load once, so one is ready when a notification comes in.
-      preload(c);
-      if (c.state === "running") return;
-      c.resume().catch(() => {});
-      const quiet = c.createBufferSource();
-      quiet.buffer = c.createBuffer(1, 1, 22050);
-      quiet.connect(c.destination);
-      quiet.start();
-    };
-    // Off while the site isn't on screen.
-    const shown = () => {
-      if (!ctx) return;
-      if (document.visibilityState === "visible") ctx.resume().catch(() => {});
-      else ctx.suspend().catch(() => {});
-    };
-    const taps = ["pointerup", "touchend", "click", "keydown"] as const;
     navigator.serviceWorker.addEventListener("message", heard);
     navigator.serviceWorker.startMessages();
-    for (const t of taps) window.addEventListener(t, tapped, { passive: true });
-    document.addEventListener("visibilitychange", shown);
-    return () => {
-      navigator.serviceWorker.removeEventListener("message", heard);
-      for (const t of taps) window.removeEventListener(t, tapped);
-      document.removeEventListener("visibilitychange", shown);
-    };
+    return () => navigator.serviceWorker.removeEventListener("message", heard);
   }, []);
   if (!replay) return null;
   return (
