@@ -65,6 +65,8 @@ import { aPct, needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/ne
 // any game with both lineups side by side, slot by slot, scored live during the current week.
 
 const fmt = (n: number) => n.toFixed(2);
+/** A score's column: room for "123.45" even when it's only a dash, so the projections beside it line up. */
+const SCORE_COL = { minWidth: "3.4em", textAlign: "right", flexShrink: 0 } as const;
 
 /** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
 export function gameStatus(g: NonNullable<Parameters<typeof finalLine>[0]> & { start?: string }): string {
@@ -995,10 +997,10 @@ function ByeCard({ manager, week, mine }: { manager: string; week: number; mine:
         )}
         <Typography
           sx={{
+            ...SCORE_COL,
             fontWeight: 600,
             fontSize: { xs: "0.9rem", sm: "1rem" },
             fontVariantNumeric: "tabular-nums",
-            flexShrink: 0,
           }}
         >
           {points === null ? "–" : fmt(points)}
@@ -1138,9 +1140,7 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
               )}
               <Typography
                 sx={{
-                  minWidth: 48,
-                  textAlign: "right",
-                  flexShrink: 0,
+                  ...SCORE_COL,
                   fontSize: "0.9rem",
                   fontVariantNumeric: "tabular-nums",
                   fontWeight: won ? 800 : 600,
@@ -1226,6 +1226,7 @@ function GameCard({ game, current, mine }: { game: ScheduleGame; current: boolea
               )}
               <Typography
                 sx={{
+                  ...SCORE_COL,
                   fontVariantNumeric: "tabular-nums",
                   fontWeight: won ? 800 : 600,
                   opacity: result && !won ? 0.6 : 1,
