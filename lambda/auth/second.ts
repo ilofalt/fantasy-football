@@ -1,9 +1,9 @@
 import { COMMISSIONER } from "../../src/content/managers";
 import { currentMatchups } from "../../src/content/matchups";
 import pool from "../../public/beta/players.json";
-import { leagueDay } from "../../src/lib/beta/engine";
+import { leagueDay, livePointsOf, round2 } from "../../src/lib/beta/engine";
 import { type BonusId, eliminated, liveNow, onBye, roundOf, weekName } from "../../src/lib/beta/rules";
-import { touchdownAlerts, touchdownsIn, type Touchdowns } from "../../src/lib/notify/alerts";
+import { type ScoringTeam, touchdownAlerts, touchdownsIn, type Touchdowns } from "../../src/lib/notify/alerts";
 import { getLive } from "./beta-live";
 import { newSecondSeason, payAll, type SecondSeed } from "../../src/lib/beta/second";
 import type { BetaState, Pos, RoundGames } from "../../src/lib/beta/types";
@@ -149,9 +149,10 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
 }
 
 /**
- * Touchdowns by each manager's players while the round's games are on. What's been told is saved before
- * sending (under its own key, apart from the league site's), so nobody hears the same one twice, and the
- * first look at a round only records what already happened. Not in a practice run.
+ * Touchdowns by each manager's players while the round's games are on, with the score against this round's
+ * opponent and a roast, as on the league site. What's been told is saved before sending (under its own key,
+ * apart from the league site's), so nobody hears the same one twice, and the first look at a round only
+ * records what already happened. Not in a practice run.
  */
 async function touchdowns(store: AuthStore, state: BetaState, now: number): Promise<Note[]> {
   if (!state.ss || state.ss.practice) return [];
@@ -165,18 +166,29 @@ async function touchdowns(store: AuthStore, state: BetaState, now: number): Prom
   if (saved === seen[key]) return [];
   await store.setSeen(key, saved);
   if (!before) return [];
-  return Object.values(state.teams).flatMap((t) =>
-    touchdownAlerts(
-      {
-        manager: t.manager,
-        players: t.roster.map((r) => ({ name: r.name, nflTeam: r.team, position: r.pos, slot: r.slot })),
-      },
-      null,
-      before,
-      after,
-      live,
-      now,
-    ).map((n) => ({ ...n, url: "/ss.html#matchups" })),
+  const wk = String(state.week);
+  // Starters' points: locked in as each game ends, live until then.
+  const frozen = state.frozen?.[wk] ?? {};
+  const scoring = (manager: string): ScoringTeam | null => {
+    const t = state.teams[manager];
+    if (!t) return null;
+    const starters = t.roster.filter((r) => r.slot !== "BN" && r.slot !== "IR");
+    return {
+      manager,
+      points: round2(starters.reduce((n, r) => n + (frozen[manager]?.[r.id] ?? livePointsOf(live, r)), 0)),
+      players: t.roster.map((r) => ({ name: r.name, nflTeam: r.team, position: r.pos, slot: r.slot })),
+    };
+  };
+  const games = state.matchups[wk] ?? [];
+  const opponentOf = (m: string) => {
+    const g = games.find(([a, b]) => a === m || b === m);
+    return g ? scoring(g[0] === m ? g[1] : g[0]) : null;
+  };
+  return Object.keys(state.teams).flatMap((m) =>
+    touchdownAlerts(scoring(m)!, opponentOf(m), before, after, live, now).map((n) => ({
+      ...n,
+      url: "/ss.html#matchups",
+    })),
   );
 }
 

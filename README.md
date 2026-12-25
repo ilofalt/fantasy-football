@@ -102,7 +102,7 @@ The **SS Beta** button opens `/ss.html`: a 12-man guillotine bracket over the re
 - The lineup is a superflex, 2 RB, 2 WR, TE and FLEX. The superflex sits in the QB spot, is saved as the `QB` slot and takes any position.
 - **It never counts in the league's history.** Its results stay in `SS#STATE`: don't add them to `src/content/history`, the records, the all-time series, trading cards or recaps.
 - The commissioner can start a practice run any time. The real game starts by itself, replacing it, on or after Jan 5, 2027, once the Week 17 file is marked `"final"`. Keep-7 picks are due Jan 6 at 11:59 PM Mountain, or the night after it starts if that's later.
-- Notifications are `SS_NOTIFICATIONS` in [`src/lib/notify/config.ts`](src/lib/notify/config.ts): the start, once a round for eliminated players, trade offers, counters and rejections, waiver results, your players' touchdowns, and @mentions or reactions to your moves in the SS chat.
+- Notifications are `SS_NOTIFICATIONS` in [`src/lib/notify/config.ts`](src/lib/notify/config.ts): the start, once a round for eliminated players, trade offers, counters and rejections, waiver results, your players' touchdowns (with the score against that round's opponent and the same roasts as the league site), and @mentions or reactions to your moves in the SS chat.
 
 ## Yahoo replacement beta
 

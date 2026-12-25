@@ -16,6 +16,7 @@ import { eliminated } from "../../../src/lib/beta/rules";
 import type { AuthStore } from "../core";
 import { roundOf } from "../../../src/lib/beta/rules";
 import { playerKey, type LivePoints } from "../../../src/lib/live/types";
+import { roastsFor } from "../../../src/lib/notify/roasts";
 
 const mockStarted = jest.fn<Promise<Set<string>>, unknown[]>(async () => new Set());
 jest.mock("../beta-games", () => ({ startedTeams: (...a: unknown[]) => mockStarted(...a) }));
@@ -201,15 +202,26 @@ test("each manager hears about his own players' touchdowns during the round, onc
   await secondTick(store, now + 60_000);
   expect(touchdowns()).toEqual([]);
 
+  // The score against this round's opponent comes with it, and the same roasts as the league site.
   await setPractice(false);
   mockLive = round({});
   await secondTick(store, now + 120_000); // the first look only records what already happened
   mockLive = round(td);
   await secondTick(store, now + 180_000);
   await secondTick(store, now + 240_000);
-  expect(touchdowns()).toEqual([
-    expect.objectContaining({ to: "Chris", title: `Touchdown! ${p.name}`, body: "Rushing touchdown, 9.50 points." }),
-  ]);
+  const after = await ssState();
+  const game = after.matchups[String(after.week)].find((g) => g.includes("Chris"))!;
+  const opp = game[0] === "Chris" ? game[1] : game[0];
+  const mine = p.slot !== "BN" && p.slot !== "IR" ? 9.5 : 0;
+  const score = mine ? `You're beating ${opp} 9.50 to 0.00.` : `You and ${opp} are tied at 0.00.`;
+  expect(touchdowns()).toHaveLength(1);
+  const [note] = touchdowns();
+  const body = note.body ?? "";
+  expect(note).toEqual(
+    expect.objectContaining({ to: "Chris", title: `Touchdown! ${p.name}`, url: "/ss.html#matchups" }),
+  );
+  expect(body.startsWith(`Rushing touchdown, 9.50 points. ${score}`)).toBe(true);
+  if (mine) expect(roastsFor(opp, "them", mine, "Chris").some((r) => body.endsWith(r))).toBe(true);
 });
 
 describe("on its own", () => {
