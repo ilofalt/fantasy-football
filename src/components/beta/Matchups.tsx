@@ -69,6 +69,13 @@ import { aPct, needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/ne
 const fmt = (n: number) => n.toFixed(2);
 /** A score's column: room for "123.45" even when it's only a dash, so the projections beside it line up. */
 const SCORE_COL = { minWidth: "3.4em", textAlign: "right", flexShrink: 0 } as const;
+/**
+ * A matchup row's height, whatever state his game is in: on a phone his name over his game, on a computer three
+ * short lines (name, game, stat line). Phones leave the stat line to the popup on his points.
+ */
+const ROW_HEIGHT = { xs: 40, sm: 56 } as const;
+/** One line of a matchup row that ends in "…" rather than wrapping. */
+const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
 
 /** A game's status. Before kickoff it's the start time in the viewer's own time zone (ESPN's text is Eastern). */
 export function gameStatus(g: NonNullable<Parameters<typeof finalLine>[0]> & { start?: string }): string {
@@ -450,6 +457,21 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
   const winner = final ? (left.total! > right.total! ? a : right.total! > left.total! ? b : null) : null;
   const behind = useNeed(week, a, b);
 
+  // What the one behind needs and the all-time record go under the starters, so the starters fit on the first screen.
+  const extras = (
+    <>
+      {behind && <NeedBox {...needText(behind.team, behind.opponent, behind.need, me)} />}
+      <Typography
+        variant="body2"
+        color="textSecondary"
+        sx={{ textAlign: "center", mt: 1, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}
+        data-testid="series"
+      >
+        {seriesText(history, a, b, me)}
+      </Typography>
+    </>
+  );
+
   return (
     <>
       <DialogTitle
@@ -473,62 +495,72 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
         </IconButton>
       </DialogTitle>
       <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
-        {week === state?.week && !final && <LiveFreshness sx={{ justifyContent: "center", mb: 0.5 }} />}
-        {/* Scoreboard. On a phone the picture sits beside the name and the details share a line, so the
-            first starters are on the first screen. */}
+        {week === state?.week && !final && <LiveFreshness sx={{ justifyContent: "center", mb: { xs: 0, sm: 0.5 } }} />}
+        {/* Scoreboard, kept short so every starter fits on the first screen with no scrolling: on a phone the
+            picture sits beside the name with the score under them; on a computer the score sits beside them. */}
         <Box
           sx={{
             display: "grid",
             gridTemplateColumns: "1fr auto 1fr",
             alignItems: "center",
             gap: 1,
-            py: { xs: 0.5, sm: 1 },
+            py: 0.5,
           }}
         >
           {[left, right].map((s, i) => (
             <Box
               key={s.manager}
-              sx={{ textAlign: i ? "right" : "left", gridColumn: i ? 3 : 1, gridRow: 1, minWidth: 0 }}
+              sx={{
+                gridColumn: i ? 3 : 1,
+                gridRow: 1,
+                minWidth: 0,
+                display: "grid",
+                alignItems: "center",
+                columnGap: { xs: 1, sm: 1.5 },
+                gridTemplateColumns: {
+                  xs: i ? "minmax(0,1fr) auto" : "auto minmax(0,1fr)",
+                  sm: "auto minmax(0,1fr) auto",
+                },
+                gridTemplateAreas: {
+                  xs: i ? '"who pic" "score score" "proj proj"' : '"pic who" "score score" "proj proj"',
+                  sm: i ? '"score who pic" "proj who pic"' : '"pic who score" "pic who proj"',
+                },
+                textAlign: i ? "right" : "left",
+              }}
             >
-              <Stack
-                direction={{ xs: i ? "row-reverse" : "row", sm: "column" }}
+              {/* The manager's picture, as on the league site's matchup page. */}
+              <ManagerAvatar
+                name={s.manager}
+                logo={yahooLogos[s.manager]}
+                size={64}
                 sx={{
-                  alignItems: { xs: "center", sm: i ? "flex-end" : "flex-start" },
-                  gap: { xs: 1, sm: 0 },
-                  mb: { xs: 0.5, sm: 0 },
+                  gridArea: "pic",
+                  width: { xs: 32, sm: 64 },
+                  height: { xs: 32, sm: 64 },
+                  fontSize: { xs: 16, sm: 26 },
                 }}
-              >
-                {/* The manager's picture, as on the league site's matchup page. */}
-                <ManagerAvatar
-                  name={s.manager}
-                  logo={yahooLogos[s.manager]}
-                  size={88}
-                  sx={{
-                    width: { xs: 44, sm: 88 },
-                    height: { xs: 44, sm: 88 },
-                    fontSize: { xs: 20, sm: 32 },
-                    mb: { xs: 0, sm: 1 },
-                    flexShrink: 0,
-                  }}
-                />
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography
-                    sx={{ fontWeight: 700, fontSize: { xs: "0.95rem", sm: "1.15rem" }, lineHeight: 1.2 }}
-                    noWrap
-                  >
-                    {s.manager}
-                    {winner === s.manager ? " ✓" : ""}
-                  </Typography>
-                  <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.3 }}>
-                    {records[s.manager] ?? ""}
-                  </Typography>
-                </Box>
-              </Stack>
+              />
+              <Box sx={{ gridArea: "who", minWidth: 0 }}>
+                <Typography
+                  sx={{ fontWeight: 700, fontSize: { xs: "0.95rem", sm: "1.15rem" }, lineHeight: 1.2 }}
+                  noWrap
+                >
+                  {s.manager}
+                  {winner === s.manager ? " ✓" : ""}
+                </Typography>
+                <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.2 }}>
+                  {records[s.manager] ?? ""}
+                </Typography>
+              </Box>
               <Typography
                 sx={{
+                  gridArea: "score",
+                  alignSelf: "end",
+                  textAlign: { xs: i ? "right" : "left", sm: i ? "left" : "right" },
                   fontWeight: 800,
-                  fontSize: { xs: "1.6rem", sm: "2.4rem" },
+                  fontSize: { xs: "1.5rem", sm: "2.2rem" },
                   lineHeight: 1.1,
+                  mt: { xs: 0.25, sm: 0 },
                   fontVariantNumeric: "tabular-nums",
                   opacity: winner && winner !== s.manager ? 0.55 : 1,
                   color: paceColor(s.pace ?? null),
@@ -537,50 +569,60 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
               >
                 {s.total === null ? "–" : fmt(s.total)}
               </Typography>
-              {(s.proj !== null || (s.left !== null && !final)) && (
-                <Typography
-                  variant="body2"
-                  color="textSecondary"
-                  sx={{ fontVariantNumeric: "tabular-nums", fontSize: { xs: "0.75rem", sm: "0.875rem" } }}
-                >
-                  {s.proj !== null && `${s.final ? "Yahoo proj" : "Proj"} ${fmt(s.proj)}`}
-                  {s.proj !== null && s.left !== null && !final && " · "}
-                  {s.left !== null && !final && (s.left === 0 ? "all played" : `${s.left} to play`)}
-                </Typography>
-              )}
+              <Typography
+                variant="body2"
+                color="textSecondary"
+                sx={{
+                  gridArea: "proj",
+                  alignSelf: "start",
+                  textAlign: { xs: i ? "right" : "left", sm: i ? "left" : "right" },
+                  fontVariantNumeric: "tabular-nums",
+                  fontSize: { xs: "0.72rem", sm: "0.8rem" },
+                  lineHeight: 1.3,
+                  whiteSpace: "nowrap",
+                  // The same height with or without a projection, so the starters don't move.
+                  minHeight: "1.3em",
+                }}
+              >
+                {s.proj !== null && `${s.final ? "Yahoo proj" : "Proj"} ${fmt(s.proj)}`}
+                {s.proj !== null && s.left !== null && !final && " · "}
+                {s.left !== null && !final && (s.left === 0 ? "all played" : `${s.left} to play`)}
+              </Typography>
             </Box>
           ))}
           <Typography color="textSecondary" sx={{ gridColumn: 2, gridRow: 1, fontWeight: 700 }}>
             vs
           </Typography>
         </Box>
-        {chance !== null && <WinBar a={a} b={b} chance={chance} me={me} />}
-        {behind && (
-          <Box sx={{ mt: 1.5 }}>
-            <NeedBox {...needText(behind.team, behind.opponent, behind.need, me)} />
+        {/* WinBar is shared with the league site: only its gap below is tightened here. */}
+        {chance !== null && (
+          <Box sx={{ "& > *": { mb: { xs: 0.75, sm: 1.25 } } }}>
+            <WinBar a={a} b={b} chance={chance} me={me} />
           </Box>
         )}
-        <Typography
-          variant="body2"
-          color="textSecondary"
-          sx={{ textAlign: "center", mt: { xs: 0, sm: 1 }, mb: 1, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}
-          data-testid="series"
-        >
-          {seriesText(history, a, b, me)}
-        </Typography>
 
         {loading ? (
           <Typography color="textSecondary" sx={{ py: 3 }}>
             Loading lineups…
           </Typography>
         ) : !left.rows || !right.rows ? (
-          <Typography color="textSecondary" sx={{ py: 3 }}>
-            {left.total === null && right.total === null
-              ? "This game hasn't started yet. Lineups show up here once it's the current week."
-              : "Only the final scores were saved for this week, not the lineups."}
-          </Typography>
+          <>
+            <Typography color="textSecondary" sx={{ py: 3 }}>
+              {left.total === null && right.total === null
+                ? "This game hasn't started yet. Lineups show up here once it's the current week."
+                : "Only the final scores were saved for this week, not the lineups."}
+            </Typography>
+            {extras}
+          </>
         ) : (
-          <Lineups left={left.rows} right={right.rows} showProj={!left.final} week={week} managers={[a, b]} />
+          <Lineups
+            left={left.rows}
+            right={right.rows}
+            showProj={!left.final}
+            week={week}
+            managers={[a, b]}
+            afterStarters={extras}
+          />
         )}
       </DialogContent>
     </>
@@ -593,12 +635,15 @@ function Lineups({
   showProj,
   week,
   managers,
+  afterStarters,
 }: {
   left: Row[];
   right: Row[];
   showProj: boolean;
   week: number;
   managers: [string, string];
+  /** Shown between the starters and the bench. */
+  afterStarters?: ReactNode;
 }) {
   const { state } = useBeta();
   const { starterSlots } = rulesOf(state);
@@ -627,7 +672,7 @@ function Lineups({
   }
   return (
     <Stack spacing={2}>
-      {sections.map((s) => {
+      {sections.map((s, i) => {
         const sum = (rows: Row[]) => rows.reduce((t, x) => t + (x.points ?? 0), 0);
         const any = s.pairs.some(([x, y]) => x.points !== null || y.points !== null);
         // Starters' totals are the big scores up top; the bench and IR get theirs here once anyone has played.
@@ -635,6 +680,7 @@ function Lineups({
           s.label === "Starters" ? (showProj ? "Pts / proj" : "") : any ? fmt(sum(s.pairs.map((p) => p[side]))) : "";
         return (
           <Box key={s.label}>
+            {i === 1 && afterStarters && <Box sx={{ mb: 2 }}>{afterStarters}</Box>}
             <Stack
               direction="row"
               sx={{
@@ -656,9 +702,10 @@ function Lineups({
                 {total(1)}
               </Typography>
             </Stack>
-            {s.pairs.map(([x, y], i) => (
+            {s.pairs.map(([x, y], j) => (
               <Box
-                key={`${s.label}-${i}`}
+                key={`${s.label}-${j}`}
+                data-matchup-starter={s.label === "Starters" ? j : undefined}
                 sx={{
                   ...PLAY_ROW,
                   display: "grid",
@@ -668,7 +715,11 @@ function Lineups({
                   },
                   alignItems: "center",
                   columnGap: { xs: 0.5, sm: 1 },
-                  py: 1,
+                  // The same height before, during and after his game, so the rows never move and all the
+                  // starters fit on the first screen. What doesn't fit on a line ends in "…": tap his points
+                  // for the whole stat line.
+                  height: ROW_HEIGHT,
+                  boxSizing: "border-box",
                   borderBottom: 1,
                   borderColor: "divider",
                 }}
@@ -696,6 +747,7 @@ function Lineups({
           </Box>
         );
       })}
+      {sections.length === 1 && afterStarters && <Box>{afterStarters}</Box>}
     </Stack>
   );
 }
@@ -754,8 +806,9 @@ function Points({ row, other, showProj, align }: { row: Row; other: Row; showPro
 
 /** A stat line that shows every stat, breaking only between them ("245 yds" stays together). */
 const StatLine = ({ line, sx }: { line: string; sx: object }) => (
-  <Typography variant="caption" color="textSecondary" sx={{ lineHeight: 1.35, ...sx }}>
-    {line.replace(/([^,·]) /g, "$1\u00a0")}
+  <Typography variant="caption" color="textSecondary" sx={{ ...ONE_LINE, lineHeight: 1.3, ...sx }}>
+    {/* An empty line keeps its height. */}
+    {line || "\u00a0"}
   </Typography>
 );
 
@@ -769,6 +822,10 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
     );
   }
   const p = row.p;
+  // Phones: his game on one line, "@ DAL Sun 1p", "Q3 4:12" or "LAC W 24-14" (his position's in the middle column).
+  const brief = row.brief ?? [p.team];
+  const where = brief.length > 1 ? /^\S+ ((?:@|vs) .*)$/.exec(brief[0]) : null;
+  const gameLine = where ? `${where[1]} ${brief[1]}` : brief.join(" · ");
   // React to the other team's lineup: "Daniel laughed at Nicholas starting Justin Tucker" goes to the league chat.
   const target =
     me && manager !== me
@@ -786,7 +843,8 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
     // On a phone there's no room for the React button in the row: it's in the top corner of the
     // player's card instead, which opens from his name or picture here knowing this lineup.
     <CardReactTarget value={target}>
-      {/* Clear of the glowing bar down the edge while he plays. */}
+      {/* Clear of the glowing bar down the edge while he plays. The same lines whatever his game's state (two on a
+          phone, three on a computer), so the row is the same height before, during and after it (ROW_HEIGHT). */}
       <Box sx={{ minWidth: 0, [side === "left" ? "pl" : "pr"]: { xs: 0.625, sm: 1 } }}>
         <Stack
           direction={side === "left" ? "row" : "row-reverse"}
@@ -794,16 +852,15 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
           sx={{ alignItems: "center", minWidth: 0 }}
         >
           {/* Pictures on every screen, like the league site's matchup page: smaller on a phone. */}
-          <PlayerAvatar p={p} size={{ xs: 28, sm: 44 }} />
+          <PlayerAvatar p={p} size={{ xs: 28, sm: 40 }} />
           <Box sx={{ minWidth: 0, textAlign: side, flex: 1 }}>
             <Typography
               variant="body2"
               sx={{
+                ...ONE_LINE,
                 fontWeight: 600,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
                 fontSize: { xs: "0.8rem", sm: "0.875rem" },
+                lineHeight: { xs: 1.2, sm: 1.3 },
               }}
             >
               {/* Phones get "J. Tucker" so the name fits beside the picture. */}
@@ -821,40 +878,25 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
                 </>
               )}
             </Typography>
-            {/* Phones: his position's in the middle column, so the room goes to his game, on two lines before kickoff. */}
             <Box
               sx={{
+                ...ONE_LINE,
                 display: { xs: "block", sm: "none" },
                 color: "text.secondary",
-                fontSize: "0.75rem",
-                lineHeight: 1.4,
+                fontSize: "0.7rem",
+                lineHeight: 1.25,
+                // While he plays the clock stands out; Second Season's "Eliminated" is red.
+                ...(row.playing ? { color: "text.primary", fontWeight: 700 } : {}),
+                ...(brief[brief.length - 1] === "Eliminated" ? { color: "error.main", fontWeight: 700 } : {}),
               }}
             >
-              {(row.brief ?? [p.team]).map((x, i, all) => (
-                <Box
-                  key={x}
-                  sx={{
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    ...(row.playing ? { color: "text.primary", fontWeight: 700 } : {}),
-                    ...(x === "Eliminated" && i === all.length - 1 ? { color: "error.main", fontWeight: 700 } : {}),
-                  }}
-                >
-                  {row.playing && <LiveDot />}
-                  {x}
-                </Box>
-              ))}
+              {row.playing && <LiveDot />}
+              {gameLine}
             </Box>
             <Typography
               variant="caption"
               color="textSecondary"
-              sx={{
-                display: { xs: "none", sm: "block" },
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
+              sx={{ ...ONE_LINE, display: { xs: "none", sm: "block" }, lineHeight: 1.3 }}
             >
               {p.pos} · {p.team}
               {row.status ? " · " : ""}
@@ -872,7 +914,8 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
                 row.status
               )}
             </Typography>
-            {row.line && <StatLine line={row.line} sx={{ display: { xs: "none", sm: "block" } }} />}
+            {/* Computers: his stat line, or an empty line before he's played. */}
+            <StatLine line={row.line} sx={{ display: { xs: "none", sm: "block" } }} />
           </Box>
           {target && (
             <Box sx={{ display: { xs: "none", md: "block" } }}>
@@ -880,10 +923,6 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
             </Box>
           )}
         </Stack>
-        {/* Phones: under his picture too, so "9 tgt, 6 rec, 84 yds, 1 TD" takes two lines, not four. */}
-        {row.line && (
-          <StatLine line={row.line} sx={{ display: { xs: "block", sm: "none" }, textAlign: side, mt: 0.25 }} />
-        )}
       </Box>
     </CardReactTarget>
   );

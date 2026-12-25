@@ -697,6 +697,26 @@ async function main() {
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/matchup-${device}.png` });
         shots.push(`${OUT}/matchup-${device}.png`);
+        // Every starter on the first screen of the window, with no scrolling, and every row the same height
+        // whatever state his game is in (compare a run with --live to one without).
+        const starters = await page.evaluate(() => {
+          const paper = document.querySelector("[role=dialog] .MuiDialog-paper, .MuiDrawer-paper");
+          const box = paper?.getBoundingClientRect();
+          const rows = [...document.querySelectorAll("[data-matchup-starter]")].map((el) => el.getBoundingClientRect());
+          const bottom = Math.min(window.innerHeight, box?.bottom ?? window.innerHeight);
+          return {
+            n: rows.length,
+            hidden: rows.filter((r) => r.bottom > bottom + 0.5 || r.top < (box?.top ?? 0)).length,
+            heights: [...new Set(rows.map((r) => Math.round(r.height)))],
+          };
+        });
+        check(
+          starters.n > 0 && starters.hidden === 0,
+          starters.n
+            ? `${starters.n - starters.hidden} of ${starters.n} matchup starters on the first screen`
+            : "no starters in the matchup window",
+        );
+        check(starters.heights.length === 1, `matchup rows ${starters.heights.join(", ")}px tall`);
         if (LIVE) await statsPopup(page, `matchup-${device}`, check, shots);
         if (device === "desktop") {
           // A player in the matchup opens in the side panel, on top, with the window moved left out from under it.
