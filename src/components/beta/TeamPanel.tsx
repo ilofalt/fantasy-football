@@ -83,6 +83,7 @@ export default function TeamPanel() {
     projOf,
     leftOf,
     liveProjOf,
+    shownProjOf,
     injuryOf,
     injuriesLoaded,
     lockedOf,
@@ -605,7 +606,7 @@ export default function TeamPanel() {
                             {r && <VsRank team={r.team} pos={r.pos} />}
                           </TableCell>
                           <TableCell align="right" sx={{ color: "text.secondary" }}>
-                            {cell(liveProjOf(r))}
+                            {cell(shownProjOf(r))}
                           </TableCell>
                           <TableCell
                             align="right"

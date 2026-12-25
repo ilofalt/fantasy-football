@@ -25,7 +25,7 @@ const state = {
 } as unknown as BetaState;
 
 function Probe() {
-  const { liveProjOf, projOf } = useBeta();
+  const { liveProjOf, projOf, shownProjOf } = useBeta();
   const team = useTeamProjection()(16, "Nicholas");
   const show = (n: number | null | undefined) => n?.toFixed(2) ?? "none";
   return (
@@ -34,6 +34,8 @@ function Probe() {
       <p data-testid="pregame">{show(projOf(bigsby))}</p>
       <p data-testid="sunday">{show(liveProjOf(sunday))}</p>
       <p data-testid="team">{show(team?.total)}</p>
+      <p data-testid="shown">{show(shownProjOf(bigsby))}</p>
+      <p data-testid="pace">{team?.pace ?? "none"}</p>
     </>
   );
 }
@@ -92,5 +94,11 @@ describe("a player's live projection", () => {
     open({ state: "post", detail: "Final" }, 10.4);
     expect(await text("live")).toBe("10.40");
     expect(await text("team")).toBe("28.30");
+  });
+
+  it("stays live beside his points on the league site, and its teams aren't colored, until the beta's been checked", async () => {
+    open({ state: "post", detail: "Final" }, 10.4);
+    expect(await text("shown")).toBe("10.40");
+    expect(await text("pace")).toBe("none");
   });
 });

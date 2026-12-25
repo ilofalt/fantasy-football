@@ -51,6 +51,9 @@ import { COMMISSIONER } from "@/content/managers";
 import type { BetaBracketData } from "./useBrackets";
 
 /** The real Yahoo league, for the league site (see LeagueSource). The beta has none and runs its own. */
+/** A finished game's players show their pre-game projection. The beta has it; the league site once it's checked there. */
+const ORIGINAL_PROJ_ON_LEAGUE_SITE = false;
+
 export interface LeagueData {
   state: BetaState;
   live: LivePoints | null;
@@ -97,8 +100,13 @@ interface BetaContextValue {
   projOf: (p: BetaPlayer) => number | null;
   /** Share of his game still to play: 1 before kickoff, 0 once it's over or when he has no game. */
   leftOf: (p: BetaPlayer) => number;
-  /** His projection as it stands now: his points so far plus projOf for the rest of his game. The one to show. */
+  /** His projection as it stands now: his points so far plus projOf for the rest of his game. The one to add up. */
   liveProjOf: (p: BetaPlayer) => number | null;
+  /**
+   * The projection to show beside his points: live while his game is on, and once it's over what he was
+   * projected for before kickoff (the live one would just repeat his points).
+   */
+  shownProjOf: (p: BetaPlayer) => number | null;
   /** Points this week for a rostered player, or null if his game hasn't started. */
   pointsOf: (p: BetaPlayer) => number | null;
   /** His game and stat line this week once it's started (live or over), for the popup on his points. */
@@ -559,6 +567,13 @@ export default function BetaProvider({
     },
     [projOf, pointsOf, leftOf],
   );
+  const shownProjOf = useCallback(
+    (p: BetaPlayer): number | null => {
+      const over = !!live && !!state && liveNow(state, live) && live.games[p.team]?.state === "post";
+      return over && (!league || ORIGINAL_PROJ_ON_LEAGUE_SITE) ? projOf(p) : liveProjOf(p);
+    },
+    [live, state, league, projOf, liveProjOf],
+  );
 
   const value: BetaContextValue = {
     league,
@@ -585,6 +600,7 @@ export default function BetaProvider({
     projOf,
     leftOf,
     liveProjOf,
+    shownProjOf,
     pointsOf,
     statsOf,
     chat: shownChat,

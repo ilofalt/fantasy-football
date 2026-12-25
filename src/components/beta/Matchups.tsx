@@ -316,7 +316,7 @@ function useSides(
   managers: [string, string],
   game: ScheduleGame | null,
 ): { sides: [Side, Side]; loading: boolean } {
-  const { state, live, pointsOf, statsOf, liveProjOf, gameOf } = useBeta();
+  const { state, live, pointsOf, statsOf, shownProjOf, gameOf } = useBeta();
   const inGame = useInGame();
   const score = useTeamScore();
   const projection = useTeamProjection();
@@ -376,7 +376,7 @@ function useSides(
         slot: r.slot,
         p: r,
         points: pointsOf(r),
-        proj: liveProjOf(r),
+        proj: shownProjOf(r),
         // The opponent with the kickoff, the score or the final, as on My Team. Second Season's round is known
         // before the live file moves on to it, and a player whose team is out says so, even on the day it lost.
         status: state.ss || g ? gameLabel(gameOf(r.team), true) : thisWeek ? "Bye" : "",

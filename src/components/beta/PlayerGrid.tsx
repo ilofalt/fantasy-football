@@ -38,7 +38,7 @@ let statsPromise: Promise<SeasonStats | null> | null = null;
 
 /** Season stats for every player, and a function that reads any grid column for one player. */
 export function useStatValue() {
-  const { espnIdOf, liveProjOf, pointsOf } = useBeta();
+  const { espnIdOf, shownProjOf, pointsOf } = useBeta();
   const [stats, setStats] = useState<SeasonStats | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -55,7 +55,7 @@ export function useStatValue() {
   const index = useMemo(() => new Map((stats?.columns ?? []).map((c, i) => [c, i])), [stats]);
   const value = useCallback(
     (p: BetaPlayer, id: string): number | null => {
-      if (id === "proj") return liveProjOf(p);
+      if (id === "proj") return shownProjOf(p);
       if (id === "wk") return pointsOf(p);
       if (p.pos === "DEF") {
         const d = stats?.defenses?.[p.team];
@@ -80,7 +80,7 @@ export function useStatValue() {
       const i = index.get(id);
       return i === undefined ? null : (row[i] ?? null);
     },
-    [stats, index, espnIdOf, liveProjOf, pointsOf],
+    [stats, index, espnIdOf, shownProjOf, pointsOf],
   );
   return { value, loaded: stats !== null, failed, season: stats?.season ?? 0 };
 }
