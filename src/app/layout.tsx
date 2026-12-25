@@ -1,12 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Oswald, Roboto } from "next/font/google";
 import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
-import AuthProvider from "@/components/AuthProvider";
-import PrefsProvider from "@/components/PrefsProvider";
-import PasswordReset from "@/components/PasswordReset";
-import InstallPrompt from "@/components/InstallPrompt";
-import ThemeRegistry from "@/components/ThemeRegistry";
-import RecapProvider from "@/components/WeeklyRecap";
 import "./globals.css";
 
 const roboto = Roboto({
@@ -71,15 +65,7 @@ export default function RootLayout({
     <html lang="en" className={`${roboto.variable} ${oswald.variable}`} suppressHydrationWarning>
       <body>
         <InitColorSchemeScript />
-        <ThemeRegistry>
-          <AuthProvider>
-            <PrefsProvider>
-              <RecapProvider>{children}</RecapProvider>
-            </PrefsProvider>
-            <InstallPrompt />
-            <PasswordReset />
-          </AuthProvider>
-        </ThemeRegistry>
+        {children}
       </body>
     </html>
   );

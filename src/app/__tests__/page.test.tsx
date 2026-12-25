@@ -2,7 +2,7 @@ import { fireEvent, renderWithTheme, screen } from "@/test-utils";
 import { YAHOO_TIP } from "@/components/beta/YahooLock";
 import AuthProvider from "@/components/AuthProvider";
 import { standings } from "@/content/standings";
-import Home from "../page";
+import Home from "../(site)/page";
 
 const reply = (body: unknown, ok = true) => Promise.resolve({ ok, status: ok ? 200 : 401, json: async () => body });
 

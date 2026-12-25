@@ -1,0 +1,519 @@
+"use client";
+
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type CSSProperties,
+} from "react";
+import Box from "@mui/material/Box";
+import TableRow from "@mui/material/TableRow";
+import Typography from "@mui/material/Typography";
+import type { SxProps, Theme } from "@mui/material/styles";
+import { liveEntryOf } from "@/lib/beta/engine";
+import { liveNow } from "@/lib/beta/rules";
+import type { BetaPlayer } from "@/lib/beta/types";
+import { paceOf, playBetween, type BigPlay, type Pace, type Play, type Reading } from "@/lib/live/play";
+import { scorerKey } from "@/lib/permalink";
+import { FIRST_DOWN_YELLOW } from "@/preview/theme";
+import { useBeta } from "./BetaContext";
+
+// Players in a game stand out in My Team and the matchup window: a glowing bar and a tint, a pulsing dot by the clock,
+// and points in green or red when they're ahead of or behind their projection. When a play moves someone's
+// points his row flashes green or red with what it was worth, and a 20-yard play gets a banner and a
+// touchdown gets a bigger one, with confetti.
+
+/** A player's game is on right now, and how he's doing against his projection so far. */
+export function useInGame() {
+  const { state, live, pointsOf, projOf, leftOf } = useBeta();
+  return (p: BetaPlayer | null): { on: boolean; pace: Pace | null } => {
+    const on = !!p && !!live && liveNow(state, live) && live.games[p.team]?.state === "in";
+    const points = on ? pointsOf(p) : null;
+    // Started, but ESPN has no stats for the game yet: its zeros aren't real.
+    if (!on || points === null || live.games[p.team].unscored) return { on, pace: null };
+    return { on, pace: paceOf(points, projOf(p), leftOf(p)) };
+  };
+}
+
+export const paceColor = (pace: Pace | null) =>
+  pace === "over" ? "success.main" : pace === "under" ? "error.main" : undefined;
+
+const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+const STILL = "@media (prefers-reduced-motion: reduce)";
+const PRIMARY = "var(--mui-palette-primary-main)";
+/** The tint behind a player whose game is on, for a table row; InGameGlow has it everywhere else. */
+export const inGameTint = mix(PRIMARY, 13);
+
+/**
+ * Behind a player whose game is on: a glowing bar down the outside edge, fading into a tint. `bar` is just the
+ * bar, for a table row's first cell. Goes in a `position: relative` box; `sx` places it in part of one.
+ */
+export function InGameGlow({
+  edge = "left",
+  bar = false,
+  sx,
+}: {
+  edge?: "left" | "right";
+  bar?: boolean;
+  sx?: object;
+}) {
+  return (
+    <Box
+      aria-hidden
+      data-in-game
+      sx={{
+        position: "absolute",
+        inset: 0,
+        zIndex: -1,
+        pointerEvents: "none",
+        borderRadius: bar ? 0 : 1,
+        overflow: "hidden",
+        background: bar
+          ? undefined
+          : `linear-gradient(to ${edge === "left" ? "right" : "left"}, ${mix(PRIMARY, 30)}, ${mix(PRIMARY, 10)} 70%)`,
+        ...sx,
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          [edge]: 0,
+          width: 4,
+          bgcolor: "primary.main",
+          boxShadow: `0 0 10px 1px ${PRIMARY}`,
+          "@keyframes ffInGame": { "50%": { opacity: 0.35 } },
+          animation: "ffInGame 1.6s ease-in-out infinite",
+          [STILL]: { animation: "none" },
+        },
+      }}
+    />
+  );
+}
+
+const FLASH_MS = 2600;
+const TOUCHDOWN_MS = 5000;
+const BIG_MS = 3400;
+const msOf = (kind: Play["kind"]) => (kind === "td" ? TOUCHDOWN_MS : kind === "big" ? BIG_MS : FLASH_MS);
+
+/** `fromNote`: a touchdown from a notification, already in his points when the page opened. */
+const rank = (play: Play | null) => (play?.kind === "td" ? 2 : play?.kind === "big" ? 1 : 0);
+
+type Shown = Play & { n: number; fromNote?: true };
+
+// --- A touchdown from a notification ---------------------------------------------------
+// Tapping "Touchdown! Tank Bigsby" opens his matchup, and his touchdown plays there once his row is on screen.
+
+/** Time for the matchup window to finish opening first. */
+const SETTLE_MS = 500;
+/** A row that takes longer than this to show up missed it. */
+const WAIT_MS = 30_000;
+
+type Party = { scorer: string; points: number; n: number };
+let party: Party | null = null;
+let parties = 0;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+const partyListeners = new Set<() => void>();
+function setParty(next: Party | null) {
+  party = next;
+  partyListeners.forEach((l) => l());
+}
+const onParty = (l: () => void) => {
+  partyListeners.add(l);
+  return () => void partyListeners.delete(l);
+};
+const endParty = (which: Party) => {
+  if (party === which) setParty(null);
+};
+
+/** Plays this scorer's touchdown (scorerKey) and what it was worth on his row, as soon as it's on the page. */
+export function celebrate(scorer: string, points: number) {
+  const next = { scorer, points, n: ++parties };
+  setParty(next);
+  clearTimeout(waiting);
+  waiting = setTimeout(() => endParty(next), WAIT_MS);
+}
+
+function useParty(p: BetaPlayer | null): { party: Party | null; shown: Shown | null } {
+  const now = useSyncExternalStore(
+    onParty,
+    () => party,
+    () => null,
+  );
+  const mine = now && p && now.scorer === scorerKey(p) ? now : null;
+  const [on, setOn] = useState<Party | null>(null);
+  useEffect(() => {
+    if (!mine) return;
+    const start = window.setTimeout(() => setOn(mine), SETTLE_MS);
+    const end = window.setTimeout(() => endParty(mine), SETTLE_MS + TOUCHDOWN_MS);
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(end);
+    };
+  }, [mine]);
+  const playing = mine && on === mine ? mine : null;
+  return {
+    party: mine,
+    shown: useMemo(
+      () => playing && { kind: "td", points: playing.points, n: -playing.n, fromNote: true as const },
+      [playing],
+    ),
+  };
+}
+
+/**
+ * The play that just moved this player's points, for as long as it's on screen. Only a change seen while
+ * the page is open counts: opening it, or a new player in the row, shows nothing (unless it was opened from
+ * his touchdown's notification).
+ */
+export function usePlay(p: BetaPlayer | null): Shown | null {
+  const { state, live } = useBeta();
+  const { party: celebrating, shown: fromNote } = useParty(p);
+  const file = p && live && liveNow(state, live) ? live : null;
+  const entry = file && p ? liveEntryOf(file, p) : undefined;
+  const id = file && p ? `${p.id} ${file.season} ${file.seasonType} ${file.week}` : null;
+  const now: Reading = { points: entry?.points ?? 0, line: entry?.line, box: entry?.box };
+  const [seen, setSeen] = useState<{
+    id: string | null;
+    was: Reading;
+    play: Shown | null;
+    n: number;
+  }>({ id, was: now, play: null, n: 0 });
+  const { was } = seen;
+  if (seen.id !== id || was.points !== now.points || was.line !== now.line || was.box !== now.box) {
+    const same = id !== null && seen.id === id;
+    const play = same ? playBetween(was, now, p?.pos === "DEF") : null;
+    // A banner stays up through whatever smaller change comes right behind it (his first down, say).
+    const keep = same && (!play || rank(play) < rank(seen.play));
+    // The page catching up on the touchdown it was opened for: that's already playing.
+    const again = !!celebrating && play?.kind === "td";
+    const n = seen.n + 1;
+    setSeen({ id, was: now, n, play: keep ? seen.play : again ? null : play && { ...play, n } });
+  }
+  const { play } = seen;
+  useEffect(() => {
+    if (!play) return;
+    const t = window.setTimeout(() => setSeen((s) => (s.play === play ? { ...s, play: null } : s)), msOf(play.kind));
+    return () => window.clearTimeout(t);
+  }, [play]);
+  return fromNote ?? play;
+}
+
+/** The confetti: where each piece lands across the banner (%), how high it flies and how it drifts (px), and its turn. */
+const CONFETTI = Array.from({ length: 22 }, (_, i) => ({
+  left: 6 + ((i * 41) % 88),
+  up: 26 + ((i * 17) % 34),
+  drift: ((i * 23) % 21) - 10,
+  turn: 240 + ((i * 97) % 480),
+  color: [FIRST_DOWN_YELLOW, "#e53935", "#1e88e5", "#43a047", "#ffffff", "#fb8c00"][i % 6],
+  // Two bursts: as the banner lands, and again as the football clears it.
+  delay: (i % 2 ? 1500 : 400) + ((i * 53) % 260),
+}));
+
+function Confetti() {
+  return CONFETTI.map((c, i) => (
+    <Box
+      key={i}
+      component="span"
+      style={{ "--up": `-${c.up}px`, "--drift": `${c.drift}px`, "--turn": `${c.turn}deg` } as CSSProperties}
+      sx={{
+        position: "absolute",
+        left: `${c.left}%`,
+        top: "40%",
+        width: i % 3 ? 6 : 7,
+        height: i % 3 ? 10 : 7,
+        borderRadius: i % 3 ? "1px" : "50%",
+        bgcolor: c.color,
+        boxShadow: "0 0 1px rgba(0,0,0,.45)",
+        "@keyframes ffConfetti": {
+          "0%": { opacity: 0, transform: "translate(0, 0) scale(.3)", animationTimingFunction: "ease-out" },
+          "8%": { opacity: 1 },
+          "38%": {
+            transform: "translate(var(--drift), var(--up)) rotate(calc(var(--turn) / 2))",
+            animationTimingFunction: "ease-in",
+          },
+          "80%": { opacity: 1 },
+          "100%": { opacity: 0, transform: "translate(calc(var(--drift) * 1.4), 64px) rotate(var(--turn))" },
+        },
+        animation: `ffConfetti 1.7s linear ${c.delay}ms both`,
+        [STILL]: { display: "none" },
+      }}
+    />
+  ));
+}
+
+const colorOf = (play: Pick<Play, "kind">) =>
+  play.kind === "td" ? FIRST_DOWN_YELLOW : `var(--mui-palette-${play.kind === "down" ? "error" : "success"}-main)`;
+const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(2)}`;
+
+/** The flash itself: two slow pulses of color. Two names, so a second play right after the first starts it over. */
+function flashSx(play: Shown) {
+  const c = colorOf(play);
+  const name = `ffPlay-${play.kind}-${play.n % 2}`;
+  return {
+    [`@keyframes ${name}`]: {
+      "0%, 100%": { backgroundColor: mix(c, 0) },
+      "12%, 60%": { backgroundColor: mix(c, 42) },
+      "36%": { backgroundColor: mix(c, 14) },
+    },
+    animation: `${name} ${msOf(play.kind)}ms ease-in-out both`,
+    [STILL]: { animation: "none", backgroundColor: mix(c, 28) },
+  };
+}
+
+/** A table row for a player that flashes with his plays (color can't cover a whole table row any other way). */
+export function PlayTableRow({ player, sx, ...rest }: ComponentProps<typeof TableRow> & { player: BetaPlayer | null }) {
+  const play = usePlay(player);
+  return (
+    <TableRow {...rest} sx={[...(Array.isArray(sx) ? sx : [sx]), play ? flashSx(play) : null] as SxProps<Theme>} />
+  );
+}
+
+/** For the row around a PlayOverlay: keeps the flash above the row's own color and behind its text. */
+export const PLAY_ROW = {
+  position: "relative",
+  isolation: "isolate",
+  // Its confetti flies over the rows around it.
+  "&:has([data-play=td])": { zIndex: 2 },
+} as const;
+
+/**
+ * A player's part of a row (which needs PLAY_ROW): his flash behind what's in it, and the banner over it on a
+ * touchdown or a big play. It takes no space and no taps. `flash` false leaves the color to PlayTableRow.
+ */
+export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; flash?: boolean; sx?: object }) {
+  const play = usePlay(p);
+  // Opened from a notification: he may be further down the lineup than fits on a phone.
+  const box = useRef<HTMLDivElement>(null);
+  const fromNote = !!play?.fromNote;
+  useEffect(() => {
+    if (!fromNote) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    box.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+  }, [fromNote]);
+  if (!play) return null;
+  const place = { position: "absolute", inset: 0, pointerEvents: "none", ...sx };
+  const td = play.kind === "td";
+  const big = play.kind === "big";
+  return (
+    <Fragment key={play.n}>
+      <Box
+        ref={box}
+        aria-hidden
+        data-play={play.kind}
+        sx={{
+          ...place,
+          zIndex: td || big ? 1 : -1,
+          overflow: "hidden",
+          borderRadius: 1,
+          ...(flash ? flashSx(play) : {}),
+        }}
+      >
+        {td && <Touchdown points={play.points} />}
+        {big && <Big play={play} />}
+      </Box>
+      {td && (
+        <Box aria-hidden sx={{ ...place, zIndex: 3 }}>
+          <Confetti />
+        </Box>
+      )}
+    </Fragment>
+  );
+}
+
+/** The banner: it sweeps in on first-down yellow, a football sails across, and it clears off to the points. */
+function Touchdown({ points }: { points: number }) {
+  return (
+    <Box
+      sx={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 0.75,
+        color: "#1d1600",
+        background: `linear-gradient(100deg, ${FIRST_DOWN_YELLOW} 40%, #fff6c9 50%, ${FIRST_DOWN_YELLOW} 60%)`,
+        backgroundSize: "250% 100%",
+        "@keyframes ffTdBanner": {
+          "0%": { clipPath: "inset(0 100% 0 0)" },
+          "9%, 80%": { clipPath: "inset(0 0 0 0)" },
+          "92%, 100%": { clipPath: "inset(0 0 0 100%)" },
+        },
+        "@keyframes ffTdShine": { from: { backgroundPosition: "100% 0" }, to: { backgroundPosition: "0% 0" } },
+        animation: `ffTdBanner ${TOUCHDOWN_MS}ms ease-in-out both, ffTdShine 1.3s linear infinite`,
+        [STILL]: { animation: "none" },
+      }}
+    >
+      <Typography
+        component="span"
+        sx={{
+          fontFamily: (t) => t.typography.h2.fontFamily,
+          fontWeight: 700,
+          fontSize: { xs: "0.95rem", sm: "1.15rem" },
+          lineHeight: 1,
+          letterSpacing: "0.04em",
+          whiteSpace: "nowrap",
+          "@keyframes ffTdPop": {
+            "0%, 8%": { transform: "scale(0.4)" },
+            "15%": { transform: "scale(1.18)" },
+            "21%, 100%": { transform: "scale(1)" },
+          },
+          animation: `ffTdPop ${TOUCHDOWN_MS}ms ease-out both`,
+          [STILL]: { animation: "none" },
+        }}
+      >
+        TOUCHDOWN!
+      </Typography>
+      <Typography
+        component="span"
+        sx={{ fontWeight: 800, fontSize: { xs: "0.75rem", sm: "0.9rem" }, fontVariantNumeric: "tabular-nums" }}
+      >
+        +{points} pts
+      </Typography>
+      <Box
+        component="span"
+        sx={{
+          position: "absolute",
+          top: "50%",
+          fontSize: "1.3rem",
+          lineHeight: 1,
+          "@keyframes ffTdBall": {
+            from: { left: "-15%", transform: "translateY(40%) rotate(-40deg)" },
+            "50%": { transform: "translateY(-120%) rotate(320deg)" },
+            to: { left: "110%", transform: "translateY(40%) rotate(680deg)" },
+          },
+          animation: "ffTdBall 1.5s linear 350ms both",
+          [STILL]: { display: "none" },
+        }}
+      >
+        🏈
+      </Box>
+    </Box>
+  );
+}
+
+/** A 20-yard play's banner: a strip of turf with its yard lines rolling by. Shorter and quieter than a touchdown's. */
+function Big({ play }: { play: BigPlay }) {
+  return (
+    <Box
+      sx={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 0.75,
+        color: "#fff",
+        whiteSpace: "nowrap",
+        textShadow: "0 1px 2px rgba(0,0,0,.6)",
+        background:
+          "repeating-linear-gradient(100deg, rgba(255,255,255,.28) 0 2px, transparent 2px 36px), linear-gradient(#1f7d43, #16592f)",
+        "@keyframes ffBigBanner": {
+          "0%": { clipPath: "inset(0 100% 0 0)" },
+          "10%, 82%": { clipPath: "inset(0 0 0 0)" },
+          "95%, 100%": { clipPath: "inset(0 0 0 100%)" },
+        },
+        // Whole yard lines each time round, so the loop doesn't jump (36px across at 100 degrees).
+        "@keyframes ffBigTurf": { to: { backgroundPosition: "-36.56px 0, 0 0" } },
+        animation: `ffBigBanner ${BIG_MS}ms ease-in-out both, ffBigTurf 450ms linear infinite`,
+        [STILL]: { animation: "none" },
+      }}
+    >
+      <Typography
+        component="span"
+        sx={{
+          fontFamily: (t) => t.typography.h2.fontFamily,
+          fontWeight: 700,
+          fontSize: { xs: "0.85rem", sm: "1rem" },
+          lineHeight: 1,
+          letterSpacing: "0.03em",
+        }}
+      >
+        {play.yards}-YD {play.by.toUpperCase()}
+      </Typography>
+      <Typography
+        component="span"
+        sx={{ fontWeight: 800, fontSize: { xs: "0.75rem", sm: "0.85rem" }, fontVariantNumeric: "tabular-nums" }}
+      >
+        +{play.points} pts
+      </Typography>
+    </Box>
+  );
+}
+
+/** "+1.30" beside his points as a play comes in (the box around his points has to be `position: relative`). */
+export function PlayDelta({
+  p,
+  align = "right",
+  under = false,
+}: {
+  p: BetaPlayer | null;
+  align?: "left" | "right";
+  under?: boolean;
+}) {
+  const play = usePlay(p);
+  // The banners have the points on them.
+  if (!play || play.kind === "td" || play.kind === "big") return null;
+  return (
+    <Box
+      key={play.n}
+      component="span"
+      aria-hidden
+      sx={{
+        position: "absolute",
+        // On the side away from the edge the points line up with, so it never covers them. `under`: on a phone
+        // his name and the clock are there, so it goes below them instead, over his projection.
+        top: under ? { xs: "1.45rem", sm: "0.15rem" } : 0,
+        [align]: under ? { xs: 0, sm: "100%" } : "100%",
+        [align === "right" ? "mr" : "ml"]: under ? { xs: 0, sm: 0.5 } : 0.5,
+        zIndex: 2,
+        px: 0.5,
+        borderRadius: 1,
+        fontSize: "0.75rem",
+        fontWeight: 800,
+        lineHeight: 1.4,
+        whiteSpace: "nowrap",
+        pointerEvents: "none",
+        fontVariantNumeric: "tabular-nums",
+        bgcolor: play.kind === "up" ? "success.main" : "error.main",
+        color: play.kind === "up" ? "success.contrastText" : "error.contrastText",
+        "@keyframes ffPlayDelta": {
+          "0%": { opacity: 0, transform: "translateY(10px)" },
+          "12%, 75%": { opacity: 1, transform: "translateY(0)" },
+          "100%": { opacity: 0, transform: "translateY(-6px)" },
+        },
+        animation: `ffPlayDelta ${FLASH_MS}ms ease-out both`,
+        [STILL]: { animation: "none" },
+      }}
+    >
+      {signed(play.points)}
+    </Box>
+  );
+}
+
+/** The pulsing dot by the clock of a game that's on. */
+export function LiveDot() {
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label="Playing now"
+      sx={{
+        display: "inline-block",
+        width: 7,
+        height: 7,
+        mr: 0.5,
+        borderRadius: "50%",
+        bgcolor: "primary.main",
+        verticalAlign: "0.08em",
+        "@keyframes ffLiveDot": { "50%": { opacity: 0.25 } },
+        animation: "ffLiveDot 1.6s ease-in-out infinite",
+        [STILL]: { animation: "none" },
+      }}
+    />
+  );
+}
