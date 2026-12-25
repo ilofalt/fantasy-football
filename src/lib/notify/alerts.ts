@@ -1,5 +1,6 @@
 import { ordinal, type PostseasonBracket } from "@/content/postseason";
 import { playerKey, type LivePoints } from "@/lib/live/types";
+import { newTouchdownPoints, touchdownCounts } from "@/lib/live/play";
 import { POST_GAME_MS } from "@/lib/live/season";
 import type { RosterPlayer, RosterTeam } from "@/lib/matchups/types";
 import type { SeededTeam } from "@/lib/playoffs/seed";
@@ -78,22 +79,17 @@ export function gamesIn(bracket: PostseasonBracket, seeded: SeededTeam[], week: 
 
 // --- Touchdowns -------------------------------------------------------------------
 
-const KINDS = ["Pass TD", "Rush TD", "Rec TD", "Ret TD", "TD"] as const;
+/** In TD_KINDS order. */
 const WORDS = ["touchdown pass", "rushing touchdown", "touchdown catch", "return touchdown", "defensive touchdown"];
 
-/** Touchdowns so far, in KINDS order, by playerKey (or "DEF|team"). Only those with one. */
+/** Touchdowns so far, in TD_KINDS order, by playerKey (or "DEF|team"). Only those with one. */
 export type Touchdowns = Record<string, number[]>;
-
-const countIn = (line: string) => {
-  const parts = line.split(", ");
-  return KINDS.map((k) => Number(parts.map((p) => /^(\d+) (.+)$/.exec(p)).find((m) => m?.[2] === k)?.[1] ?? 0));
-};
 
 /** Everyone's touchdowns now. Someone missing from the live file keeps what he had. */
 export function touchdownsIn(live: LivePoints, before: Touchdowns = {}): Touchdowns {
   const out = { ...before };
   const add = (key: string, line: string) => {
-    const n = countIn(line);
+    const n = touchdownCounts(line);
     if (n.some(Boolean)) out[key] = n;
     else delete out[key]; // taken back on review
   };
@@ -158,7 +154,12 @@ export function touchdownAlerts(
       return [];
     const entry = p.position === "DEF" ? live.defenses[p.nflTeam] : live.players[key];
     const what = `${listOf(fresh)}${p.slot === "BN" || p.slot === "IR" ? " (on your bench)" : ""}${entry ? `, ${entry.points.toFixed(2)} points` : ""}`;
-    const hash = touchdownHash(key, sum(after[key]), opponent && [team.manager, opponent.manager]);
+    const hash = touchdownHash(
+      key,
+      sum(after[key]),
+      newTouchdownPoints(before[key] ?? [], after[key], p.position === "DEF"),
+      opponent && [team.manager, opponent.manager],
+    );
     if (!opponent)
       return [
         { hash, to: team.manager, title: `Touchdown! ${p.name}`, body: `${what[0].toUpperCase()}${what.slice(1)}.` },

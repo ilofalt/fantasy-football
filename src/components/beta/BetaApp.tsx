@@ -191,14 +191,14 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
 }
 
 /** Plays the touchdown a notification was about, but not again when the page is only reloaded. */
-function playOnce(scorer: string) {
+function playOnce({ scorer, points }: { scorer: string; points: number }) {
   try {
     if (sessionStorage.getItem("ff-td") === window.location.hash) return;
     sessionStorage.setItem("ff-td", window.location.hash);
   } catch {
     // No storage (a private window): a reload plays it again.
   }
-  celebrate(scorer);
+  celebrate(scorer, points);
 }
 
 /** "isaiah-vs-daniel" as its two names, or null. */
@@ -415,9 +415,9 @@ function Body({ header }: { header?: ReactNode }) {
       const found = tabFromHash(window.location.hash);
       if (!found) return;
       setTab(found.tab);
-      const { anchor, scorer } = splitTouchdown(found.anchor);
+      const { anchor, touchdown } = splitTouchdown(found.anchor);
       if (found.tab !== "matchups" || anchor) setLanding(false);
-      if (scorer) playOnce(scorer);
+      if (touchdown) playOnce(touchdown);
       // The league site's old links to one matchup: "#matchups/isaiah-vs-daniel".
       const game = found.tab === "matchups" && anchor ? matchupOf(anchor) : null;
       if (game) {

@@ -221,7 +221,7 @@ test("each manager hears about his own players' touchdowns during the round, onc
     expect.objectContaining({
       to: "Chris",
       title: `Touchdown! ${p.name}`,
-      url: expect.stringMatching(/^\/ss\.html#matchups\/chris-vs-[a-z]+\/td\/.+\/1$/),
+      url: expect.stringMatching(/^\/ss\.html#matchups\/chris-vs-[a-z]+\/td\/.+\/1\/6$/),
     }),
   );
   expect(body.startsWith(`Rushing touchdown, 9.50 points. ${score}`)).toBe(true);

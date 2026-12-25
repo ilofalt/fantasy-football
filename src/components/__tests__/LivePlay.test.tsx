@@ -89,7 +89,7 @@ describe("a play coming in", () => {
     const row = await open([1.2, "12 Rush Yds"]);
     row.next([8.2, "22 Rush Yds, 1 Rush TD"]);
     expect(row.kind()).toBe("td");
-    expect(row.text()).toContain("TOUCHDOWN!+7.00");
+    expect(row.text()).toContain("TOUCHDOWN!+6 pts");
     act(() => jest.advanceTimersByTime(3000));
     row.next([8.3, "23 Rush Yds, 1 Rush TD"]);
     expect(row.kind()).toBe("td");
@@ -104,11 +104,11 @@ describe("a play coming in", () => {
   });
 
   it("plays the touchdown a notification was opened for, once", async () => {
-    celebrate("tank bigsby|PHI");
+    celebrate("tank bigsby|PHI", 4);
     const row = await open(null, false);
     act(() => jest.advanceTimersByTime(600));
     expect(row.kind()).toBe("td");
-    expect(row.text()).toBe("TOUCHDOWN!🏈");
+    expect(row.text()).toBe("TOUCHDOWN!+4 pts🏈");
     // The page catches up on that same touchdown while it's playing.
     row.next([1.2, "12 Rush Yds"]);
     row.next([8.2, "22 Rush Yds, 1 Rush TD"]);
@@ -117,7 +117,7 @@ describe("a play coming in", () => {
   });
 
   it("only on the scorer's row", async () => {
-    celebrate("aj brown|PHI");
+    celebrate("aj brown|PHI", 6);
     const row = await open([5, "50 Rush Yds"]);
     act(() => jest.advanceTimersByTime(600));
     expect(row.kind()).toBeNull();

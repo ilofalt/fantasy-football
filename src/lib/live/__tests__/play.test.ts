@@ -1,4 +1,4 @@
-import { paceOf, playBetween, touchdowns } from "../play";
+import { bigPlayBetween, paceOf, playBetween, touchdownCounts } from "../play";
 
 describe("paceOf", () => {
   it("goes by the clock, not the whole projection", () => {
@@ -16,22 +16,79 @@ describe("paceOf", () => {
   });
 });
 
-describe("touchdowns", () => {
-  it("adds up every kind", () => {
-    expect(touchdowns("212 Pass Yds, 2 Pass TD, 1 Int, 1 Rush TD")).toBe(3);
-    expect(touchdowns("3 Sack, 1 TD, 1 Ret TD, 14 Pts Allow")).toBe(2);
-    expect(touchdowns("56 Rec Yds, 3 Rec 1st Downs")).toBe(0);
-    expect(touchdowns(undefined)).toBe(0);
+describe("touchdownCounts", () => {
+  it("counts each kind", () => {
+    expect(touchdownCounts("212 Pass Yds, 2 Pass TD, 1 Int, 1 Rush TD")).toEqual([2, 1, 0, 0, 0]);
+    expect(touchdownCounts("3 Sack, 1 TD, 1 Ret TD, 14 Pts Allow")).toEqual([0, 0, 0, 1, 1]);
+    expect(touchdownCounts(undefined)).toEqual([0, 0, 0, 0, 0]);
   });
 });
 
 describe("playBetween", () => {
-  it("tells a touchdown from a gain and a loss", () => {
-    expect(playBetween({ points: 4, tds: 0 }, { points: 10.7, tds: 1 })).toEqual({ kind: "td", delta: 6.7 });
-    expect(playBetween({ points: 4, tds: 1 }, { points: 4.8, tds: 1 })).toEqual({ kind: "up", delta: 0.8 });
-    expect(playBetween({ points: 4, tds: 0 }, { points: 2, tds: 0 })).toEqual({ kind: "down", delta: -2 });
-    expect(playBetween({ points: 4, tds: 0 }, { points: 4, tds: 0 })).toBeNull();
+  const play = (from: [number, string], to: [number, string], defense = false) =>
+    playBetween({ points: from[0], line: from[1] }, { points: to[0], line: to[1] }, defense);
+
+  it("gives a touchdown what it's worth in the league, not the yards that came with it", () => {
+    const td = (points: number) => ({ kind: "td", points });
+    // A 12-yard run in: his points go up 7.7, the touchdown is 6 of it.
+    expect(play([4, "40 Rush Yds"], [11.7, "52 Rush Yds, 1 Rush TD, 1 Rush 1st Downs"])).toEqual(td(6));
+    expect(play([4, "40 Rec Yds"], [15, "90 Rec Yds, 1 Rec TD"])).toEqual(td(6));
+    // A quarterback: 4 for throwing one, 6 for running one in.
+    expect(play([8, "200 Pass Yds"], [13, "225 Pass Yds, 1 Pass TD"])).toEqual(td(4));
+    expect(play([13, "225 Pass Yds, 1 Pass TD"], [19.2, "225 Pass Yds, 1 Pass TD, 2 Rush Yds, 1 Rush TD"])).toEqual(
+      td(6),
+    );
+    expect(play([2, "2 Sack"], [11, "2 Sack, 1 Int, 1 TD"], true)).toEqual(td(6));
+    expect(play([2, "2 Sack"], [10, "2 Sack, 1 Ret TD"], true)).toEqual(td(8));
+  });
+
+  it("gives anything else what his points moved", () => {
+    expect(play([4, "1 Rush TD"], [4.8, "8 Rush Yds, 1 Rush TD"])).toEqual({ kind: "up", points: 0.8 });
+    expect(play([4, ""], [2, "1 Fum Lost"])).toEqual({ kind: "down", points: -2 });
+    expect(play([4, ""], [4, ""])).toBeNull();
     // A touchdown taken back on review.
-    expect(playBetween({ points: 10.7, tds: 1 }, { points: 4, tds: 0 })?.kind).toBe("down");
+    expect(play([10.7, "1 Rush TD"], [4, ""])?.kind).toBe("down");
+  });
+});
+
+describe("bigPlayBetween", () => {
+  it("finds a play of 20 yards or more, and what its yards are worth", () => {
+    expect(bigPlayBetween("4 tgt, 3 rec, 30 yds", "5 tgt, 4 rec, 58 yds")).toEqual({
+      kind: "big",
+      by: "catch",
+      yards: 28,
+      points: 2.8,
+    });
+    expect(bigPlayBetween("9 car, 40 yds · 2 tgt, 1 rec, 5 yds", "10 car, 60 yds · 2 tgt, 1 rec, 5 yds")).toEqual({
+      kind: "big",
+      by: "run",
+      yards: 20,
+      points: 2,
+    });
+    // A quarterback gets 1 point per 25 yards.
+    expect(bigPlayBetween("17/25, 180 yds, 1 TD · 3 car, 14 yds", "18/26, 208 yds, 1 TD · 3 car, 14 yds")).toEqual({
+      kind: "big",
+      by: "pass",
+      yards: 28,
+      points: 1.12,
+    });
+    // His first catch of the day.
+    expect(bigPlayBetween(undefined, "1 tgt, 1 rec, 33 yds")?.yards).toBe(33);
+  });
+
+  it("isn't fooled by two short plays in one update, or a short one", () => {
+    expect(bigPlayBetween("3 tgt, 3 rec, 30 yds", "5 tgt, 5 rec, 54 yds")).toBeNull();
+    expect(bigPlayBetween("9 car, 40 yds", "10 car, 59 yds")).toBeNull();
+    expect(bigPlayBetween("9 car, 40 yds", "9 car, 62 yds")).toBeNull();
+    expect(bigPlayBetween("FG 1/1, XP 2/2", "FG 2/2, XP 2/2")).toBeNull();
+  });
+
+  it("gives way to a touchdown on the same play, and to a lost fumble", () => {
+    const was = { points: 3, line: "30 Rec Yds", box: "3 tgt, 3 rec, 30 yds" };
+    const box = "4 tgt, 4 rec, 75 yds";
+    expect(playBetween(was, { points: 13.5, line: "75 Rec Yds, 1 Rec TD", box }, false)?.kind).toBe("td");
+    expect(playBetween(was, { points: 7.5, line: "75 Rec Yds", box }, false)?.kind).toBe("big");
+    const lost = { points: 3, line: "50 Rec Yds, 1 Fum Lost", box: "4 tgt, 4 rec, 50 yds" };
+    expect(playBetween({ ...was, points: 3.5 }, lost, false)?.kind).toBe("down");
   });
 });

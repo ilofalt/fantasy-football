@@ -20,21 +20,25 @@ export function permalinkHash(tab: string, anchor?: string): string {
   return anchor ? `#${tab}/${encodeURIComponent(anchor)}` : `#${tab}`;
 }
 
-// A touchdown notification's link: the scorer's matchup (or My Team on a bye), ending in "/td/<player>/<n>",
-// so the page can play his touchdown once it's there (src/components/beta/LivePlay.tsx). `n` is how many he has,
-// which makes each link its own: opening the same address twice wouldn't tell the page anything happened.
+// A touchdown notification's link: the scorer's matchup (or My Team on a bye), ending in
+// "/td/<player>/<n>/<points>", so the page can play his touchdown once it's there
+// (src/components/beta/LivePlay.tsx). `n` is how many he has, which makes each link its own: opening the same
+// address twice wouldn't tell the page anything happened. `points` is what this one was worth.
 
 /** Who scored, the same on the server and the page: playerKey, or "DEF|PHI". */
 export const scorerKey = (p: { name: string; team: string; pos: string }) =>
   p.pos === "DEF" ? `DEF|${p.team}` : playerKey(p.name, p.team);
 
-export function touchdownHash(scorer: string, n: number, game: [string, string] | null): string {
-  const to = `td/${encodeURIComponent(scorer)}/${n}`;
+export function touchdownHash(scorer: string, n: number, points: number, game: [string, string] | null): string {
+  const to = `td/${encodeURIComponent(scorer)}/${n}/${points}`;
   return game ? `#matchups/${game.join("-vs-").toLowerCase()}/${to}` : `#team/${to}`;
 }
 
-/** A link's anchor, with the scorer taken off the end if it's a touchdown's. */
-export function splitTouchdown(anchor: string | null): { anchor: string | null; scorer: string | null } {
-  const m = /^(?:(.+)\/)?td\/([^/]+)\/\d+$/.exec(anchor ?? "");
-  return m ? { anchor: m[1] ?? null, scorer: m[2] } : { anchor, scorer: null };
+/** A link's anchor, with the touchdown taken off the end if it has one. */
+export function splitTouchdown(anchor: string | null): {
+  anchor: string | null;
+  touchdown: { scorer: string; points: number } | null;
+} {
+  const m = /^(?:(.+)\/)?td\/([^/]+)\/\d+\/(\d{1,2})$/.exec(anchor ?? "");
+  return m ? { anchor: m[1] ?? null, touchdown: { scorer: m[2], points: Number(m[3]) } } : { anchor, touchdown: null };
 }
