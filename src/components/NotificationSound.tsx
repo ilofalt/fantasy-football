@@ -180,6 +180,7 @@ const CLIPS: Partial<Record<Sound, { src: string; from?: number; to?: number }>>
   win: { src: "/sounds/win.m4a", from: 0, to: 23 },
   loss: { src: "/sounds/loss.mp3" },
   chat: { src: "/sounds/chat.mp3" },
+  ding: { src: "/sounds/ding.mp3" },
 };
 const MAX_S = 8;
 /** How long a sound waits for its file before the tune plays instead (the service worker waits 1s). */
