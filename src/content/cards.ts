@@ -18,7 +18,7 @@ export const CARD_TEXT: Record<string, CardText> = {
       name: "Eight Straight",
       text: "Won eight in a row, tying the league record, and went 12-2: the most wins in league history.",
     },
-    weakness: "Week 14, when Isaiah of all people beat him by 57.34.",
+    weakness: "Week 14, when Isaiah of all people beat him by 57.34. Settling down.",
     flavor: "First playoffs ever, as the 1 seed. Still reading up on what a bye is.",
   },
   Ethan: {
@@ -27,7 +27,7 @@ export const CARD_TEXT: Record<string, CardText> = {
       name: "Solar Flare",
       text: "Blinds the league for 15 weeks: 1,868.74 points, the most in the league, from its best draft.",
     },
-    weakness: "Overcast days. A 9-5 record that doesn't match the points.",
+    weakness: "Overcast days. A 9-5 record that doesn't match the points. Buying his own casino chips.",
     flavor: "Needs 226.17 in two weeks for the points record. Already posted the deadlift.",
   },
   Jonathan: {
@@ -36,7 +36,7 @@ export const CARD_TEXT: Record<string, CardText> = {
       name: "Title Defense",
       text: "Won it all last year. Went 8-6 and made the playoffs again, which in PPR would've been 10-4.",
     },
-    weakness: "Nicholas's chatbot, which knocked him out in the quarterfinals.",
+    weakness: "Nicholas's chatbot, which knocked him out in the quarterfinals. The bench press.",
     flavor: "Defending champ, now playing for 5th. Says the scoring settings were rigged.",
   },
   Zachary: {
@@ -54,7 +54,7 @@ export const CARD_TEXT: Record<string, CardText> = {
       name: "Chase Card",
       text: "Pulled Jordan Love in round 14, the biggest draft steal in league history.",
     },
-    weakness: "Rashee Rice, the worst healthy pick ever. Zachary, in the quarterfinals.",
+    weakness: "Rashee Rice, the worst healthy pick ever. Zachary, in the quarterfinals. A dead vape.",
     flavor: "Had his Jordan Love graded a 10. Won't let anyone touch it.",
   },
   Nicholas: {
@@ -63,7 +63,7 @@ export const CARD_TEXT: Record<string, CardText> = {
       name: "Ask the Chatbot",
       text: "76 pickups this season, the most anyone has ever made. The AI does not sleep.",
     },
-    weakness: "Usage limits. The gym, which he has never been to.",
+    weakness: "Usage limits. The gym, which he has never been to. Trade offers anyone would accept.",
     flavor: "First season in the league, already in the semifinals. The chatbot wants a raise.",
   },
   Isaiah: {
@@ -90,17 +90,18 @@ export const CARD_TEXT: Record<string, CardText> = {
       name: "Projected Win",
       text: "3rd-best all-play record in the league. Went 5-9 and missed the playoffs for the first time.",
     },
-    weakness: "Sundays. Mondays. Staying until the end of anything. Fuck Ray.",
+    weakness: "Sundays. Mondays. Staying until the end of anything. Running, the new hobby. Fuck Ray.",
     flavor: "Set the record for the most points in a regular-season loss (145.32). Of course he did.",
   },
   Chris: {
-    // Handle with care: Chris gets the gentle, supportive version.
+    // Chris gets the supportive version, plus the complaining (the user's call, Dec 24).
     position: "Visionary GM (self-appointed)",
     ability: {
       name: "Big Brain",
       text: "Four trades this season, the most in the league. Won the biggest by 95 points.",
     },
-    weakness: "None. Chris is flawless. A generational talent. Truly a gift to this league.",
+    weakness:
+      "None. Chris is flawless. A generational talent. Truly a gift to this league. Will complain about this card.",
     flavor: "Won his last three regular-season games. The front office is calling it momentum.",
   },
   Noah: {
