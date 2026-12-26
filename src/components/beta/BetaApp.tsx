@@ -30,6 +30,7 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined
 import AccountMenu from "@/components/AccountMenu";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import RecapReactions from "./RecapReactions";
+import { useKeyboard } from "./useKeyboard";
 import { waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
@@ -675,8 +676,8 @@ function Body({ header }: { header?: ReactNode }) {
           overflowX: "clip",
           pb: { xs: 8, md: 12 },
           minHeight: "60vh",
-          // The chat box sits right on the phone's keyboard (useKeyboardInset).
-          "[data-keyboard] &": { pb: 0 },
+          // The chat box is the last thing on the page, so it never floats up from the bottom of the screen.
+          "&:has([data-chat-box])": { pb: 0 },
         }}
       >
         <Box
@@ -1002,6 +1003,7 @@ function SiteButton({ href, label, about }: { href: string; label: string; about
  * `second` Second Season (/ss.html): the same pages over its own league.
  */
 export default function BetaApp({ league = false, second = false }: { league?: boolean; second?: boolean }) {
+  useKeyboard();
   const pages = (
     <PlayerCardProvider>
       <MatchupProvider>

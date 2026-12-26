@@ -54,7 +54,6 @@ import ChatBet from "./ChatBet";
 import { useOpenMatchup } from "./Matchups";
 import { useOpenCard } from "./PlayerCard";
 import { and, Gets, STATUS } from "./TradeSummary";
-import { useKeyboardInset } from "./useKeyboardInset";
 import { bodyText, Empty } from "./ui";
 
 // The league chat, and the React button that sits on trades, pickups and lineups. A reaction posts a
@@ -925,8 +924,6 @@ export default function BetaChat() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  useKeyboardInset(input);
-  const end = useRef<HTMLDivElement>(null);
   const seen = useRef(0);
   const lastSeen = useRef("");
 
@@ -939,10 +936,21 @@ export default function BetaChat() {
     const lastKey = last.kind === "message" ? last.m.id : `trade:${last.t.id}`;
     // Your own new message brings you down; earlier messages loading in above don't.
     const mineNew = lastKey !== lastSeen.current && last.who === me;
-    if (seen.current === 0 || nearBottom || mineNew) end.current?.scrollIntoView({ block: "end" });
+    if (seen.current === 0 || nearBottom || mineNew) {
+      // The box is the last thing on the page (globals.css), so the end of the page is the newest message.
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    }
     seen.current = entries.length;
     lastSeen.current = lastKey;
   }, [entries, chatLoaded, state, me]);
+
+  // The box grows as you type more lines; at the bottom, the page follows, so it doesn't cover the newest message.
+  useLayoutEffect(() => {
+    if (!text && !error) return;
+    const page = document.documentElement;
+    const below = page.scrollHeight - window.innerHeight - window.scrollY;
+    if (below > 0 && below < 130) window.scrollTo(0, page.scrollHeight);
+  }, [text, error]);
 
   // Reading it here clears the badge.
   useEffect(() => {
@@ -1080,7 +1088,8 @@ export default function BetaChat() {
       )}
 
       {/* The box to type in stays at the bottom of the screen, above the phone's tab bar, or its keyboard while
-          that's up (the tab bar hides then). */}
+          that's up (the tab bar hides then). Nothing comes after it on the page (see globals.css and BetaApp), so
+          scrolled all the way down it's still there, right under the newest message. */}
       <Box
         sx={{
           position: "sticky",
@@ -1088,7 +1097,7 @@ export default function BetaChat() {
           "@media (display-mode: standalone) and (max-width: 599.95px)": {
             bottom: "calc(60px + max(env(safe-area-inset-bottom), 24px))",
           },
-          "[data-keyboard] &": { bottom: "var(--keyboard)" },
+          "[data-keyboard=chat] &": { bottom: "var(--keyboard)" },
           zIndex: 2,
           bgcolor: "background.default",
           pt: 1,
@@ -1135,7 +1144,7 @@ export default function BetaChat() {
             onChange={(e) => setText(e.target.value.slice(0, MAX_CHAT_TEXT))}
             onKeyDown={onKey}
             inputRef={input}
-            slotProps={{ htmlInput: { maxLength: MAX_CHAT_TEXT } }}
+            slotProps={{ htmlInput: { maxLength: MAX_CHAT_TEXT, "data-chat-box": "" } }}
             sx={{ "& .MuiInputBase-root": { borderRadius: 3, bgcolor: "background.paper" } }}
           />
           <IconButton
@@ -1151,18 +1160,6 @@ export default function BetaChat() {
           </IconButton>
         </Stack>
       </Box>
-      {/* Room for the phone's tab bar, so at the very bottom the box sits above it instead of over the newest
-          message. The scroll target is below the box, so scrolling there leaves the newest message above it. */}
-      <Box
-        ref={end}
-        sx={{
-          height: { xs: "calc(60px + max(env(safe-area-inset-bottom), 10px))", sm: 0 },
-          "@media (display-mode: standalone) and (max-width: 599.95px)": {
-            height: "calc(60px + max(env(safe-area-inset-bottom), 24px))",
-          },
-          "[data-keyboard] &": { height: 0 },
-        }}
-      />
     </Box>
   );
 }

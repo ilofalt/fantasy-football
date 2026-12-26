@@ -20,12 +20,12 @@ body {
   }
 }
 
-/* None of that while the chat's keyboard is up: the tab bar is hidden then, and so is the
-   league site's footer, which would come between the box and the keyboard (useKeyboardInset). */
-html[data-keyboard] body {
+/* None of that while the phone's keyboard is up in the chat: the tab bar is hidden then (useKeyboard). */
+html[data-keyboard="chat"] body {
   padding-bottom: 0;
 }
-html[data-keyboard] footer {
+/* The chat box is the last thing on its page, so scrolling to the end doesn't lift it up the screen. */
+body:has([data-chat-box]) footer {
   display: none;
 }
 

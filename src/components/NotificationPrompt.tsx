@@ -69,6 +69,7 @@ export default function NotificationPrompt() {
             sm: "calc(12px + env(safe-area-inset-bottom))",
           },
           zIndex: (theme) => theme.zIndex.snackbar,
+          "[data-keyboard] &": { display: "none" },
           p: 2,
           borderRadius: 3,
           borderLeft: 4,

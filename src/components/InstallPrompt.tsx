@@ -74,6 +74,7 @@ export default function InstallPrompt() {
           sm: "calc(12px + env(safe-area-inset-bottom))",
         },
         zIndex: (theme) => theme.zIndex.snackbar,
+        "[data-keyboard] &": { display: "none" },
         p: 2,
         pr: 5,
         borderRadius: 3,

@@ -609,13 +609,16 @@ function TradeThread({ t, me }: { t: BetaTrade; me: string }) {
                   send();
                 }
               }}
-              sx={{ "& .MuiInputBase-root": { borderRadius: 3, fontSize: bodyText } }}
+              // Under 16px, an iPhone zooms the page in when the box is tapped.
+              sx={{ "& .MuiInputBase-root": { borderRadius: 3, fontSize: { xs: "1rem", sm: bodyText.sm } } }}
             />
             <IconButton
               size="small"
               color="primary"
               aria-label="Send message"
               disabled={busy || !text.trim()}
+              // Keep the keyboard up on a phone, as in the chat.
+              onMouseDown={(e) => e.preventDefault()}
               onClick={send}
             >
               <SendIcon fontSize="small" />

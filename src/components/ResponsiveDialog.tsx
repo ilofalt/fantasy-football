@@ -81,6 +81,14 @@ export default function ResponsiveDialog({ open, onClose, maxWidth, fullWidth, c
               backgroundImage: "none",
             },
             ...(Array.isArray(paperSx) ? paperSx : paperSx ? [paperSx] : []),
+            // On top of the phone's keyboard, not behind it, and no taller than what's left (useKeyboard).
+            {
+              "[data-keyboard] &": {
+                bottom: "var(--keyboard)",
+                maxHeight: "calc(var(--visible) - 8px)",
+                pb: 0,
+              },
+            },
           ],
         },
       }}
