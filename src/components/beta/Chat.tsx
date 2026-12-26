@@ -54,6 +54,7 @@ import ChatBet from "./ChatBet";
 import { useOpenMatchup } from "./Matchups";
 import { useOpenCard } from "./PlayerCard";
 import { and, Gets, STATUS } from "./TradeSummary";
+import { useKeyboardInset } from "./useKeyboardInset";
 import { bodyText, Empty } from "./ui";
 
 // The league chat, and the React button that sits on trades, pickups and lineups. A reaction posts a
@@ -924,6 +925,7 @@ export default function BetaChat() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  useKeyboardInset(input);
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef(0);
   const lastSeen = useRef("");
@@ -1077,7 +1079,8 @@ export default function BetaChat() {
         </Box>
       )}
 
-      {/* The box to type in stays at the bottom of the screen, above the phone's tab bar. */}
+      {/* The box to type in stays at the bottom of the screen, above the phone's tab bar, or its keyboard while
+          that's up (the tab bar hides then). */}
       <Box
         sx={{
           position: "sticky",
@@ -1085,6 +1088,7 @@ export default function BetaChat() {
           "@media (display-mode: standalone) and (max-width: 599.95px)": {
             bottom: "calc(60px + max(env(safe-area-inset-bottom), 24px))",
           },
+          "[data-keyboard] &": { bottom: "var(--keyboard)" },
           zIndex: 2,
           bgcolor: "background.default",
           pt: 1,
@@ -1134,7 +1138,15 @@ export default function BetaChat() {
             slotProps={{ htmlInput: { maxLength: MAX_CHAT_TEXT } }}
             sx={{ "& .MuiInputBase-root": { borderRadius: 3, bgcolor: "background.paper" } }}
           />
-          <IconButton color="primary" aria-label="Send" disabled={!text.trim()} onClick={send} sx={{ mb: 0.25 }}>
+          <IconButton
+            color="primary"
+            aria-label="Send"
+            disabled={!text.trim()}
+            // Keep the keyboard up on a phone, to go on typing.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={send}
+            sx={{ mb: 0.25 }}
+          >
             <SendIcon />
           </IconButton>
         </Stack>
@@ -1148,6 +1160,7 @@ export default function BetaChat() {
           "@media (display-mode: standalone) and (max-width: 599.95px)": {
             height: "calc(60px + max(env(safe-area-inset-bottom), 24px))",
           },
+          "[data-keyboard] &": { height: 0 },
         }}
       />
     </Box>

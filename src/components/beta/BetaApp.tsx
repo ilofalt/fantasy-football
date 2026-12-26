@@ -671,7 +671,13 @@ function Body({ header }: { header?: ReactNode }) {
         component={league ? "div" : "main"}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        sx={{ overflowX: "clip", pb: { xs: 8, md: 12 }, minHeight: "60vh" }}
+        sx={{
+          overflowX: "clip",
+          pb: { xs: 8, md: 12 },
+          minHeight: "60vh",
+          // The chat box sits right on the phone's keyboard (useKeyboardInset).
+          "[data-keyboard] &": { pb: 0 },
+        }}
       >
         <Box
           component="section"
