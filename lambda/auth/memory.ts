@@ -7,6 +7,7 @@ import type { Picks } from "../../src/lib/superlatives/types";
 import { seasonOf } from "../../src/lib/season/config";
 import type { Prefs } from "../../src/lib/prefs/types";
 import type { AuthStore, PushState, Reset, Session, Socket, UsageDay, User } from "./core";
+import type { SavedClip } from "./highlights";
 
 export interface MemoryData {
   users: Record<string, User>;
@@ -19,6 +20,7 @@ export interface MemoryData {
   second?: { state: BetaState; version: number };
   secondChat?: { messages: ChatMessage[]; version: number };
   results?: Results;
+  highlights?: Record<string, SavedClip[]>;
   push?: PushState;
   chat?: { messages: ChatMessage[]; version: number };
   sockets?: Record<string, Socket>;
@@ -138,6 +140,13 @@ export function createMemoryStore(
     },
     async putResults(results) {
       data.results = JSON.parse(JSON.stringify(results));
+      changed();
+    },
+    async getHighlights(season) {
+      return clone(data.highlights?.[season] ?? null);
+    },
+    async putHighlights(season, clips) {
+      (data.highlights ??= {})[season] = clone(clips);
       changed();
     },
     async getPush() {

@@ -36,6 +36,7 @@ import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/wa
 import { DialogError } from "./ui";
 import { useBeta, useNow } from "./BetaContext";
 import { AddDialog } from "./MarketPanels";
+import PlayerHighlights from "./PlayerHighlights";
 import { InjuryTag, NewsList } from "./PlayerNews";
 import { ProposeDialog } from "./TradesPanel";
 import VsRank from "./VsRank";
@@ -303,6 +304,7 @@ function CardShell({ onClose, children }: { onClose: () => void; children: React
 function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInput | null; onClose: () => void }) {
   const {
     league,
+    second,
     me,
     state,
     live,
@@ -321,7 +323,9 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   const inGame = useInGame();
   // The league site is open to everyone, so it reads the public copies.
   const open = !!league;
-  const [tab, setTab] = useState<"overview" | "log" | "stats" | "history">("overview");
+  // Highlights are only on the beta for now, not the league site or Second Season.
+  const clips = !league && !second;
+  const [tab, setTab] = useState<"overview" | "log" | "stats" | "highlights" | "history">("overview");
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
   const [seed, setSeed] = useState<BetaSeed | null>(null);
@@ -464,17 +468,26 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
           borderBottom: 1,
           borderColor: "divider",
           flexShrink: 0,
-          "& .MuiTab-root": { whiteSpace: "nowrap", minWidth: "max-content", px: 1 },
+          "& .MuiTab-root": {
+            whiteSpace: "nowrap",
+            minWidth: "max-content",
+            px: 1,
+            // The beta's fifth tab only fits with smaller labels.
+            ...(clips && { px: 0.5, fontSize: "0.75rem", letterSpacing: "0.01em" }),
+          },
         }}
       >
         <Tab value="overview" label="Overview" />
         <Tab value="log" label="Game log" />
         <Tab value="stats" label="Stats" />
+        {clips && <Tab value="highlights" label="Highlights" />}
         <Tab value="history" label="History" />
       </Tabs>
 
       <DialogContent sx={{ minHeight: 220 }}>
         {(tab === "log" || tab === "stats") && profile === undefined && <CircularProgress size={24} />}
+
+        {clips && tab === "highlights" && <PlayerHighlights p={p} />}
 
         {tab === "history" && (
           <Stack spacing={1}>

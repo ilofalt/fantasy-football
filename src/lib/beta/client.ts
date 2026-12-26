@@ -1,5 +1,6 @@
 import type { GameState } from "@/lib/live/types";
 import type { ChatMessage, ChatTargetInput } from "./chat";
+import type { Highlight } from "./highlights";
 import type { BetaPlayer, BetaSeed, BetaView } from "./types";
 
 /** Which league: the beta's, or Second Season's own (/api/ss). Injuries, stats and news are shared. */
@@ -122,6 +123,16 @@ export async function loadNews(espnId: string, open = false): Promise<{ news: Ne
     return { news: data.news ?? [], unavailable: !!data.unavailable };
   } catch {
     return { news: [], unavailable: true };
+  }
+}
+
+/** The NFL's clips of a player this season, newest first, by his id in the league. Null if they can't be loaded. */
+export async function loadHighlights(playerId: string): Promise<Highlight[] | null> {
+  try {
+    const res = await fetch(`/api/beta/highlights/${encodeURIComponent(playerId)}`, { credentials: "same-origin" });
+    return res.ok ? ((await res.json()).clips ?? []) : null;
+  } catch {
+    return null;
   }
 }
 

@@ -27,6 +27,7 @@ import { pushKey, subscribe } from "./notify";
 import { getSuperlatives, reveal, vote } from "./superlatives";
 import { getSecond, getSecondProjections, reward, secondAction, secondStore, secondTick } from "./second";
 import { getUsage, pingUsage } from "./usage";
+import { getHighlights, highlightsTick } from "./highlights";
 import { watchLive } from "./watch";
 import { MAX_AGE_MS, MAX_GUESTS } from "./beta-push";
 
@@ -118,6 +119,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/beta/vs-position") return respond(await getVsPosition());
     if (method === "GET" && path.startsWith("/api/beta/player/"))
       return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
+    if (method === "GET" && path.startsWith("/api/beta/highlights/"))
+      return respond(await getHighlights(store, path.slice("/api/beta/highlights/".length)));
     if (method === "GET" && path.startsWith("/api/beta/news/"))
       return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
   }
@@ -293,9 +296,14 @@ export const handler = (event: HttpEvent | SocketEvent | TickEvent | WarmEvent) 
   // Each part runs even if another fails.
   if ("beta" in event) {
     const s = store;
-    return Promise.allSettled([tick(s), leagueTick(s), leagueAlerts(s), secondTick(s), watchLive()]).then((done) =>
-      done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)),
-    );
+    return Promise.allSettled([
+      tick(s),
+      leagueTick(s),
+      leagueAlerts(s),
+      secondTick(s),
+      watchLive(),
+      highlightsTick(s),
+    ]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
   }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
   return route(store, event as HttpEvent);

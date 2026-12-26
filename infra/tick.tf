@@ -10,6 +10,13 @@ locals {
   tick_function_name = "fantasy-football-tick"
 }
 
+variable "youtube_api_key" {
+  description = "YouTube Data API key for the beta's Highlights tab. In CI it's the YOUTUBE_API_KEY repository secret; by hand, set it in terraform.tfvars (not committed) or an apply turns highlights off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 resource "aws_cloudwatch_log_group" "tick" {
   name              = "/aws/lambda/${local.tick_function_name}"
   retention_in_days = 14
@@ -27,8 +34,10 @@ resource "aws_lambda_function" "tick" {
 
   environment {
     variables = {
-      TABLE       = aws_dynamodb_table.auth.name
-      WS_ENDPOINT = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
+      # Finds the NFL's clips for the beta's Highlights tab (lambda/auth/highlights.ts). Empty = off.
+      YOUTUBE_API_KEY = var.youtube_api_key
+      TABLE           = aws_dynamodb_table.auth.name
+      WS_ENDPOINT     = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
     }
   }
 

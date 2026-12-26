@@ -18,6 +18,7 @@ import { PREF_KEYS, type Prefs } from "../../src/lib/prefs/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
 import type { AuthStore, PushState, Session, StoredChat, UsageDay, User } from "./core";
+import type { SavedClip } from "./highlights";
 import { SOCKETS, socketStore } from "./sockets";
 
 /** A stored bet item back to a Bet (drops the key). */
@@ -46,6 +47,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //                     for safe saves; `boxRevs` = week → fingerprint of that week's box scores item
 //   BETA#BOXES#<week> one finished week's box scores (JSON in `boxes`, and its `rev`), apart so the state stays small
 //   LEAGUE#RESULTS   finished weeks' scores for the league site (JSON in `results`)
+//   HIGHLIGHTS#<season>  the NFL's YouTube clips by player, for the beta's player card (JSON in `clips`)
 //   PUSH#STATE        notification keys and subscriptions (JSON in `push`)
 //   BETA#CHAT         the league chat (JSON list in `messages`, newest last, capped) and a `version`; `archive` = season →
 //                     { pages, count } of the messages that moved out to:
@@ -243,6 +245,17 @@ export function createDynamoStore(
     async putResults(results) {
       await client.send(
         new PutCommand({ TableName: table, Item: { pk: "LEAGUE#RESULTS", results: JSON.stringify(results) } }),
+      );
+    },
+
+    async getHighlights(season) {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `HIGHLIGHTS#${season}` } }));
+      return Item ? (JSON.parse(Item.clips as string) as SavedClip[]) : null;
+    },
+
+    async putHighlights(season, clips) {
+      await client.send(
+        new PutCommand({ TableName: table, Item: { pk: `HIGHLIGHTS#${season}`, clips: JSON.stringify(clips) } }),
       );
     },
 

@@ -99,6 +99,9 @@ jobs:
     concurrency:
       group: terraform
       cancel-in-progress: false
+    # Secrets are masked in this public log. Not set = empty, and the beta's highlights stay off.
+    env:
+      TF_VAR_youtube_api_key: ${{ secrets.YOUTUBE_API_KEY }}
     defaults:
       run:
         working-directory: infra
