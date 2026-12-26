@@ -70,10 +70,18 @@ const fmt = (n: number) => n.toFixed(2);
 /** A score's column: room for "123.45" even when it's only a dash, so the projections beside it line up. */
 const SCORE_COL = { minWidth: "3.4em", textAlign: "right", flexShrink: 0 } as const;
 /**
- * A matchup row's height, whatever state his game is in: on a phone his name over his game, on a computer three
- * short lines (name, game, stat line). Phones leave the stat line to the popup on his points.
+ * A matchup row's height, the same whatever state his game is in. On a phone it's what the screen has left under
+ * the scoreboard shared out among the starters (--starters), between 40px and 60px, so every starter is on the first
+ * screen and a big phone gets roomier rows; MATCHUP_TOP is about how far down the screen the starters begin. On a
+ * computer it's three short lines (name, game, stat line). Phones leave the stat line to the popup on his points.
  */
-const ROW_HEIGHT = { xs: 40, sm: 56 } as const;
+const MATCHUP_TOP = "292px";
+const ROW_HEIGHT = {
+  xs: `clamp(40px, calc((100dvh - ${MATCHUP_TOP} - env(safe-area-inset-bottom, 0px)) / var(--starters, 9)), 60px)`,
+  sm: "56px",
+} as const;
+/** A phone's row tall enough for his game on two lines (the row is a size container). */
+const ROOMY = "@container (min-height: 50px)";
 /** One line of a matchup row that ends in "…" rather than wrapping. */
 const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
 /**
@@ -151,6 +159,19 @@ export function briefLabel(team: string, g: NflGame | "bye" | "out" | "tbd" | nu
   if (g.state === "in" && g.detail) return [g.detail];
   const where = `${g.home ? "vs" : "@"} ${g.opp}`;
   return [`${team} ${where}`, gameLabel(g, true).slice(where.length).trim()].filter(Boolean);
+}
+
+/**
+ * briefLabel with a second line to fill, for a roomier phone row: "JAX @ DAL" over "Sun 1p", "LAC 18-15 MIA" over
+ * "Q3 4:12", "LAC W 24-14" over "@ MIA".
+ */
+function roomyLabel(team: string, g: NflGame | "bye" | "out" | "tbd" | null): string[] {
+  const brief = briefLabel(team, g);
+  if (!g || typeof g !== "object" || g.out) return brief;
+  const where = `${g.home ? "vs" : "@"} ${g.opp}`;
+  if (finalLine(g)) return [brief[0], where];
+  if (liveLine(g)) return [`${team} ${g.score}-${g.oppScore} ${g.opp}`, g.detail ?? ""].filter(Boolean);
+  return brief;
 }
 
 /** Second Season: his NFL team is out of the playoffs, so its label is shown in red. */
@@ -276,6 +297,8 @@ interface Row {
   status: string;
   /** The same in the little room a phone has, on one line or two: "JAX @ DAL", "Mon 1:20a". */
   brief?: string[];
+  /** The same on two lines, for a phone row with room: "LAC 18-15 MIA" over "Q3 4:12", "LAC W 24-14" over "@ MIA". */
+  roomy?: string[];
   line: string;
   /** His game and stat line, for the popup on his points (once his game has started). */
   stats?: GameStats | null;
@@ -393,6 +416,7 @@ function useSides(
         // before the live file moves on to it, and a player whose team is out says so, even on the day it lost.
         status: state.ss || g ? gameLabel(gameOf(r.team), true) : thisWeek ? "Bye" : "",
         brief: briefLabel(r.team, state.ss || g ? gameOf(r.team) : thisWeek ? "bye" : null),
+        roomy: roomyLabel(r.team, state.ss || g ? gameOf(r.team) : thisWeek ? "bye" : null),
         // The box score at a glance ("4 tgt, 3 rec, 56 yds, 1 TD"); a defense's scoring line.
         line: started
           ? (() => {
@@ -785,7 +809,7 @@ function Lineups({
     if (n) sections.push({ label, pairs: pad(xs, n, slot).map((x, i) => [x, pad(ys, n, slot)[i]]) });
   }
   return (
-    <Stack spacing={2}>
+    <Stack spacing={2} sx={{ "--starters": l.starters.length }}>
       {sections.map((s, i) => {
         const sum = (rows: Row[]) => rows.reduce((t, x) => t + (x.points ?? 0), 0);
         const any = s.pairs.some(([x, y]) => x.points !== null || y.points !== null);
@@ -832,7 +856,7 @@ function Lineups({
                   // The same height before, during and after his game, so the rows never move and all the
                   // starters fit on the first screen. What doesn't fit on a line ends in "…": tap his points
                   // for the whole stat line.
-                  ...(compact ? { height: ROW_HEIGHT, boxSizing: "border-box" } : { py: 1 }),
+                  ...(compact ? { height: ROW_HEIGHT, boxSizing: "border-box", containerType: "size" } : { py: 1 }),
                   borderBottom: 1,
                   borderColor: "divider",
                 }}
@@ -1115,9 +1139,9 @@ function PlayerCell({
                 </>
               )}
             </Typography>
+            {/* Phones: his game, on one line in a short row and two in a roomier one (ROOMY). */}
             <Box
               sx={{
-                ...ONE_LINE,
                 display: { xs: "block", sm: "none" },
                 color: "text.secondary",
                 fontSize: "0.7rem",
@@ -1125,10 +1149,31 @@ function PlayerCell({
                 // While he plays the clock stands out; Second Season's "Eliminated" is red.
                 ...(row.playing ? { color: "text.primary", fontWeight: 700 } : {}),
                 ...(brief[brief.length - 1] === "Eliminated" ? { color: "error.main", fontWeight: 700 } : {}),
+                [ROOMY]: { fontSize: "0.75rem", lineHeight: 1.3 },
               }}
             >
-              {row.playing && <LiveDot />}
-              {gameLine}
+              <Box sx={{ ...ONE_LINE, [ROOMY]: { display: "none" } }}>
+                {row.playing && <LiveDot />}
+                {gameLine}
+              </Box>
+              {(row.roomy ?? brief).map((x, i, all) => {
+                // While he plays: the score in plain type so it fits, and the dot and the clock under it in bold.
+                const clock = row.playing && i === all.length - 1;
+                return (
+                  <Box
+                    key={i}
+                    sx={{
+                      ...ONE_LINE,
+                      display: "none",
+                      [ROOMY]: { display: "block" },
+                      ...(row.playing && !clock ? { fontWeight: 400 } : {}),
+                    }}
+                  >
+                    {clock && <LiveDot />}
+                    {x}
+                  </Box>
+                );
+              })}
             </Box>
             <Typography
               variant="caption"

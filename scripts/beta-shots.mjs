@@ -12,6 +12,8 @@
 //   npm run beta:shots -- team --notice     # a sample stat-correction alert at the top of every tab
 //   npm run beta:shots -- team matchups --live   # this week's games half in progress, half final, and
 //                                                # the stat-line popup on a player's points opened
+//   npm run beta:shots -- "link:#matchups/a-vs-b/td/<player>/1/6" "link:beta#matchups/a-vs-b/bad/<player>/fumble/1" --live --video
+//                                           # also a video of each link's banner playing (link:beta… opens it on the beta)
 //   npm run beta:shots -- team --colorway=turf   # in that colorway from the header's Colors menu (pictures in
 //                                                # test-results/beta-shots/turf; --out=name picks another folder)
 //
@@ -54,6 +56,11 @@ const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
 const PROBLEM = args.includes("--problem");
 const NOTICE = args.includes("--notice");
 const LIVE = args.includes("--live");
+const VIDEO = args.includes("--video");
+// --phone="iPhone 15": the phone to take the pictures on (a Playwright device; default iPhone 13). --phone-height=852:
+// a taller screen than the device's browser leaves, like the app installed on the home screen.
+const PHONE = devices[args.find((a) => a.startsWith("--phone="))?.slice(8) ?? "iPhone 13"];
+const PHONE_HEIGHT = Number(args.find((a) => a.startsWith("--phone-height="))?.slice(15)) || 0;
 const tabArgs = args.filter((a) => !a.startsWith("--"));
 const tabs = tabArgs.length ? tabArgs : ["team", "players", "waivers"];
 // --as=Name: whose account the pictures are taken from (default Isaiah).
@@ -401,9 +408,14 @@ async function main() {
   const results = [];
   for (const [device, opts] of [
     ["desktop", { viewport: { width: 1440, height: 900 } }],
-    ["phone", devices["iPhone 13"]],
+    ["phone", PHONE_HEIGHT ? { ...PHONE, viewport: { ...PHONE.viewport, height: PHONE_HEIGHT } } : PHONE],
   ]) {
-    const context = await browser.newContext({ ...opts, colorScheme: DARK ? "dark" : "light" });
+    const context = await browser.newContext({
+      ...opts,
+      colorScheme: DARK ? "dark" : "light",
+      // --video: each page is recorded; only the link pages' videos are kept.
+      ...(VIDEO ? { recordVideo: { dir: `${OUT}/video-tmp`, size: opts.viewport } } : {}),
+    });
     await context.addCookies(
       cookie.split("; ").map((c) => {
         const [name, ...rest] = c.split("=");
@@ -483,6 +495,27 @@ async function main() {
         const path = `${OUT}/link-${device}.png`;
         await page.screenshot({ path });
         shots.push(path);
+        if (VIDEO) {
+          // Now that the page is compiled, a fresh tab opens the link again on camera, start to finish.
+          const rec = await context.newPage();
+          if (LIVE) {
+            const live = await liveFile();
+            await rec.route("**/data/live-points.json*", (route) => route.fulfill({ json: live }));
+          }
+          await rec.goto(`${WEB}/${hash}`, { timeout: 180_000 });
+          await rec
+            .locator("[data-play=td], [data-play=bad]")
+            .first()
+            .waitFor({ timeout: 60_000 })
+            .catch(() => {});
+          await rec.waitForTimeout(6000);
+          const video = rec.video();
+          await rec.close();
+          const kind = /\/(td|bad\/[^/]+\/[a-z]+)\//.exec(hash)?.[1].replace(/^bad\/[^/]+\//, "") ?? "play";
+          const name = `${OUT}/video-${hash.startsWith("beta") ? "beta" : "main"}-${kind}-${device}.webm`;
+          await video?.saveAs(name);
+          shots.push(name);
+        }
         continue;
       } else if (tab.startsWith("site:")) {
         // "site:<tab>" is one of the main league site's tabs, like site:playoffs.
