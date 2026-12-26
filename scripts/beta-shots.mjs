@@ -7,7 +7,7 @@
 //   npm run beta:shots -- "link:#matchups/a-vs-b/bad/<player>/int/1"   # a notification's link, banner mid-play
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
 //   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)
-//   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab
+//   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab and Game log popup
 //   npm run beta:shots -- team --problem    # a starter benched, so My Team shows a lineup problem
 //   npm run beta:shots -- team --notice     # a sample stat-correction alert at the top of every tab
 //   npm run beta:shots -- team matchups --live   # this week's games half in progress, half final, and
@@ -154,8 +154,8 @@ process.on("SIGINT", () => process.exit(130));
  * --live: taps the first player's points on the screen, photographs his stat-line popup and checks that
  * its stats add up to the points tapped, then closes it.
  */
-async function statsPopup(page, name, check, shots) {
-  const button = page.locator('[aria-haspopup="dialog"][aria-label*="See his stat line"]').locator("visible=true");
+async function statsPopup(page, name, check, shots, within = page) {
+  const button = within.locator('[aria-haspopup="dialog"][aria-label*="See his stat line"]').locator("visible=true");
   const count = await button.count();
   check(count > 0, count ? `${count} players' points open a stat line` : "no player's points open a stat line");
   if (!count) return;
@@ -608,7 +608,23 @@ async function main() {
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/card-${device}.png` });
         shots.push(`${OUT}/card-${device}.png`);
-        await page.keyboard.press("Escape");
+        // Its Game log: a week's points open his stat line that week, the same popup as My Team's.
+        await page.getByRole("tab", { name: "Game log" }).click();
+        await page
+          .locator("td")
+          .filter({ hasText: /^Week \d+$/ })
+          .first()
+          .waitFor({ timeout: 15000 })
+          .catch(() => {});
+        const card = page
+          .locator(".MuiDrawer-root, [role=dialog]")
+          .filter({ has: page.getByRole("tab", { name: "Game log" }) })
+          .last();
+        await statsPopup(page, `card-log-${device}`, check, shots, card);
+        const close = page.getByRole("button", { name: "Close player" }).locator("visible=true");
+        if (await close.count()) await close.first().click();
+        else await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
       }
       // Trades: the three-way offer waiting on you, its Accept dialog and the trade builder (via Counter).
       if (tab === "trades") {

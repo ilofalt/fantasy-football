@@ -27,6 +27,8 @@ locals {
   scoreboard_function_name = "fantasy-football-scoreboard"
   scoreboard_object_key    = "data/live-points.json"
   season_object_key        = "data/season-points.json"
+  # Each game's stat lines, beside the points (lambda/scoreboard/season.ts names it from season_object_key).
+  season_lines_object_key = "data/season-lines.json"
 }
 
 data "aws_caller_identity" "current" {}
@@ -71,9 +73,12 @@ data "aws_iam_policy_document" "scoreboard" {
 
   # Finished games' points: read what's there, add to it, write it back.
   statement {
-    effect    = "Allow"
-    actions   = ["s3:GetObject", "s3:PutObject"]
-    resources = ["${aws_s3_bucket.site.arn}/${local.season_object_key}"]
+    effect  = "Allow"
+    actions = ["s3:GetObject", "s3:PutObject"]
+    resources = [
+      "${aws_s3_bucket.site.arn}/${local.season_object_key}",
+      "${aws_s3_bucket.site.arn}/${local.season_lines_object_key}",
+    ]
   }
 
   # So a missing season file reads as "not found" instead of "access denied".
@@ -84,7 +89,7 @@ data "aws_iam_policy_document" "scoreboard" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = [local.season_object_key]
+      values   = [local.season_object_key, local.season_lines_object_key]
     }
   }
 

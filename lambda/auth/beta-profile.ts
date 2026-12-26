@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- ESPN's JSON is unofficial and read defensively */
 import { weeklyData } from "../../src/content/weekly";
-import type { SeasonPoints } from "../../src/lib/live/season";
+import type { SeasonLines, SeasonPoints } from "../../src/lib/live/season";
 import { yahooTeam } from "../../src/lib/live/types";
 import pool from "../../public/beta/players.json";
 import type { AuthResult } from "./core";
@@ -15,15 +15,25 @@ const ATHLETE = "https://site.web.api.espn.com/apis/common/v3/sports/football/nf
 export interface Table {
   title: string;
   labels: string[];
-  rows: { key: string; cells: string[] }[];
+  rows: {
+    key: string;
+    cells: string[];
+    /** A game log week's stat line, for the popup on its points: "Week 15 · W 31-30 @ LV". */
+    stats?: { line: string; box?: string; game?: string; team?: string };
+  }[];
 }
 
 // Exact fantasy points per player per week, from the site's final weekly lineups (Yahoo's
 // official numbers) for anyone who was on a roster. Keyed by nameKey(name) and week.
 const OFFICIAL = new Map<string, number>();
+/** Yahoo's stat line for those points, where the weekly file has it. */
+const OFFICIAL_LINE = new Map<string, string>();
 for (const w of weeklyData)
   for (const t of w.teams)
-    for (const p of t.players) if (typeof p.points === "number") OFFICIAL.set(`${nameKey(p.name)}|${w.week}`, p.points);
+    for (const p of t.players) {
+      if (typeof p.points === "number") OFFICIAL.set(`${nameKey(p.name)}|${w.week}`, p.points);
+      if (typeof p.line === "string") OFFICIAL_LINE.set(`${nameKey(p.name)}|${w.week}`, p.line);
+    }
 
 const SEASON_URL = "https://ff.isaiahofalt.com/data/season-points.json";
 /** Every finished game's points. If the file can't be read, the last copy stands; null only if there's never been one. */
@@ -32,6 +42,15 @@ export const loadSeasonPoints = (): Promise<SeasonPoints | null> =>
     const sp = (await getJson(SEASON_URL)) as unknown as SeasonPoints;
     if (!sp?.games) throw new Error("No games in the season file");
     return sp;
+  }).catch(() => null);
+
+const LINES_URL = "https://ff.isaiahofalt.com/data/season-lines.json";
+/** Every finished game's stat lines (lambda/scoreboard/season.ts). Null if there aren't any yet. */
+const loadSeasonLines = (): Promise<SeasonLines | null> =>
+  lastGood("season-lines", async () => {
+    const sl = (await getJson(LINES_URL)) as unknown as SeasonLines;
+    if (!sl?.games) throw new Error("No games in the lines file");
+    return sl;
   }).catch(() => null);
 
 /** Name and team by ESPN id, so his points are found even when ESPN won't say who he is. */
@@ -114,16 +133,19 @@ function parseGamelog(data: Record<string, any>): RawLog | null {
 }
 
 const officialFor = (name: string) => (week: number) => OFFICIAL.get(`${nameKey(name)}|${week}`);
+const officialLineFor = (name: string) => (week: number) => OFFICIAL_LINE.get(`${nameKey(name)}|${week}`);
 
 /** A team defense has no ESPN page: just its game log, from the site's own scoring. */
 async function defenseProfile(team: string): Promise<AuthResult> {
   const def = (pool as { name: string; pos: string; team: string }[]).find((p) => p.pos === "DEF" && p.team === team);
   if (!def) return { status: 400, body: { error: "Unknown player." } };
-  const [live, season] = await Promise.all([getLive(), loadSeasonPoints()]);
+  const [live, season, lines] = await Promise.all([getLive(), loadSeasonPoints(), loadSeasonLines()]);
   const gamelog = gameLog({ name: def.name, team, defense: true }, null, {
     live,
     season,
+    lines,
     official: officialFor(def.name),
+    officialLine: officialLineFor(def.name),
   });
   const profile: Profile = { bio: [], stats: [], gamelog, unavailable: !gamelog };
   return { status: 200, body: { ...profile } };
@@ -145,7 +167,7 @@ export async function getPlayerProfile(espnId: string): Promise<AuthResult> {
       return empty;
     }
   };
-  const [who, stats, rawLog, live, season] = await Promise.all([
+  const [who, stats, rawLog, live, season, lines] = await Promise.all([
     part(
       "",
       (d) => {
@@ -158,10 +180,17 @@ export async function getPlayerProfile(espnId: string): Promise<AuthResult> {
     part("/gamelog", parseGamelog, null as RawLog | null),
     getLive(),
     loadSeasonPoints(),
+    loadSeasonLines(),
   ]);
   const name = who.name || (known.get(espnId)?.name ?? "");
   const team = who.team || (known.get(espnId)?.team ?? "");
-  const gamelog = gameLog({ name, team }, rawLog, { live, season, official: officialFor(name) });
+  const gamelog = gameLog({ name, team }, rawLog, {
+    live,
+    season,
+    lines,
+    official: officialFor(name),
+    officialLine: officialLineFor(name),
+  });
   const profile: Profile = { bio: who.bio, stats, gamelog, unavailable: failed === 3 && !gamelog };
   return { status: 200, body: { ...profile } };
 }

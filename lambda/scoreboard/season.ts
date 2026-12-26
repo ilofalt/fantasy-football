@@ -4,14 +4,16 @@ import {
   checkDue,
   correctionsCheckAt,
   emptySeason,
+  linesKey,
   POST_GAME_MS,
   SEASON_VERSION,
   type SeasonGame,
+  type SeasonLines,
   type SeasonPoints,
   type StatCorrection,
 } from "../../src/lib/live/season";
 import type { GameResult } from "../../src/lib/live/scoring";
-import { nameKey, yahooTeam, type LivePoints } from "../../src/lib/live/types";
+import { nameKey, yahooTeam, type LiveEntry, type LivePoints } from "../../src/lib/live/types";
 import { getScoreboard, scoreEvent, seasonStarted, type EspnScoreboard, type ScoreboardEvent } from "./espn";
 
 // Keeps data/season-points.json: every finished game of the regular season, scored with the league's
@@ -24,16 +26,18 @@ import { getScoreboard, scoreEvent, seasonStarted, type EspnScoreboard, type Sco
 // can't give in full yet goes in with its last live points until it can.
 
 const MAX_GAMES_PER_RUN = 16;
+/** Games scored before stat lines were kept get theirs a few at a time, and only with no game on. */
+const BACKFILL_PER_RUN = 8;
 import { NFL_REGULAR_SEASON_WEEKS } from "../../src/lib/season/config";
 /** The fewest games a week can have, with six teams on bye. Fewer is only part of a scoreboard. */
 const FEWEST_GAMES = 13;
 /** How long a check waits for a full reading before taking one that's only a little short of the last. */
 const SHORT_WAIT_MS = 2 * 60 * 60 * 1000;
 
-async function load(s3: S3Client, bucket: string, key: string): Promise<SeasonPoints | null> {
+async function load<T = SeasonPoints>(s3: S3Client, bucket: string, key: string): Promise<T | null> {
   try {
     const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    return JSON.parse((await res.Body?.transformToString()) ?? "null") as SeasonPoints | null;
+    return JSON.parse((await res.Body?.transformToString()) ?? "null") as T | null;
   } catch (err) {
     const name = (err as { name?: string }).name;
     if (name === "NoSuchKey" || name === "NotFound") return null;
@@ -56,6 +60,25 @@ function corrections(game: SeasonGame, scored: GameResult, check: number): StatC
       found.push({ key: d.team, name: `${d.team} DEF`, before, after: d.points, line: d.line, check });
   }
   return found;
+}
+
+/** One game's stat lines, kept with what an earlier reading had for anyone this one is missing. */
+function gameLines(
+  week: number,
+  players: Pick<LiveEntry, "name" | "line" | "box">[],
+  defenses: Pick<LiveEntry, "team" | "line">[],
+  before?: SeasonLines["games"][string],
+): SeasonLines["games"][string] {
+  return {
+    week,
+    players: {
+      ...before?.players,
+      ...Object.fromEntries(
+        players.map((p) => [nameKey(p.name), p.box ? { line: p.line, box: p.box } : { line: p.line }]),
+      ),
+    },
+    defenses: { ...before?.defenses, ...Object.fromEntries(defenses.map((d) => [d.team, d.line])) },
+  };
 }
 
 /** A finished game's last live points, to stand in until ESPN gives the whole game. Null if there aren't any. */
@@ -101,6 +124,36 @@ export async function updateSeasonPoints(
   const current = board.season.type === 2 ? board.week.number : NFL_REGULAR_SEASON_WEEKS;
   let budget = MAX_GAMES_PER_RUN;
 
+  // The stat lines file, read only once a game is being scored. If it can't be read, lines wait for a later run.
+  const lKey = linesKey(key);
+  let lines: SeasonLines | null | undefined;
+  let linesBroken = false;
+  let linesChanged = false;
+  /** Games marked `lined` this run: unmarked again if the lines file can't be written. */
+  const linedNow = new Set<string>();
+  const getLines = async (): Promise<SeasonLines | null> => {
+    if (linesBroken) return null;
+    if (lines === undefined) {
+      try {
+        const found = await load<SeasonLines>(s3, bucket, lKey);
+        lines = found && found.season === season && found.games ? found : { season, games: {} };
+      } catch (err) {
+        console.error("Couldn't read the stat lines file:", err);
+        linesBroken = true;
+        return null;
+      }
+    }
+    return lines;
+  };
+  const putLines = async (id: string, g: SeasonLines["games"][string], lined: boolean) => {
+    const l = await getLines();
+    if (!l) return false;
+    l.games[id] = g;
+    linesChanged = true;
+    if (lined) linedNow.add(id);
+    return lined;
+  };
+
   for (let week = 1; week <= Math.min(current, NFL_REGULAR_SEASON_WEEKS); week++) {
     if (sp.weeksDone.includes(week)) continue;
     let wb = board;
@@ -142,6 +195,8 @@ export async function updateSeasonPoints(
           );
         }
         const kept = [...(before?.corrections ?? []), ...found];
+        const l = await getLines();
+        const lined = await putLines(e.id, gameLines(week, scored.players, scored.defenses, l?.games[e.id]), true);
         sp.games[e.id] = {
           week,
           checks: check,
@@ -152,6 +207,7 @@ export async function updateSeasonPoints(
           defenses: { ...before?.defenses, ...Object.fromEntries(scored.defenses.map((d) => [d.team, d.points])) },
           shape: scored.shape,
           ...(kept.length ? { corrections: kept } : {}),
+          ...(lined ? { lined: true } : {}),
         };
         changed = true;
       } catch (err) {
@@ -160,6 +216,17 @@ export async function updateSeasonPoints(
         if (standIn) {
           sp.games[e.id] = standIn;
           changed = true;
+          // Its last live lines too, until it's scored in full.
+          const teams = Object.keys(standIn.defenses);
+          await putLines(
+            e.id,
+            gameLines(
+              week,
+              Object.values(live!.players).filter((p) => teams.includes(p.team)),
+              teams.map((t) => live!.defenses[t]),
+            ),
+            false,
+          );
         }
       }
       budget--;
@@ -172,6 +239,49 @@ export async function updateSeasonPoints(
       changed = true;
     }
     if (budget <= 0) break;
+  }
+
+  // Games scored before stat lines were kept: read them again for their lines alone. Their points stay as
+  // they are (a difference now isn't a stat correction to tell anyone about). Not while a game is on, when
+  // the run's time goes to live points.
+  if (!board.events.some((e) => e.status.type.state === "in")) {
+    const unlined = Object.entries(sp.games)
+      .filter(([, g]) => !g.lined && (g.checks ?? 0) >= 0)
+      .sort((a, b) => a[1].week - b[1].week)
+      .slice(0, BACKFILL_PER_RUN);
+    for (const [id, g] of unlined) {
+      if (linesBroken) break;
+      try {
+        const scored = await scoreEvent(id);
+        if (judge(scored.shape, true, g.shape) === "broken")
+          throw new Error(`broken answer ${JSON.stringify(scored.shape)}`);
+        const l = await getLines();
+        if (await putLines(id, gameLines(g.week, scored.players, scored.defenses, l?.games[id]), true)) {
+          g.lined = true;
+          changed = true;
+        }
+      } catch (err) {
+        console.error(`Couldn't read game ${id}'s stat lines:`, err);
+      }
+    }
+  }
+
+  if (linesChanged && lines) {
+    try {
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: lKey,
+          Body: JSON.stringify(lines),
+          ContentType: "application/json",
+          CacheControl: "public, max-age=60",
+        }),
+      );
+      console.log(`Stat lines: ${Object.keys(lines.games).length} games`);
+    } catch (err) {
+      console.error("Couldn't write the stat lines file:", err);
+      for (const id of linedNow) if (sp.games[id]) delete sp.games[id].lined;
+    }
   }
 
   if (!changed) return;

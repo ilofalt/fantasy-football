@@ -1,5 +1,5 @@
 import nflSchedule from "../../public/beta/nfl-schedule.json";
-import { type SeasonPoints } from "../../src/lib/live/season";
+import { type GameLine, type SeasonLines, type SeasonPoints } from "../../src/lib/live/season";
 import { nameKey, playerKey, yahooTeam, type LivePoints } from "../../src/lib/live/types";
 import type { Table } from "./beta-profile";
 
@@ -32,14 +32,23 @@ const seasonStart = Math.min(...Object.values(WEEKS["1"]).map((g) => Date.parse(
 
 const NO_GAME = "–";
 
-/** `official` gives Yahoo's own points for a week, where the site has them. */
+/**
+ * `official` gives Yahoo's own points for a week, where the site has them, and `officialLine` Yahoo's stat
+ * line for them. `lines` has each game's stat lines, for the popup on a week's points.
+ */
 export function gameLog(
   who: { name: string; team: string; defense?: boolean },
   raw: RawLog | null,
-  sources: { live: LivePoints | null; season: SeasonPoints | null; official: (week: number) => number | undefined },
+  sources: {
+    live: LivePoints | null;
+    season: SeasonPoints | null;
+    official: (week: number) => number | undefined;
+    officialLine?: (week: number) => string | undefined;
+    lines?: SeasonLines | null;
+  },
   now = Date.now(),
 ): Table | null {
-  const { live, season, official } = sources;
+  const { live, season, official, officialLine, lines } = sources;
   const key = nameKey(who.name);
   const current = yahooTeam(who.team);
   // ESPN shows last season's games for someone who hasn't played in this one.
@@ -67,6 +76,33 @@ export function gameLog(
     return scored ?? now;
   };
 
+  /** His stat line in a week, to go with pointsIn's points: Yahoo's with Yahoo's points, else the site's scoring. */
+  const lineIn = (week: number, team: string, points: number): GameLine | undefined => {
+    const g = played.get(week);
+    const nowEntry =
+      thisWeek?.week === week
+        ? who.defense
+          ? thisWeek.defenses[team]
+          : thisWeek.players[playerKey(who.name, team)]
+        : undefined;
+    const games = Object.entries(lines?.games ?? {}).filter(([, x]) => x.week === week);
+    let found: GameLine | undefined;
+    if (who.defense) {
+      const d = games.find(([, x]) => team in x.defenses)?.[1].defenses[team];
+      if (d !== undefined) found = { line: d };
+    } else {
+      found =
+        (g && lines?.games[g.eventId]?.players[key]) ??
+        games.find(([, x]) => team in x.defenses && key in x.players)?.[1].players[key] ??
+        games.find(([, x]) => key in x.players)?.[1].players[key];
+    }
+    found ??= nowEntry ? { line: nowEntry.line, ...(nowEntry.box ? { box: nowEntry.box } : {}) } : undefined;
+    const yahoo = official(week);
+    const yahooLine = yahoo !== undefined && Math.abs(yahoo - points) < 0.005 ? officialLine?.(week) : undefined;
+    if (yahooLine !== undefined) return { line: yahooLine, ...(found?.box ? { box: found.box } : {}) };
+    return found;
+  };
+
   const rows: Table["rows"] = [];
   let any = false;
   for (const week of Object.keys(WEEKS)
@@ -86,8 +122,12 @@ export function gameLog(
       played.size > 0 || Object.values(season?.games ?? {}).some((x) => x.week === week && team in x.defenses);
     const result =
       g?.result || (on ? "Live" : slot && points === undefined && sure && !who.defense ? "Did not play" : "");
+    const stats = points === undefined ? undefined : lineIn(week, team, points);
     rows.push({
       key: String(week),
+      ...(stats && (stats.line || stats.box)
+        ? { stats: { ...stats, team, game: [`Week ${week}`, `${result} ${opp}`.trim()].filter(Boolean).join(" · ") } }
+        : {}),
       cells: [
         `Week ${week}`,
         opp,

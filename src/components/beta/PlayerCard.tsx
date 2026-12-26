@@ -568,7 +568,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
         {tab === "log" &&
           profile !== undefined &&
           (profile?.gamelog ? (
-            <PlayerStatTable t={profile.gamelog} />
+            <PlayerStatTable t={profile.gamelog} who={{ name: p.name, pos: p.pos, team: p.team }} />
           ) : (
             <Typography color="textSecondary">No games this season, or ESPN isn&apos;t answering right now.</Typography>
           ))}

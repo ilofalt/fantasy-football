@@ -21,7 +21,39 @@ export interface SeasonGame {
   corrections?: StatCorrection[];
   /** How much of the game the scoring was read from, so a later, thinner answer is turned down. */
   shape?: GameShape;
+  /** Its stat lines are in the season's lines file (SeasonLines). */
+  lined?: boolean;
 }
+
+/** One player's stat line in one game, for the popup on his points in his game log. */
+export interface GameLine {
+  /** The scoring stats: "212 Pass Yds, 2 Pass TD, 1 Int" (src/lib/live/breakdown.ts reads it). */
+  line: string;
+  /** ESPN's box score at a glance: "18/27, 212 yds, 2 TD · 3 car, 14 yds". */
+  box?: string;
+}
+
+/**
+ * Every finished game's stat lines, kept beside the season's points (data/season-lines.json) by the
+ * scoreboard Lambda. A file of its own: the points file is read every minute, these only for a game log.
+ */
+export interface SeasonLines {
+  season: number;
+  /** By ESPN event id. */
+  games: Record<
+    string,
+    {
+      week: number;
+      /** By nameKey(name). */
+      players: Record<string, GameLine>;
+      /** By team abbreviation (Yahoo style). */
+      defenses: Record<string, string>;
+    }
+  >;
+}
+
+/** The lines file that goes with a season points file: data/season-points.json → data/season-lines.json. */
+export const linesKey = (seasonKey: string) => seasonKey.replace(/season-points\.json$/, "season-lines.json");
 
 export interface StatCorrection {
   /** nameKey(name) for a player, the team abbreviation for a defense. */

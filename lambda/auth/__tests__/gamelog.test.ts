@@ -4,7 +4,7 @@
  * The player card's game log: every week so far, Week 1 first.
  */
 import type { LivePoints } from "../../../src/lib/live/types";
-import type { SeasonPoints } from "../../../src/lib/live/season";
+import type { SeasonLines, SeasonPoints } from "../../../src/lib/live/season";
 import { gameLog, type PlayedGame, type RawLog } from "../gamelog";
 
 const NOW = Date.parse("2026-12-22T06:00:00Z"); // Week 15 is over, Week 16 hasn't started
@@ -113,5 +113,42 @@ describe("game log", () => {
       gameLog(coleman, early, { live: null, season, official: none }, Date.parse("2026-12-20T18:30:00Z"))!.rows.at(-1)!
         .cells[0],
     ).toBe("Week 14");
+  });
+
+  it("gives each week's points the stat line that adds up to them, for the popup", () => {
+    const { nameKey } = jest.requireActual("../../../src/lib/live/types");
+    const k = nameKey("Jonah Coleman");
+    const lines: SeasonLines = {
+      season: 2026,
+      games: {
+        e2: {
+          week: 2,
+          players: { [k]: { line: "48 Rush Yds, 1 Rush TD", box: "10 car, 48 yds, 1 TD" } },
+          defenses: {},
+        },
+        e7: { week: 7, players: { [k]: { line: "39 Rush Yds" } }, defenses: { DEN: "3 Sack, 1 Int", ARI: "" } },
+        e15: { week: 15, players: { [k]: { line: "espn line", box: "15 car, 80 yds" } }, defenses: {} },
+      },
+    };
+    const official = (w: number) => (w === 15 ? 16.7 : undefined);
+    const officialLine = (w: number) => (w === 15 ? "80 Rush Yds, 1 Rec TD" : undefined);
+    const log = gameLog(coleman, raw, { live: null, season, official, officialLine, lines }, NOW)!;
+    expect(log.rows[1].stats).toEqual({
+      line: "48 Rush Yds, 1 Rush TD",
+      box: "10 car, 48 yds, 1 TD",
+      team: "DEN",
+      game: "Week 2 · W 20-13 vs JAX",
+    });
+    // Yahoo's points go with Yahoo's line; ESPN's box score still shows.
+    expect(log.rows[14].stats).toMatchObject({ line: "80 Rush Yds, 1 Rec TD", box: "15 car, 80 yds" });
+    expect(log.rows[0].stats).toBeUndefined(); // didn't play
+    expect(log.rows[9].stats).toBeUndefined(); // bye
+    const def = gameLog(
+      { name: "Broncos", team: "DEN", defense: true },
+      null,
+      { live: null, season, official: none, lines },
+      NOW,
+    )!;
+    expect(def.rows[6].stats).toMatchObject({ line: "3 Sack, 1 Int", team: "DEN" });
   });
 });

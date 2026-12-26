@@ -139,7 +139,12 @@ export const nameKey = (name: string) =>
 export interface ProfileTable {
   title: string;
   labels: string[];
-  rows: { key: string; cells: string[] }[];
+  rows: {
+    key: string;
+    cells: string[];
+    /** A game log week's stat line, for the popup on its points (lambda/auth/gamelog.ts). */
+    stats?: { line: string; box?: string; game?: string; team?: string };
+  }[];
   note?: string;
 }
 export interface Profile {
