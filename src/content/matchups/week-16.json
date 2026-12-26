@@ -1,8 +1,8 @@
 {
   "week": 16,
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "status": "live",
-  "note": "Week 16 is in progress: scores as of Thursday night, Dec 24, after the Texans' 17-13 win in Philadelphia. Christmas Day, Saturday, Sunday and Monday night are still to be played.",
+  "note": "Week 16 is in progress: scores as of Friday night, Dec 25, after the three Christmas games (Bears 21-19 over the Packers, Bills 24-20 in Denver, Seahawks 20-13 over the Rams). Saturday, Sunday and Monday night are still to be played.",
   "matchups": [
     {
       "id": "matthew-vs-nicholas",
@@ -13,7 +13,7 @@
           "record": "12-2",
           "rank": 1,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/18d4a9b4cb747f0c07df01eea83f3057f6b21d00273f645c8eb8e45179904124.png",
-          "projected": 101.95,
+          "projected": 96.43,
           "players": [
             {
               "slot": "QB",
@@ -21,8 +21,10 @@
               "nflTeam": "DEN",
               "position": "QB",
               "projected": 18.16,
-              "game": "Fri 2:30 pm vs Buf",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/vRdyNZoA2MyfhiC1n3Tn4g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40875.1.png"
+              "game": "Final L 20-24 vs Buf",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/vRdyNZoA2MyfhiC1n3Tn4g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40875.1.png",
+              "points": 18.44,
+              "line": "311 Pass Yds, 1 Pass TD, 1 2-PT"
             },
             {
               "slot": "RB",
@@ -88,8 +90,10 @@
               "nflTeam": "CHI",
               "position": "K",
               "projected": 8.8,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/exhIQXuBPXSN_lBqsC5e5Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/28227.1.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/exhIQXuBPXSN_lBqsC5e5Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/28227.1.png",
+              "points": 3,
+              "line": "3 PAT Made"
             },
             {
               "slot": "DEF",
@@ -146,7 +150,7 @@
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/d77St_n_vTyi_sehTmN_zQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32725.1.png"
             }
           ],
-          "points": 7.2
+          "points": 28.64
         },
         {
           "manager": "Nicholas",
@@ -306,7 +310,7 @@
           "record": "9-5",
           "rank": 2,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/ee2cea8b987c10f1f6219836440ca9788dff3f6f7f820122bd822129d5cc9e05.jpg",
-          "projected": 118.76,
+          "projected": 126.41,
           "players": [
             {
               "slot": "QB",
@@ -332,8 +336,10 @@
               "nflTeam": "CHI",
               "position": "RB",
               "projected": 12.65,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/roGs_lQG5alSaP2SeMxywg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32705.1.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/roGs_lQG5alSaP2SeMxywg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32705.1.png",
+              "points": 23,
+              "line": "63 Rush Yds, 2 Rush TD, 4 Rush 1st Downs, 17 Rec Yds, 2 Rec 1st Downs"
             },
             {
               "slot": "WR",
@@ -341,8 +347,10 @@
               "nflTeam": "GB",
               "position": "WR",
               "projected": 14.16,
-              "game": "Fri 11:00 am @ Chi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cX9Ms5KjYLwfbDdWd9Py8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33989.3.png"
+              "game": "Final L 19-21 @ Chi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cX9Ms5KjYLwfbDdWd9Py8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33989.3.png",
+              "points": 7.56,
+              "line": "9 Pass Yds, 57 Rec Yds, 3 Rec 1st Downs"
             },
             {
               "slot": "WR",
@@ -368,8 +376,10 @@
               "nflTeam": "SEA",
               "position": "WR",
               "projected": 17.8,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jA4nCo7I90gmoqIi3jgDIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40041.1.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jA4nCo7I90gmoqIi3jgDIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40041.1.png",
+              "points": 21.7,
+              "line": "1 Rush Yds, 121 Rec Yds, 1 Rec TD, 7 Rec 1st Downs"
             },
             {
               "slot": "K",
@@ -441,18 +451,19 @@
               "nflTeam": "LAR",
               "position": "WR",
               "projected": 0,
-              "game": "Fri 6:15 pm @ Sea",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wuwanyyS6mGdDgkKED_STA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/27581.png"
+              "game": "Final L 13-20 @ Sea",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wuwanyyS6mGdDgkKED_STA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/27581.png",
+              "points": 0
             }
           ],
-          "points": 0
+          "points": 52.26
         },
         {
           "manager": "Zachary",
           "record": "8-6",
           "rank": 4,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/b68609c56d6fb49357cb4b1ccce4ff0be9f3d483f3c0fcb88192902049ac413f.jpg",
-          "projected": 112.16,
+          "projected": 116.9,
           "players": [
             {
               "slot": "QB",
@@ -469,8 +480,10 @@
               "nflTeam": "BUF",
               "position": "RB",
               "projected": 17.64,
-              "game": "Fri 2:30 pm @ Den",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/xqy9bL.KU1oc7YK5TwzjYQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08282024/34019.png"
+              "game": "Final W 24-20 @ Den",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/xqy9bL.KU1oc7YK5TwzjYQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08282024/34019.png",
+              "points": 12.6,
+              "line": "56 Rush Yds, 4 Rush 1st Downs, 40 Rec Yds, 2 Rec 1st Downs"
             },
             {
               "slot": "RB",
@@ -496,8 +509,10 @@
               "nflTeam": "DEN",
               "position": "WR",
               "projected": 10.82,
-              "game": "Fri 2:30 pm vs Buf",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/I2WtxAmzKcXNYp9ll3c9SA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41860.1.png"
+              "game": "Final L 20-24 vs Buf",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/I2WtxAmzKcXNYp9ll3c9SA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41860.1.png",
+              "points": 20.6,
+              "line": "131 Rec Yds, 1 Rec TD, 7 Rec 1st Downs, 1 Fum Lost"
             },
             {
               "slot": "TE",
@@ -581,7 +596,7 @@
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t_fJrPw4deR2iWuJ3vEGEQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/40993.1.png"
             }
           ],
-          "points": 0
+          "points": 33.2
         }
       ]
     },
@@ -595,7 +610,7 @@
           "record": "8-6",
           "rank": 3,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/9da2acbd06a9ac7451801b77a9d360bdde466f46ef6db38f1546fca01a64db15.jpg",
-          "projected": 109.13,
+          "projected": 125.41,
           "players": [
             {
               "slot": "QB",
@@ -648,8 +663,10 @@
               "nflTeam": "BUF",
               "position": "TE",
               "projected": 6.68,
-              "game": "Fri 2:30 pm @ Den",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/CD3c6azq1OZSAVcdJR69NA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40048.1.png"
+              "game": "Final W 24-20 @ Den",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/CD3c6azq1OZSAVcdJR69NA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40048.1.png",
+              "points": 13.1,
+              "line": "51 Rec Yds, 1 Rec TD, 4 Rec 1st Downs"
             },
             {
               "slot": "W/R/T",
@@ -657,8 +674,10 @@
               "nflTeam": "BUF",
               "position": "WR",
               "projected": 9.44,
-              "game": "Fri 2:30 pm @ Den",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/KNvOJi8zA5YAA_IIadw0Ig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/34104.1.png"
+              "game": "Final W 24-20 @ Den",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/KNvOJi8zA5YAA_IIadw0Ig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/34104.1.png",
+              "points": 19.3,
+              "line": "103 Rec Yds, 1 Rec TD, 6 Rec 1st Downs"
             },
             {
               "slot": "K",
@@ -720,18 +739,20 @@
               "nflTeam": "BUF",
               "position": "DEF",
               "projected": 6.33,
-              "game": "Fri 2:30 pm @ Den",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BUF_wbg.png"
+              "game": "Final W 24-20 @ Den",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BUF_wbg.png",
+              "points": 0,
+              "line": "1 Fum Rec, 3 TFL, 1 3 and Outs, 20 Pts Allow, 377 Yds Allow"
             }
           ],
-          "points": 0
+          "points": 32.4
         },
         {
           "manager": "lanny",
           "record": "8-6",
           "rank": 5,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/eac37b75f6b133b0b51749f0afa071c350003497e0a6c6a84bfd12ccdedca067.jpg",
-          "projected": 112.14,
+          "projected": 109.32,
           "players": [
             {
               "slot": "QB",
@@ -739,8 +760,10 @@
               "nflTeam": "GB",
               "position": "QB",
               "projected": 19.49,
-              "game": "Fri 11:00 am @ Chi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/C.1PAs9HQXu6GnNTwhJwYA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/32696.3.png"
+              "game": "Final L 19-21 @ Chi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/C.1PAs9HQXu6GnNTwhJwYA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/32696.3.png",
+              "points": 17.7,
+              "line": "270 Pass Yds, 2 Pass TD, 2 Int, 4 Rush Yds, 1 Rush 1st Downs"
             },
             {
               "slot": "RB",
@@ -811,8 +834,10 @@
               "nflTeam": "DEN",
               "position": "DEF",
               "projected": 7.03,
-              "game": "Fri 2:30 pm vs Buf",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_DEN_wbg.png"
+              "game": "Final L 20-24 vs Buf",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_DEN_wbg.png",
+              "points": 6,
+              "line": "4 Sack, 2 Fum Rec, 6 TFL, 24 Pts Allow, 362 Yds Allow"
             },
             {
               "slot": "BN",
@@ -838,8 +863,10 @@
               "nflTeam": "LAR",
               "position": "RB",
               "projected": 7.75,
-              "game": "Fri 6:15 pm @ Sea",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_efyERCaTk3wJ88993aVYg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/34120.png"
+              "game": "Final L 13-20 @ Sea",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_efyERCaTk3wJ88993aVYg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/34120.png",
+              "points": 5.6,
+              "line": "14 Rush Yds, 1 Rush 1st Downs, 32 Rec Yds, 1 Rec 1st Downs"
             },
             {
               "slot": "BN",
@@ -856,11 +883,13 @@
               "nflTeam": "DEN",
               "position": "WR",
               "projected": 7.9,
-              "game": "Fri 2:30 pm vs Buf",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uuM2cNmHUn9P3p9C2azJIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33394.1.png"
+              "game": "Final L 20-24 vs Buf",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uuM2cNmHUn9P3p9C2azJIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33394.1.png",
+              "points": 6.4,
+              "line": "49 Rec Yds, 3 Rec 1st Downs"
             }
           ],
-          "points": 0
+          "points": 23.7
         }
       ]
     },
@@ -873,7 +902,7 @@
           "record": "4-10",
           "rank": 12,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/a10ad5ba8256675acd2b6907590e73a2f1f91128b0bc61fe6abbfeb7ca2be7be.jpg",
-          "projected": 104.62,
+          "projected": 97.92,
           "players": [
             {
               "slot": "QB",
@@ -890,8 +919,10 @@
               "nflTeam": "DEN",
               "position": "RB",
               "projected": 13.25,
-              "game": "Fri 2:30 pm vs Buf",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LFVkSeb.TD0pK59U41FKTA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42730.1.png"
+              "game": "Final L 20-24 vs Buf",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LFVkSeb.TD0pK59U41FKTA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42730.1.png",
+              "points": 6.7,
+              "line": "30 Rush Yds, 2 Rush 1st Downs, 22 Rec Yds, 1 Rec 1st Downs"
             },
             {
               "slot": "RB",
@@ -926,8 +957,10 @@
               "nflTeam": "SEA",
               "position": "TE",
               "projected": 4.79,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WV_EHSoNlLIEXkpQXr_g9Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/41001.1.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WV_EHSoNlLIEXkpQXr_g9Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/41001.1.png",
+              "points": 7.8,
+              "line": "1 Rush Yds, 1 Rush TD, 1 Rush 1st Downs, 12 Rec Yds"
             },
             {
               "slot": "W/R/T",
@@ -944,8 +977,10 @@
               "nflTeam": "BUF",
               "position": "K",
               "projected": 9.46,
-              "game": "Fri 2:30 pm @ Den",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/6rhO.c6RYesAOy8p2nA8jA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32858.1.png"
+              "game": "Final W 24-20 @ Den",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/6rhO.c6RYesAOy8p2nA8jA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32858.1.png",
+              "points": 6.3,
+              "line": "43 FG Yds, 1 FG Missed, 3 PAT Made"
             },
             {
               "slot": "DEF",
@@ -971,8 +1006,10 @@
               "nflTeam": "CHI",
               "position": "TE",
               "projected": 6.52,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9dxFQ1IBJ4n7klzX2TdZzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41795.1.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9dxFQ1IBJ4n7klzX2TdZzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41795.1.png",
+              "points": 2.7,
+              "line": "22 Rec Yds, 1 Rec 1st Downs"
             },
             {
               "slot": "BN",
@@ -1013,14 +1050,14 @@
               "imageUrl": "https://s.yimg.com/iu/api/res/1.2/3tnla_jUszzqjOx23fsaAA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40881.1.png"
             }
           ],
-          "points": 0
+          "points": 20.8
         },
         {
           "manager": "Chris",
           "record": "6-8",
           "rank": 8,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/946e6d12786b3be39a664fdac35f2db6b75f112c4c2e387b07d7bbb90e8c03a1.jpg",
-          "projected": 116.38,
+          "projected": 102.64,
           "players": [
             {
               "slot": "QB",
@@ -1028,8 +1065,10 @@
               "nflTeam": "CHI",
               "position": "QB",
               "projected": 20.2,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/65gBgXYuk4saVTHN94CeyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08012025/40900.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/65gBgXYuk4saVTHN94CeyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08012025/40900.png",
+              "points": 7.4,
+              "line": "120 Pass Yds, 1 Pass TD, 6 Rush Yds, 1 Fum Lost"
             },
             {
               "slot": "RB",
@@ -1037,8 +1076,10 @@
               "nflTeam": "LAR",
               "position": "RB",
               "projected": 16.26,
-              "game": "Fri 6:15 pm @ Sea",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/5a6hIg2qglHh1bWZFao1lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/40962.png"
+              "game": "Final L 13-20 @ Sea",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/5a6hIg2qglHh1bWZFao1lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/40962.png",
+              "points": 14,
+              "line": "56 Rush Yds, 1 Rush TD, 3 Rush 1st Downs, 9 Rec Yds"
             },
             {
               "slot": "RB",
@@ -1055,8 +1096,10 @@
               "nflTeam": "BUF",
               "position": "WR",
               "projected": 11.18,
-              "game": "Fri 2:30 pm @ Den",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/enBlc6ox7K_nhcQE8xcRag--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30994.1.png"
+              "game": "Final W 24-20 @ Den",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/enBlc6ox7K_nhcQE8xcRag--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30994.1.png",
+              "points": 12.5,
+              "line": "70 Rec Yds, 1 Rec TD, 3 Rec 1st Downs, 1 Fum Lost"
             },
             {
               "slot": "WR",
@@ -1145,11 +1188,12 @@
               "nflTeam": "LAR",
               "position": "WR",
               "projected": 0,
-              "game": "Fri 6:15 pm @ Sea",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7jLRKfsNcQR_7yniN3O3qA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40168.2.png"
+              "game": "Final L 13-20 @ Sea",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7jLRKfsNcQR_7yniN3O3qA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40168.2.png",
+              "points": 0
             }
           ],
-          "points": 0
+          "points": 33.9
         }
       ]
     },
@@ -1313,7 +1357,7 @@
           "record": "5-9",
           "rank": 10,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/3295eab9fe54fba048324e81262121028ea3f472e817db1818e36d927ce92f73.jpg",
-          "projected": 111.21,
+          "projected": 105.38,
           "players": [
             {
               "slot": "QB",
@@ -1339,8 +1383,10 @@
               "nflTeam": "SEA",
               "position": "RB",
               "projected": 14.64,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HY2Op8F_0Paf5syF8PjfvA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40707.1.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HY2Op8F_0Paf5syF8PjfvA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40707.1.png",
+              "points": 15.4,
+              "line": "113 Rush Yds, 7 Rush 1st Downs, 6 Rec Yds"
             },
             {
               "slot": "WR",
@@ -1357,8 +1403,10 @@
               "nflTeam": "CHI",
               "position": "WR",
               "projected": 10.92,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/m3k9p9Bw6NeaHyvarZA6Mw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41824.1.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/m3k9p9Bw6NeaHyvarZA6Mw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41824.1.png",
+              "points": 3.2,
+              "line": "22 Rec Yds, 2 Rec 1st Downs"
             },
             {
               "slot": "TE",
@@ -1393,8 +1441,10 @@
               "nflTeam": "SEA",
               "position": "DEF",
               "projected": 7.37,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SEA_wbg.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SEA_wbg.png",
+              "points": 8.5,
+              "line": "2 Int, 1 4 Dwn Stops, 1 TFL, 2 3 and Outs, 13 Pts Allow, 261 Yds Allow"
             },
             {
               "slot": "BN",
@@ -1402,8 +1452,9 @@
               "nflTeam": "SEA",
               "position": "RB",
               "projected": 0,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FUzpWbCA9GufNY26pt995g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40075.1.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FUzpWbCA9GufNY26pt995g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40075.1.png",
+              "points": 0
             },
             {
               "slot": "BN",
@@ -1411,8 +1462,10 @@
               "nflTeam": "SEA",
               "position": "QB",
               "projected": 15.41,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cLjlikN815.jgbgHSRky8w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/30973.1.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cLjlikN815.jgbgHSRky8w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/30973.1.png",
+              "points": 11.22,
+              "line": "173 Pass Yds, 1 Pass TD, 3 Rush Yds"
             },
             {
               "slot": "BN",
@@ -1420,8 +1473,10 @@
               "nflTeam": "SEA",
               "position": "WR",
               "projected": 6.86,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uWOYrxR8kCw.pZkeVLm.hQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/34659.1.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uWOYrxR8kCw.pZkeVLm.hQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/34659.1.png",
+              "points": 3.64,
+              "line": "9 Rush Yds, 1 Rush 1st Downs, 11 Rec Yds, 1 Rec 1st Downs, 16 Ret Yds"
             },
             {
               "slot": "BN",
@@ -1438,11 +1493,13 @@
               "nflTeam": "SEA",
               "position": "RB",
               "projected": 0.76,
-              "game": "Fri 6:15 pm vs LAR",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/AY1RoZF9Mibw9ObRJ0urbw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/30161.png"
+              "game": "Final W 20-13 vs LAR",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/AY1RoZF9Mibw9ObRJ0urbw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/30161.png",
+              "points": 1.7,
+              "line": "13 Rush Yds, 4 Rec Yds"
             }
           ],
-          "points": 0
+          "points": 27.1
         }
       ]
     },
@@ -1456,7 +1513,7 @@
           "record": "6-8",
           "rank": 7,
           "logoUrl": "https://s.yimg.com/ep/cx/blendr/v2/image-football-trophy-png_1721174536245.png",
-          "projected": 121.05,
+          "projected": 111.68,
           "players": [
             {
               "slot": "QB",
@@ -1500,8 +1557,10 @@
               "nflTeam": "GB",
               "position": "WR",
               "projected": 15.23,
-              "game": "Fri 11:00 am @ Chi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2C9lfpyx_3qIuPAXmjr77Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41808.1.png"
+              "game": "Final L 19-21 @ Chi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2C9lfpyx_3qIuPAXmjr77Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41808.1.png",
+              "points": 14.5,
+              "line": "65 Rec Yds, 1 Rec TD, 4 Rec 1st Downs"
             },
             {
               "slot": "TE",
@@ -1518,8 +1577,10 @@
               "nflTeam": "GB",
               "position": "RB",
               "projected": 14.78,
-              "game": "Fri 11:00 am @ Chi",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HuJ.GKzpejEagnN0Kwpvzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31856.3.png"
+              "game": "Final L 19-21 @ Chi",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HuJ.GKzpejEagnN0Kwpvzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31856.3.png",
+              "points": 4.6,
+              "line": "29 Rush Yds, 2 Rush 1st Downs, 7 Rec Yds"
             },
             {
               "slot": "K",
@@ -1527,8 +1588,10 @@
               "nflTeam": "LAR",
               "position": "K",
               "projected": 7.66,
-              "game": "Fri 6:15 pm @ Sea",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YgmsOHasltOzdHOyFlILUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/11202026/27120.1.png"
+              "game": "Final L 13-20 @ Sea",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YgmsOHasltOzdHOyFlILUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/11202026/27120.1.png",
+              "points": 9.2,
+              "line": "82 FG Yds, 1 PAT Made"
             },
             {
               "slot": "DEF",
@@ -1554,8 +1617,10 @@
               "nflTeam": "CHI",
               "position": "RB",
               "projected": 9.58,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Z9eUvNTkHmAe6.wGST2vqg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/42025.1.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Z9eUvNTkHmAe6.wGST2vqg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/42025.1.png",
+              "points": 9.3,
+              "line": "54 Rush Yds, 6 Rush 1st Downs, 9 Rec Yds"
             },
             {
               "slot": "BN",
@@ -1581,18 +1646,20 @@
               "nflTeam": "DEN",
               "position": "RB",
               "projected": 8.99,
-              "game": "Fri 2:30 pm vs Buf",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XEJImYiyCkI.Kkn5HlaDOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41845.1.png"
+              "game": "Final L 20-24 vs Buf",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XEJImYiyCkI.Kkn5HlaDOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41845.1.png",
+              "points": 10.2,
+              "line": "33 Rush Yds, 2 Rush 1st Downs, 49 Rec Yds, 2 Rec 1st Downs"
             }
           ],
-          "points": 0
+          "points": 28.3
         },
         {
           "manager": "Raymond",
           "record": "5-9",
           "rank": 9,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/f5febe9c9870c42f87c486d4d421b9a9ee9fe08bd9e75347bab3ef109e13810c.jpg",
-          "projected": 102.67,
+          "projected": 103.02,
           "players": [
             {
               "slot": "QB",
@@ -1600,8 +1667,10 @@
               "nflTeam": "BUF",
               "position": "QB",
               "projected": 23.64,
-              "game": "Fri 2:30 pm @ Den",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yJviiBf4TwVs43MdEBTaLg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30977.1.png"
+              "game": "Final W 24-20 @ Den",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yJviiBf4TwVs43MdEBTaLg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30977.1.png",
+              "points": 26.64,
+              "line": "291 Pass Yds, 3 Pass TD, 25 Rush Yds, 1 Rush 1st Downs"
             },
             {
               "slot": "RB",
@@ -1636,8 +1705,10 @@
               "nflTeam": "CHI",
               "position": "WR",
               "projected": 11.25,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jX2d8qjYhnL9CjToyPfDoA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40901.1.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jX2d8qjYhnL9CjToyPfDoA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40901.1.png",
+              "points": 8.6,
+              "line": "16 Rec Yds, 1 Rec TD, 2 Rec 1st Downs"
             },
             {
               "slot": "TE",
@@ -1719,8 +1790,10 @@
               "nflTeam": "CHI",
               "position": "DEF",
               "projected": 7.15,
-              "game": "Fri 11:00 am vs GB",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/20230905/70px/bears_new_wbg.png"
+              "game": "Final W 21-19 vs GB",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/20230905/70px/bears_new_wbg.png",
+              "points": 8.5,
+              "line": "2 Sack, 2 Int, 5 TFL, 19 Pts Allow, 297 Yds Allow"
             },
             {
               "slot": "IR",
@@ -1733,7 +1806,7 @@
               "points": 0
             }
           ],
-          "points": 4.2
+          "points": 39.44
         }
       ]
     }

@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 16 in progress, after Thursday night (Dec 24, 2026).
+// Last updated: Week 16 in progress, after the Christmas games (Dec 25, 2026).
 
 export type NewsCategory =
   "Recap" | "Preview" | "Matchup of the Week" | "Awards" | "Waiver Wire" | "Power Rankings" | "Feature";
@@ -28,6 +28,23 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-16-christmas",
+    category: "Recap",
+    title: "Week 16, Christmas: Ethan opens a 19-point lead, and Pat Bryant fumbles away Denver's last chance",
+    dek: "Jaxon Smith-Njigba and D'Andre Swift combined for 44.70, Josh Allen threw three touchdowns, and Matthew is ahead of Nicholas and a bigger underdog than he was on Thursday.",
+    date: "2026-12-25",
+    paragraphs: [
+      "In the semifinals, Ethan leads Zachary 52.26 to 33.20. D'Andre Swift ran for two touchdowns (23.00) and Jaxon Smith-Njigba caught nine passes for 121 yards and a 29-yard score (21.70). Christian Watson added 7.56, and 0.36 of that was a 9-yard pass he threw. Zachary got 20.60 from Pat Bryant, who caught 131 yards and a touchdown and then lost a fumble at the Buffalo 23 with 35 seconds left and Denver down four. Officer Zachary had the suspect in custody and dropped him. James Cook III had 96 total yards (12.60). It's Ethan 126.41, Zachary 116.90 in the projections, and the glare off that lead is considerable.",
+      "Matthew leads Nicholas 28.64 to 13.20, and he's a bigger underdog than he was yesterday: Nicholas 113.71, Matthew 96.43. Bo Nix threw for 311 yards but only one touchdown (18.44), and Cairo Santos never tried a field goal (3.00). Matthew has five starters left to Nicholas's eight, and he needs a lot from Kenneth Walker III on Sunday and Jahmyr Gibbs on Monday night. Nicholas had nobody playing, so he spent Christmas asking the AI whether he was having a nice time.",
+      "For 5th place, Jonathan leads lanny 32.40 to 23.70. Khalil Shakir caught 103 yards and a touchdown (19.30) and Dalton Kincaid scored too (13.10). They had seven catches each, which would be 14 more points in PPR, and Jonathan has already done that math. lanny got two touchdowns and two interceptions from Jordan Love (17.70), and the Broncos defense had four sacks and still gave up 24 (6.00). Jonathan is projected to win, 125.41 to 109.32. lanny pulled a Jordan Love for Christmas and it wasn't the holo.",
+      "In the Toilet Bowl, where the loser moves on, Chris leads Noah 33.90 to 20.80. Blake Corum scored (14.00), and DJ Moore caught the 46-yard winner in Denver with 1:10 left (12.50, after a lost fumble). Caleb Williams was projected for 20.20 and scored 7.40, which takes a special kind of manager to stay calm about, and we are so lucky to have Chris, who has surely not complained to anyone. For Noah, AJ Barner ran in a 1-yard touchdown (7.80), Jonah Coleman had 6.70, and Tyler Bass missed from 39 (6.30). Chris is still projected to win, 102.64 to 97.92. Noah hasn't noticed. His dynasty team was off today.",
+      "Daniel is ahead of Andrew 27.10 to 24.46. Emanuel Wilson ran for 113 yards (15.40), the Seahawks defense picked off Matthew Stafford twice (8.50), and Luther Burden III had 3.20. Daniel also finally benched Sam Darnold (11.22) for Dak Prescott, who plays Sunday night. He credits the peptides. The projections have Daniel by 3.25, 105.38 to 102.13. Andrew had nobody playing, and nobody has told him he isn't winning anymore.",
+      "For 7th place, Raymond leads Isaiah 39.44 to 28.30. Josh Allen threw three touchdowns (26.64), and Rome Odunze turned two catches and 16 yards into 8.60. Isaiah got 14.50 from Matthew Golden and 9.20 from Brandon McManus, 5.10 of it on a 51-yarder with 18 seconds left. Then there's Josh Jacobs: 16 carries, 29 yards, 4.60, with RJ Harvey (10.20) and Kyle Monangai (9.30) both on the bench. At under 200 pounds, Isaiah would have gone down on first contact too. He's still projected to win, 111.68 to 103.02. Fuck Ray.",
+    ],
+    outro:
+      "Saturday: Bengals-Colts at 2:30 PM and Commanders-Vikings at 6:00 PM (Mountain). Joe Burrow, Tee Higgins, Ja'Marr Chase, Jonathan Taylor, Justin Jefferson, and Kirk Cousins all play. Matthew, Nicholas, Andrew, Isaiah, and Ray are off until Sunday.",
+  },
   {
     id: "week-16-thursday",
     category: "Recap",
