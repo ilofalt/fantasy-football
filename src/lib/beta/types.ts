@@ -194,6 +194,8 @@ export type RoundGames = Record<string, { opp: string; home: boolean; start: str
 export interface SecondSeason {
   /** A practice run from the current rosters. The real one replaces it after Week 17. */
   practice: boolean;
+  /** Its teams have their Yahoo kickers and defenses. Missing on a league started before those counted. */
+  kickers?: true;
   /** When teams are cut to their 7 starters (epoch ms), and whether that has happened. */
   keepUntil: number;
   cut: boolean;

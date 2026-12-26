@@ -13,7 +13,7 @@ import {
   type Touchdowns,
 } from "../../src/lib/notify/alerts";
 import { getLive } from "./beta-live";
-import { newSecondSeason, payAll, type SecondSeed } from "../../src/lib/beta/second";
+import { addKickers, newSecondSeason, payAll, type SecondSeed } from "../../src/lib/beta/second";
 import type { BetaState, Pos, RoundGames } from "../../src/lib/beta/types";
 import type { WeekProjections } from "../../src/lib/live/projections";
 import { nameKey, playerKey, yahooTeam } from "../../src/lib/live/types";
@@ -137,6 +137,11 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
     return;
   }
   if (!stored) return;
+  const filled = addKickers(stored.state, seed(), now);
+  if (filled !== stored.state) {
+    if (await ss.putBeta(filled, stored.version)) await broadcast(ss, { type: "ss", version: stored.version + 1 }, now);
+    return;
+  }
   const cur = await settle(ss, now);
   if (!cur) return;
   if (SS_NOTIFICATIONS) await deliver(store, await touchdowns(store, cur.state, now));

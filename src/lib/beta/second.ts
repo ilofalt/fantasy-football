@@ -14,6 +14,7 @@ import {
   log,
   nightAfter,
   openWeeklyWaivers,
+  ownerOf,
   partiesOf,
   processTrades,
   processWaivers,
@@ -108,6 +109,7 @@ export function newSecondSeason(
   const s: BetaState = {
     ss: {
       practice,
+      kickers: true,
       keepUntil: practice ? nightAfter(now, 2) : Math.max(KEEP_DEADLINE, nightAfter(now, 1)),
       cut: false,
       earned: {},
@@ -138,6 +140,39 @@ export function newSecondSeason(
     now,
   );
   setDraw(s, draw ?? shuffle(managers), now);
+  return s;
+}
+
+/**
+ * Once, for a league started when kickers and defenses didn't count: every team gets its own back from Yahoo,
+ * with nothing else touched. A team that has since filled the spot, or whose player is on another team, is
+ * left alone. Before the cut a second kicker or defense comes back too, on the bench.
+ */
+export function addKickers(state: BetaState, seed: SecondSeed[], now: number): BetaState {
+  if (!state.ss || state.ss.kickers) return state;
+  const s = clone(state);
+  s.ss!.kickers = true;
+  if (s.ss!.done) return s;
+  for (const { manager, roster } of seed) {
+    const team = s.teams[manager];
+    if (!team || knockedOut(s, manager)) continue;
+    const back: RosterEntry[] = [];
+    for (const pos of ["K", "DEF"] as const) {
+      if (team.roster.some((r) => r.pos === pos)) continue;
+      const his = roster
+        .filter((r) => r.pos === pos && !ownerOf(s, r.id))
+        .sort((a, b) => Number(b.slot === pos) - Number(a.slot === pos));
+      his.slice(0, s.ss!.cut ? 1 : undefined).forEach((r, i) => back.push({ ...asPlayer(r), slot: i ? "BN" : pos }));
+    }
+    if (!back.length) continue;
+    team.roster.push(...back);
+    for (const r of back) {
+      delete s.onWaivers[r.id];
+      // Someone else's claim on him can't go through now.
+      s.claims = s.claims.filter((c) => c.player.id !== r.id);
+    }
+    log(s, "commish", `${manager} got ${back.map((r) => r.name).join(" and ")} back from Yahoo.`, now);
+  }
   return s;
 }
 

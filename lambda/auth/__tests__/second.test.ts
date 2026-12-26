@@ -145,6 +145,43 @@ test("a suggestion works with Second Season off, and pays once it's on", async (
   expect((await ssState()).teams.Chris.faab).toBe(110);
 });
 
+test("a league started without kickers and defenses gets everyone's back from Yahoo, once, and nothing else moves", async () => {
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const cur = (await store.getSecond())!;
+  const old = structuredClone(cur.state);
+  delete old.ss!.kickers;
+  for (const t of Object.values(old.teams)) t.roster = t.roster.filter((r) => r.pos !== "K" && r.pos !== "DEF");
+  old.teams.Chris.faab = 42;
+  await store.putSecond(old, cur.version);
+  await secondTick(store, Date.now());
+  let s = await ssState();
+  for (const [m, t] of Object.entries(s.teams)) {
+    const yahoo = cur.state.teams[m].roster;
+    expect(new Set(t.roster.map((r) => `${r.id} ${r.slot}`))).toEqual(new Set(yahoo.map((r) => `${r.id} ${r.slot}`)));
+    expect(t.roster.slice(0, old.teams[m].roster.length)).toEqual(old.teams[m].roster);
+  }
+  expect(s.teams.Chris.faab).toBe(42);
+  expect([s.matchups, s.ss!.draw, s.ss!.keepUntil]).toEqual([old.matchups, old.ss!.draw, old.ss!.keepUntil]);
+
+  // A kicker dropped after that stays dropped.
+  const k = s.teams.Chris.roster.find((r) => r.slot === "K")!;
+  expect((await call("Chris", "POST", "/api/ss/drop", { playerId: k.id })).status).toBe(200);
+  await secondTick(store, Date.now());
+  s = await ssState();
+  expect(s.teams.Chris.roster.some((r) => r.id === k.id)).toBe(false);
+
+  // After the cut to 7: just the one kicker and one defense, in their spots.
+  const cut = structuredClone(old);
+  cut.ss!.cut = true;
+  for (const t of Object.values(cut.teams)) t.roster = t.roster.filter((r) => r.slot !== "BN");
+  await store.putSecond(cut, (await store.getSecond())!.version);
+  await secondTick(store, Date.now());
+  s = await ssState();
+  for (const t of Object.values(s.teams)) {
+    expect(t.roster.map((r) => r.slot).sort()).toEqual(["DEF", "K", "QB", "RB", "TE", "W/R/T", "WR"]);
+  }
+});
+
 test("projections are season averages, kickers and defenses included", async () => {
   await call("Isaiah", "POST", "/api/ss/init", {});
   const k = (pool as { name: string; pos: string; team: string; espn?: string }[]).find(
