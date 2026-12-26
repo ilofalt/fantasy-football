@@ -182,6 +182,21 @@ test("a league started without kickers and defenses gets everyone's back from Ya
   }
 });
 
+test("nobody is cut before the NFL's regular season is over, even in a league started with an earlier deadline", async () => {
+  const last = Date.UTC(2027, 0, 13, 6, 59); // 11:59 PM Mountain on Jan 12
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const cur = (await store.getSecond())!;
+  expect(cur.state.ss!.keepUntil).toBe(last);
+
+  const early = Date.UTC(2026, 11, 27, 6, 59); // 11:59 PM Mountain on Dec 26
+  await store.putSecond({ ...cur.state, ss: { ...cur.state.ss!, keepUntil: early } }, cur.version);
+  await secondTick(store, early + 60_000);
+  const s = await ssState();
+  expect(s.ss).toMatchObject({ cut: false, keepUntil: last });
+  expect(s.teams).toEqual(cur.state.teams);
+  expect(s.onWaivers).toEqual({});
+});
+
 test("projections are season averages, kickers and defenses included", async () => {
   await call("Isaiah", "POST", "/api/ss/init", {});
   const k = (pool as { name: string; pos: string; team: string; espn?: string }[]).find(
@@ -229,13 +244,8 @@ test("each player's playoff game shows as soon as ESPN lists the round, before t
   });
 });
 
-test("each manager hears about his own players' touchdowns during the round, once, and not in a practice run", async () => {
+test("each manager hears about his own players' touchdowns during the round, once", async () => {
   await call("Isaiah", "POST", "/api/ss/init", {});
-  const setPractice = async (practice: boolean) => {
-    const cur = (await store.getSecond())!;
-    await store.putSecond({ ...cur.state, ss: { ...cur.state.ss!, practice } }, cur.version);
-  };
-  await setPractice(false);
   const s = await ssState();
   const p = s.teams.Chris.roster.find((r) => r.pos !== "DEF")!;
   const now = Date.now();
@@ -252,16 +262,7 @@ test("each manager hears about his own players' touchdowns during the round, onc
   const td = { [playerKey(p.name, p.team)]: { name: p.name, team: p.team, points: 9.5, line: "1 Rush TD" } };
   const touchdowns = () => mockSent.filter((n) => n.title.startsWith("Touchdown"));
 
-  // In a practice run, nothing.
-  await setPractice(true);
-  mockLive = round({});
-  await secondTick(store, now);
-  mockLive = round(td);
-  await secondTick(store, now + 60_000);
-  expect(touchdowns()).toEqual([]);
-
   // The score against this round's opponent comes with it, and the same roasts as the league site.
-  await setPractice(false);
   mockLive = round({});
   await secondTick(store, now + 120_000); // the first look only records what already happened
   mockLive = round(td);
@@ -297,14 +298,34 @@ describe("on its own", () => {
     expect(await store.getSecond()).toBeNull();
   });
 
-  test("it replaces a practice run once, tells everyone, cuts teams and sends one nudge", async () => {
+  test("the league carries on with the final Yahoo rosters once, tells everyone, cuts teams and sends one nudge", async () => {
     await call("Isaiah", "POST", "/api/ss/init", {});
-    const practice = await ssState();
-    // The clock decides whether a start is practice; make sure this one is.
-    await store.putSecond({ ...practice, ss: { ...practice.ss!, practice: true } }, (await store.getSecond())!.version);
+    const first = await ssState();
+    expect(first.ss!.rolled).toBeUndefined();
+    // Before Week 17 is final: Chris drops a player and swaps his pick, and earns FAAB in the chat.
+    const [gone, up] = first.teams.Chris.roster.filter((r) => r.slot === "BN" && r.pos === "WR");
+    const down = first.teams.Chris.roster.find((r) => r.slot === "WR")!;
+    await call("Chris", "POST", "/api/ss/drop", { playerId: gone.id });
+    const slots = (await ssState()).teams.Chris.roster.map((r) => ({
+      id: r.id,
+      slot: r.id === up.id ? "WR" : r.id === down.id ? "BN" : r.slot,
+    }));
+    expect((await call("Chris", "POST", "/api/ss/lineup", { slots })).status).toBe(200);
+    await call("Chris", "POST", "/api/ss/chat", { text: "still here" });
+    const before = await ssState();
+    mockSent.length = 0;
     Object.assign(currentMatchups, { week: 17, status: "final" });
     await secondTick(store, OPEN);
-    expect((await ssState()).ss!.practice).toBe(false);
+    const rolled = await ssState();
+    expect(rolled.ss).toMatchObject({ rolled: true, cut: false, draw: before.ss!.draw, earned: before.ss!.earned });
+    expect(rolled.matchups).toEqual(before.matchups);
+    expect(rolled.teams.Chris.faab).toBe(before.teams.Chris.faab);
+    // Every Yahoo player is back, the dropped one on the bench, and his pick stands.
+    for (const [m, t] of Object.entries(rolled.teams))
+      expect(t.roster.map((r) => r.id).sort()).toEqual(first.teams[m].roster.map((r) => r.id).sort());
+    const slot = (id: string) => rolled.teams.Chris.roster.find((r) => r.id === id)!.slot;
+    expect([slot(up.id), slot(down.id), slot(gone.id)]).toEqual(["WR", "BN", "BN"]);
+    expect(rolled.onWaivers).toEqual({});
     expect(mockSent).toHaveLength(12);
     expect(mockSent[0].body).toMatch(/by Tuesday, Jan 12 at 11:59 PM Mountain/);
     await secondTick(store, OPEN + 60_000);

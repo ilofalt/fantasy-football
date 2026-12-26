@@ -13,7 +13,7 @@ import {
   type Touchdowns,
 } from "../../src/lib/notify/alerts";
 import { getLive } from "./beta-live";
-import { addKickers, newSecondSeason, payAll, type SecondSeed } from "../../src/lib/beta/second";
+import { addKickers, newSecondSeason, payAll, rollOver, type SecondSeed } from "../../src/lib/beta/second";
 import type { BetaState, Pos, RoundGames } from "../../src/lib/beta/types";
 import type { WeekProjections } from "../../src/lib/live/projections";
 import { nameKey, playerKey, yahooTeam } from "../../src/lib/live/types";
@@ -32,7 +32,7 @@ import { deliver, type Note } from "./notify";
 // nothing done here can touch the beta.
 
 const LAST_YAHOO_WEEK = LAST_WEEK;
-/** Tuesday after Week 17, midnight Mountain: the real game can start from here. */
+/** Tuesday after Week 17, midnight Mountain: Yahoo's rosters can be final from here. */
 const OPENS = SECOND_SEASON.opens;
 
 export const secondStore = (store: AuthStore): AuthStore => ({
@@ -58,6 +58,10 @@ const seed = (): SecondSeed[] =>
       slot: p.slot,
     })),
   }));
+
+/** Week 17 is over and its file has Yahoo's final numbers. */
+const yahooDone = (now: number) =>
+  now >= OPENS && currentMatchups.week === LAST_YAHOO_WEEK && currentMatchups.status === "final";
 
 export const getSecond = (store: AuthStore, manager: string) => getBeta(secondStore(store), manager);
 
@@ -87,7 +91,9 @@ export async function secondAction(
   if (old && body.confirmReset !== true)
     return { status: 400, body: { error: "Second Season is already on. Confirm to start it over." } };
   const version = old?.version ?? 0;
-  if (!(await ss.putBeta(newSecondSeason(seed(), SEASON, now, now < OPENS, null, await loadSeasonPoints()), version)))
+  if (
+    !(await ss.putBeta(newSecondSeason(seed(), SEASON, now, yahooDone(now), null, await loadSeasonPoints()), version))
+  )
     return { status: 409, body: { error: "Try again." } };
   await broadcast(ss, { type: "ss", version: version + 1 }, now);
   return getBeta(ss, manager);
@@ -112,15 +118,17 @@ export async function reward(store: AuthStore, manager: string, id: BonusId): Pr
 // --- Every minute ----------------------------------------------------------------
 
 /**
- * Starts the real game once Week 17's file has Yahoo's final numbers (replacing any practice run), then
- * keeps it moving with nobody online, pays for notifications, and tells managers when players are out.
+ * Once Week 17's file has Yahoo's final numbers, gives every team its final Yahoo roster (starting the league if
+ * nobody has), then keeps it moving with nobody online, pays for notifications, and tells managers when players are out.
  */
 export async function secondTick(store: AuthStore, now = Date.now()): Promise<void> {
   const ss = secondStore(store);
   const stored = await ss.getBeta();
-  const ready = now >= OPENS && currentMatchups.week === LAST_YAHOO_WEEK && currentMatchups.status === "final";
-  if (ready && (!stored || stored.state.ss?.practice)) {
-    const state = newSecondSeason(seed(), SEASON, now, false, null, await loadSeasonPoints());
+  if (yahooDone(now) && !stored?.state.ss?.rolled) {
+    const points = await loadSeasonPoints();
+    const state = stored
+      ? rollOver(stored.state, seed(), points, now)
+      : newSecondSeason(seed(), SEASON, now, true, null, points);
     const version = stored?.version ?? 0;
     if (!(await ss.putBeta(state, version))) return;
     await broadcast(ss, { type: "ss", version: version + 1 }, now);
@@ -129,8 +137,8 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
         store,
         Object.keys(state.teams).map((to) => ({
           to,
-          title: "Second Season is on 🏈",
-          body: `It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping by ${keepBy(state)} at 11:59 PM Mountain, or the best 7 of your Week 17 starters stay.`,
+          title: "Second Season rosters are final 🏈",
+          body: `It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping by ${keepBy(state)} at 11:59 PM Mountain, or your current starters stay.`,
           url: "/ss.html#team",
         })),
       );
@@ -165,10 +173,10 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
  * Touchdowns by each manager's players while the round's games are on, with the score against this round's
  * opponent and a roast, as on the league site. What's been told is saved before sending (under its own key,
  * apart from the league site's), so nobody hears the same one twice, and the first look at a round only
- * records what already happened. Not in a practice run.
+ * records what already happened.
  */
 async function touchdowns(store: AuthStore, state: BetaState, now: number): Promise<Note[]> {
-  if (!state.ss || state.ss.practice) return [];
+  if (!state.ss) return [];
   const live = await getLive(now);
   if (!live || !liveNow(state, live) || !Object.values(live.games).some((g) => g.state !== "pre")) return [];
   const key = `ss-td-${live.season}-${live.week}`;
@@ -229,7 +237,7 @@ const keepBy = (state: BetaState) =>
 /** Once a round, in the daytime: who has players that won't score again. Null when it isn't time. */
 function outNotes(state: BetaState, now: number): Note[] | null {
   const { ss } = state;
-  if (!ss?.cut || ss.practice || ss.done || !ss.field?.final || ss.nudged === state.week) return null;
+  if (!ss?.cut || ss.done || !ss.field?.final || ss.nudged === state.week) return null;
   const { h } = leagueDay(now);
   if (h < 9 || h >= 21) return null;
   return Object.values(state.teams).flatMap((t) => {

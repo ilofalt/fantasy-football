@@ -144,9 +144,8 @@ export function SecondNotes() {
           nothing and your current starters stay.
           {missed.length > 0 &&
             ` Already eliminated from the playoffs: ${names(missed)}. ${missed.length === 1 ? "He" : "They"} won't score.`}
-          {!ss.field?.final &&
-            !ss.practice &&
-            " The NFL's playoff field is set before then, so you'll know who made it."}
+          {!ss.field?.final && " The NFL's regular season is over by then, so you'll know who made the playoffs."}
+          {!ss.rolled && " Rosters update to everyone's final Yahoo roster after Week 17."}
         </Alert>
       )}
       {ss.cut && !ss.done && out.length > 0 && (
@@ -366,7 +365,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
 ];
 
-/** Commissioner: starts a practice run or the real thing, or starts over. */
+/** Commissioner: starts it, or starts over. */
 export function SecondStart() {
   const { state, run, busy } = useBeta();
   return (
@@ -376,9 +375,8 @@ export function SecondStart() {
       </Typography>
       <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
         <Typography variant="body2" color="textSecondary">
-          Copies every team&apos;s roster from the league site&apos;s latest Yahoo lineups. Before January 5 it&apos;s a
-          practice run. The real one starts by itself, replacing the practice run, once Week 17&apos;s file has
-          Yahoo&apos;s final numbers.
+          Copies every team&apos;s roster from the league site&apos;s latest Yahoo lineups. Once Week 17 is final, every
+          team gets its final Yahoo roster, and the league carries on.
           {state && " Starting over wipes every move made so far. The chat stays."}
         </Typography>
         <Button

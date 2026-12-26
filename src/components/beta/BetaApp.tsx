@@ -708,10 +708,8 @@ function Body({ header }: { header?: ReactNode }) {
               <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
                 {second ? (
                   <>
-                    <strong>Second Season{state?.ss?.practice ? " (practice run)" : ""}.</strong> A 12-man guillotine
-                    bracket over the NFL playoffs.{" "}
-                    {state?.ss?.practice ? "Try anything: the real one replaces this after Week 17. " : ""}Nothing you
-                    do here changes Yahoo, the league site or the beta.
+                    <strong>Second Season.</strong> A 12-man guillotine bracket over the NFL playoffs. Nothing you do
+                    here changes Yahoo, the league site or the beta.
                   </>
                 ) : (
                   <>
@@ -889,7 +887,7 @@ function Header() {
               <Tooltip
                 title={
                   second
-                    ? `Second Season${state?.ss?.practice ? " (practice run)" : ""}: the league's game over the NFL playoffs. Nothing you do here changes Yahoo, the league site or the beta.`
+                    ? "Second Season: the league's game over the NFL playoffs. Nothing you do here changes Yahoo, the league site or the beta."
                     : "Beta test: a separate trial of a Yahoo replacement. Nothing you do here changes Yahoo or the league site's other pages."
                 }
                 enterTouchDelay={0}

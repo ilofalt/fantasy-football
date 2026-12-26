@@ -60,7 +60,7 @@ export interface SecondSeed {
   roster: RosterEntry[];
 }
 
-/** 11:59 PM Mountain on keep-7 day (src/lib/season/config.ts): when the real game's teams are cut to 7. */
+/** 11:59 PM Mountain on keep-7 day (src/lib/season/config.ts), once the NFL's regular season is over: when teams are cut to 7. */
 const KEEP_DEADLINE = nightAfter(SECOND_SEASON.keepDay, 0);
 
 /** The managers in a random order. */
@@ -90,12 +90,12 @@ function setDraw(s: BetaState, draw: string[], now: number) {
 const gamesText = (s: BetaState, week: number) =>
   (s.matchups[String(week)] ?? []).map(([a, b]) => `${a} vs ${b}`).join(", ");
 
-/** `draw` is the bracket's order, random unless a test sets it. `points` decide which of a team's Yahoo starters start here. */
+/** `final`: Week 17 is over, so these are the final Yahoo rosters. `draw` is the bracket's order, random unless a test sets it. `points` decide which of a team's Yahoo starters start here. */
 export function newSecondSeason(
   seed: SecondSeed[],
   season: number,
   now: number,
-  practice: boolean,
+  final: boolean,
   draw?: string[] | null,
   points?: SeasonPoints | null,
 ): BetaState {
@@ -108,9 +108,9 @@ export function newSecondSeason(
   const managers = seed.map((t) => t.manager);
   const s: BetaState = {
     ss: {
-      practice,
+      ...(final ? { rolled: true as const } : {}),
       kickers: true,
-      keepUntil: practice ? nightAfter(now, 2) : Math.max(KEEP_DEADLINE, nightAfter(now, 1)),
+      keepUntil: Math.max(KEEP_DEADLINE, nightAfter(now, 1)),
       cut: false,
       earned: {},
     },
@@ -131,15 +131,51 @@ export function newSecondSeason(
   };
   const worth = seasonTotals(points ?? null);
   for (const team of Object.values(teams)) team.roster = bestSeven(s, team.roster, worth);
-  log(
-    s,
-    "commish",
-    practice
-      ? "A practice run of Second Season started from the current Yahoo rosters."
-      : "Second Season started from everyone's final Yahoo roster.",
-    now,
-  );
+  log(s, "commish", `Second Season started from everyone's ${final ? "final" : "current"} Yahoo roster.`, now);
   setDraw(s, draw ?? shuffle(managers), now);
+  return s;
+}
+
+/**
+ * Once, when Week 17 is final: every team gets its final Yahoo roster. The bracket, the chat and earned FAAB
+ * stay, and so do a manager's picks for the players he still has; a spot left open goes to his best player for
+ * it. Trades and drops made before this don't carry over, so neither does the FAAB in them.
+ */
+export function rollOver(state: BetaState, seed: SecondSeed[], points: SeasonPoints | null, now: number): BetaState {
+  if (!state.ss || state.ss.rolled) return state;
+  const s = clone(state);
+  s.ss!.rolled = true;
+  s.ss!.kickers = true;
+  if (s.ss!.cut) return s;
+  const worth = seasonTotals(points);
+  const { starterSlots, eligible } = rulesOf(s);
+  for (const { manager, roster } of seed) {
+    const team = s.teams[manager];
+    if (!team) continue;
+    const was = new Map(team.roster.map((r) => [r.id, r.slot]));
+    team.roster = roster.map((r) => ({ ...asPlayer(r), slot: was.get(r.id) ?? "BN" }));
+    for (const slot of starterSlots) {
+      if (team.roster.some((r) => r.slot === slot)) continue;
+      const best = team.roster
+        .filter((r) => r.slot === "BN" && eligible[slot]?.includes(r.pos))
+        .sort((a, b) => worth(b) - worth(a))[0];
+      if (best) best.slot = slot;
+    }
+    team.faab =
+      FAAB_BUDGET + BONUSES.filter((b) => s.ss!.earned[manager]?.includes(b.id)).reduce((n, b) => n + b.faab, 0);
+  }
+  s.onWaivers = {};
+  s.claims = [];
+  delete s.block;
+  for (const t of s.trades)
+    if (t.status === "proposed" || t.status === "review") {
+      t.status = "cancelled";
+      t.reason = "Rosters were updated to the final Yahoo ones.";
+      t.resolvedAt = now;
+    }
+  // Moves made on the old rosters can't be undone on these.
+  for (const l of s.log) delete l.undo;
+  log(s, "commish", "Week 17 is final. Every team now has its final Yahoo roster.", now);
   return s;
 }
 
@@ -186,7 +222,7 @@ export function advanceSecond(
   input: AdvanceInput = {},
 ): BetaState {
   started = new Set([...started, ...startedFromLive(state, live)]);
-  let s = cutTeams(newSpots(drawBracket(state, now), season ?? null, now), season ?? null, now);
+  let s = cutTeams(newSpots(keepDay(drawBracket(state, now)), season ?? null, now), season ?? null, now);
   s = setField(s, input.field ?? null, live ?? null, now);
   s = setGames(s, input.games ?? null);
   s = lastCall(s, season ?? null, input.firstKickoff, now);
@@ -214,6 +250,12 @@ function drawBracket(state: BetaState, now: number): BetaState {
   const s = clone(state);
   setDraw(s, shuffle(Object.keys(s.teams)), now);
   return s;
+}
+
+/** No team is cut before the NFL's regular season is over: a league started with an earlier deadline gets this one. */
+function keepDay(state: BetaState): BetaState {
+  if (!state.ss || state.ss.cut || state.ss.keepUntil >= KEEP_DEADLINE) return state;
+  return { ...state, ss: { ...state.ss, keepUntil: KEEP_DEADLINE } };
 }
 
 /** Settles the claims that are due, and pays everyone who had one for using waivers. */

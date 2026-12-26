@@ -192,8 +192,8 @@ export interface BetaSettings {
 export type RoundGames = Record<string, { opp: string; home: boolean; start: string }>;
 
 export interface SecondSeason {
-  /** A practice run from the current rosters. The real one replaces it after Week 17. */
-  practice: boolean;
+  /** Its rosters are everyone's final Yahoo ones. Until Week 17 is final they're the ones it started with (see rollOver). */
+  rolled?: true;
   /** Its teams have their Yahoo kickers and defenses. Missing on a league started before those counted. */
   kickers?: true;
   /** When teams are cut to their 7 starters (epoch ms), and whether that has happened. */

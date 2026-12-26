@@ -58,7 +58,7 @@ const two = () =>
     }),
     2026,
     START,
-    false,
+    true,
   );
 const cut = () => advanceSecond(two(), CUT + 1, null, undefined, null, { field: FIELD });
 const ok = (r: ReturnType<typeof dropPlayer>): BetaState => {
@@ -180,7 +180,7 @@ describe("the start and the cut to 7", () => {
         slot: x.slot,
       })),
     }));
-    const s = advanceSecond(newSecondSeason(seed, 2026, START, false), CUT + 1);
+    const s = advanceSecond(newSecondSeason(seed, 2026, START, true), CUT + 1);
     expect(Object.keys(s.teams)).toHaveLength(12);
     for (const t of Object.values(s.teams)) {
       expect(t.roster).toHaveLength(7);
@@ -212,7 +212,7 @@ describe("fitting into 7 spots", () => {
       r.name === "Al Rbb" ? { ...r, slot: "RB" } : r.name === "Al Wrb" ? { ...r, slot: "WR" } : r,
     );
   const start = (points: SeasonPoints) =>
-    newSecondSeason(seedOf({ Al: yahoo(), Bo: roster("Bo", Array(7).fill("DEN")) }), 2026, START, false, null, points);
+    newSecondSeason(seedOf({ Al: yahoo(), Bo: roster("Bo", Array(7).fill("DEN")) }), 2026, START, true, null, points);
   const spots = (s: BetaState) =>
     Object.fromEntries(s.teams.Al.roster.filter((r) => r.slot !== "BN").map((r) => [r.slot, r.name]));
   // The bench's points don't matter: only Yahoo starters start here.
@@ -595,7 +595,7 @@ describe("the guillotine", () => {
         seedOf(Object.fromEntries(M.map((m) => [m, roster(m, Array(7).fill("DEN"))]))),
         2026,
         START,
-        false,
+        true,
         M,
       ),
       CUT + 1,
