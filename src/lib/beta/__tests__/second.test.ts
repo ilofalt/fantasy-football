@@ -8,15 +8,17 @@ import {
   nightAfter,
   ownerOf,
   proposeTrade,
+  reorderClaims,
   respondTrade,
   setLineup,
   setTradeBlock,
   standings,
   undoMove,
+  waiverUntil,
 } from "../engine";
 import { secondBracket } from "../brackets";
-import { bracketByes, eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
-import { advanceSecond, finalizeRound, newSecondSeason, payAll, payMoves, type SecondSeed } from "../second";
+import { BONUSES, bracketByes, eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
+import { advanceSecond, finalizeRound, newSecondSeason, payAll, payMoves, rollOver, type SecondSeed } from "../second";
 import { seasonSchedule } from "../schedule";
 import type { BetaPlayer, BetaState, Pos, RosterEntry } from "../types";
 
@@ -61,6 +63,10 @@ const two = () =>
     true,
   );
 const cut = () => advanceSecond(two(), CUT + 1, null, undefined, null, { field: FIELD });
+// 11:59 PM Mountain on Thursday, Jan 14: the waivers after the cut clear, and everyone left is a free agent.
+const CLEAR = nightAfter(CUT, 2);
+/** After the cut's waivers have cleared: free agents can be added straight away. */
+const open = () => advanceSecond(cut(), CLEAR + 1);
 const ok = (r: ReturnType<typeof dropPlayer>): BetaState => {
   if (!r.ok) throw new Error(r.error);
   return r.state;
@@ -113,7 +119,7 @@ const DIV: [string, string, number, number][] = [
 const DIV_AT = Date.UTC(2027, 0, 23, 21);
 
 describe("the start and the cut to 7", () => {
-  test("Yahoo rosters come over whole, with nobody on IR, and nothing can be added yet", () => {
+  test("Yahoo rosters come over whole, with nobody on IR, and nobody is a free agent", () => {
     const s = two();
     expect(s.teams.Al.roster).toHaveLength(11);
     expect(s.teams.Al.roster.some((r) => r.slot === "IR")).toBe(false);
@@ -128,7 +134,10 @@ describe("the start and the cut to 7", () => {
     ]);
     expect(s.teams.Al.faab).toBe(100);
     expect(s.ss!.keepUntil).toBe(CUT);
-    expect(err(addPlayer(s, "Al", { player: p("Free Guy", "WR", "PHI") }, START, "c"))).toMatch(/open once/);
+    // Only a claim, which settles after the cut.
+    const r = ok(addPlayer(s, "Al", { player: p("Free Guy", "WR", "PHI"), dropId: id("Al Wra", "PIT") }, START, "c"));
+    expect(r.claims).toHaveLength(1);
+    expect(ownerOf(r, id("Free Guy", "PHI"))).toBeNull();
   });
 
   test("at the deadline starters stay and the bench clears waivers two nights later", () => {
@@ -288,7 +297,7 @@ describe("fitting into 7 spots", () => {
 
 describe("moves", () => {
   test("the QB spot is for quarterbacks only, and the FLEX takes an RB, WR or TE", () => {
-    let s = cut();
+    let s = open();
     s = ok(dropPlayer(s, "Al", id("Al Qb", "BUF"), CUT + 2));
     // TE and FLEX are taken, so a tight end has nowhere to go: the open QB spot isn't for him.
     expect(err(addPlayer(s, "Al", { player: p("New Te", "TE", "PHI") }, CUT + 3, "c"))).toMatch(/full/);
@@ -305,7 +314,7 @@ describe("moves", () => {
   });
 
   test("kickers and defenses can be added, one each, and knocked-out teams' players can't", () => {
-    let s = cut();
+    let s = open();
     const kicker = p("Some Kicker", "K", "PHI");
     expect(err(dropPlayer(s, "Bo", id("Al Kick", "BUF"), CUT + 2))).toBeTruthy();
     s = ok(addPlayer(s, "Al", { player: kicker, dropId: id("Al Kick", "BUF") }, CUT + 2, "c"));
@@ -319,7 +328,7 @@ describe("moves", () => {
   });
 
   test("only players on a bye can be benched, and only two", () => {
-    let s = cut();
+    let s = open();
     const bench = (m: string, name: string) =>
       setLineup(
         s,
@@ -425,7 +434,7 @@ describe("the rounds", () => {
   };
 
   test("a started player is locked, and playoff games are what locks him", () => {
-    const s = cut();
+    const s = open();
     const live = round(1, WC, {}, "in", WC_AT);
     const now = advanceSecond(s, WC_AT + HOUR, live, undefined, null, { firstKickoff: WC_AT, lastKickoff: WC_AT });
     expect(err(dropPlayer(now, "Al", id("Al Rba", "DEN"), WC_AT + HOUR, new Set(["DEN"])))).toMatch(/game has started/);
@@ -458,7 +467,7 @@ describe("the rounds", () => {
   });
 
   test("a benched player takes a knocked-out player's spot by himself", () => {
-    let s = cut();
+    let s = open();
     s = ok(addPlayer(s, "Al", { player: p("Bye Back", "WR", "SF") }, CUT + 2, "c"));
     expect(s.teams.Al.roster).toHaveLength(8);
     s = advanceSecond(s, WC_AT + 9 * HOUR, round(1, WC, {}, "post", WC_AT));
@@ -754,4 +763,169 @@ test("overBy counts who has to go", () => {
   expect(overBy(s, seven)).toBe(0);
   expect(overBy(s, [...seven, p("X", "QB", "PHI")])).toBe(0); // the bye quarterback moves to the bench
   expect(overBy(s, [...seven, p("X", "QB", "PHI"), p("Y", "QB", "PHI")])).toBeGreaterThan(0);
+});
+
+describe("the waivers after the cut", () => {
+  // Using waivers pays a bonus once the claim settles.
+  const bonus = BONUSES.find((b) => b.id === "claim")!.faab;
+  const nobodyHad = p("Nobody Had", "WR", "KC");
+
+  test("every NFL player is on waivers until Thursday night, whatever minute the cut runs", () => {
+    for (const tick of [CUT + 1, CUT + 60_000, CUT + 6 * HOUR]) {
+      const s = advanceSecond(two(), tick, null, undefined, null, { field: FIELD });
+      expect(s.ss!.cut).toBe(true);
+      // Cut from a team, or on nobody's: the same night either way.
+      expect(waiverUntil(s, p("Al Bench", "RB", "DEN"), tick)).toBe(CLEAR);
+      expect(waiverUntil(s, nobodyHad, tick)).toBe(CLEAR);
+      // Nobody can grab anyone first: it's a claim.
+      const after = ok(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Wra", "PIT") }, tick, "c"));
+      expect(after.claims).toHaveLength(1);
+      expect(ownerOf(after, nobodyHad.id)).toBeNull();
+    }
+    expect(
+      new Date(CLEAR).toLocaleString("en-US", {
+        timeZone: "America/Denver",
+        weekday: "long",
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    ).toBe("Thursday 11:59 PM");
+  });
+
+  test("the claims settle Thursday night, and then everyone left is a free agent", () => {
+    let s = cut();
+    s = ok(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Wra", "PIT") }, CUT + HOUR, "c"));
+    expect(advanceSecond(s, CLEAR - 1).claims).toHaveLength(1);
+    s = advanceSecond(s, CLEAR + 1);
+    expect(ownerOf(s, nobodyHad.id)).toBe("Al");
+    expect(s.weekly).toBeUndefined();
+    const fa = p("Free Later", "WR", "PHI");
+    s = ok(addPlayer(s, "Bo", { player: fa, dropId: id("Bo Wra", "TB") }, CLEAR + 2, "c2"));
+    expect(ownerOf(s, fa.id)).toBe("Bo");
+  });
+
+  test("the highest bid on a player wins him, even when it isn't the bidder's first claim", () => {
+    let s = cut();
+    const faab = s.teams.Al.faab;
+    s = ok(
+      addPlayer(s, "Al", { player: p("Bo Bench", "RB", "PHI"), dropId: id("Al Rba", "DEN"), bid: 5 }, CUT + 1, "a1"),
+    );
+    s = ok(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Wra", "PIT"), bid: 50 }, CUT + 2, "a2"));
+    s = ok(addPlayer(s, "Bo", { player: nobodyHad, dropId: id("Bo Wra", "TB"), bid: 10 }, CUT + 3, "b1"));
+    s = advanceSecond(s, CLEAR + 1);
+    expect(ownerOf(s, nobodyHad.id)).toBe("Al");
+    expect(ownerOf(s, id("Bo Bench", "PHI"))).toBe("Al");
+    expect(s.teams.Al.faab).toBe(faab - 55 + bonus);
+  });
+
+  test("claims can add up to more FAAB than you have, and your order decides which go through", () => {
+    let s = cut();
+    const faab = s.teams.Al.faab;
+    const bench = p("Bo Bench", "RB", "PHI");
+    s = ok(addPlayer(s, "Al", { player: bench, dropId: id("Al Rba", "DEN"), bid: faab }, CUT + 1, "a1"));
+    s = ok(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Wra", "PIT"), bid: faab }, CUT + 2, "a2"));
+    s = ok(addPlayer(s, "Bo", { player: nobodyHad, dropId: id("Bo Wra", "TB"), bid: 1 }, CUT + 3, "b1"));
+    expect(s.claims.filter((c) => c.manager === "Al")).toHaveLength(2);
+
+    // Al's #1 takes all his FAAB, so his #2 fails and the next bid wins that player.
+    const first = advanceSecond(s, CLEAR + 1);
+    expect(ownerOf(first, bench.id)).toBe("Al");
+    expect(ownerOf(first, nobodyHad.id)).toBe("Bo");
+    expect(first.teams.Al.faab).toBe(bonus);
+    expect(first.log.some((l) => l.text === "Al's claim for Nobody Had failed: not enough FAAB.")).toBe(true);
+
+    // The other way round, he gets the other one.
+    const flipped = advanceSecond(ok(reorderClaims(s, "Al", ["a2", "a1"])), CLEAR + 1);
+    expect(ownerOf(flipped, nobodyHad.id)).toBe("Al");
+    expect(ownerOf(flipped, bench.id)).toBeNull();
+  });
+});
+
+describe("claims before the cut", () => {
+  const nobodyHad = p("Nobody Had", "WR", "KC");
+
+  test("from the start every NFL player is on waivers until Thursday after the cut: no free agents", () => {
+    const s = two();
+    expect(waiverUntil(s, nobodyHad, START)).toBe(CLEAR);
+    expect(waiverUntil(s, p("Anyone Else", "RB", "SF"), START + 3 * DAY)).toBe(CLEAR);
+    expect(s.weekly).toMatchObject({ all: true, until: CLEAR });
+  });
+
+  test("a claim can be put in now, and only drops one of the 7 being kept", () => {
+    const s = two();
+    // The kept 7 fill every spot, so a claim has to drop one of them.
+    expect(err(addPlayer(s, "Al", { player: nobodyHad, bid: 3 }, START, "c"))).toMatch(/full/);
+    expect(err(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Bench", "DEN"), bid: 3 }, START, "c"))).toMatch(
+      /goes at the cut anyway/,
+    );
+    const after = ok(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Wra", "PIT"), bid: 3 }, START, "c"));
+    expect(after.claims).toHaveLength(1);
+    expect(ownerOf(after, nobodyHad.id)).toBeNull();
+  });
+
+  test("claims from before the cut settle Thursday night, with the ones on players who were cut", () => {
+    let s = two();
+    const faab = s.teams.Al.faab;
+    s = ok(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Wra", "PIT"), bid: 7 }, START, "a1"));
+    s = ok(addPlayer(s, "Bo", { player: nobodyHad, dropId: id("Bo Wra", "TB"), bid: 4 }, START + DAY, "b1"));
+    s = advanceSecond(s, CUT + 1, null, undefined, null, { field: FIELD });
+    expect(s.claims).toHaveLength(2);
+    // Bo goes after one of Al's cut players too.
+    s = ok(
+      addPlayer(s, "Bo", { player: p("Al Bench", "RB", "DEN"), dropId: id("Bo Rba", "PHI"), bid: 1 }, CUT + HOUR, "b2"),
+    );
+    s = advanceSecond(s, CLEAR - 1);
+    expect(s.claims).toHaveLength(3);
+    s = advanceSecond(s, CLEAR + 1);
+    expect(ownerOf(s, nobodyHad.id)).toBe("Al");
+    expect(ownerOf(s, id("Al Bench", "DEN"))).toBe("Bo");
+    expect(ownerOf(s, id("Al Wra", "PIT"))).toBeNull();
+    expect(s.teams.Al.faab).toBe(faab - 7 + BONUSES.find((b) => b.id === "claim")!.faab);
+  });
+
+  test("once the byes are known, a claim on a bye player needs no drop: he takes a bench spot", () => {
+    // Before the cut, with the field set (Bo's kept quarterback is on SF, which has a bye too).
+    let s = advanceSecond(two(), CUT - DAY, null, undefined, null, { field: FIELD });
+    expect(s.ss!.cut).toBe(false);
+    const bye = p("Bye Wr", "WR", "BUF");
+    const r = addPlayer(s, "Al", { player: bye, bid: 2 }, CUT - DAY, "c");
+    s = ok(r);
+    expect(s.claims).toHaveLength(1);
+    s = advanceSecond(advanceSecond(s, CUT + 1), CLEAR + 1);
+    expect(ownerOf(s, bye.id)).toBe("Al");
+    expect(s.teams.Al.roster).toHaveLength(8);
+    expect(s.teams.Al.roster.filter((x) => x.slot === "BN").every((x) => ["BUF", "SF"].includes(x.team))).toBe(true);
+  });
+
+  test("a league started before this gets the opening waivers on its next tick", () => {
+    const { weekly: _, ...old } = two();
+    void _;
+    expect(advanceSecond(old as BetaState, START + HOUR).weekly).toMatchObject({ all: true, until: CLEAR });
+  });
+
+  test("claims stay when the rosters roll over to the final Yahoo ones, in order, on players nobody has", () => {
+    // A league started before Week 17 was final.
+    const early = two();
+    let s: BetaState = { ...early, ss: { ...early.ss!, rolled: undefined } };
+    s = ok(addPlayer(s, "Al", { player: nobodyHad, dropId: id("Al Wra", "PIT"), bid: 9 }, START, "a1"));
+    const gone = p("Gone Soon", "WR", "PHI");
+    s = ok(addPlayer(s, "Al", { player: gone, dropId: id("Al Flex", "NE"), bid: 5 }, START + 1, "a2"));
+    s = ok(addPlayer(s, "Bo", { player: nobodyHad, dropId: id("Bo Wra", "TB"), bid: 2 }, START + 2, "b1"));
+    s = ok(reorderClaims(s, "Al", ["a2", "a1"]));
+    // On Yahoo, Bo picked up Gone Soon and Al let Al Wra go.
+    const rolled = rollOver(
+      s,
+      seedOf({
+        Al: roster("Al", ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"]).filter((r) => r.name !== "Al Wra"),
+        Bo: [...roster("Bo", ["SF", "PHI", "DET", "TB", "LAR", "GB", "SEA"]), at(gone, "BN")],
+      }),
+      null,
+      START + DAY,
+    );
+    expect(rolled.claims.map((c) => [c.id, c.manager, c.player.name, c.dropId, c.priority])).toEqual([
+      ["a1", "Al", "Nobody Had", null, 1],
+      ["b1", "Bo", "Nobody Had", id("Bo Wra", "TB"), 0],
+    ]);
+    expect(rolled.weekly).toMatchObject({ all: true, until: CLEAR });
+  });
 });

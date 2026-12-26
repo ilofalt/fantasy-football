@@ -120,13 +120,20 @@ export const posTeam = (state: Ss, p: { pos: string; team: string }) =>
 /** Whether he can be moved to the bench. In Second Season only a player on a bye can. */
 export const canBench = (state: Ss, p: { team: string }) => !state.ss?.cut || onBye(state, p);
 
-/** Why nobody can be added right now (by this manager), or null. */
+/**
+ * Why nobody can be added right now (by this manager), or null. In Second Season claims are open from the
+ * start: before the cut every NFL player is on waivers (second.ts), so they're all claims.
+ */
 export function addsClosed(state: Ss, manager?: string | null): string | null {
   if (!state.ss) return null;
   if (state.ss.done) return "Second Season is over.";
   if (manager && knockedOut(state, manager)) return KNOCKED_OUT;
-  return state.ss.cut ? null : "Pickups open once every team is down to its 7 players.";
+  return null;
 }
+
+/** Second Season before the cut: the players a team is keeping (its starting spots), who a claim can drop. */
+export const keeping = <T extends { slot: string }>(state: Ss, roster: readonly T[]): T[] =>
+  state.ss && !state.ss.cut ? roster.filter((r) => r.slot !== "BN") : [...roster];
 
 /**
  * Second Season: every player in a spot he can play, moving as few as possible, or null if they can't all

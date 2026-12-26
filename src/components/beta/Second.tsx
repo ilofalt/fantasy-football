@@ -20,7 +20,7 @@ import { standings } from "@/lib/beta/engine";
 import { BONUSES, eliminated, knockedOut, onBye, SS_SPOTS, weekName, weekShort } from "@/lib/beta/rules";
 import type { BetaState } from "@/lib/beta/types";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { useBeta } from "./BetaContext";
+import { useBeta, useNow } from "./BetaContext";
 import { useTeamScore } from "./LeaguePanel";
 import { bodyText, DenseTable, Note, Section } from "./ui";
 
@@ -119,6 +119,7 @@ export function SecondWelcome({ children }: { children: ReactNode }) {
 /** My Team: what needs doing now. */
 export function SecondNotes() {
   const { me, state } = useBeta();
+  const now = useNow();
   const ss = state?.ss;
   const team = me ? state?.teams[me] : undefined;
   if (!state || !ss || !team || !me) return null;
@@ -141,11 +142,30 @@ export function SecondNotes() {
         <Alert severity={missed.length ? "warning" : "info"}>
           <strong>Pick the {SS_SPOTS} you&apos;re keeping.</strong> Whoever is in your starting spots at{" "}
           {deadline(ss.keepUntil)} stays, and your bench goes to waivers. There&apos;s one RB, one WR and one FLEX. Do
-          nothing and your current starters stay.
+          nothing and your current starters stay. A waiver claim can only drop one of the 7 you&apos;re keeping.
           {missed.length > 0 &&
             ` Already eliminated from the playoffs: ${names(missed)}. ${missed.length === 1 ? "He" : "They"} won't score.`}
           {!ss.field?.final && " The NFL's regular season is over by then, so you'll know who made the playoffs."}
           {!ss.rolled && " Rosters update to everyone's final Yahoo roster after Week 17."}
+        </Alert>
+      )}
+      {state.weekly?.all && state.weekly.until > now && (
+        // The opening waivers (everyone, from the start) clear on their own night, not the usual Wednesday.
+        <Alert
+          severity="warning"
+          action={
+            <Button color="inherit" size="small" href="#waivers">
+              Claims
+            </Button>
+          }
+        >
+          <strong>Waivers clear {deadline(state.weekly.until)}, not the usual Wednesday.</strong> Every player in the
+          NFL is on waivers until then, so nobody is a free agent
+          {ss.cut
+            ? ": the ones just cut and the ones nobody had."
+            : ", and the players cut to 7 join them at the cut."}{" "}
+          Put in your claims now and rank them: the highest bid on each player wins, and your order decides which of
+          yours go through if you run short of FAAB.
         </Alert>
       )}
       {ss.cut && !ss.done && out.length > 0 && (
@@ -341,7 +361,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Your team",
-    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (the 7 of your Week 17 starters with the most points this season that fit, unless you change them). Everyone else goes to waivers. The deadline is 11:59 PM Mountain two days after the NFL's last regular-season game, so you'll know which teams made the playoffs.",
+    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (the 7 of your Week 17 starters with the most points this season that fit, unless you change them). Everyone else goes to waivers. The deadline is 11:59 PM Mountain two days after the NFL's last regular-season game, so you'll know which teams made the playoffs. From the start until 11:59 PM two nights after the deadline (Thursday), every player in the NFL is on waivers, whether he's cut or was on nobody's team, so there are no free agents. Put in claims any time before then and rank them; they all settle together that night, highest bid first. A claim can only drop one of the 7 you're keeping.",
   ],
   [
     "Roster",
@@ -376,7 +396,7 @@ export function SecondStart() {
       <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
         <Typography variant="body2" color="textSecondary">
           Copies every team&apos;s roster from the league site&apos;s latest Yahoo lineups. Once Week 17 is final, every
-          team gets its final Yahoo roster, and the league carries on.
+          team gets its final Yahoo roster, and the league carries on. Waiver claims carry over.
           {state && " Starting over wipes every move made so far. The chat stays."}
         </Typography>
         <Button

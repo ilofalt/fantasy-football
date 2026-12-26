@@ -1,8 +1,8 @@
 import { COMMISSIONER } from "../../src/content/managers";
 import { currentMatchups } from "../../src/content/matchups";
 import pool from "../../public/beta/players.json";
-import { leagueDay, livePointsOf, round2 } from "../../src/lib/beta/engine";
-import { type BonusId, eliminated, liveNow, onBye, roundOf, weekName } from "../../src/lib/beta/rules";
+import { clearAt, leagueDay, livePointsOf, round2 } from "../../src/lib/beta/engine";
+import { type BonusId, eliminated, knockedOut, liveNow, onBye, roundOf, weekName } from "../../src/lib/beta/rules";
 import {
   blunderAlerts,
   blundersIn,
@@ -119,7 +119,8 @@ export async function reward(store: AuthStore, manager: string, id: BonusId): Pr
 
 /**
  * Once Week 17's file has Yahoo's final numbers, gives every team its final Yahoo roster (starting the league if
- * nobody has), then keeps it moving with nobody online, pays for notifications, and tells managers when players are out.
+ * nobody has; waiver claims stay), then keeps it moving with nobody online, pays for notifications, and tells
+ * managers when players are out.
  */
 export async function secondTick(store: AuthStore, now = Date.now()): Promise<void> {
   const ss = secondStore(store);
@@ -138,7 +139,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
         Object.keys(state.teams).map((to) => ({
           to,
           title: "Second Season rosters are final 🏈",
-          body: `It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping by ${keepBy(state)} at 11:59 PM Mountain, or your current starters stay.`,
+          body: `It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping by ${keepBy(state)} at 11:59 PM Mountain, or your current starters stay. Every NFL player is on waivers until ${clearAt(state.weekly!.until)}: your claims are still in, and you can change them.`,
           url: "/ss.html#team",
         })),
       );
@@ -164,9 +165,12 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   }
   const notes = outNotes(next, now);
   if (notes) next = { ...next, ss: { ...next.ss!, nudged: next.week } };
+  const waivers = waiverNotes(next, now);
+  if (waivers) next = { ...next, ss: { ...next.ss!, waiverNotes: waivers.sent } };
   if (next === cur.state || !(await ss.putBeta(next, cur.version))) return;
   await broadcast(ss, { type: "ss", version: cur.version + 1 }, now);
   if (notes && SS_NOTIFICATIONS) await deliver(store, notes);
+  if (waivers && SS_NOTIFICATIONS) await deliver(store, waivers.notes);
 }
 
 /**
@@ -233,6 +237,41 @@ const keepBy = (state: BetaState) =>
     day: "numeric",
     timeZone: "America/Denver",
   });
+
+/**
+ * The waivers after the cut clear on their own night (Thursday), not the usual Wednesday, so everyone hears
+ * about them twice: when they open at the cut, and from 9 AM on the day they clear. Null when it isn't time.
+ */
+export function waiverNotes(state: BetaState, now: number): { sent: number; notes: Note[] } | null {
+  const { ss, weekly } = state;
+  if (!ss?.cut || !weekly?.all || weekly.until <= now) return null;
+  const sent = ss.waiverNotes ?? 0;
+  const when = clearAt(weekly.until);
+  const to = Object.keys(state.teams).filter((m) => !knockedOut(state, m));
+  if (sent < 1)
+    return {
+      sent: 1,
+      notes: to.map((m) => ({
+        to: m,
+        title: "Every NFL player is on waivers 📋",
+        body: `Teams are down to 7. Everyone else in the NFL, cut or not, is on waivers until ${when}, not the usual Wednesday. Put in your claims and rank them: the highest bid on each player wins.`,
+        url: "/ss.html#waivers",
+      })),
+    };
+  const day = leagueDay(now);
+  const clears = leagueDay(weekly.until);
+  if (sent < 2 && day.d === clears.d && day.m === clears.m && day.h >= 9)
+    return {
+      sent: 2,
+      notes: to.map((m) => ({
+        to: m,
+        title: "Waivers clear tonight ⏰",
+        body: `Every claim settles at 11:59 PM Mountain tonight, highest bid first. After that it's first come, first served until Wild Card weekend.`,
+        url: "/ss.html#waivers",
+      })),
+    };
+  return null;
+}
 
 /** Once a round, in the daytime: who has players that won't score again. Null when it isn't time. */
 function outNotes(state: BetaState, now: number): Note[] | null {

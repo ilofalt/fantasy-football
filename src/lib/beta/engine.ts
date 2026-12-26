@@ -33,6 +33,7 @@ import {
   canBench,
   eliminated,
   fitLineup,
+  keeping,
   knockedOut,
   LAST_ROUND,
   liveNow,
@@ -167,6 +168,11 @@ function put(
 /** Whether a team can take him (with someone dropped), without breaking its roster limits. */
 export function roomFor(state: BetaState, team: BetaTeam, player: BetaPlayer, dropId?: string | null): boolean {
   if (state.ss?.cut) return !!fitLineup(state, [...team.roster.filter((r) => r.id !== dropId), asPlayer(player)]);
+  // Second Season before the cut: a claim settles after it, so it has to fit the 7 he's keeping.
+  if (state.ss) {
+    const after = { ...state, ss: { ...state.ss, cut: true } };
+    return !!fitLineup(after, [...keeping(state, team.roster).filter((r) => r.id !== dropId), asPlayer(player)]);
+  }
   return activeCount(team, dropId) < rulesOf(state).activeSize;
 }
 
@@ -219,13 +225,24 @@ export const weeklyClearTime = (lastKickoff: number): number =>
 export const clearDay = (until: number) =>
   `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long" })} night`;
 
+/** "Thursday, Jan 14 at 11:59 PM Mountain": the day a player clears, with its date. */
+export const clearAt = (until: number) =>
+  `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long", month: "short", day: "numeric" })} at 11:59 PM Mountain`;
+
+/**
+ * When a player clears, as a manager should read it. Second Season always gives the date (its opening waivers
+ * clear weeks after they open), and so does anything more than 6 days off; otherwise "Wednesday night".
+ */
+export const clearWhen = (state: Pick<BetaState, "ss">, until: number, now: number) =>
+  state.ss || until - now > 6 * 86_400_000 ? clearAt(until) : clearDay(until);
+
 /**
  * When a player nobody owns clears waivers, or null if he's a free agent. It's the later of his own
  * 2 days (if he was dropped) and Wednesday night (if his NFL team has played this week).
  */
 export function waiverUntil(state: BetaState, p: { id: string; team: string }, now: number): number | null {
   const own = state.onWaivers[p.id]?.until ?? 0;
-  const weekly = state.weekly?.teams.includes(p.team) ? state.weekly.until : 0;
+  const weekly = state.weekly && (state.weekly.all || state.weekly.teams.includes(p.team)) ? state.weekly.until : 0;
   const until = Math.max(own, weekly);
   return until > now ? until : null;
 }
@@ -240,6 +257,8 @@ export function openWeeklyWaivers(
   if (!started.size || !lastKickoff) return state;
   const until = weeklyClearTime(lastKickoff);
   const old = state.weekly;
+  // Second Season's opening waivers (everyone, after the cut) settle on their own night first.
+  if (old?.all) return state;
   // Last week's have to settle before this week's open.
   if (until <= now || (old && old.week !== state.week)) return state;
   const teams = [...new Set([...(old?.teams ?? []), ...started])].sort();
@@ -372,7 +391,7 @@ export function dropPlayer(
   log(
     s,
     "drop",
-    `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). ${until === null ? "His team is out of the playoffs." : `He's on waivers until ${clearDay(until)}.`}`,
+    `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). ${until === null ? "His team is out of the playoffs." : `He's on waivers until ${clearWhen(s, until, now)}.`}`,
     now,
   ).undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
@@ -414,6 +433,8 @@ export function addPlayer(
   if (ownerOf(s, player.id)) return fail(`${player.name} is already on a team.`);
   const drop = dropId ? team.roster.find((r) => r.id === dropId) : undefined;
   if (dropId && !drop) return fail("The player you're dropping isn't on your team.");
+  if (drop && !keeping(s, [drop]).length)
+    return fail(`${drop.name} is on your bench, so he goes at the cut anyway. Drop one of the 7 you're keeping.`);
   const healthy = irProblem(team, stays, dropId);
   if (healthy) return fail(healthy);
   const waiting = waiverUntil(s, player, now) !== null;
@@ -438,6 +459,8 @@ export function addPlayer(
     return { ok: true, state: s };
   }
 
+  // Second Season has no free agents before the cut: everyone is on waivers (this only catches an old league).
+  if (s.ss && !s.ss.cut) return fail("Nobody is a free agent before the cut. Try again in a minute.");
   // Free agent: immediate. (Once his game starts he's on waivers, so this only catches a missing kickoff time.)
   if (started.has(player.team))
     return fail(`${player.name}'s game has started, so he can't be added right now. Try a claim in a minute.`);
@@ -494,6 +517,22 @@ function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
 }
 
 /**
+ * Second Season: the highest bid on a player wins him, even when it's not its manager's first claim. That
+ * claim waits (and the player with it) until the manager's higher-ranked claims are settled, so his order
+ * still decides which he gets if he runs out of FAAB or roster spots. This is the best bid on any player
+ * whose manager has nothing ranked above it, or undefined if every best bid is waiting on another.
+ */
+function topBidReady(state: BetaState, queue: Claim[], isFirst: (c: Claim) => boolean): Claim | undefined {
+  const seen = new Set<string>();
+  for (const c of claimOrder(state, queue)) {
+    if (seen.has(c.player.id)) continue;
+    seen.add(c.player.id);
+    if (isFirst(c)) return c;
+  }
+  return undefined;
+}
+
+/**
  * Settles every waiver that has reached its time (or all the claims, with `force`), the way Yahoo does:
  * all claims are ranked together, highest FAAB bid first. Ties go to whoever is first on the rolling
  * list, and a winner drops to the back of it before the next claim is looked at. A claim that can't be
@@ -528,10 +567,8 @@ export function processWaivers(
     // A team's claims go in the order it set: its first one has to be settled before its next is looked at.
     const first = new Map<string, number>();
     for (const x of queue) first.set(x.manager, Math.min(first.get(x.manager) ?? Infinity, x.priority ?? x.createdAt));
-    const c = claimOrder(
-      s,
-      queue.filter((x) => (x.priority ?? x.createdAt) === first.get(x.manager)),
-    )[0];
+    const isFirst = (x: Claim) => (x.priority ?? x.createdAt) === first.get(x.manager);
+    const c = (s.ss && topBidReady(s, queue, isFirst)) || claimOrder(s, queue.filter(isFirst))[0];
     queue = queue.filter((x) => x.id !== c.id);
     const player = c.player;
     const team = s.teams[c.manager];

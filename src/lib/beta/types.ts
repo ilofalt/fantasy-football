@@ -143,6 +143,8 @@ export interface WeeklyWaivers {
   until: number;
   /** NFL teams that have kicked off. */
   teams: string[];
+  /** Second Season, after the cut to 7: every NFL player is on waivers until `until`, whatever his team. */
+  all?: true;
 }
 
 /** Keeper picks for next season. The commissioner opens them and sets how many each team can keep. */
@@ -225,6 +227,8 @@ export interface SecondSeason {
   earned: Record<string, string[]>;
   /** The last round managers were told about their eliminated players. */
   nudged?: number;
+  /** Notes sent about the waivers after the cut: 1 when they opened, 2 for the reminder on the night they clear. */
+  waiverNotes?: number;
   /** The Super Bowl is scored. */
   done?: true;
 }

@@ -12,7 +12,9 @@ import { newState } from "../../../src/lib/beta/engine";
 import { route } from "../handler";
 import { createMemoryStore } from "../memory";
 import pool from "../../../public/beta/players.json";
-import { getSecondProjections, secondTick } from "../second";
+import { getSecondProjections, secondTick, waiverNotes } from "../second";
+import { advanceSecond, newSecondSeason } from "../../../src/lib/beta/second";
+import { nightAfter } from "../../../src/lib/beta/engine";
 import { eliminated } from "../../../src/lib/beta/rules";
 import type { AuthStore } from "../core";
 import { roundOf } from "../../../src/lib/beta/rules";
@@ -312,6 +314,10 @@ describe("on its own", () => {
     }));
     expect((await call("Chris", "POST", "/api/ss/lineup", { slots })).status).toBe(200);
     await call("Chris", "POST", "/api/ss/chat", { text: "still here" });
+    // Claims are open from the start (everyone is on waivers), and they stay when the rosters roll over.
+    const te = first.teams.Chris.roster.find((r) => r.slot === "TE")!;
+    const want = { id: playerKey("Nobody Had", "BUF"), name: "Nobody Had", pos: "TE", team: "BUF" };
+    expect((await call("Chris", "POST", "/api/ss/add", { player: want, dropId: te.id, bid: 6 })).status).toBe(200);
     const before = await ssState();
     mockSent.length = 0;
     Object.assign(currentMatchups, { week: 17, status: "final" });
@@ -326,6 +332,7 @@ describe("on its own", () => {
     const slot = (id: string) => rolled.teams.Chris.roster.find((r) => r.id === id)!.slot;
     expect([slot(up.id), slot(down.id), slot(gone.id)]).toEqual(["WR", "BN", "BN"]);
     expect(rolled.onWaivers).toEqual({});
+    expect(rolled.claims).toEqual([expect.objectContaining({ manager: "Chris", player: want, dropId: te.id, bid: 6 })]);
     expect(mockSent).toHaveLength(12);
     expect(mockSent[0].body).toMatch(/by Tuesday, Jan 12 at 11:59 PM Mountain/);
     await secondTick(store, OPEN + 60_000);
@@ -349,11 +356,16 @@ describe("on its own", () => {
     await secondTick(store, Date.UTC(2027, 0, 13, 8));
     expect(Object.values((await ssState()).teams).every((t) => t.roster.length === 7)).toBe(true);
 
+    // Everyone hears the waivers are open, and when they clear (Thursday night, not Wednesday).
+    expect(mockSent.slice(12).map((n) => n.title)).toEqual(Array(12).fill("Every NFL player is on waivers 📋"));
+    expect(mockSent[12].body).toContain("Thursday, Jan 14 at 11:59 PM Mountain");
+    expect((await ssState()).weekly).toMatchObject({ all: true });
+
     // Who has players that won't score: once, in the daytime.
-    expect(mockSent).toHaveLength(12);
+    expect(mockSent).toHaveLength(24);
     await secondTick(store, Date.UTC(2027, 0, 13, 18));
     const nudged = mockSent.length;
-    expect(nudged).toBeGreaterThan(12);
+    expect(nudged).toBeGreaterThan(24);
     await secondTick(store, Date.UTC(2027, 0, 13, 19));
     expect(mockSent).toHaveLength(nudged);
   });
@@ -378,4 +390,46 @@ test("teams ESPN marks as out are eliminated before the regular season ends", as
   s = await ssState();
   expect(eliminated(s, { team: "WAS" })).toBe(true);
   expect(eliminated(s, { team: "CLE" })).toBe(false);
+});
+
+describe("the waiver alert after the cut", () => {
+  const CUT = nightAfter(Date.UTC(2027, 0, 12, 19), 0);
+  const HOUR = 3_600_000;
+  const rb = (n: string, team: string) => ({ id: playerKey(n, team), name: n, pos: "RB" as const, team, slot: "RB" });
+  const cut = () =>
+    advanceSecond(
+      newSecondSeason(
+        [
+          { manager: "Al", wins: 1, roster: [rb("Al One", "KC"), { ...rb("Al Two", "KC"), slot: "BN" }] },
+          { manager: "Bo", wins: 2, roster: [rb("Bo One", "SF")] },
+        ],
+        2026,
+        Date.UTC(2027, 0, 5, 20),
+        true,
+      ),
+      CUT + 1,
+      null,
+      undefined,
+      null,
+      { field: { teams: ["KC", "SF"], byes: [], final: true } },
+    );
+
+  test("tells everyone when the waivers open, then again on the day they clear, and not after", () => {
+    let s = cut();
+    const opened = waiverNotes(s, CUT + 1)!;
+    expect(opened.notes.map((n) => n.to).sort()).toEqual(["Al", "Bo"]);
+    expect(opened.notes[0].body).toContain("Thursday, Jan 14 at 11:59 PM Mountain");
+    s = { ...s, ss: { ...s.ss!, waiverNotes: opened.sent } };
+    // Wednesday: nothing new.
+    expect(waiverNotes(s, CUT + 12 * HOUR)).toBeNull();
+    // Thursday, 9 AM Mountain on: the reminder.
+    const thursday9am = nightAfter(CUT, 2) - 15 * HOUR + 60_000;
+    expect(waiverNotes(s, thursday9am - 2 * HOUR)).toBeNull();
+    const reminder = waiverNotes(s, thursday9am)!;
+    expect(reminder.notes[0].title).toMatch(/clear tonight/);
+    s = { ...s, ss: { ...s.ss!, waiverNotes: reminder.sent } };
+    expect(waiverNotes(s, thursday9am + HOUR)).toBeNull();
+    // Once they've cleared, never.
+    expect(waiverNotes({ ...s, ss: { ...s.ss!, waiverNotes: 0 } }, nightAfter(CUT, 2) + 1)).toBeNull();
+  });
 });

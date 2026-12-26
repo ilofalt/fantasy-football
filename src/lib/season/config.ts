@@ -16,6 +16,7 @@ export const SECOND_SEASON = {
   /**
    * The day keep-7 picks are due. They lock at 11:59 PM Mountain that night. It's two days after the NFL's
    * last regular-season game (the Tuesday after Week 18), so everyone knows which teams made the playoffs.
+   * Every NFL player is then on waivers until 11:59 PM Thursday, two nights later, before Wild Card weekend.
    */
   keepDay: Date.UTC(2027, 0, 12, 19),
   /** 3 AM Eastern on the Monday after the NFL's last regular-season game: the playoff field is set. */

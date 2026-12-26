@@ -33,6 +33,7 @@ import {
   eliminated,
   FIRST_ROUND,
   fitLineup,
+  keeping,
   knockedOut,
   LAST_ROUND,
   liveNow,
@@ -62,6 +63,48 @@ export interface SecondSeed {
 
 /** 11:59 PM Mountain on keep-7 day (src/lib/season/config.ts), once the NFL's regular season is over: when teams are cut to 7. */
 const KEEP_DEADLINE = nightAfter(SECOND_SEASON.keepDay, 0);
+
+/**
+ * When the waivers after the cut clear: 11:59 PM Mountain two nights after the keep-7 deadline (Thursday,
+ * for a Tuesday deadline). It's counted from the deadline, not from the minute the cut runs, so it's the same
+ * night whenever the cut happens to run. A cut that runs very late (the server was down) still gets a day.
+ */
+export function openingClear(keepUntil: number, now: number): number {
+  const clear = nightAfter(keepUntil, 2);
+  return clear - now >= 24 * 3_600_000 ? clear : nightAfter(now, 1);
+}
+
+/**
+ * Every NFL player is on waivers from the start until they clear after the cut: there are no free agents
+ * before then, so everyone can put in claims and rank them from day one, and nobody can grab anyone first.
+ */
+const openingWaivers = (keepUntil: number) => ({
+  week: FIRST_ROUND,
+  until: nightAfter(keepUntil, 2),
+  teams: [] as string[],
+  all: true as const,
+});
+
+/** A league started before the opening waivers existed gets them, until it's cut to 7. */
+function openWaivers(state: BetaState): BetaState {
+  if (!state.ss || state.ss.cut) return state;
+  const want = openingWaivers(state.ss.keepUntil);
+  if (JSON.stringify(state.weekly) === JSON.stringify(want)) return state;
+  return { ...clone(state), weekly: want };
+}
+
+/**
+ * When the rosters change under them (the final Yahoo ones), each manager's claims stay, in his order: the ones
+ * on players who still aren't on a team. A drop he no longer keeps is left off, and a bid is capped at his FAAB.
+ */
+function keepClaims(s: BetaState) {
+  s.claims = s.claims.flatMap((c) => {
+    const team = s.teams[c.manager];
+    if (!team || ownerOf(s, c.player.id) || eliminated(s, c.player)) return [];
+    const dropId = c.dropId && keeping(s, team.roster).some((r) => r.id === c.dropId) ? c.dropId : null;
+    return [{ ...c, dropId, toIr: false, bid: Math.min(c.bid, team.faab) }];
+  });
+}
 
 /** The managers in a random order. */
 function shuffle(managers: string[]): string[] {
@@ -106,11 +149,12 @@ export function newSecondSeason(
     teams[t.manager] = { manager: t.manager, faab: FAAB_BUDGET, roster, picks: [], base: { w: 0, l: 0, t: 0 } };
   }
   const managers = seed.map((t) => t.manager);
+  const keepUntil = Math.max(KEEP_DEADLINE, nightAfter(now, 1));
   const s: BetaState = {
     ss: {
       ...(final ? { rolled: true as const } : {}),
       kickers: true,
-      keepUntil: Math.max(KEEP_DEADLINE, nightAfter(now, 1)),
+      keepUntil,
       cut: false,
       earned: {},
     },
@@ -120,6 +164,7 @@ export function newSecondSeason(
     settings: { tradeReviewHours: 0, tradeDeadline: null, lineupsLocked: false },
     teams,
     onWaivers: {},
+    weekly: openingWaivers(keepUntil),
     claims: [],
     // The regular season's worst team picks first.
     waiverPriority: [...seed].sort((a, b) => a.wins - b.wins).map((t) => t.manager),
@@ -139,7 +184,7 @@ export function newSecondSeason(
 /**
  * Once, when Week 17 is final: every team gets its final Yahoo roster. The bracket, the chat and earned FAAB
  * stay, and so do a manager's picks for the players he still has; a spot left open goes to his best player for
- * it. Trades and drops made before this don't carry over, so neither does the FAAB in them.
+ * it. Trades and drops made before this don't carry over, so neither does the FAAB in them. Waiver claims do.
  */
 export function rollOver(state: BetaState, seed: SecondSeed[], points: SeasonPoints | null, now: number): BetaState {
   if (!state.ss || state.ss.rolled) return state;
@@ -165,7 +210,8 @@ export function rollOver(state: BetaState, seed: SecondSeed[], points: SeasonPoi
       FAAB_BUDGET + BONUSES.filter((b) => s.ss!.earned[manager]?.includes(b.id)).reduce((n, b) => n + b.faab, 0);
   }
   s.onWaivers = {};
-  s.claims = [];
+  // Claims stay: everyone has been putting them in since the start (every NFL player is on waivers).
+  keepClaims(s);
   delete s.block;
   for (const t of s.trades)
     if (t.status === "proposed" || t.status === "review") {
@@ -222,7 +268,7 @@ export function advanceSecond(
   input: AdvanceInput = {},
 ): BetaState {
   started = new Set([...started, ...startedFromLive(state, live)]);
-  let s = cutTeams(newSpots(keepDay(drawBracket(state, now)), season ?? null, now), season ?? null, now);
+  let s = cutTeams(newSpots(openWaivers(keepDay(drawBracket(state, now))), season ?? null, now), season ?? null, now);
   s = setField(s, input.field ?? null, live ?? null, now);
   s = setGames(s, input.games ?? null);
   s = lastCall(s, season ?? null, input.firstKickoff, now);
@@ -360,13 +406,16 @@ function newSpots(state: BetaState, season: SeasonPoints | null, now: number): B
 
 /**
  * At the deadline each team keeps the players in its starting spots; empty spots are filled with its best
- * bench players, ones whose NFL team made the playoffs first (the field is set by then).
+ * bench players, ones whose NFL team made the playoffs first (the field is set by then). Then every NFL player
+ * who isn't on a team is on waivers until the same night (openingClear): the ones just cut and the ones nobody
+ * had alike, so nobody can grab anyone first and every claim settles together, highest bid first.
  */
 function cutTeams(state: BetaState, season: SeasonPoints | null, now: number): BetaState {
   if (!state.ss || state.ss.cut || now < state.ss.keepUntil) return state;
   const s = clone(state);
   s.ss!.cut = true;
   const worth = seasonTotals(season);
+  const clear = openingClear(s.ss!.keepUntil, now);
   for (const team of Object.values(s.teams)) {
     let kept = team.roster.filter((r) => r.slot !== "BN");
     const bench = team.roster
@@ -379,9 +428,10 @@ function cutTeams(state: BetaState, season: SeasonPoints | null, now: number): B
       else cut.push(r);
     }
     team.roster = kept;
-    for (const r of cut) putOnWaivers(s, r, now);
+    for (const r of cut) if (!eliminated(s, r)) s.onWaivers[r.id] = { player: asPlayer(r), until: clear };
     log(s, "commish", `${team.manager} is down to ${kept.length}: ${kept.map((r) => r.name).join(", ")}.`, now);
   }
+  s.weekly = { week: s.week, until: clear, teams: [], all: true };
   // Offers made with the full rosters don't fit teams of 7.
   for (const t of s.trades)
     if (t.status === "proposed") {

@@ -26,8 +26,18 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { clearDay, irProblem, isOutStatus, ownerOf, roomFor, staysOnIr, waiverUntil } from "@/lib/beta/engine";
-import { addsClosed, eliminated, posTeam, rulesOf, weekName } from "@/lib/beta/rules";
+import {
+  clearAt,
+  clearDay,
+  clearWhen,
+  irProblem,
+  isOutStatus,
+  ownerOf,
+  roomFor,
+  staysOnIr,
+  waiverUntil,
+} from "@/lib/beta/engine";
+import { addsClosed, eliminated, keeping, posTeam, rulesOf, weekName } from "@/lib/beta/rules";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
 import { TransactionList } from "./LeaguePanel";
@@ -44,6 +54,9 @@ import { DenseTable, DialogError, Empty, Note, Section } from "./ui";
 const fmtUntil = (ms: number, now: number) => {
   const left = ms - now;
   if (left <= 0) return "clearing now";
+  // Days away (Second Season's opening waivers): the date says more than "19d 3h".
+  if (left > 6 * 86_400_000)
+    return new Date(ms).toLocaleDateString("en-US", { timeZone: "America/Denver", month: "short", day: "numeric" });
   const h = Math.ceil(left / 3_600_000);
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`;
 };
@@ -88,7 +101,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           <Typography color="textSecondary">
             {player.pos} · {player.team}
             {onWaivers
-              ? `. He's on waivers until ${until === null ? "Wednesday night" : clearDay(until)}; the highest FAAB bid wins then, and ties go to whoever is first on the rolling list. Nobody can see your claim before that.`
+              ? `. He's on waivers until ${until === null ? "Wednesday night" : clearWhen(state, until, now)}; the highest FAAB bid wins then, and ties go to whoever is first on the rolling list. Nobody can see your claim before that.`
               : ". He's a free agent, so he joins your team right away."}
           </Typography>
           {onWaivers && (
@@ -115,13 +128,20 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           )}
           <TextField
             select
-            label={needDrop ? "Drop (your roster is full)" : "Drop (optional)"}
+            label={
+              needDrop
+                ? state.ss && !state.ss.cut
+                  ? "Drop one of the 7 you're keeping"
+                  : "Drop (your roster is full)"
+                : "Drop (optional)"
+            }
             value={dropId}
             onChange={(e) => setDropId(e.target.value)}
             required={needDrop}
           >
             <MenuItem value="">{needDrop ? "Pick a player" : "No one"}</MenuItem>
-            {team.roster.map((r) => (
+            {/* Second Season before the cut: only the 7 he's keeping. The bench goes at the cut anyway. */}
+            {keeping(state, team.roster).map((r) => (
               <MenuItem key={r.id} value={r.id} disabled={stuck(r) || (needDrop && r.slot === "IR")}>
                 {r.name} ({posTeam(state, r)}){stuck(r) ? " · game started" : r.slot === "IR" ? " · on IR" : ""}
               </MenuItem>
@@ -566,7 +586,20 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                               {"drops "}
                               {(() => {
                                 const d = team.roster.find((r) => r.id === c.dropId);
-                                return d ? <PlayerName p={d} /> : "a player";
+                                if (!d) return "a player";
+                                // Second Season: he's been moved to the bench since, so he goes at the cut.
+                                const cutAnyway = !keeping(state, [d]).length;
+                                return (
+                                  <>
+                                    <PlayerName p={d} />
+                                    {cutAnyway && (
+                                      <Box component="span" sx={{ color: "warning.main", fontWeight: 600 }}>
+                                        {" "}
+                                        (on your bench: he goes at the cut, so claim him again with one of your 7)
+                                      </Box>
+                                    )}
+                                  </>
+                                );
                               })()}
                             </>
                           )}
@@ -617,13 +650,24 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             )}
             <Note>
               {mine.length > 1 &&
-                "Claims are settled top to bottom: if #1 wins, it’s done before #2 is looked at, so put the one you want most (and any that drop the same player) first. "}
+                (state.ss
+                  ? "The highest bid on a player wins him. Your order decides which of your claims goes first: if #1 wins, it’s done before #2, so if #1 leaves you short of FAAB or a spot, #2 fails. You can bid more in total than you have. "
+                  : "Claims are settled top to bottom: if #1 wins, it’s done before #2 is looked at, so put the one you want most (and any that drop the same player) first. ")}
               Nobody else can see your claims until they settle.
             </Note>
           </Section>
 
           <Section title="On waivers now" meta={onWire.length > 0 ? "Soonest to clear first" : undefined}>
-            {weekly && (
+            {weekly?.all && (
+              <Note>
+                Every player in the NFL is on waivers until {clearAt(weekly.until)}: nobody is a free agent until then.{" "}
+                {state.ss?.cut
+                  ? "That's the ones cut to 7 and the ones nobody had. "
+                  : "The players cut to 7 join them at the cut. "}
+                Claim anyone from the Players tab and rank your claims. They all settle together, highest bid first.
+              </Note>
+            )}
+            {weekly && !weekly.all && (
               <Note>
                 Everyone whose team has played in{" "}
                 {state.ss ? `the ${weekName(state, weekly.week)} round` : `Week ${weekly.week}`} is on waivers until{" "}
