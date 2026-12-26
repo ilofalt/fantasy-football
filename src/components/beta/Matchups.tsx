@@ -37,7 +37,6 @@ import {
   losersThrough,
   rulesOf,
   seedOf,
-  slotShort,
   weekName,
   weekShort,
 } from "@/lib/beta/rules";
@@ -763,7 +762,7 @@ function Lineups({
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {slotShort(state, x.slot)}
+                  {x.slot}
                 </Typography>
                 <Points row={y} other={x} showProj={showProj} align="left" />
                 <PlayerCell row={y} side="right" week={week} manager={managers[1]} />

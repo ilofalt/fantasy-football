@@ -1,5 +1,6 @@
 import { currentMatchups } from "@/content/matchups";
 import { teamsOf } from "@/lib/season/auto";
+import type { SeasonPoints } from "@/lib/live/season";
 import { playerKey, type LivePoints } from "@/lib/live/types";
 import {
   addPlayer,
@@ -28,13 +29,13 @@ const HOUR = 60 * 60 * 1000;
 const p = (name: string, pos: Pos, team: string): BetaPlayer => ({ id: playerKey(name, team), name, pos, team });
 const at = (x: BetaPlayer, slot: string): RosterEntry => ({ ...x, slot });
 
-// Seven players each, on teams of the test's choosing, plus a bench, a kicker and a defense.
+// A starter for each of the 7 spots, on teams of the test's choosing, plus a bench.
 const roster = (m: string, teams: string[]): RosterEntry[] => [
   at(p(`${m} Qb`, "QB", teams[0]), "QB"),
   at(p(`${m} Rba`, "RB", teams[1]), "RB"),
-  at(p(`${m} Rbb`, "RB", teams[2]), "RB"),
+  at(p(`${m} Rbb`, "RB", teams[2]), "BN"),
   at(p(`${m} Wra`, "WR", teams[3]), "WR"),
-  at(p(`${m} Wrb`, "WR", teams[4]), "WR"),
+  at(p(`${m} Wrb`, "WR", teams[4]), "BN"),
   at(p(`${m} Te`, "TE", teams[5]), "TE"),
   at(p(`${m} Flex`, "WR", teams[6]), "W/R/T"),
   at(p(`${m} Kick`, "K", teams[0]), "K"),
@@ -112,10 +113,19 @@ const DIV: [string, string, number, number][] = [
 const DIV_AT = Date.UTC(2027, 0, 23, 21);
 
 describe("the start and the cut to 7", () => {
-  test("Yahoo rosters come over without kickers and defenses, and nothing can be added yet", () => {
+  test("Yahoo rosters come over whole, with nobody on IR, and nothing can be added yet", () => {
     const s = two();
-    expect(s.teams.Al.roster).toHaveLength(9);
-    expect(s.teams.Al.roster.some((r) => r.pos === "K" || r.pos === "DEF" || r.slot === "IR")).toBe(false);
+    expect(s.teams.Al.roster).toHaveLength(11);
+    expect(s.teams.Al.roster.some((r) => r.slot === "IR")).toBe(false);
+    expect(s.teams.Al.roster.filter((r) => r.slot !== "BN").map((r) => r.slot)).toEqual([
+      "QB",
+      "RB",
+      "WR",
+      "TE",
+      "W/R/T",
+      "K",
+      "DEF",
+    ]);
     expect(s.teams.Al.faab).toBe(100);
     expect(s.ss!.keepUntil).toBe(CUT);
     expect(err(addPlayer(s, "Al", { player: p("Free Guy", "WR", "PHI") }, START, "c"))).toMatch(/open once/);
@@ -154,7 +164,7 @@ describe("the start and the cut to 7", () => {
     expect(s.ss!.cut).toBe(false);
     s = advanceSecond(s, CUT + 1);
     expect(s.teams.Al.roster).toHaveLength(7);
-    expect(ownerOf(s, id("Al Bench", "DEN"))).toBe("Al");
+    expect(s.teams.Al.roster.find((r) => r.slot === "RB")!.name).toBe("Al Rbb");
     expect(ownerOf(s, id("Al Rba", "DEN"))).toBeNull();
   });
 
@@ -185,23 +195,124 @@ describe("the start and the cut to 7", () => {
   });
 });
 
-describe("moves", () => {
-  test("the QB spot takes anyone, and players shuffle to make room", () => {
-    let s = cut();
-    s = ok(dropPlayer(s, "Al", id("Al Qb", "BUF"), CUT + 2));
-    // A tight end: TE and FLEX are taken, so he (or someone) goes to the QB spot.
-    s = ok(addPlayer(s, "Al", { player: p("New Te", "TE", "PHI") }, CUT + 3, "c"));
-    expect(s.teams.Al.roster).toHaveLength(7);
-    // Now a quarterback can't fit unless whoever is in that spot goes.
-    expect(err(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI") }, CUT + 4, "c"))).toMatch(/full/);
-    expect(
-      err(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI"), dropId: id("Al Rba", "DEN") }, CUT + 4, "c")),
-    ).toMatch(/doesn't open a spot|^$/);
+/** A season file with these points, in one game. */
+const seasonOf = (players: Record<string, number>, defenses: Record<string, number> = {}): SeasonPoints => ({
+  season: 2026,
+  games: {
+    g: { week: 1, players, defenses: { ...Object.fromEntries(FIELD.teams.map((t) => [t, 0])), ...defenses } },
+  },
+  weeksDone: [],
+  updatedAt: "",
+});
+
+describe("fitting into 7 spots", () => {
+  // As on Yahoo: 2 RB and 2 WR start.
+  const yahoo = () =>
+    roster("Al", ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"]).map((r) =>
+      r.name === "Al Rbb" ? { ...r, slot: "RB" } : r.name === "Al Wrb" ? { ...r, slot: "WR" } : r,
+    );
+  const start = (points: SeasonPoints) =>
+    newSecondSeason(seedOf({ Al: yahoo(), Bo: roster("Bo", Array(7).fill("DEN")) }), 2026, START, false, null, points);
+  const spots = (s: BetaState) =>
+    Object.fromEntries(s.teams.Al.roster.filter((r) => r.slot !== "BN").map((r) => [r.slot, r.name]));
+  // The bench's points don't matter: only Yahoo starters start here.
+  const POINTS = { "al rba": 50, "al rbb": 90, "al wra": 80, "al wrb": 40, "al flex": 30, "al bench": 200 };
+
+  test("a Yahoo lineup's starters with the most points keep the spots, and the rest can be picked instead", () => {
+    let s = start(seasonOf(POINTS));
+    const best = {
+      QB: "Al Qb",
+      RB: "Al Rbb",
+      WR: "Al Wra",
+      TE: "Al Te",
+      "W/R/T": "Al Rba",
+      K: "Al Kick",
+      DEF: "Al Def",
+    };
+    expect(spots(s)).toEqual(best);
+    expect(spots(advanceSecond(s, CUT + 1))).toEqual(best);
+    s = ok(
+      setLineup(
+        s,
+        "Al",
+        s.teams.Al.roster.map((r) => ({
+          id: r.id,
+          slot: r.name === "Al Rba" ? "BN" : r.name === "Al Wrb" ? "W/R/T" : r.slot,
+        })),
+        START,
+      ),
+    );
+    expect(spots(advanceSecond(s, CUT + 1))["W/R/T"]).toBe("Al Wrb");
   });
 
-  test("kickers, defenses and knocked-out teams' players can't be added", () => {
-    const s = cut();
-    expect(err(addPlayer(s, "Al", { player: p("Some Kicker", "K", "PHI") }, CUT + 2, "c"))).toMatch(/no kickers/);
+  test("an empty defense spot is filled from the bench by the defense's own points", () => {
+    const s = start(seasonOf({}));
+    s.teams.Al.roster.find((r) => r.slot === "DEF")!.slot = "BN";
+    s.teams.Al.roster.push(at(p("Better", "DEF", "DEN"), "BN"));
+    expect(spots(advanceSecond(s, CUT + 1, null, undefined, seasonOf({}, { BUF: 60, DEN: 90 }))).DEF).toBe("Better");
+  });
+
+  /** A league saved with the superflex lineup: no kicker or defense, and a WR in the QB spot. */
+  const superflex = (over: boolean): BetaState => {
+    const s = over ? cut() : two();
+    s.teams.Al.roster = [
+      ...yahoo().filter((r) => ["Al Rba", "Al Rbb", "Al Wra", "Al Wrb", "Al Te"].includes(r.name)),
+      at(p("Al Flex", "WR", "NE"), "W/R/T"),
+      at(p("Al Super", "WR", "DEN"), "QB"),
+    ];
+    return s;
+  };
+
+  test("a league saved with the superflex moves to the new spots before the cut, with nobody dropped", () => {
+    const s = advanceSecond(superflex(false), START + 1, null, undefined, seasonOf(POINTS));
+    expect(s.teams.Al.roster).toHaveLength(7);
+    expect(spots(s)).toEqual({ RB: "Al Rbb", WR: "Al Wra", TE: "Al Te", "W/R/T": "Al Rba" });
+    expect(advanceSecond(s, START + 2, null, undefined, seasonOf(POINTS))).toBe(s);
+  });
+
+  test("after the cut, whoever doesn't fit goes to waivers, never the only tight end", () => {
+    const s = advanceSecond(superflex(true), CUT + 2, null, undefined, seasonOf(POINTS));
+    expect(spots(s)).toEqual({ RB: "Al Rbb", WR: "Al Wra", TE: "Al Te", "W/R/T": "Al Rba" });
+    for (const [n, t] of [
+      ["Al Wrb", "KC"],
+      ["Al Flex", "NE"],
+      ["Al Super", "DEN"],
+    ])
+      // prettier-ignore
+      expect(s.onWaivers[id(n, t)]).toBeTruthy();
+    expect(advanceSecond(s, CUT + 3, null, undefined, seasonOf(POINTS))).toBe(s);
+    // The kicker and defense spots are open to fill.
+    expect(addPlayer(s, "Al", { player: p("Some Kicker", "K", "PHI") }, CUT + 3, "c").ok).toBe(true);
+  });
+});
+
+describe("moves", () => {
+  test("the QB spot is for quarterbacks only, and the FLEX takes an RB, WR or TE", () => {
+    let s = cut();
+    s = ok(dropPlayer(s, "Al", id("Al Qb", "BUF"), CUT + 2));
+    // TE and FLEX are taken, so a tight end has nowhere to go: the open QB spot isn't for him.
+    expect(err(addPlayer(s, "Al", { player: p("New Te", "TE", "PHI") }, CUT + 3, "c"))).toMatch(/full/);
+    const slots = s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Flex" ? "QB" : r.slot }));
+    expect(err(setLineup(s, "Al", slots, CUT + 3))).toMatch(/can't play QB/);
+    s = ok(addPlayer(s, "Al", { player: p("New Qb", "QB", "PHI") }, CUT + 4, "c"));
+    s = ok(addPlayer(s, "Al", { player: p("New Te", "TE", "PHI"), dropId: id("Al Flex", "NE") }, CUT + 5, "c"));
+    expect(
+      s.teams.Al.roster
+        .filter((r) => r.pos === "TE")
+        .map((r) => r.slot)
+        .sort(),
+    ).toEqual(["TE", "W/R/T"]);
+  });
+
+  test("kickers and defenses can be added, one each, and knocked-out teams' players can't", () => {
+    let s = cut();
+    const kicker = p("Some Kicker", "K", "PHI");
+    expect(err(dropPlayer(s, "Bo", id("Al Kick", "BUF"), CUT + 2))).toBeTruthy();
+    s = ok(addPlayer(s, "Al", { player: kicker, dropId: id("Al Kick", "BUF") }, CUT + 2, "c"));
+    expect(s.teams.Al.roster.find((r) => r.slot === "K")!.name).toBe("Some Kicker");
+    expect(err(addPlayer(s, "Al", { player: p("Second Kicker", "K", "DET") }, CUT + 3, "c"))).toMatch(/full/);
+    s = ok(addPlayer(s, "Al", { player: p("Eagles", "DEF", "PHI"), dropId: id("Al Def", "BUF") }, CUT + 3, "c"));
+    expect(s.teams.Al.roster.find((r) => r.slot === "DEF")!.name).toBe("Eagles");
     expect(err(addPlayer(s, "Al", { player: p("Gone Guy", "WR", "NYJ") }, CUT + 2, "c"))).toMatch(
       /out of the playoffs/,
     );
@@ -255,13 +366,13 @@ describe("moves", () => {
         proposeTrade(
           s,
           "Al",
-          { legs: legs([id("Al Rba", "DEN")], [id("Bo Rba", "PHI"), id("Bo Wra", "TB"), id("Bo Wrb", "LAR")]) },
+          { legs: legs([id("Al Rba", "DEN")], [id("Bo Rba", "PHI"), id("Bo Wra", "TB"), id("Bo Flex", "SEA")]) },
           CUT + 2,
           "t0",
         ),
       ),
     ).toMatch(/don't all fit/);
-    s = ok(proposeTrade(s, "Al", { legs: legs([id("Al Rba", "DEN")], [id("Bo Wra", "TB")]) }, CUT + 2, "t1"));
+    s = ok(proposeTrade(s, "Al", { legs: legs([id("Al Wra", "PIT")], [id("Bo Wra", "TB")]) }, CUT + 2, "t1"));
     s = payMoves(ok(respondTrade(s, "Bo", "t1", "accept", {}, CUT + 3)));
     expect(s.trades[0].status).toBe("completed");
     expect(ownerOf(s, id("Bo Wra", "TB"))).toBe("Al");
@@ -391,7 +502,7 @@ describe("the rounds", () => {
     let s = cut();
     const at = WC_AT - DAY;
     s = ok(dropPlayer(s, "Bo", id("Bo Wra", "TB"), at));
-    s = ok(addPlayer(s, "Al", { player: p("Bo Wra", "WR", "TB"), dropId: id("Al Wrb", "KC"), bid: 5 }, at + 1, "c"));
+    s = ok(addPlayer(s, "Al", { player: p("Bo Wra", "WR", "TB"), dropId: id("Al Wra", "PIT"), bid: 5 }, at + 1, "c"));
     expect(s.claims).toHaveLength(1);
     // TB loses its Wild Card game; the claim wasn't due for another day.
     s = advanceSecond(s, WC_AT + 4 * HOUR, round(1, WC, {}, "post", WC_AT));
@@ -400,7 +511,7 @@ describe("the rounds", () => {
     expect(s.claims).toHaveLength(0);
     expect(s.log.some((l) => l.text === "Al's claim for Bo Wra failed: his team is out of the playoffs.")).toBe(true);
     // No FAAB spent and nobody dropped, but the claim bonus is paid.
-    expect(ownerOf(s, id("Al Wrb", "KC"))).toBe("Al");
+    expect(ownerOf(s, id("Al Wra", "PIT"))).toBe("Al");
     expect(s.teams.Al.faab).toBe(110);
   });
 
@@ -408,7 +519,7 @@ describe("the rounds", () => {
     let s = cut();
     s = ok(dropPlayer(s, "Bo", id("Bo Wra", "TB"), CUT + HOUR));
     s = ok(
-      addPlayer(s, "Al", { player: p("Bo Wra", "WR", "TB"), dropId: id("Al Wrb", "KC"), bid: 5 }, CUT + 2 * HOUR, "c"),
+      addPlayer(s, "Al", { player: p("Bo Wra", "WR", "TB"), dropId: id("Al Wra", "PIT"), bid: 5 }, CUT + 2 * HOUR, "c"),
     );
     // Out without the usual cleanup (a league from before it, say).
     s = { ...s, ss: { ...s.ss!, out: ["TB"] } };
@@ -641,6 +752,6 @@ test("overBy counts who has to go", () => {
   const s = cut();
   const seven = s.teams.Al.roster;
   expect(overBy(s, seven)).toBe(0);
-  expect(overBy(s, [...seven, p("X", "WR", "PHI")])).toBe(0); // the bye quarterback moves to the bench
-  expect(overBy(s, [...seven, p("X", "WR", "PHI"), p("Y", "WR", "PHI")])).toBeGreaterThan(0);
+  expect(overBy(s, [...seven, p("X", "QB", "PHI")])).toBe(0); // the bye quarterback moves to the bench
+  expect(overBy(s, [...seven, p("X", "QB", "PHI"), p("Y", "QB", "PHI")])).toBeGreaterThan(0);
 });

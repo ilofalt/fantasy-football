@@ -8,6 +8,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { bestLineup } from "@/lib/beta/lineup";
+import { rulesOf } from "@/lib/beta/rules";
 import { posTeam } from "@/lib/beta/rules";
 import type { BetaState } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
@@ -37,7 +38,7 @@ export function TradeAnalyzer({
     const best = (list: typeof everyone) =>
       bestLineup(
         list.map((r) => ({ pos: r.pos, proj: projOf(r) ?? 0 })),
-        !!state.ss,
+        rulesOf(state).starterSlots,
       );
     return parties.map((m) => {
       const out = legs.filter((l) => l.from === m).flatMap((l) => l.players);

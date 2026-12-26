@@ -11,18 +11,23 @@ import { MANAGER_NAMES } from "../core";
 import { newState } from "../../../src/lib/beta/engine";
 import { route } from "../handler";
 import { createMemoryStore } from "../memory";
-import { secondTick } from "../second";
+import pool from "../../../public/beta/players.json";
+import { getSecondProjections, secondTick } from "../second";
 import { eliminated } from "../../../src/lib/beta/rules";
 import type { AuthStore } from "../core";
 import { roundOf } from "../../../src/lib/beta/rules";
-import { playerKey, type LivePoints } from "../../../src/lib/live/types";
+import { nameKey, playerKey, type LivePoints } from "../../../src/lib/live/types";
 import { roastsFor } from "../../../src/lib/notify/roasts";
 
 const mockStarted = jest.fn<Promise<Set<string>>, unknown[]>(async () => new Set());
 jest.mock("../beta-games", () => ({ startedTeams: (...a: unknown[]) => mockStarted(...a) }));
 let mockLive: LivePoints | null = null;
+let mockSeason: unknown = null;
 jest.mock("../beta-live", () => ({ getLive: async () => mockLive }));
-jest.mock("../beta-profile", () => ({ ...jest.requireActual("../beta-profile"), loadSeasonPoints: async () => null }));
+jest.mock("../beta-profile", () => ({
+  ...jest.requireActual("../beta-profile"),
+  loadSeasonPoints: async () => mockSeason,
+}));
 const mockSent: { to: string; title: string; body?: string }[] = [];
 jest.mock("../notify", () => ({
   ...jest.requireActual("../notify"),
@@ -90,6 +95,7 @@ beforeEach(async () => {
   mockMarks = {};
   mockBoard = null;
   mockLive = null;
+  mockSeason = null;
   mockStarted.mockClear();
   await store.putBeta(newState(seed as unknown as BetaSeed, MANAGER_NAMES, 2027, Date.now()) as BetaState, 0);
   for (const manager of ["Isaiah", "Chris"]) {
@@ -137,6 +143,21 @@ test("a suggestion works with Second Season off, and pays once it's on", async (
   await call("Isaiah", "POST", "/api/ss/init", {});
   await call("Chris", "POST", "/api/suggestions", { text: "Even more roasts" });
   expect((await ssState()).teams.Chris.faab).toBe(110);
+});
+
+test("projections are season averages, kickers and defenses included", async () => {
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const k = (pool as { name: string; pos: string; team: string; espn?: string }[]).find(
+    (x) => x.pos === "K" && x.espn,
+  )!;
+  const game = (kicker: number, defense: number) => ({
+    week: 1,
+    players: { [nameKey(k.name)]: kicker },
+    defenses: { [k.team]: defense },
+  });
+  mockSeason = { season: 2026, games: { a: game(8, 5), b: game(11, 10) }, weeksDone: [], updatedAt: "" };
+  const { body } = await getSecondProjections(store);
+  expect(body).toMatchObject({ players: { [k.espn!]: 9.5 }, defenses: { [k.team]: 7.5 } });
 });
 
 test("tools that don't fit it are refused", async () => {

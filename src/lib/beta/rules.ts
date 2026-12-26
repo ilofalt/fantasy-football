@@ -16,9 +16,8 @@ import type { LivePoints } from "../live/types";
 // What differs between the leagues the app can run. The beta (and the league site) use the league's own
 // settings. Second Season (/ss.html, `state.ss`) is the same app and the same engine over the real NFL
 // playoffs: a 12-man guillotine bracket (lose and your whole team goes to waivers, though the Wild Card
-// round's best losers go through) with 7 spots, no kickers or defenses, no IR, and a bench only for players
-// on a bye. Pages and the
-// engine ask rulesOf(state) instead of reading the constants, so a change to one shows up in both.
+// round's best losers go through) with 7 spots (one of each position and a FLEX), no IR, and a bench only for
+// players on a bye. Pages and the engine ask rulesOf(state) instead of reading the constants, so a change to one shows up in both.
 
 export interface Rules {
   /** The most players a team can have, IR aside. */
@@ -50,34 +49,22 @@ export const SS_SPOTS = 7;
 /** Bench spots, for players on a bye only. */
 export const SS_BENCH = 2;
 
-const SKILL: readonly Pos[] = ["QB", "RB", "WR", "TE"];
 const SS_BASE: Rules = {
   activeSize: SS_SPOTS,
   bench: 0,
-  slotLimits: { QB: 1, RB: 2, WR: 2, TE: 1, "W/R/T": 1, K: 0, DEF: 0, BN: 0, IR: 0 },
-  // The superflex takes anyone, quarterbacks included, and is the only spot a quarterback can play: by the later
-  // rounds there aren't enough of them left for 12 teams. It sits where the QB spot does and is saved as
-  // "QB"; slotName and slotShort name it.
-  slotOrder: ["QB", "RB", "WR", "TE", "W/R/T"],
-  eligible: {
-    QB: SKILL,
-    RB: ["RB"],
-    WR: ["WR"],
-    TE: ["TE"],
-    "W/R/T": ["RB", "WR", "TE"],
-    K: [],
-    DEF: [],
-    BN: SKILL,
-    IR: [],
-  },
-  starterSlots: ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T"],
-  positions: SKILL,
+  // Each round has as many NFL teams playing as managers left (12, 8, 4, 2), so with one of each there's a
+  // starting QB, TE, K and DEF for everyone.
+  slotLimits: { QB: 1, RB: 1, WR: 1, TE: 1, "W/R/T": 1, K: 1, DEF: 1, BN: 0, IR: 0 },
+  slotOrder: ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"],
+  eligible: { ...ELIGIBLE, IR: [] },
+  starterSlots: ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"],
+  positions: POSITIONS,
 };
 /** While everyone picks who to keep: the whole Yahoo roster is there, and the starting spots are the picks. */
 const SS_KEEP: Rules = {
   ...SS_BASE,
   activeSize: 15,
-  bench: 5,
+  bench: 15 - SS_SPOTS,
   slotLimits: { ...SS_BASE.slotLimits, BN: 15 },
   slotOrder: [...SS_BASE.slotOrder, "BN"],
 };
@@ -153,9 +140,7 @@ export function fitLineup(
   const { eligible, slotLimits } = SS_BASE;
   const open: Record<string, number> = { ...slotLimits, BN: byesOpen(state) ? SS_BENCH : 0 };
   const choices = players.map((p) => {
-    const spots = [p.pos as string, "W/R/T", "QB"].filter(
-      (s, i, all) => all.indexOf(s) === i && eligible[s]?.includes(p.pos),
-    );
+    const spots = [p.pos as string, "W/R/T"].filter((s) => eligible[s]?.includes(p.pos));
     const all = onBye(state, p) ? ["BN", ...spots] : spots;
     return p.slot && all.includes(p.slot) ? [p.slot, ...all.filter((s) => s !== p.slot)] : all;
   });
@@ -185,13 +170,6 @@ export function overBy(
   const byes = Math.min(SS_BENCH, players.filter((p) => onBye(state, p)).length);
   return Math.max(1, players.length - SS_SPOTS - byes);
 }
-
-/** A lineup slot's name: Second Season's "QB" slot is its superflex. */
-export const slotName = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) =>
-  state?.ss && slot === "QB" ? "Superflex" : slot;
-/** The same for a narrow column. */
-export const slotShort = (state: Pick<BetaState, "ss"> | null | undefined, slot: string) =>
-  state?.ss && slot === "QB" ? "SFLX" : slot;
 
 // --- Weeks ---------------------------------------------------------------------
 

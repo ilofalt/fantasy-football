@@ -1,4 +1,4 @@
-import { lineupProblems, optimalLineup, type LineupPlayer } from "../lineup";
+import { bestLineup, lineupProblems, optimalLineup, type LineupPlayer } from "../lineup";
 
 const p = (
   id: string,
@@ -102,5 +102,23 @@ describe("lineupProblems", () => {
   it("skips starters already locked in", () => {
     const roster = full().map((x) => ({ ...x, bye: false, unusable: x.id === "wr2", locked: x.id === "wr2" }));
     expect(lineupProblems(roster)).toEqual([]);
+  });
+});
+
+describe("Second Season's spots", () => {
+  const SS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"];
+
+  it("starts one RB, one WR and a flex, and only a quarterback at QB", () => {
+    const out = optimalLineup(full(), SS);
+    expect([out.qb2, out.rb1, out.wr1, out.te1, out.rb3, out.k1, out.d1]).toEqual(SS);
+    expect(Object.values(out).filter((s) => s !== "BN" && s !== "IR")).toHaveLength(7);
+    const noQb = optimalLineup(full().filter((x) => x.pos !== "QB"), SS); // prettier-ignore
+    expect(Object.values(noQb)).not.toContain("QB");
+    expect(bestLineup(full().map((x) => ({ pos: x.pos, proj: x.proj ?? 0 })), SS)).toBe(20 + 14 + 15 + 8 + 12 + 8 + 6); // prettier-ignore
+  });
+
+  it("asks for one RB and one WR", () => {
+    const roster = full().filter((x) => !["rb2", "wr2", "k1"].includes(x.id)).map((x) => ({ ...x, bye: false })); // prettier-ignore
+    expect(lineupProblems(roster, SS)).toEqual([{ kind: "empty", slot: "K" }]);
   });
 });

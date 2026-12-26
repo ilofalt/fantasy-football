@@ -87,7 +87,7 @@ export async function secondAction(
   if (old && body.confirmReset !== true)
     return { status: 400, body: { error: "Second Season is already on. Confirm to start it over." } };
   const version = old?.version ?? 0;
-  if (!(await ss.putBeta(newSecondSeason(seed(), SEASON, now, now < OPENS), version)))
+  if (!(await ss.putBeta(newSecondSeason(seed(), SEASON, now, now < OPENS, null, await loadSeasonPoints()), version)))
     return { status: 409, body: { error: "Try again." } };
   await broadcast(ss, { type: "ss", version: version + 1 }, now);
   return getBeta(ss, manager);
@@ -120,7 +120,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   const stored = await ss.getBeta();
   const ready = now >= OPENS && currentMatchups.week === LAST_YAHOO_WEEK && currentMatchups.status === "final";
   if (ready && (!stored || stored.state.ss?.practice)) {
-    const state = newSecondSeason(seed(), SEASON, now, false);
+    const state = newSecondSeason(seed(), SEASON, now, false, null, await loadSeasonPoints());
     const version = stored?.version ?? 0;
     if (!(await ss.putBeta(state, version))) return;
     await broadcast(ss, { type: "ss", version: version + 1 }, now);
@@ -130,7 +130,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
         Object.keys(state.teams).map((to) => ({
           to,
           title: "Second Season is on 🏈",
-          body: `It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping by ${keepBy(state)} at 11:59 PM Mountain, or your Week 17 starters stay.`,
+          body: `It's a guillotine bracket: lose and your whole team goes to waivers. Pick the 7 players you're keeping by ${keepBy(state)} at 11:59 PM Mountain, or the best 7 of your Week 17 starters stay.`,
           url: "/ss.html#team",
         })),
       );
@@ -343,7 +343,7 @@ export async function getSecondProjections(store: AuthStore): Promise<AuthResult
       const games = Object.values(season.games);
       const out: Record<string, { team: string; avg: number }> = {};
       for (const p of pool as { name: string; team: string; pos: string; espn?: string }[]) {
-        if (!p.espn || p.pos === "K" || p.pos === "DEF") continue;
+        if (!p.espn || p.pos === "DEF") continue;
         const key = nameKey(p.name);
         const played = games.filter((g) => p.team in g.defenses && key in g.players).map((g) => g.players[key]);
         if (played.length)
@@ -352,13 +352,19 @@ export async function getSecondProjections(store: AuthStore): Promise<AuthResult
             avg: Math.round((played.reduce((a, b) => a + b, 0) / played.length) * 100) / 100,
           };
       }
-      return out;
+      const defenses: Record<string, number> = {};
+      for (const team of new Set(games.flatMap((g) => Object.keys(g.defenses)))) {
+        const pts = games.filter((g) => team in g.defenses).map((g) => g.defenses[team]);
+        defenses[team] = round2(pts.reduce((a, b) => a + b, 0) / pts.length);
+      }
+      return { players: out, defenses };
     },
     30 * 60_000,
   );
   const body: WeekProjections = { season: state.season, week: state.week, players: {}, defenses: {} };
   // Nobody whose team is out or off this round scores.
-  for (const [id, { team, avg }] of Object.entries(averages))
-    body.players[id] = eliminated(state, { team }) || onBye(state, { team }) ? 0 : avg;
+  const now = (team: string, avg: number) => (eliminated(state, { team }) || onBye(state, { team }) ? 0 : avg);
+  for (const [id, { team, avg }] of Object.entries(averages.players)) body.players[id] = now(team, avg);
+  for (const [team, avg] of Object.entries(averages.defenses)) body.defenses[team] = now(team, avg);
   return { status: 200, body: { ...body } };
 }

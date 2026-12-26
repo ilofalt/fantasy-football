@@ -1,5 +1,8 @@
-// The best lineup a roster can field for a week from projections, filling the league's slots:
-// QB, 2 RB, 2 WR, TE, one W/R/T flex, K and DEF. Used by the trade analyzer.
+import { STARTER_SLOTS } from "./types";
+
+// The best lineup a roster can field for a week from projections, filling the starting spots it's given: the
+// league's (QB, 2 RB, 2 WR, TE, one W/R/T flex, K and DEF) unless told otherwise. Second Season passes its
+// own (rulesOf(state).starterSlots).
 
 export interface Projected {
   pos: string;
@@ -8,8 +11,13 @@ export interface Projected {
 
 const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
 
-/** `superflex`: Second Season's lineup, where the quarterback's spot takes anyone. */
-export function bestLineup(players: Projected[], superflex = false): number {
+/** How many of each spot there are. */
+const countOf = (slots: readonly string[]): Record<string, number> =>
+  slots.reduce<Record<string, number>>((n, s) => ({ ...n, [s]: (n[s] ?? 0) + 1 }), {});
+
+/** Its projected points. */
+export function bestLineup(players: Projected[], slots: readonly string[] = STARTER_SLOTS): number {
+  const { RB = 0, WR = 0 } = countOf(slots);
   const by = (pos: string) =>
     players
       .filter((p) => p.pos === pos)
@@ -21,17 +29,8 @@ export function bestLineup(players: Projected[], superflex = false): number {
     te = by("TE"),
     k = by("K"),
     def = by("DEF");
-  if (superflex) {
-    // Position spots first, then the best player left at FLEX, then the best of everyone still left.
-    const rest = [...rb.slice(2), ...wr.slice(2), ...te.slice(1)].sort((a, b) => b - a);
-    const last = Math.max(0, qb[0] ?? 0, rest[1] ?? 0);
-    return (
-      Math.round((sum(rb.slice(0, 2)) + sum(wr.slice(0, 2)) + (te[0] ?? 0) + Math.max(0, rest[0] ?? 0) + last) * 100) /
-      100
-    );
-  }
-  const core = (qb[0] ?? 0) + sum(rb.slice(0, 2)) + sum(wr.slice(0, 2)) + (te[0] ?? 0) + (k[0] ?? 0) + (def[0] ?? 0);
-  const flex = Math.max(0, ...rb.slice(2), ...wr.slice(2), ...te.slice(1));
+  const core = (qb[0] ?? 0) + sum(rb.slice(0, RB)) + sum(wr.slice(0, WR)) + (te[0] ?? 0) + (k[0] ?? 0) + (def[0] ?? 0);
+  const flex = Math.max(0, ...rb.slice(RB), ...wr.slice(WR), ...te.slice(1));
   return Math.round((core + flex) * 100) / 100;
 }
 
@@ -52,7 +51,11 @@ export interface LineupPlayer {
   unusable: boolean;
 }
 
-const STARTING = ["QB", "RB", "RB", "WR", "WR", "TE", "K", "DEF", "W/R/T"] as const;
+/** The order spots are filled in: the flex last. */
+const flexLast = (slots: readonly string[]) => [
+  ...slots.filter((s) => s !== "W/R/T"),
+  ...slots.filter((s) => s === "W/R/T"),
+];
 const FITS: Record<string, readonly string[]> = {
   QB: ["QB"],
   RB: ["RB"],
@@ -62,23 +65,21 @@ const FITS: Record<string, readonly string[]> = {
   DEF: ["DEF"],
   "W/R/T": ["RB", "WR", "TE"],
 };
-/** Second Season: no kicker or defense, and the "QB" spot is a superflex, filled last from everyone left. */
-const SF_STARTING = ["RB", "RB", "WR", "WR", "TE", "W/R/T", "QB"] as const;
-const SF_FITS: Record<string, readonly string[]> = { ...FITS, QB: ["QB", "RB", "WR", "TE"] };
 const isStarterSlot = (slot: string) => slot !== "BN" && slot !== "IR";
 
 /**
  * The lineup with the most projected points: each starting spot gets the best healthy player who
  * fits it, the flex last (from the running backs, receivers and tight ends left over). Players whose
  * game has started stay where they are, IR stays as it is, and nobody on a bye or listed as Out is
- * started. A spot nobody healthy can fill is left empty. Returns each player's slot by id. `superflex` is
- * Second Season's lineup.
+ * started. A spot nobody healthy can fill is left empty. Returns each player's slot by id.
  */
-export function optimalLineup(players: LineupPlayer[], superflex = false): Record<string, string> {
-  const starting: readonly string[] = superflex ? SF_STARTING : STARTING;
-  const fits = superflex ? SF_FITS : FITS;
+export function optimalLineup(
+  players: LineupPlayer[],
+  slots: readonly string[] = STARTER_SLOTS,
+): Record<string, string> {
+  const starting = flexLast(slots);
   const out: Record<string, string> = {};
-  const open: Record<string, number> = { QB: 1, RB: 2, WR: 2, TE: 1, "W/R/T": 1, K: 1, DEF: 1 };
+  const open = countOf(slots);
   const free: LineupPlayer[] = [];
   for (const p of players) {
     if (p.slot === "IR" || p.locked) {
@@ -97,15 +98,15 @@ export function optimalLineup(players: LineupPlayer[], superflex = false): Recor
   const taken = new Set<string>();
   for (const slot of starting) {
     if (open[slot] <= 0) continue;
-    // RB and WR come up twice in STARTING; open[] counts what's left of each.
-    const pick = free.find((p) => !taken.has(p.id) && !p.unusable && fits[slot].includes(p.pos));
+    // RB and WR can come up twice; open[] counts what's left of each.
+    const pick = free.find((p) => !taken.has(p.id) && !p.unusable && FITS[slot].includes(p.pos));
     if (!pick) continue;
     taken.add(pick.id);
     out[pick.id] = slot;
     open[slot] -= 1;
   }
   for (const p of free) if (!taken.has(p.id)) out[p.id] = "BN";
-  return keepSpots(free, out, open, starting, fits) ?? out;
+  return keepSpots(free, out, open, starting) ?? out;
 }
 
 /**
@@ -119,7 +120,6 @@ function keepSpots(
   picked: Record<string, string>,
   leftOpen: Record<string, number>,
   starting: readonly string[],
-  fits: Record<string, readonly string[]>,
 ): Record<string, string> | null {
   const starters = free.filter((p) => isStarterSlot(picked[p.id]));
   // Spots open to the free players: what the locked players didn't take, before any were filled.
@@ -128,7 +128,7 @@ function keepSpots(
   const out = { ...picked };
   const placed = new Set<string>();
   for (const p of starters) {
-    if (isStarterSlot(p.slot) && open[p.slot] > 0 && fits[p.slot].includes(p.pos)) {
+    if (isStarterSlot(p.slot) && open[p.slot] > 0 && FITS[p.slot].includes(p.pos)) {
       out[p.id] = p.slot;
       open[p.slot] -= 1;
       placed.add(p.id);
@@ -136,7 +136,7 @@ function keepSpots(
   }
   for (const slot of starting) {
     while (open[slot] > 0) {
-      const p = starters.find((x) => !placed.has(x.id) && fits[slot].includes(x.pos));
+      const p = starters.find((x) => !placed.has(x.id) && FITS[slot].includes(x.pos));
       if (!p) break;
       out[p.id] = slot;
       open[slot] -= 1;
@@ -158,12 +158,14 @@ export interface LineupProblem {
  * Every problem with the lineup as set: starting spots left empty, and starters who won't play
  * (on a bye or listed as Out). Players whose game has started can't be moved, so they don't count.
  */
-export function lineupProblems(players: (LineupPlayer & { bye: boolean })[]): LineupProblem[] {
+export function lineupProblems(
+  players: (LineupPlayer & { bye: boolean })[],
+  slots: readonly string[] = STARTER_SLOTS,
+): LineupProblem[] {
   const out: LineupProblem[] = [];
   const counts: Record<string, number> = {};
   for (const p of players) if (isStarterSlot(p.slot)) counts[p.slot] = (counts[p.slot] ?? 0) + 1;
-  const need: Record<string, number> = { QB: 1, RB: 2, WR: 2, TE: 1, "W/R/T": 1, K: 1, DEF: 1 };
-  for (const [slot, n] of Object.entries(need))
+  for (const [slot, n] of Object.entries(countOf(slots)))
     for (let i = counts[slot] ?? 0; i < n; i++) out.push({ kind: "empty", slot });
   for (const p of players) {
     if (!isStarterSlot(p.slot) || p.locked) continue;

@@ -32,7 +32,7 @@ import {
   type NflGame,
   type PoolPlayer,
 } from "@/lib/beta/client";
-import { eliminated, liveNow, onBye, rulesOf } from "@/lib/beta/rules";
+import { eliminated, liveNow, onBye } from "@/lib/beta/rules";
 import {
   mergeChat,
   reactionOf,
@@ -401,12 +401,8 @@ export default function BetaProvider({
         }
       for (const w of Object.values(state.onWaivers)) byId.set(w.player.id, w.player);
     }
-    // Second Season has no kickers or defenses, and nobody whose team is out unless he's on a team (where he
-    // shows as eliminated): never a free agent or on waivers.
-    if (state?.ss)
-      return [...byId.values()].filter(
-        (p) => rulesOf(state).positions.includes(p.pos) && (!eliminated(state, p) || rostered.has(p.id)),
-      );
+    // Second Season has nobody whose team is out unless he's on a team (where he shows as eliminated): never a free agent or on waivers.
+    if (state?.ss) return [...byId.values()].filter((p) => !eliminated(state, p) || rostered.has(p.id));
     return [...byId.values()];
   }, [pool, state]);
 

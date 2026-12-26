@@ -25,7 +25,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { activeCount, irProblem, isOutStatus, staysOnIr } from "@/lib/beta/engine";
-import { canBench, rulesOf, slotName, slotShort, weekName } from "@/lib/beta/rules";
+import { canBench, rulesOf, weekName } from "@/lib/beta/rules";
 import { SLOT_ORDER, type RosterEntry } from "@/lib/beta/types";
 import { lineupProblems, optimalLineup, type LineupPlayer, type LineupProblem } from "@/lib/beta/lineup";
 import { useBeta } from "./BetaContext";
@@ -52,11 +52,10 @@ import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
-/** What to call a slot here: `short` for its badge ("FLEX", "SFLX"), `label` and `full` in a sentence. */
+/** What to call a slot: `short` for its badge ("FLEX"), `label` and `full` in a sentence. */
 function useSlotNames() {
-  const { state } = useBeta();
-  const short = (slot: string) => (slot === "W/R/T" ? "FLEX" : slotShort(state, slot));
-  const label = (slot: string) => SLOT_LABEL[slot] ?? slotName(state, slot);
+  const short = (slot: string) => (slot === "W/R/T" ? "FLEX" : slot);
+  const label = (slot: string) => SLOT_LABEL[slot] ?? slot;
   return { short, label, full: (slot: string) => (slot === "W/R/T" ? "FLEX" : label(slot)) };
 }
 // A starter who's Out (or on IR) gets a red edge and a light red tint, so the hole in the lineup is hard to miss.
@@ -123,7 +122,7 @@ export default function TeamPanel() {
 
   if (!state || !team) return null;
 
-  const { eligible, slotLimits, slotOrder, activeSize, bench } = rulesOf(state);
+  const { eligible, slotLimits, slotOrder, starterSlots, activeSize, bench } = rulesOf(state);
   const sections = SECTIONS.filter((x) => x.slots.some((slot) => slotOrder.includes(slot)));
   // Second Season after the cut: 7 spots and no bench, except for players on a bye.
   const tight = !!state.ss?.cut;
@@ -263,9 +262,9 @@ export default function TeamPanel() {
   // An empty spot only counts while someone could still move into it.
   const problems =
     mine && !tight && !state.settings.lineupsLocked
-      ? lineupProblems(lineupNow).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0)
+      ? lineupProblems(lineupNow, starterSlots).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0)
       : [];
-  const best = optimalLineup(lineupNow, !!state.ss);
+  const best = optimalLineup(lineupNow, starterSlots);
   const canOptimize =
     mine && !tight && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
 
@@ -807,7 +806,7 @@ export default function TeamPanel() {
                         color: "text.secondary",
                       }}
                     >
-                      <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slotShort(state, slot)}</Box>
+                      <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slot}</Box>
                       <Box>(empty)</Box>
                     </Stack>
                   );

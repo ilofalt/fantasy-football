@@ -36,8 +36,8 @@ const deadline = (ms: number) =>
   });
 const names = (list: { name: string }[]) => list.map((p) => p.name).join(", ");
 
-// A new key whenever the rules change, so everyone sees them again: v2 has no byes and the best losers.
-const WELCOME_KEY = "ss-guillotine-rules-seen-v2";
+// A new key whenever the rules change, so everyone sees them again: v3 has kickers and defenses, and no superflex.
+const WELCOME_KEY = "ss-guillotine-rules-seen-v3";
 
 const WELCOME: [string, string][] = [
   [
@@ -54,7 +54,7 @@ const WELCOME: [string, string][] = [
   ],
   [
     "Your team",
-    "You keep 7 players: a superflex (any position), 2 RB, 2 WR, TE and FLEX. No kickers or defenses. No bench either, except up to 2 players on a bye.",
+    "You keep 7 players: QB, RB, WR, TE, FLEX (RB, WR or TE), K and DEF. No bench, except up to 2 players on a bye.",
   ],
   [
     "Stay alive",
@@ -140,8 +140,8 @@ export function SecondNotes() {
       {!ss.cut && (
         <Alert severity={missed.length ? "warning" : "info"}>
           <strong>Pick the {SS_SPOTS} you&apos;re keeping.</strong> Whoever is in your starting spots at{" "}
-          {deadline(ss.keepUntil)} stays, and your bench goes to waivers. Your superflex can hold anyone, quarterbacks
-          included. Do nothing and your current starters stay.
+          {deadline(ss.keepUntil)} stays, and your bench goes to waivers. There&apos;s one RB, one WR and one FLEX. Do
+          nothing and your current starters stay.
           {missed.length > 0 &&
             ` Already eliminated from the playoffs: ${names(missed)}. ${missed.length === 1 ? "He" : "They"} won't score.`}
           {!ss.field?.final &&
@@ -342,11 +342,11 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Your team",
-    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (your Week 17 starters unless you change them). Everyone else goes to waivers. The deadline is 11:59 PM Mountain two days after the NFL's last regular-season game, so you'll know which teams made the playoffs.",
+    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (the 7 of your Week 17 starters with the most points this season that fit, unless you change them). Everyone else goes to waivers. The deadline is 11:59 PM Mountain two days after the NFL's last regular-season game, so you'll know which teams made the playoffs.",
   ],
   [
     "Roster",
-    "A superflex, 2 RB, 2 WR, TE and FLEX. The superflex holds any position and is the only spot for a quarterback, so you can start one at most. No kickers, defenses or IR.",
+    "QB, RB, WR, TE, FLEX, K and DEF. The FLEX holds an RB, WR or TE. The QB spot is for quarterbacks only. Every round has as many NFL teams playing as managers left, so there's a starting QB, TE, K and DEF for everyone. No IR.",
   ],
   [
     "Bench",

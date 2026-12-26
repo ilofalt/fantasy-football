@@ -2,6 +2,7 @@ import type { SeasonPoints } from "../live/season";
 import { POST_GAME_MS, type SeasonGame } from "../live/season";
 import { nameKey, type LivePoints } from "../live/types";
 import { SECOND_SEASON } from "../season/config";
+import { optimalLineup } from "./lineup";
 import {
   type AdvanceInput,
   asPlayer,
@@ -17,7 +18,6 @@ import {
   processTrades,
   processWaivers,
   putOnWaivers,
-  removeFrom,
   type Result,
   round2,
   startedFromLive,
@@ -37,6 +37,7 @@ import {
   liveNow,
   losersThrough,
   ROUNDS,
+  rulesOf,
   seedOf,
   SS_SPOTS,
   weekName,
@@ -44,7 +45,7 @@ import {
 import { FAAB_BUDGET, type BetaPlayer, type BetaState, type BetaTeam, type RosterEntry } from "./types";
 
 // Second Season: the league's game over the real NFL playoffs, and a trial run of the app for next year.
-// Everyone starts with his Yahoo roster and keeps 7 players (his Week 17 starters unless he picks others);
+// Everyone starts with his Yahoo roster and keeps 7 players (the best of his Week 17 starters unless he picks others);
 // the rest go to waivers. Only playoff games score. It's a guillotine bracket, drawn at random: lose your
 // matchup and you're out, and your whole team goes to waivers for whoever is left. Everyone plays in the Wild
 // Card round, where the losers with the most points go through too (rules.ts has the bracket).
@@ -88,20 +89,19 @@ function setDraw(s: BetaState, draw: string[], now: number) {
 const gamesText = (s: BetaState, week: number) =>
   (s.matchups[String(week)] ?? []).map(([a, b]) => `${a} vs ${b}`).join(", ");
 
-/** `draw` is the bracket's order, random unless a test sets it. */
+/** `draw` is the bracket's order, random unless a test sets it. `points` decide which of a team's Yahoo starters start here. */
 export function newSecondSeason(
   seed: SecondSeed[],
   season: number,
   now: number,
   practice: boolean,
-  draw?: string[],
+  draw?: string[] | null,
+  points?: SeasonPoints | null,
 ): BetaState {
   const teams: Record<string, BetaTeam> = {};
   for (const t of seed) {
-    const roster = t.roster
-      .filter((r) => r.pos !== "K" && r.pos !== "DEF")
-      // There's no IR: anyone on it waits on the bench until the cut.
-      .map((r) => ({ ...asPlayer(r), slot: r.slot === "IR" ? "BN" : r.slot }));
+    // There's no IR: anyone on it waits on the bench until the cut.
+    const roster = t.roster.map((r) => ({ ...asPlayer(r), slot: r.slot === "IR" ? "BN" : r.slot }));
     teams[t.manager] = { manager: t.manager, faab: FAAB_BUDGET, roster, picks: [], base: { w: 0, l: 0, t: 0 } };
   }
   const managers = seed.map((t) => t.manager);
@@ -127,6 +127,8 @@ export function newSecondSeason(
     adjustments: [],
     log: [],
   };
+  const worth = seasonTotals(points ?? null);
+  for (const team of Object.values(teams)) team.roster = bestSeven(s, team.roster, worth);
   log(
     s,
     "commish",
@@ -149,7 +151,7 @@ export function advanceSecond(
   input: AdvanceInput = {},
 ): BetaState {
   started = new Set([...started, ...startedFromLive(state, live)]);
-  let s = cutTeams(drawBracket(state, now), season ?? null, now);
+  let s = cutTeams(newSpots(drawBracket(state, now), season ?? null, now), season ?? null, now);
   s = setField(s, input.field ?? null, live ?? null, now);
   s = setGames(s, input.games ?? null);
   s = lastCall(s, season ?? null, input.firstKickoff, now);
@@ -197,8 +199,86 @@ function seasonTotals(season: SeasonPoints | null): (p: BetaPlayer) => number {
   const games: SeasonGame[] = Object.values(season?.games ?? {});
   return (p) => {
     const key = nameKey(p.name);
-    return games.reduce((n, g) => n + (p.team in g.defenses ? (g.players[key] ?? 0) : 0), 0);
+    return games.reduce(
+      (n, g) => n + (p.pos === "DEF" ? (g.defenses[p.team] ?? 0) : p.team in g.defenses ? (g.players[key] ?? 0) : 0),
+      0,
+    );
   };
+}
+
+/**
+ * Before the cut: a Yahoo lineup has two more starters than there are spots here (2 RB and 2 WR), so the ones
+ * with the most points this season keep a spot and the others wait on the bench. The manager can change it.
+ */
+function bestSeven(s: BetaState, roster: RosterEntry[], worth: (p: BetaPlayer) => number): RosterEntry[] {
+  const slots = optimalLineup(
+    roster
+      .filter((r) => r.slot !== "BN")
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        pos: r.pos,
+        slot: r.slot,
+        proj: worth(r),
+        locked: false,
+        unusable: false,
+      })),
+    rulesOf(s).starterSlots,
+  );
+  return roster.map((r) => ({ ...r, slot: slots[r.id] ?? "BN" }));
+}
+
+/**
+ * Drops whoever a team can't fit: it keeps the players with the most points this season that all have a spot,
+ * ones still in the playoffs first. Returns who was dropped.
+ */
+function trim(s: BetaState, team: BetaTeam, worth: (p: BetaPlayer) => number, now: number): RosterEntry[] {
+  const best = [...team.roster].sort(
+    (a, b) => Number(eliminated(s, a)) - Number(eliminated(s, b)) || worth(b) - worth(a),
+  );
+  let kept: RosterEntry[] = [];
+  const drops: RosterEntry[] = [];
+  for (const r of best) {
+    const fit = fitLineup(s, [...kept, r]);
+    if (fit) kept = fit;
+    else drops.push(r);
+  }
+  team.roster = kept;
+  for (const d of drops) putOnWaivers(s, d, now);
+  return drops;
+}
+
+/**
+ * A league started when the lineup was a superflex, 2 RB, 2 WR, TE and FLEX: its teams move to today's spots.
+ * Kickers and defenses weren't kept then, so those spots start empty.
+ */
+function newSpots(state: BetaState, season: SeasonPoints | null, now: number): BetaState {
+  if (!state.ss || state.ss.done) return state;
+  const { slotLimits, eligible } = rulesOf(state);
+  const old = (t: BetaTeam) =>
+    t.roster.some(
+      (r) =>
+        r.slot !== "BN" &&
+        (!eligible[r.slot]?.includes(r.pos) || t.roster.filter((x) => x.slot === r.slot).length > slotLimits[r.slot]),
+    );
+  if (!Object.values(state.teams).some(old)) return state;
+  const s = clone(state);
+  const worth = seasonTotals(season);
+  for (const team of Object.values(s.teams).filter(old)) {
+    if (!s.ss!.cut) {
+      team.roster = bestSeven(s, team.roster, worth);
+      continue;
+    }
+    const drops = trim(s, team, worth, now);
+    if (drops.length)
+      log(
+        s,
+        "drop",
+        `${team.manager} dropped ${drops.map((d) => d.name).join(" and ")}: the lineup is now QB, RB, WR, TE, FLEX, K and DEF.`,
+        now,
+      );
+  }
+  return s;
 }
 
 /**
@@ -339,29 +419,18 @@ function lastCall(
   const s = clone(state);
   const worth = seasonTotals(season);
   for (const team of Object.values(s.teams)) {
-    let fit = fitLineup(s, team.roster);
-    while (!fit && team.roster.length) {
-      const byWorth = [...team.roster].sort(
-        (a, b) => Number(eliminated(s, b)) - Number(eliminated(s, a)) || worth(a) - worth(b),
-      );
-      const drop =
-        byWorth.find((x) =>
-          fitLineup(
-            s,
-            team.roster.filter((r) => r !== x),
-          ),
-        ) ?? byWorth[0];
-      removeFrom(team, drop.id);
-      putOnWaivers(s, drop, now);
+    const fit = fitLineup(s, team.roster);
+    if (fit) {
+      team.roster = fit;
+      continue;
+    }
+    for (const drop of trim(s, team, worth, now))
       log(
         s,
         "drop",
         `${team.manager} dropped ${drop.name} (${drop.pos} · ${drop.team}): only 7 players once byes are over.`,
         now,
       );
-      fit = fitLineup(s, team.roster);
-    }
-    if (fit) team.roster = fit;
   }
   return s;
 }

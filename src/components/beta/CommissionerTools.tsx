@@ -12,7 +12,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { activeCount, ownerOf } from "@/lib/beta/engine";
-import { overBy, posTeam, rulesOf, slotShort } from "@/lib/beta/rules";
+import { overBy, posTeam, rulesOf } from "@/lib/beta/rules";
 import { ACTIVE_SIZE, LAST_WEEK, type BetaPlayer, type RosterEntry } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { Section, SectionBody } from "./ui";
@@ -40,7 +40,7 @@ export function RosterEditor() {
   const crowded = fits ? [] : slotOrder.filter((s) => roster.filter((r) => r.slot === s).length > slotLimits[s]);
   const problem = fits
     ? overBy(state, roster) > 0
-      ? "Those players don't all fit: 2 RB, 2 WR, TE, FLEX and superflex."
+      ? "Those players don't all fit: QB, RB, WR, TE, FLEX, K and DEF."
       : null
     : active > activeSize
       ? `${active} active players; the limit is ${activeSize}.`
@@ -89,7 +89,7 @@ export function RosterEditor() {
                       .filter((s) => eligible[s].includes(r.pos))
                       .map((s) => (
                         <MenuItem key={s} value={s}>
-                          {slotName(slotShort(state, s))}
+                          {slotName(s)}
                         </MenuItem>
                       ))}
                   </TextField>

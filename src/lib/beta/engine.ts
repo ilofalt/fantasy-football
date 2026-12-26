@@ -38,7 +38,6 @@ import {
   liveNow,
   overBy,
   rulesOf,
-  slotName,
   weekName,
 } from "./rules";
 
@@ -326,7 +325,7 @@ export function setLineup(
     if (!entry || seen.has(entry.id)) return fail("That lineup doesn't match your roster.");
     seen.add(entry.id);
     if (typeof a.slot !== "string" || !rules.eligible[a.slot]) return fail("Unknown lineup slot.");
-    if (!rules.eligible[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${slotName(s, a.slot)}.`);
+    if (!rules.eligible[a.slot].includes(entry.pos)) return fail(`${entry.name} can't play ${a.slot}.`);
     // Coming off IR to the bench is always allowed: neither spot scores.
     if (a.slot !== entry.slot && started.has(entry.team) && !(entry.slot === "IR" && a.slot === "BN"))
       return fail(lockedMsg(entry));
@@ -336,7 +335,7 @@ export function setLineup(
     if (a.slot === "IR" && entry.slot !== "IR" && isOut && !isOut(entry)) return fail(irMsg(entry));
     counts[a.slot] = (counts[a.slot] ?? 0) + 1;
     if (counts[a.slot] > rules.slotLimits[a.slot])
-      return fail(`Too many players in ${a.slot === "BN" ? "the bench" : slotName(s, a.slot)}.`);
+      return fail(`Too many players in ${a.slot === "BN" ? "the bench" : a.slot}.`);
   }
   const active = slots.filter((a) => a.slot !== "IR").length;
   if (active > rules.activeSize && active > activeCount(team))
@@ -409,7 +408,6 @@ export function addPlayer(
   const toIr = !!input.toIr;
   const closed = addsClosed(s, manager);
   if (closed) return fail(closed);
-  if (!rulesOf(s).positions.includes(player.pos)) return fail("Second Season has no kickers or defenses.");
   if (toIr && s.ss) return fail("There's no IR spot in Second Season.");
   if (eliminated(s, player)) return fail(`${player.name}'s team is out of the playoffs.`);
   if (toIr && isOut && !isOut(player)) return fail(irMsg(player));
@@ -1621,19 +1619,19 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
     const slot = e?.slot;
     if (!isPlayer(p) || typeof slot !== "string" || !rules.eligible[slot])
       return fail("A player on that roster isn't valid.");
-    if (!rules.eligible[slot].includes(p.pos)) return fail(`${p.name} can't play ${slotName(s, slot)}.`);
+    if (!rules.eligible[slot].includes(p.pos)) return fail(`${p.name} can't play ${slot}.`);
     if (roster.some((r) => r.id === p.id)) return fail(`${p.name} is on there twice.`);
     const owner = ownerOf(s, p.id);
     if (owner && owner !== manager) return fail(`${p.name} is on ${owner}'s team. Take him off there first.`);
     counts[slot] = (counts[slot] ?? 0) + 1;
     // Second Season finds everyone a spot below.
-    if (!s.ss?.cut && counts[slot] > rules.slotLimits[slot]) return fail(`Too many players in ${slotName(s, slot)}.`);
+    if (!s.ss?.cut && counts[slot] > rules.slotLimits[slot]) return fail(`Too many players in ${slot}.`);
     roster.push({ ...asPlayer(p), slot });
   }
   if (s.ss?.cut) {
     const fit = fitLineup(s, roster);
     if (!fit)
-      return fail("Those players don't all fit: 2 RB, 2 WR, TE, FLEX and superflex, plus up to 2 benched on a bye.");
+      return fail("Those players don't all fit: QB, RB, WR, TE, FLEX, K and DEF, plus up to 2 benched on a bye.");
     roster = fit;
   } else if (roster.filter((r) => r.slot !== "IR").length > rules.activeSize)
     return fail(`A team can have ${rules.activeSize} active players${s.ss ? "" : ", plus one on IR"}.`);
