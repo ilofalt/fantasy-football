@@ -7,7 +7,7 @@ import seed from "../../../public/beta/seed.json";
 import { ACTIVE_SIZE, type BetaSeed, type BetaState } from "../../../src/lib/beta/types";
 import { inboxFor } from "../../../src/lib/inbox";
 import { viewFor } from "../../../src/lib/beta/engine";
-import { betaAction } from "../beta";
+import { betaAction, settle } from "../beta";
 import { createMemoryStore } from "../memory";
 import type { AuthStore } from "../core";
 
@@ -60,11 +60,11 @@ test("a waiver win names whose claims it beat, and their inboxes say so", async 
       ),
     ).toBe("");
   }
-  // Waivers clear when the commissioner runs them early.
+  // Waivers settle on their own once their time is up.
   const s = (await store.getBeta())!;
   s.state.onWaivers[dropped.id].until = Date.now() - 1;
   await store.putBeta(s.state, s.version);
-  expect(errorOf(await act("Isaiah", "process-waivers"))).toBe("");
+  await settle(store, Date.now());
 
   const won = (await state()).log.find((l) => l.kind === "waiver" && l.text.startsWith("Jonathan won"))!;
   expect(won.losers).toEqual(["Chris"]);
@@ -88,4 +88,56 @@ test("a waiver win names whose claims it beat, and their inboxes say so", async 
   expect(jonathan.lines?.[0]).toMatchObject({ outcome: "won" });
   // Nobody else sees your report.
   expect(Object.keys(viewFor(await state(), "Chris").waiverRuns ?? {})).toEqual(["Chris"]);
+});
+
+/** Isaiah drops bench players onto waivers, and the claims on them are run at once. */
+async function dropBench(n: number) {
+  const bench = (await state()).teams.Isaiah.roster.filter((r) => r.slot === "BN").slice(0, n);
+  for (const r of bench) expect(errorOf(await act("Isaiah", "drop", { playerId: r.id }))).toBe("");
+  return bench;
+}
+async function claim(manager: string, player: { id: string }, bid: number, drop: number) {
+  await act("Isaiah", "set-faab", { manager, faab: 100 });
+  const t = (await state()).teams[manager];
+  const dropId = t.roster.filter((r) => r.slot === "BN")[drop].id;
+  expect(errorOf(await act(manager, "add", { player, bid, dropId }))).toBe("");
+}
+async function runWaivers(...players: { id: string }[]) {
+  const s = (await store.getBeta())!;
+  for (const p of players) s.state.onWaivers[p.id].until = Date.now() - 1;
+  await store.putBeta(s.state, s.version);
+  await settle(store, Date.now());
+}
+
+test("in the beta too, the highest bid wins a player even when it isn't the bidder's first claim", async () => {
+  const [a, b] = await dropBench(2);
+  await claim("Jonathan", a, 1, 0);
+  await claim("Jonathan", b, 50, 1);
+  await claim("Chris", b, 10, 0);
+  await runWaivers(a, b);
+  const teams = (await state()).teams;
+  const has = (m: string, id: string) => teams[m].roster.some((r) => r.id === id);
+  expect(has("Jonathan", b.id)).toBe(true);
+  expect(has("Jonathan", a.id)).toBe(true);
+  expect(has("Chris", b.id)).toBe(false);
+});
+
+test("the rolling list only moves when it breaks a tie", async () => {
+  const [a] = await dropBench(1);
+  const before = (await state()).waiverPriority;
+  // No tie: the winner keeps his spot.
+  await claim("Jonathan", a, 5, 0);
+  await claim("Chris", a, 2, 0);
+  await runWaivers(a);
+  expect((await state()).waiverPriority).toEqual(before);
+  // A tie: whoever is higher on the list wins, and goes to the back.
+  const [b] = await dropBench(1);
+  await claim("Jonathan", b, 3, 0);
+  await claim("Chris", b, 3, 0);
+  await runWaivers(b);
+  const first = before.indexOf("Jonathan") < before.indexOf("Chris") ? "Jonathan" : "Chris";
+  expect((await state()).teams[first].roster.some((r) => r.id === b.id)).toBe(true);
+  const after = (await state()).waiverPriority;
+  expect(after[after.length - 1]).toBe(first);
+  expect(after.filter((m) => m !== first)).toEqual(before.filter((m) => m !== first));
 });

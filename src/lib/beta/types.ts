@@ -154,11 +154,11 @@ export interface MoveUndo {
 
 /**
  * Weekly waivers: once an NFL team's game kicks off, every player on it who isn't on a roster goes on
- * waivers until Wednesday night.
+ * waivers until Tuesday night.
  */
 export interface WeeklyWaivers {
   week: number;
-  /** Wednesday night after the week's last game (epoch ms). */
+  /** Tuesday night after the week's last game (epoch ms). */
   until: number;
   /** NFL teams that have kicked off. */
   teams: string[];
@@ -263,7 +263,7 @@ export interface BetaState {
   waiverRuns?: Record<string, WaiverRun[]>;
   /** Dropped players, claimable by waiver until `until` (epoch ms). */
   onWaivers: Record<string, { player: BetaPlayer; until: number }>;
-  /** Everyone who has played this week and isn't on a team, on waivers until Wednesday night. */
+  /** Everyone who has played this week and isn't on a team, on waivers until Tuesday night. */
   weekly?: WeeklyWaivers;
   keepers?: KeeperState;
   /** Finished seasons, oldest first. */

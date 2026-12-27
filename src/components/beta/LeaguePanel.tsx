@@ -339,7 +339,7 @@ export function BetaRules() {
     ],
     [
       "Waivers",
-      "FAAB with a continual rolling list as the tiebreak. Waivers settle at 11:59 PM Mountain. Once a player's team kicks off, he's on waivers until Wednesday night. A dropped player gets at least 2 days: dropped by Monday after playing, he clears Wednesday night; dropped Tuesday, Thursday night. Claims are private until they settle. No limit on adds.",
+      "FAAB with a continual rolling list as the tiebreak. The highest bid on each player wins him, even if it isn't your first claim; your own claims settle in the order you rank them, so one that wins can leave the next without the FAAB or the spot. The list only moves when it breaks a tie: the winner of a tie goes to the back. Waivers settle at 11:59 PM Mountain. Once a player's team kicks off, he's on waivers until Tuesday night. A dropped player gets at least 2 days: dropped by Sunday after playing, he clears Tuesday night; dropped Monday, Wednesday night. Claims are private until they settle. No limit on adds.",
     ],
     [
       "Trades",

@@ -13,7 +13,7 @@ import seed from "../../../public/beta/seed.json";
 import pool from "../../../public/beta/players.json";
 import { ACTIVE_SIZE } from "../../../src/lib/beta/types";
 import type { BetaSeed, BetaState, RosterEntry } from "../../../src/lib/beta/types";
-import { betaAction } from "../beta";
+import { betaAction, settle } from "../beta";
 import { nameKey } from "../beta-news";
 import { createMemoryStore } from "../memory";
 import type { AuthStore } from "../core";
@@ -186,7 +186,6 @@ describe("rule 1: a member can never change another member's team", () => {
       ["adjust-points", { week: s.week, manager: ME, delta: -50, note: "" }],
       ["finalize-week", { week: s.week, scores: {} }],
       ["set-matchups", { week: s.week + 1, games: [] }],
-      ["process-waivers", {}],
       ["trade-review", { tradeId: "x", action: "approve" }],
     ];
     const before = JSON.stringify(await state());
@@ -253,7 +252,8 @@ describe("rule 2: a team can never add a player who is already rostered", () => 
       const drop = (await team(m)).roster.find((r) => r.slot === "BN")!.id;
       expect(ok(await act(m, "add", { player: p, bid: 0, dropId: drop }))).toBe(true);
     }
-    expect(ok(await act(COMMISH, "process-waivers"))).toBe(true);
+    // Waivers settle on their own once their time is up.
+    await settle(store, Date.now() + 4 * 86_400_000);
     const holders = Object.values((await state()).teams).filter((t) => t.roster.some((r) => r.id === p.id));
     expect(holders).toHaveLength(1);
     await expectNoDuplicates();
@@ -325,7 +325,8 @@ describe("rule 3: once his game starts, a starter can't be moved at all", () => 
     const starter = mine.find((r) => r.slot === "RB" && r.team !== p.team)!;
     expect(ok(await act(ME, "add", { player: p, bid: 0, dropId: starter.id }))).toBe(true);
     startedNow = new Set([starter.team]);
-    expect(ok(await act(COMMISH, "process-waivers"))).toBe(true);
+    // Waivers settle on their own once their time is up.
+    await settle(store, Date.now() + 4 * 86_400_000);
     const after = await team(ME);
     expect(after.roster.find((r) => r.id === starter.id)?.slot).toBe(starter.slot);
     expect(after.roster.some((r) => r.id === p.id)).toBe(false);

@@ -356,7 +356,7 @@ describe("on its own", () => {
     await secondTick(store, Date.UTC(2027, 0, 13, 8));
     expect(Object.values((await ssState()).teams).every((t) => t.roster.length === 7)).toBe(true);
 
-    // Everyone hears the waivers are open, and when they clear (Thursday night, not Wednesday).
+    // Everyone hears the waivers are open, and when they clear (Thursday night, not the usual Tuesday).
     expect(mockSent.slice(12).map((n) => n.title)).toEqual(Array(12).fill("Every NFL player is on waivers 📋"));
     expect(mockSent[12].body).toContain("Thursday, Jan 14 at 11:59 PM Mountain");
     expect((await ssState()).weekly).toMatchObject({ all: true });

@@ -20,7 +20,6 @@ import {
   setLineup,
   setMatchups,
   viewFor,
-  processWaivers,
   editRoster,
   undoMove,
   setKeeperRules,
@@ -33,7 +32,7 @@ import {
   type Result,
 } from "../../src/lib/beta/engine";
 import { liveNow, roundOf } from "../../src/lib/beta/rules";
-import { advanceSecond, finalizeRound, payMoves, roundClosed, settleClaims } from "../../src/lib/beta/second";
+import { advanceSecond, finalizeRound, payMoves, roundClosed } from "../../src/lib/beta/second";
 import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
 import type { LivePoints } from "../../src/lib/live/types";
 import { history } from "../../src/content/history";
@@ -365,11 +364,6 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     }
     case "reset-rosters":
       return change(store, manager, (s, t) => resetRosters(s, body.seed as BetaSeed, t));
-    case "process-waivers":
-      return change(store, manager, (s, t, started, input) => ({
-        ok: true,
-        state: s.ss ? settleClaims(s, t, started, true) : processWaivers(s, t, true, started, input.isOut, input.stays),
-      }));
     case "edit-roster":
       return change(store, manager, (s, t) => editRoster(s, str(body.manager), body.roster, t));
     case "undo":

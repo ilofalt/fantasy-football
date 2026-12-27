@@ -21,7 +21,7 @@ import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
 import ResponsiveDialog, { SideRoom } from "@/components/ResponsiveDialog";
-import { clearWhen, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
+import { clearAt, liveEntryOf, ownerOf, waiverUntil } from "@/lib/beta/engine";
 import { liveNow, posTeam } from "@/lib/beta/rules";
 import LiveGameBox from "@/components/LiveGameBox";
 import StatsPoints from "./StatsPopover";
@@ -401,7 +401,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
       ? "On your team"
       : `On ${owner}'s team`
     : onWire
-      ? `On waivers${until === null ? "" : ` · clears ${clearWhen(state, until, now)}`}`
+      ? `On waivers${until === null ? "" : ` · clears ${clearAt(until)}`}`
       : "Free agent";
 
   return (

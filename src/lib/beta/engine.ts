@@ -184,8 +184,8 @@ function stepUp(state: BetaState, team: BetaTeam) {
 
 // Waivers clear at 11:59 PM Mountain, the league's time zone. A dropped player clears on the second
 // night after the day he's dropped, so he always gets at least 2 full days. Anyone whose NFL team has
-// kicked off this week stays on waivers until Wednesday night, whatever day he played. So a player
-// dropped by Monday after he played clears Wednesday night, one dropped Tuesday clears Thursday night.
+// kicked off this week stays on waivers until Tuesday night, whatever day he played. So a player
+// dropped by Sunday after he played clears Tuesday night, one dropped Monday clears Wednesday night.
 const LEAGUE_TZ = "America/Denver";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -218,11 +218,14 @@ export function nightAfter(from: number, days: number): number {
 /** When a player dropped at `now` has had his 2 days: 11:59 PM Mountain, two days later. */
 export const waiverClearTime = (now: number): number => nightAfter(now, 2);
 
-/** The Wednesday night after a week's last kickoff, when weekly waivers clear. */
+/**
+ * The Tuesday night after a week's last kickoff (11:59 PM Mountain, the midnight before Wednesday), when weekly
+ * waivers clear. A week whose last game is on a Tuesday clears the next night.
+ */
 export const weeklyClearTime = (lastKickoff: number): number =>
-  nightAfter(lastKickoff, (3 - leagueDay(lastKickoff).dow + 7) % 7 || 7);
+  nightAfter(lastKickoff, (2 - leagueDay(lastKickoff).dow + 7) % 7 || 1);
 
-/** "Wednesday night", for the day a player clears. */
+/** "Tuesday night", for the day a player clears. */
 export const clearDay = (until: number) =>
   `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long" })} night`;
 
@@ -231,15 +234,8 @@ export const clearAt = (until: number) =>
   `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long", month: "short", day: "numeric" })} at 11:59 PM Mountain`;
 
 /**
- * When a player clears, as a manager should read it. Second Season always gives the date (its opening waivers
- * clear weeks after they open), and so does anything more than 6 days off; otherwise "Wednesday night".
- */
-export const clearWhen = (state: Pick<BetaState, "ss">, until: number, now: number) =>
-  state.ss || until - now > 6 * 86_400_000 ? clearAt(until) : clearDay(until);
-
-/**
  * When a player nobody owns clears waivers, or null if he's a free agent. It's the later of his own
- * 2 days (if he was dropped) and Wednesday night (if his NFL team has played this week).
+ * 2 days (if he was dropped) and Tuesday night (if his NFL team has played this week).
  */
 export function waiverUntil(state: BetaState, p: { id: string; team: string }, now: number): number | null {
   const own = state.onWaivers[p.id]?.until ?? 0;
@@ -248,7 +244,7 @@ export function waiverUntil(state: BetaState, p: { id: string; team: string }, n
   return until > now ? until : null;
 }
 
-/** Puts the players of every NFL team that has kicked off this week on waivers until Wednesday night. */
+/** Puts the players of every NFL team that has kicked off this week on waivers until Tuesday night. */
 export function openWeeklyWaivers(
   state: BetaState,
   started: ReadonlySet<string>,
@@ -282,7 +278,7 @@ export function removeFrom(team: BetaTeam, id: string): RosterEntry | null {
 
 // Lineups lock player by player at kickoff: once a player's NFL game has started this week, he stays
 // in the slot he had until the next week, and a starter can't be dropped. A bench or IR player can be
-// dropped after he plays (the league doesn't lock bench players); he's on waivers until Wednesday night.
+// dropped after he plays (the league doesn't lock bench players); he's on waivers until Tuesday night.
 // `started` is the set of NFL team abbreviations whose game has kicked off (the Lambda gets it from ESPN).
 const NO_GAMES: ReadonlySet<string> = new Set();
 /** A starter whose game has kicked off: he can't be dropped until next week. */
@@ -392,7 +388,7 @@ export function dropPlayer(
   log(
     s,
     "drop",
-    `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). ${until === null ? "His team is out of the playoffs." : `He's on waivers until ${clearWhen(s, until, now)}.`}`,
+    `${manager} dropped ${dropped.name} (${dropped.pos} · ${dropped.team}). ${until === null ? "His team is out of the playoffs." : `He's on waivers until ${clearAt(until)}.`}`,
     now,
   ).undo = diffMove(state.teams, s.teams);
   return { ok: true, state: s };
@@ -536,7 +532,7 @@ export function recordRuns(s: BetaState, at: number, done: { claim: Claim; resul
 }
 
 /**
- * Second Season: the highest bid on a player wins him, even when it's not its manager's first claim. That
+ * The highest bid on a player wins him (as on Yahoo and Sleeper), even when it's not its manager's first claim. That
  * claim waits (and the player with it) until the manager's higher-ranked claims are settled, so his order
  * still decides which he gets if he runs out of FAAB or roster spots. This is the best bid on any player
  * whose manager has nothing ranked above it, or undefined if every best bid is waiting on another.
@@ -552,11 +548,13 @@ function topBidReady(state: BetaState, queue: Claim[], isFirst: (c: Claim) => bo
 }
 
 /**
- * Settles every waiver that has reached its time (or all the claims, with `force`), the way Yahoo does:
- * all claims are ranked together, highest FAAB bid first. Ties go to whoever is first on the rolling
- * list, and a winner drops to the back of it before the next claim is looked at. A claim that can't be
- * filled (not enough FAAB, no roster spot, a healthy player on IR) is skipped and that team's next claim
- * is tried. Players nobody claims become free agents. Results are public once they settle.
+ * Settles every waiver that has reached its time (or all the claims, with `force`), the way Yahoo and
+ * Sleeper do: the highest FAAB bid on a player wins him, and a team's own claims settle in the order it
+ * ranked them (topBidReady). A tie goes to whoever is first on the rolling list, and only then does the
+ * winner drop to the back of it (Yahoo: "waiver order doesn't change except in the event of a tie"). A
+ * claim that can't be filled (not enough FAAB, no roster spot, a player he already dropped, a healthy
+ * player on IR) fails with its reason and that team's next claim is tried. Players nobody claims become
+ * free agents. Results, every bid included, are public once they settle.
  */
 export function processWaivers(
   state: BetaState,
@@ -599,7 +597,7 @@ export function processWaivers(
     const first = new Map<string, number>();
     for (const x of queue) first.set(x.manager, Math.min(first.get(x.manager) ?? Infinity, x.priority ?? x.createdAt));
     const isFirst = (x: Claim) => (x.priority ?? x.createdAt) === first.get(x.manager);
-    const c = (s.ss && topBidReady(s, queue, isFirst)) || claimOrder(s, queue.filter(isFirst))[0];
+    const c = topBidReady(s, queue, isFirst) || claimOrder(s, queue.filter(isFirst))[0];
     queue = queue.filter((x) => x.id !== c.id);
     const player = c.player;
     const team = s.teams[c.manager];
@@ -662,7 +660,9 @@ export function processWaivers(
     }
     team.faab -= c.bid;
     if (dropped) putOnWaivers(s, dropped, now);
-    s.waiverPriority = [...s.waiverPriority.filter((m) => m !== c.manager), c.manager];
+    // As on Yahoo with FAB: the rolling list only moves when it broke a tie (someone else bid the same on him).
+    if (queue.some((x) => x.player.id === player.id && x.manager !== c.manager && x.bid === c.bid))
+      s.waiverPriority = [...s.waiverPriority.filter((m) => m !== c.manager), c.manager];
     const n = total[player.id] ?? 1;
     const won = log(
       s,

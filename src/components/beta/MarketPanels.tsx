@@ -26,17 +26,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import {
-  clearAt,
-  clearDay,
-  clearWhen,
-  irProblem,
-  isOutStatus,
-  ownerOf,
-  roomFor,
-  staysOnIr,
-  waiverUntil,
-} from "@/lib/beta/engine";
+import { clearAt, clearDay, irProblem, isOutStatus, ownerOf, roomFor, staysOnIr, waiverUntil } from "@/lib/beta/engine";
 import { addsClosed, eliminated, keeping, posTeam, rulesOf, weekName } from "@/lib/beta/rules";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
@@ -99,7 +89,7 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
           <Typography color="textSecondary">
             {player.pos} · {player.team}
             {onWaivers
-              ? `. He's on waivers until ${until === null ? "Wednesday night" : clearWhen(state, until, now)}; the highest FAAB bid wins then, and ties go to whoever is first on the rolling list. Nobody can see your claim before that.`
+              ? `. He's on waivers until ${until === null ? "Tuesday night" : clearAt(until)}; the highest FAAB bid wins then, and ties go to whoever is first on the rolling list. Nobody can see your claim before that.`
               : ". He's a free agent, so he joins your team right away."}
           </Typography>
           {onWaivers && (
@@ -294,7 +284,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   if (!state || !me) return null;
   if (league && mode === "waivers") return <LeagueWaivers me={me} state={state} />;
   const team = state.teams[me];
-  // Dropped players, each with the later of his own 2 days and Wednesday night if his team has played.
+  // Dropped players, each with the later of his own 2 days and Tuesday night if his team has played.
   const onWire = Object.values(state.onWaivers)
     .map((w) => ({ player: w.player, until: waiverUntil(state, w.player, now) ?? 0 }))
     .filter((w) => w.until > now && !eliminated(state, w.player))
@@ -641,9 +631,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             )}
             <Note>
               {mine.length > 1 &&
-                (state.ss
-                  ? "The highest bid on a player wins him. Your order decides which of your claims goes first: if #1 wins, it’s done before #2, so if #1 leaves you short of FAAB or a spot, #2 fails. You can bid more in total than you have. "
-                  : "Claims are settled top to bottom: if #1 wins, it’s done before #2 is looked at, so put the one you want most (and any that drop the same player) first. ")}
+                "The highest bid on a player wins him. Your order decides which of your claims goes first: if #1 wins, it’s done before #2, so if #1 leaves you short of FAAB or a spot (or drops the same player), #2 fails. You can bid more in total than you have. "}
               Nobody else can see your claims until they settle.
             </Note>
           </Section>

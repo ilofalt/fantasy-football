@@ -150,7 +150,7 @@ export function SecondNotes() {
         </Alert>
       )}
       {state.weekly?.all && state.weekly.until > now && (
-        // The opening waivers (everyone, from the start) clear on their own night, not the usual Wednesday.
+        // The opening waivers (everyone, from the start) clear on their own night, not the usual Tuesday.
         <Alert
           severity="warning"
           action={
@@ -159,8 +159,8 @@ export function SecondNotes() {
             </Button>
           }
         >
-          <strong>Waivers clear {deadline(state.weekly.until)}, not the usual Wednesday.</strong> Every player in the
-          NFL is on waivers until then, so nobody is a free agent
+          <strong>Waivers clear {deadline(state.weekly.until)}, not the usual Tuesday.</strong> Every player in the NFL
+          is on waivers until then, so nobody is a free agent
           {ss.cut
             ? ": the ones just cut and the ones nobody had."
             : ", and the players cut to 7 join them at the cut."}{" "}
@@ -377,7 +377,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Waivers",
-    "Everyone starts with $100 FAAB and can earn more on My Team by using the app. Waivers settle at 11:59 PM Mountain: a dropped player gets at least 2 days, and anyone whose team has played clears Wednesday night. Claims are private until they settle.",
+    "Everyone starts with $100 FAAB and can earn more on My Team by using the app. Waivers settle at 11:59 PM Mountain: a dropped player gets at least 2 days, and anyone whose team has played clears Tuesday night. The first waivers are different: every player in the NFL is on waivers until the Thursday after the cut. The highest bid on each player wins him, even if it isn't your first claim; your own claims settle in the order you rank them, so one that wins can leave the next without the FAAB or the spot. A tie goes to whoever is higher on the rolling list, and only the winner of a tie moves to the back. Claims are private until they settle; then every bid shows on Transactions.",
   ],
   [
     "Trades",

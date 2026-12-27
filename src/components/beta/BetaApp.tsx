@@ -83,7 +83,7 @@ const TITLES = {
   players: ["Players", "Free agents join your team right away. Anyone on waivers takes a claim."],
   waivers: [
     "Waivers",
-    "The highest FAAB bid wins, with a rolling priority list for ties. Players whose teams have played clear Wednesday night; a dropped player always gets at least 2 days.",
+    "The highest FAAB bid wins, with a rolling priority list for ties. Players whose teams have played clear Tuesday night (11:59 PM Mountain); a dropped player always gets at least 2 days.",
   ],
   trades: [
     "Trades",
@@ -132,7 +132,7 @@ const SECOND_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
   team: ["My Team", "Your 7 players for the NFL playoffs, or look at any team in the league."],
   waivers: [
     "Waivers",
-    "The highest FAAB bid wins, with a rolling priority list for ties. A dropped player gets at least 2 days; players whose teams have played clear Wednesday night.",
+    "The highest FAAB bid wins, with a rolling priority list for ties. A dropped player gets at least 2 days; players whose teams have played clear Tuesday night (11:59 PM Mountain).",
   ],
   trades: ["Trades", "Players and FAAB can be traded. A trade goes through as soon as it's accepted."],
   matchups: [

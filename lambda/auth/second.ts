@@ -239,7 +239,7 @@ const keepBy = (state: BetaState) =>
   });
 
 /**
- * The waivers after the cut clear on their own night (Thursday), not the usual Wednesday, so everyone hears
+ * The waivers after the cut clear on their own night (Thursday), not the usual Tuesday, so everyone hears
  * about them twice: when they open at the cut, and from 9 AM on the day they clear. Null when it isn't time.
  */
 export function waiverNotes(state: BetaState, now: number): { sent: number; notes: Note[] } | null {
@@ -254,7 +254,7 @@ export function waiverNotes(state: BetaState, now: number): { sent: number; note
       notes: to.map((m) => ({
         to: m,
         title: "Every NFL player is on waivers 📋",
-        body: `Teams are down to 7. Everyone else in the NFL, cut or not, is on waivers until ${when}, not the usual Wednesday. Put in your claims and rank them: the highest bid on each player wins.`,
+        body: `Teams are down to 7. Everyone else in the NFL, cut or not, is on waivers until ${when}, not the usual Tuesday. Put in your claims and rank them: the highest bid on each player wins.`,
         url: "/ss.html#waivers",
       })),
     };

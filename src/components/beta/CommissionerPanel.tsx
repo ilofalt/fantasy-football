@@ -179,21 +179,6 @@ export default function CommissionerPanel() {
         <UndoMoves />
       </Section>
 
-      <Section title="Waivers">
-        <Typography variant="body2" color="textSecondary">
-          Waivers settle on their own at 11:59 PM Mountain, with nobody online. This settles every claim right now
-          instead, whatever day its player clears.
-        </Typography>
-        <Button
-          variant="outlined"
-          disabled={busy}
-          onClick={() => run("process-waivers")}
-          sx={{ alignSelf: "flex-start" }}
-        >
-          Process waivers now
-        </Button>
-      </Section>
-
       <Section title="Settings">
         <FormControlLabel
           control={
