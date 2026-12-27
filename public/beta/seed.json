@@ -140,17 +140,17 @@
      "slot": "RB"
     },
     {
-     "id": "garrett wilson|NYJ",
-     "name": "Garrett Wilson",
-     "pos": "WR",
-     "team": "NYJ",
-     "slot": "WR"
-    },
-    {
      "id": "zay flowers|BAL",
      "name": "Zay Flowers",
      "pos": "WR",
      "team": "BAL",
+     "slot": "WR"
+    },
+    {
+     "id": "garrett wilson|NYJ",
+     "name": "Garrett Wilson",
+     "pos": "WR",
+     "team": "NYJ",
      "slot": "WR"
     },
     {
@@ -161,10 +161,10 @@
      "slot": "TE"
     },
     {
-     "id": "quinshon judkins|CLE",
-     "name": "Quinshon Judkins",
+     "id": "brian robinson|ATL",
+     "name": "Brian Robinson Jr.",
      "pos": "RB",
-     "team": "CLE",
+     "team": "ATL",
      "slot": "W/R/T"
     },
     {
@@ -175,11 +175,25 @@
      "slot": "K"
     },
     {
-     "id": "lions|DET",
-     "name": "Lions",
+     "id": "buccaneers|TB",
+     "name": "Buccaneers",
      "pos": "DEF",
-     "team": "DET",
+     "team": "TB",
      "slot": "DEF"
+    },
+    {
+     "id": "xavier restrepo|TEN",
+     "name": "Xavier Restrepo",
+     "pos": "WR",
+     "team": "TEN",
+     "slot": "BN"
+    },
+    {
+     "id": "quinshon judkins|CLE",
+     "name": "Quinshon Judkins",
+     "pos": "RB",
+     "team": "CLE",
+     "slot": "BN"
     },
     {
      "id": "stefon diggs|WAS",
@@ -196,24 +210,10 @@
      "slot": "BN"
     },
     {
-     "id": "brian robinson|ATL",
-     "name": "Brian Robinson Jr.",
-     "pos": "RB",
-     "team": "ATL",
-     "slot": "BN"
-    },
-    {
-     "id": "xavier restrepo|TEN",
-     "name": "Xavier Restrepo",
-     "pos": "WR",
-     "team": "TEN",
-     "slot": "BN"
-    },
-    {
-     "id": "buccaneers|TB",
-     "name": "Buccaneers",
+     "id": "lions|DET",
+     "name": "Lions",
      "pos": "DEF",
-     "team": "TB",
+     "team": "DET",
      "slot": "BN"
     },
     {
@@ -241,17 +241,17 @@
      "slot": "QB"
     },
     {
-     "id": "chuba hubbard|CAR",
-     "name": "Chuba Hubbard",
-     "pos": "RB",
-     "team": "CAR",
-     "slot": "RB"
-    },
-    {
      "id": "dandre swift|CHI",
      "name": "D'Andre Swift",
      "pos": "RB",
      "team": "CHI",
+     "slot": "RB"
+    },
+    {
+     "id": "chuba hubbard|CAR",
+     "name": "Chuba Hubbard",
+     "pos": "RB",
+     "team": "CAR",
      "slot": "RB"
     },
     {
@@ -262,10 +262,10 @@
      "slot": "WR"
     },
     {
-     "id": "anthony gould|IND",
-     "name": "Anthony Gould",
+     "id": "jaxon smithnjigba|SEA",
+     "name": "Jaxon Smith-Njigba",
      "pos": "WR",
-     "team": "IND",
+     "team": "SEA",
      "slot": "WR"
     },
     {
@@ -276,10 +276,10 @@
      "slot": "TE"
     },
     {
-     "id": "jaxon smithnjigba|SEA",
-     "name": "Jaxon Smith-Njigba",
+     "id": "tre tucker|LV",
+     "name": "Tre Tucker",
      "pos": "WR",
-     "team": "SEA",
+     "team": "LV",
      "slot": "W/R/T"
     },
     {
@@ -297,17 +297,17 @@
      "slot": "DEF"
     },
     {
-     "id": "tre tucker|LV",
-     "name": "Tre Tucker",
-     "pos": "WR",
-     "team": "LV",
-     "slot": "BN"
-    },
-    {
      "id": "aaron jones|MIN",
      "name": "Aaron Jones Sr.",
      "pos": "RB",
      "team": "MIN",
+     "slot": "BN"
+    },
+    {
+     "id": "anthony gould|IND",
+     "name": "Anthony Gould",
+     "pos": "WR",
+     "team": "IND",
      "slot": "BN"
     },
     {
@@ -440,11 +440,18 @@
      "slot": "BN"
     },
     {
+     "id": "austin ekeler|WAS",
+     "name": "Austin Ekeler",
+     "pos": "RB",
+     "team": "WAS",
+     "slot": "BN"
+    },
+    {
      "id": "bucky irving|TB",
      "name": "Bucky Irving",
      "pos": "RB",
      "team": "TB",
-     "slot": "BN"
+     "slot": "IR"
     }
    ]
   },
@@ -478,17 +485,17 @@
      "slot": "RB"
     },
     {
-     "id": "drake london|ATL",
-     "name": "Drake London",
-     "pos": "WR",
-     "team": "ATL",
-     "slot": "WR"
-    },
-    {
      "id": "tee higgins|CIN",
      "name": "Tee Higgins",
      "pos": "WR",
      "team": "CIN",
+     "slot": "WR"
+    },
+    {
+     "id": "elic ayomanor|TEN",
+     "name": "Elic Ayomanor",
+     "pos": "WR",
+     "team": "TEN",
      "slot": "WR"
     },
     {
@@ -513,24 +520,24 @@
      "slot": "K"
     },
     {
-     "id": "commanders|WAS",
-     "name": "Commanders",
+     "id": "panthers|CAR",
+     "name": "Panthers",
      "pos": "DEF",
-     "team": "WAS",
+     "team": "CAR",
      "slot": "DEF"
+    },
+    {
+     "id": "drake london|ATL",
+     "name": "Drake London",
+     "pos": "WR",
+     "team": "ATL",
+     "slot": "BN"
     },
     {
      "id": "samaje perine|CIN",
      "name": "Samaje Perine",
      "pos": "RB",
      "team": "CIN",
-     "slot": "BN"
-    },
-    {
-     "id": "elic ayomanor|TEN",
-     "name": "Elic Ayomanor",
-     "pos": "WR",
-     "team": "TEN",
      "slot": "BN"
     },
     {
@@ -572,17 +579,17 @@
      "slot": "QB"
     },
     {
-     "id": "bijan robinson|ATL",
-     "name": "Bijan Robinson",
-     "pos": "RB",
-     "team": "ATL",
-     "slot": "RB"
-    },
-    {
      "id": "sean tucker|TB",
      "name": "Sean Tucker",
      "pos": "RB",
      "team": "TB",
+     "slot": "RB"
+    },
+    {
+     "id": "justice hill|BAL",
+     "name": "Justice Hill",
+     "pos": "RB",
+     "team": "BAL",
      "slot": "RB"
     },
     {
@@ -607,10 +614,10 @@
      "slot": "TE"
     },
     {
-     "id": "chase brown|CIN",
-     "name": "Chase Brown",
-     "pos": "RB",
-     "team": "CIN",
+     "id": "rashee rice|KC",
+     "name": "Rashee Rice",
+     "pos": "WR",
+     "team": "KC",
      "slot": "W/R/T"
     },
     {
@@ -628,17 +635,17 @@
      "slot": "DEF"
     },
     {
-     "id": "justice hill|BAL",
-     "name": "Justice Hill",
+     "id": "chase brown|CIN",
+     "name": "Chase Brown",
      "pos": "RB",
-     "team": "BAL",
+     "team": "CIN",
      "slot": "BN"
     },
     {
-     "id": "rashee rice|KC",
-     "name": "Rashee Rice",
-     "pos": "WR",
-     "team": "KC",
+     "id": "bijan robinson|ATL",
+     "name": "Bijan Robinson",
+     "pos": "RB",
+     "team": "ATL",
      "slot": "BN"
     },
     {
@@ -830,10 +837,10 @@
      "slot": "TE"
     },
     {
-     "id": "harrison wallace|ARI",
-     "name": "Harrison Wallace III",
-     "pos": "WR",
-     "team": "ARI",
+     "id": "ollie gordon|MIA",
+     "name": "Ollie Gordon II",
+     "pos": "RB",
+     "team": "MIA",
      "slot": "W/R/T"
     },
     {
@@ -851,10 +858,10 @@
      "slot": "DEF"
     },
     {
-     "id": "jacory croskeymerritt|WAS",
-     "name": "Jacory Croskey-Merritt",
-     "pos": "RB",
-     "team": "WAS",
+     "id": "harrison wallace|ARI",
+     "name": "Harrison Wallace III",
+     "pos": "WR",
+     "team": "ARI",
      "slot": "BN"
     },
     {
@@ -872,10 +879,10 @@
      "slot": "BN"
     },
     {
-     "id": "ollie gordon|MIA",
-     "name": "Ollie Gordon II",
-     "pos": "RB",
-     "team": "MIA",
+     "id": "keenan allen|SF",
+     "name": "Keenan Allen",
+     "pos": "WR",
+     "team": "SF",
      "slot": "BN"
     },
     {
@@ -888,7 +895,7 @@
    ]
   },
   "Andrew": {
-   "faab": 75,
+   "faab": 70,
    "record": {
     "w": 5,
     "l": 9,
@@ -917,17 +924,17 @@
      "slot": "RB"
     },
     {
-     "id": "mike evans|SF",
-     "name": "Mike Evans",
-     "pos": "WR",
-     "team": "SF",
-     "slot": "WR"
-    },
-    {
      "id": "ceedee lamb|DAL",
      "name": "CeeDee Lamb",
      "pos": "WR",
      "team": "DAL",
+     "slot": "WR"
+    },
+    {
+     "id": "caleb douglas|MIA",
+     "name": "Caleb Douglas",
+     "pos": "WR",
+     "team": "MIA",
      "slot": "WR"
     },
     {
@@ -945,10 +952,10 @@
      "slot": "W/R/T"
     },
     {
-     "id": "cameron dicker|LAC",
-     "name": "Cameron Dicker",
+     "id": "evan mcpherson|CIN",
+     "name": "Evan McPherson",
      "pos": "K",
-     "team": "LAC",
+     "team": "CIN",
      "slot": "K"
     },
     {
@@ -957,6 +964,13 @@
      "pos": "DEF",
      "team": "BAL",
      "slot": "DEF"
+    },
+    {
+     "id": "mike evans|SF",
+     "name": "Mike Evans",
+     "pos": "WR",
+     "team": "SF",
+     "slot": "BN"
     },
     {
      "id": "denzel boston|CLE",
@@ -973,32 +987,18 @@
      "slot": "BN"
     },
     {
-     "id": "chig okonkwo|WAS",
-     "name": "Chig Okonkwo",
-     "pos": "TE",
-     "team": "WAS",
-     "slot": "BN"
-    },
-    {
-     "id": "romeo doubs|NE",
-     "name": "Romeo Doubs",
-     "pos": "WR",
-     "team": "NE",
-     "slot": "BN"
-    },
-    {
-     "id": "eagles|PHI",
-     "name": "Eagles",
-     "pos": "DEF",
-     "team": "PHI",
-     "slot": "BN"
-    },
-    {
      "id": "jeremiyah love|ARI",
      "name": "Jeremiyah Love",
      "pos": "RB",
      "team": "ARI",
-     "slot": "IR"
+     "slot": "BN"
+    },
+    {
+     "id": "dk metcalf|PIT",
+     "name": "DK Metcalf",
+     "pos": "WR",
+     "team": "PIT",
+     "slot": "BN"
     }
    ]
   },

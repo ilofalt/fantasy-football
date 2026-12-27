@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 16 in progress, after the Christmas games (Dec 25, 2026).
+// Last updated: Week 16 in progress, after the Saturday games (Dec 26, 2026).
 
 export type NewsCategory =
   "Recap" | "Preview" | "Matchup of the Week" | "Awards" | "Waiver Wire" | "Power Rankings" | "Feature";
@@ -28,6 +28,23 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-16-saturday",
+    category: "Recap",
+    title: "Week 16, Saturday: Zachary cuts Ethan's lead to 1.56, and Samaje Perine scores 33.10 on Jonathan's bench",
+    dek: "Tyler Warren caught a touchdown, the Vikings defense had four sacks for Ethan, Joe Burrow threw four touchdowns on 117 yards, and Andrew spent $5 of his FAAB on a receiver he then benched.",
+    date: "2026-12-26",
+    paragraphs: [
+      "In the semifinals, Ethan leads Zachary 60.76 to 59.20. Zachary got 26.50 on Saturday: Tyler Warren caught 83 yards and a touchdown (16.30), Will Reichard had 6.50, and Jordan Addison had 3.70. He also left Antonio Williams (17.80: 103 yards and a touchdown) and Jayden Daniels (13.92) on his bench, so it could have been a lead. Ethan's only starter on Saturday was the Vikings defense: four sacks and a blocked kick, 8.50. He had benched Anthony Gould (9.14) for Tre Tucker, who plays Sunday, and Aaron Jones Sr. scored 11.00 on his bench too. Ethan still projects to win, 126.38 to 115.40, with Cam Ward, Chuba Hubbard, and Sam LaPorta left. Ethan is a 1.56-point favorite in a game that's going to come down to Sunday night, like a man who walked into the casino with nothing and is up two chips he borrowed from you.",
+      "Matthew and Nicholas had nobody starting on Saturday, so it's still Matthew 28.64, Nicholas 13.20, and the projections still say Nicholas, 120.59 to 97.37. Rachaad White scored 6.10 on Matthew's bench, and Stefon Diggs scored 1.20 on Nick's. Matthew has spent the whole season looking for someone to settle down with, and on Sunday he needs Kenneth Walker III and Jahmyr Gibbs to commit.",
+      "For 5th place, Jonathan leads lanny 60.68 to 24.20. Joe Burrow threw four touchdowns on 117 yards (21.48), and Tee Higgins turned three yards into a touchdown (6.80). Then there's Samaje Perine: 137 rushing yards and two touchdowns, 33.10, the best score of the day, on Jonathan's bench. Jonathan only deadlifts and has never once worked on his bench, and his bench put up 33.10 without him. He also dropped the Commanders defense for the Panthers before kickoff, and the Commanders scored 6.50. lanny had nobody playing and took Chase Brown, who didn't play, out of his lineup, which is the best move he's made all month. Yahoo also gave the Broncos defense another half point, so lanny is at 24.20. Jonathan projects to win, 117.96 to 96.89. lanny took the news with a long, quiet pull off the vape.",
+      "In the Toilet Bowl, where the loser moves on, Chris leads Noah 47.40 to 43.54. Kirk Cousins threw for 231 yards with an interception and ran for a touchdown (14.84), and Justin Jefferson had 59 yards (7.90). Jonathan Taylor ran for a touchdown for Chris (14.00). Yahoo also took half a point back from DJ Moore's Christmas game (12.00 now), and Chris, who doesn't complain, would like a word with Yahoo, the league office, and his congressman. Chris projects to win, 103.65 to 88.90, which would send Noah to the last-place game. Noah's brother is in the semifinals. Noah is in a dynasty league in his head.",
+      "Daniel is up on Andrew, 42.00 to 38.56. Ja'Marr Chase caught a touchdown (10.50), and T.J. Hockenson had 54 yards and a lost fumble (4.40). Danny says there's a peptide for ball security, and it's $40 a vial. Evan McPherson, the kicker Andrew picked up on Christmas, made 91 yards of field goals and five extra points (14.10). Overnight, Andrew also put $5 on DK Metcalf, dropped Cameron Dicker, and then put Metcalf on his bench. He has $70 of FAAB left, and he bets it like he plays blackjack. The projections have Andrew winning, 106.47 to 95.02, so the one sending Daniel toward last place is Andrew.",
+      "For 7th place, Raymond still leads Isaiah 39.44 to 28.30. Nobody either of them started played on Saturday, and Jordan Mason scored 9.00 on Ray's bench. Isaiah projects to win, 112.00 to 102.53. Ray has taken up running, and when Isaiah's lineup kicks off on Sunday, Ray will be leaving early. Isaiah has no job and plenty of time to watch it happen. Fuck Ray.",
+    ],
+    outro:
+      "Sunday: the early games kick off at 11:00 AM, Titans-Raiders is at 2:05 PM, 49ers-Chiefs at 2:25 PM, and Jaguars-Cowboys at 6:20 PM (Mountain). Giants-Lions is Monday at 6:15 PM, with Jahmyr Gibbs, Jameson Williams, and Cam Skattebo. Any Bengal, Colt, Commander, or Viking nobody owns is on waivers until Tuesday at 11:59 PM, so Anthony Richardson Sr. is a claim, not a pickup.",
+  },
   {
     id: "week-16-christmas",
     category: "Recap",
