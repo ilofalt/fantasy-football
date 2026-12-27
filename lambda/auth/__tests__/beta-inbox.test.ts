@@ -6,6 +6,7 @@
 import seed from "../../../public/beta/seed.json";
 import { ACTIVE_SIZE, type BetaSeed, type BetaState } from "../../../src/lib/beta/types";
 import { inboxFor } from "../../../src/lib/inbox";
+import { viewFor } from "../../../src/lib/beta/engine";
 import { betaAction } from "../beta";
 import { createMemoryStore } from "../memory";
 import type { AuthStore } from "../core";
@@ -67,9 +68,24 @@ test("a waiver win names whose claims it beat, and their inboxes say so", async 
 
   const won = (await state()).log.find((l) => l.kind === "waiver" && l.text.startsWith("Jonathan won"))!;
   expect(won.losers).toEqual(["Chris"]);
+  // Everyone's bid shows on the win.
+  expect(won.bids).toEqual([
+    { manager: "Jonathan", bid: 7 },
+    { manager: "Chris", bid: 3 },
+  ]);
   const now = Date.now();
-  expect(inboxFor("Chris", { state: await state(), now }).map((i) => i.text)).toContain(
-    `Jonathan outbid you for ${dropped.name} (${dropped.pos} · ${dropped.team}): $7.`,
-  );
-  expect(inboxFor("Jonathan", { state: await state(), now })[0].text).toMatch(/^You won /);
+  // One item for the run, with how each claim went.
+  const chris = inboxFor("Chris", { state: await state(), now }).find((i) => i.key.startsWith("waiver-run:"))!;
+  expect(chris.text).toBe("Your waiver claim didn't go through.");
+  expect(chris.lines).toEqual([
+    {
+      outcome: "lost",
+      text: `${dropped.name} (${dropped.pos} · ${dropped.team}): Jonathan got him for $7. You bid $3.`,
+    },
+  ]);
+  const jonathan = inboxFor("Jonathan", { state: await state(), now })[0];
+  expect(jonathan.text).toBe(`Waivers cleared: you got ${dropped.name}.`);
+  expect(jonathan.lines?.[0]).toMatchObject({ outcome: "won" });
+  // Nobody else sees your report.
+  expect(Object.keys(viewFor(await state(), "Chris").waiverRuns ?? {})).toEqual(["Chris"]);
 });

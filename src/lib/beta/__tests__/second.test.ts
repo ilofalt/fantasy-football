@@ -21,6 +21,7 @@ import { BONUSES, bracketByes, eliminated, fitLineup, LAST_ROUND, overBy, rulesO
 import { advanceSecond, finalizeRound, newSecondSeason, payAll, payMoves, rollOver, type SecondSeed } from "../second";
 import { seasonSchedule } from "../schedule";
 import type { BetaPlayer, BetaState, Pos, RosterEntry } from "../types";
+import { inboxFor } from "@/lib/inbox";
 
 const START = Date.UTC(2027, 0, 5, 20);
 // 11:59 PM Mountain on Tuesday, Jan 12: two days after the NFL's last regular-season game.
@@ -832,7 +833,9 @@ describe("the waivers after the cut", () => {
     expect(ownerOf(first, bench.id)).toBe("Al");
     expect(ownerOf(first, nobodyHad.id)).toBe("Bo");
     expect(first.teams.Al.faab).toBe(bonus);
-    expect(first.log.some((l) => l.text === "Al's claim for Nobody Had failed: not enough FAAB.")).toBe(true);
+    expect(first.log.map((l) => l.text)).toContain(
+      `Al's claim for Nobody Had failed: not enough FAAB: $${faab} bid, $0 left after you won Bo Bench.`,
+    );
 
     // The other way round, he gets the other one.
     const flipped = advanceSecond(ok(reorderClaims(s, "Al", ["a2", "a1"])), CLEAR + 1);
@@ -927,5 +930,74 @@ describe("claims before the cut", () => {
       ["b1", "Bo", "Nobody Had", id("Bo Wra", "TB"), 0],
     ]);
     expect(rolled.weekly).toMatchObject({ all: true, until: CLEAR });
+  });
+});
+
+describe("what waivers say when they clear", () => {
+  test("winning one defense fails the next claim that drops the same one, and everyone hears how each claim went", () => {
+    let s = cut();
+    s = { ...s, teams: { ...s.teams, Bo: { ...s.teams.Bo, faab: 60 } } };
+    const patriots = p("Patriots", "DEF", "NE");
+    const bengals = p("Bengals", "DEF", "CIN");
+    const wideOpen = p("Wide Open", "WR", "KC");
+    const claim = (m: string, player: BetaPlayer, bid: number, drop: string, key: string) => {
+      s = ok(addPlayer(s, m, { player, bid, dropId: drop }, CUT + HOUR, key));
+    };
+    claim("Al", patriots, 5, id("Al Def", "BUF"), "a1");
+    claim("Al", bengals, 0, id("Al Def", "BUF"), "a2");
+    claim("Bo", wideOpen, 50, id("Bo Wra", "TB"), "b1");
+    // Bo's higher bid on the Patriots fails: his first claim leaves him $10.
+    claim("Bo", patriots, 40, id("Bo Def", "SF"), "b2");
+    s = advanceSecond(s, CLEAR + 1);
+
+    expect(ownerOf(s, patriots.id)).toBe("Al");
+    expect(ownerOf(s, bengals.id)).toBeNull();
+    expect(ownerOf(s, wideOpen.id)).toBe("Bo");
+    expect(s.teams.Al.roster.filter((r) => r.pos === "DEF").map((r) => r.name)).toEqual(["Patriots"]);
+
+    // Al's report, in the order he ranked his claims.
+    expect(s.waiverRuns!.Al[0].results).toEqual([
+      { player: patriots, bid: 5, outcome: "won", dropped: "Al Def" },
+      { player: bengals, bid: 0, outcome: "failed", why: "you already dropped Al Def when you won Patriots" },
+    ]);
+    expect(s.waiverRuns!.Bo[0].results).toEqual([
+      { player: wideOpen, bid: 50, outcome: "won", dropped: "Bo Wra" },
+      {
+        player: patriots,
+        bid: 40,
+        outcome: "failed",
+        why: "not enough FAAB: $40 bid, $10 left after you won Wide Open",
+      },
+    ]);
+
+    // Transactions: who got him, and every bid, the failed one included.
+    const win = s.log.find((l) => l.text.startsWith("Al won Patriots"))!;
+    expect(win.bids).toEqual([
+      { manager: "Al", bid: 5 },
+      { manager: "Bo", bid: 40, why: "not enough FAAB: $40 bid, $10 left after you won Wide Open" },
+    ]);
+
+    // The inbox: one item for the run.
+    const item = inboxFor("Al", { state: s, now: CLEAR + 2 }).find((i) => i.key.startsWith("waiver-run:"))!;
+    expect(item.text).toBe("Waivers cleared: you got Patriots. 1 other claim didn't go through.");
+    expect(item.lines).toEqual([
+      { outcome: "won", text: "Patriots (DEF · NE) for $5, dropping Al Def" },
+      {
+        outcome: "failed",
+        text: "Bengals (DEF · CIN), $0: failed. You already dropped Al Def when you won Patriots.",
+      },
+    ]);
+  });
+
+  test("losing to a better bid says who got him and for how much", () => {
+    let s = cut();
+    const guy = p("Wanted Man", "RB", "KC");
+    s = ok(addPlayer(s, "Al", { player: guy, bid: 4, dropId: id("Al Rba", "DEN") }, CUT + HOUR, "a"));
+    s = ok(addPlayer(s, "Bo", { player: guy, bid: 9, dropId: id("Bo Rba", "PHI") }, CUT + HOUR, "b"));
+    s = advanceSecond(s, CLEAR + 1);
+    expect(s.waiverRuns!.Al[0].results).toEqual([{ player: guy, bid: 4, outcome: "lost", why: "Bo got him for $9" }]);
+    expect(inboxFor("Al", { state: s, now: CLEAR + 2 })[0].lines).toEqual([
+      { outcome: "lost", text: "Wanted Man (RB · KC): Bo got him for $9. You bid $4." },
+    ]);
   });
 });

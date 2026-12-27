@@ -13,6 +13,9 @@ import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
 import CasinoOutlinedIcon from "@mui/icons-material/CasinoOutlined";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import { usePrefs } from "@/components/PrefsProvider";
 import { useBets } from "@/lib/bets/store";
 import { inboxFor, INBOX_DAYS, unreadOf } from "@/lib/inbox";
@@ -24,6 +27,12 @@ import { when } from "./TradeSummary";
 // plus anything new since you last opened it (saved with your settings, so it's the same on every device).
 
 const ICONS = { trade: SwapHorizIcon, waiver: PersonAddAltIcon, bet: CasinoOutlinedIcon };
+/** A waiver run's claims: won, lost to a better bid, or failed (and why). */
+const OUTCOME = {
+  won: { Icon: CheckCircleIcon, color: "success.main", label: "Won" },
+  lost: { Icon: CancelOutlinedIcon, color: "text.secondary", label: "Lost" },
+  failed: { Icon: ErrorOutlineIcon, color: "warning.main", label: "Failed" },
+} as const;
 
 export function useInbox() {
   const { me, state, league, second } = useBeta();
@@ -121,6 +130,27 @@ export default function Inbox() {
                       <Typography variant="body2" sx={{ fontWeight: fresh ? 600 : 400, overflowWrap: "anywhere" }}>
                         {i.text}
                       </Typography>
+                      {i.lines && i.lines.length > 0 && (
+                        <Stack component="ul" spacing={0.25} sx={{ listStyle: "none", p: 0, m: 0, my: 0.5 }}>
+                          {i.lines.map((l, n) => {
+                            const { Icon: Mark, color, label } = OUTCOME[l.outcome];
+                            return (
+                              <Stack
+                                component="li"
+                                key={n}
+                                direction="row"
+                                spacing={0.75}
+                                sx={{ alignItems: "flex-start" }}
+                              >
+                                <Mark aria-label={label} sx={{ fontSize: 16, mt: "2px", color, flexShrink: 0 }} />
+                                <Typography variant="caption" sx={{ lineHeight: 1.4, overflowWrap: "anywhere" }}>
+                                  {l.text}
+                                </Typography>
+                              </Stack>
+                            );
+                          })}
+                        </Stack>
+                      )}
                       <Typography
                         variant="caption"
                         color={i.action ? "error" : "textSecondary"}

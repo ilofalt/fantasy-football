@@ -123,6 +123,25 @@ export interface LogEntry {
   undone?: true;
   /** A waiver win: the managers whose claims on the same player lost to it (for their inboxes). */
   losers?: string[];
+  /** A waiver win: every claim on the player, the winner's first and the rest highest first; `why` for one that failed. */
+  bids?: { manager: string; bid: number; why?: string }[];
+}
+
+/** How one of a manager's claims went when waivers settled. */
+export interface ClaimResult {
+  player: BetaPlayer;
+  bid: number;
+  outcome: "won" | "lost" | "failed";
+  /** Lost: who got him and for how much. Failed: why. */
+  why?: string;
+  /** Won: who he dropped for him. */
+  dropped?: string;
+}
+
+/** One manager's claims from one waiver run, in the order he ranked them. Private to him. */
+export interface WaiverRun {
+  at: number;
+  results: ClaimResult[];
 }
 
 export interface MoveUndo {
@@ -240,6 +259,8 @@ export interface BetaState {
   week: number;
   settings: BetaSettings;
   teams: Record<string, BetaTeam>;
+  /** Each manager's last few waiver runs, newest first: what he won, lost and why claims failed. Private. */
+  waiverRuns?: Record<string, WaiverRun[]>;
   /** Dropped players, claimable by waiver until `until` (epoch ms). */
   onWaivers: Record<string, { player: BetaPlayer; until: number }>;
   /** Everyone who has played this week and isn't on a team, on waivers until Wednesday night. */

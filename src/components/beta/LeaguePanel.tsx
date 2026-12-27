@@ -289,6 +289,24 @@ export function TransactionList({
               <MoveText text={l.text} />
               {l.undone && " (undone)"}
             </Typography>
+            {/* A waiver win: everyone who bid on him, and why a bid that failed did. */}
+            {l.bids && l.bids.length > 1 && (
+              <Typography
+                variant="caption"
+                component="div"
+                color="textSecondary"
+                sx={{ lineHeight: 1.4, mt: 0.25, overflowWrap: "anywhere" }}
+              >
+                Bids:{" "}
+                {l.bids.map((b, n) => (
+                  <Box component="span" key={n} sx={n === 0 ? { color: "success.main", fontWeight: 700 } : undefined}>
+                    {n > 0 && " · "}
+                    {b.manager} ${b.bid}
+                    {n === 0 ? " (won)" : b.why ? ` (failed: ${b.why})` : ""}
+                  </Box>
+                ))}
+              </Typography>
+            )}
             {/* The date sits tight under the line, small, so a phone shows more moves at once. */}
             <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.4 }}>
               {dateOnly ? day(l.at) : when(l.at)}

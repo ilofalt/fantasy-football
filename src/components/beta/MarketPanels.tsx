@@ -40,8 +40,6 @@ import {
 import { addsClosed, eliminated, keeping, posTeam, rulesOf, weekName } from "@/lib/beta/rules";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
-import { TransactionList } from "./LeaguePanel";
-import { yahooActivity } from "@/lib/beta/yahoo";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
 import { InjuryTag } from "./PlayerNews";
 import PlayerGrid, { useStatValue, type SortDir } from "./PlayerGrid";
@@ -514,13 +512,6 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   const myPriority = state.waiverPriority.indexOf(me) + 1;
   const maxFaab = Math.max(1, ...Object.values(state.teams).map((t) => t.faab));
   const bidOn = (id: string) => mine.find((c) => c.player.id === id);
-  const recent = state.log
-    .filter(
-      (l) =>
-        (l.kind === "add" || l.kind === "drop" || l.kind === "waiver" || l.kind === "trade") &&
-        !l.text.includes("failed"),
-    )
-    .slice(0, 25);
 
   return (
     <Stack spacing={1.5}>
@@ -764,40 +755,6 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                 })}
               </TableBody>
             </DenseTable>
-          </Section>
-
-          <Section title="Recent transactions">
-            <Box sx={{ maxHeight: 360, overflowY: "auto" }}>
-              <TransactionList
-                entries={recent}
-                empty={state.ss ? "Nothing yet." : "Nothing yet in the beta."}
-                reactable
-              />
-            </Box>
-            <Box
-              sx={{
-                px: { xs: 1.5, sm: 2 },
-                py: 0.5,
-                bgcolor: "action.hover",
-                borderTop: 1,
-                borderBottom: 1,
-                borderColor: "divider",
-              }}
-            >
-              <Typography
-                sx={{
-                  fontWeight: 700,
-                  fontSize: { xs: "0.75rem", sm: "0.78rem" },
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                }}
-              >
-                Earlier this season (Yahoo)
-              </Typography>
-            </Box>
-            <Box sx={{ maxHeight: 280, overflowY: "auto" }}>
-              <TransactionList entries={yahooActivity().slice(0, 25)} dateOnly />
-            </Box>
           </Section>
         </Stack>
       </Box>

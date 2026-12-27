@@ -100,8 +100,8 @@ const TITLES = {
   ],
   bracket: ["Playoffs & Toilet Bowl", "The postseason brackets, filled in as the games are played."],
   activity: [
-    "Activity",
-    "Every add, drop, settled waiver, trade and lineup change in the beta. Claims stay private until they settle.",
+    "Transactions",
+    "Every add, drop, settled waiver (with everyone's bids), trade and lineup change in the beta. Claims stay private until they settle.",
   ],
   rules: ["League Rules", "The beta follows the league's own settings."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
@@ -117,13 +117,13 @@ const TITLES = {
 const LEAGUE_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
   team: ["My Team", "Your lineup with live points, or anyone else's in the league."],
   players: ["Players", "Every NFL player's stats and projections, and whose team he's on. Adds are made on Yahoo."],
-  waivers: ["Waivers", "The season's pickups and drops, and everyone's FAAB. Claims are made on Yahoo."],
+  waivers: ["Waivers", "Everyone's FAAB. Claims are made on Yahoo; every pickup and drop is on Transactions."],
   trades: ["Trades", "The season's trades. New ones are made on Yahoo."],
   matchups: [
     "Matchups",
     "Each week's games, Week 1 through 17. Live points come from ESPN; Yahoo's scores are final. Open any game to see both lineups.",
   ],
-  activity: ["Activity", "The season's trades, pickups and drops on Yahoo."],
+  activity: ["Transactions", "The season's trades, pickups and drops on Yahoo."],
   rules: ["League Rules", "The league's settings on Yahoo, plus the house rules."],
   commissioner: ["Commissioner", ""],
 };
@@ -143,8 +143,8 @@ const SECOND_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
   standings: ["Standings", "Who's still in, and how far everyone else got."],
   bracket: ["Bracket", "All 12 managers, drawn at random. Lose and your whole team goes to waivers."],
   activity: [
-    "Activity",
-    "Every add, drop, settled waiver and trade in Second Season. Claims stay private until they settle.",
+    "Transactions",
+    "Every add, drop, settled waiver (with everyone's bids) and trade in Second Season. Claims stay private until they settle.",
   ],
   rules: ["Rules", "How Second Season works."],
   commissioner: ["Commissioner", "Run Second Season: rosters, waivers, points and settings."],
@@ -187,6 +187,7 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
     return { tab: anchor === "points-race" || anchor === "standings" ? "standings" : "bracket", anchor: null };
   if (anchor && tab === "trades") return { tab: "tradetracker", anchor };
   if (anchor && tab === "waivers") return { tab: "waiverwire", anchor };
+  if (tab === "transactions") return { tab: "activity", anchor: null };
   // Power Rankings moved onto the Standings page.
   if (tab === "power") return { tab: "standings", anchor: "power-rankings" };
   return isTab(tab) ? { tab, anchor } : null;
@@ -221,24 +222,17 @@ const CLUBHOUSE: readonly HubTile[] = [
   { id: "history", label: "History Corner", blurb: "Every season, best and worst" },
   { id: "suggestions", label: "Suggestion Box", blurb: "Straight to the commissioner" },
 ];
-const OFFICE: readonly HubTile[] = [
-  { id: "activity", label: "Activity", blurb: "Every move in the beta" },
-  { id: "rules", label: "League Rules", blurb: "The league's settings" },
-];
-const LEAGUE_OFFICE: readonly HubTile[] = OFFICE.map((t) =>
-  t.id === "activity" ? { ...t, blurb: "Every trade and big pickup" } : t,
-);
-const SECOND_OFFICE: readonly HubTile[] = [
-  { id: "activity", label: "Activity", blurb: "Every move in Second Season" },
-  { id: "rules", label: "Rules", blurb: "How it works" },
-];
+// Transactions (every move) is under Players now, with Waivers and Trades.
+const OFFICE: readonly HubTile[] = [{ id: "rules", label: "League Rules", blurb: "The league's settings" }];
+const LEAGUE_OFFICE: readonly HubTile[] = OFFICE;
+const SECOND_OFFICE: readonly HubTile[] = [{ id: "rules", label: "Rules", blurb: "How it works" }];
 const LEAGUE_COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Usage and password resets" };
 const COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Run the beta" };
 
 const sectionsFor = (commish: boolean, second: boolean): readonly NavItem[] => [
   { id: "team", label: "My Team", tabs: ["team"] },
-  // Every move you can make: adds, waiver claims and trades.
-  { id: "players", label: "Players", tabs: ["players", "waivers", "trades"] },
+  // Every move you can make (adds, waiver claims and trades), and every one that's been made.
+  { id: "players", label: "Players", tabs: ["players", "waivers", "trades", "activity"] },
   {
     id: "matchups",
     label: "Matchups",

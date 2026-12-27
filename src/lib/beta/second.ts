@@ -18,6 +18,7 @@ import {
   partiesOf,
   processTrades,
   processWaivers,
+  recordRuns,
   putOnWaivers,
   type Result,
   round2,
@@ -488,6 +489,14 @@ function offTheMarket(s: BetaState, now: number): BetaState {
   const dead = s.claims.filter((c) => eliminated(s, c.player));
   for (const c of dead)
     log(s, "waiver", `${c.manager}'s claim for ${c.player.name} failed: his team is out of the playoffs.`, now);
+  recordRuns(
+    s,
+    now,
+    dead.map((c) => ({
+      claim: c,
+      result: { player: c.player, bid: c.bid, outcome: "failed" as const, why: "his team is out of the playoffs" },
+    })),
+  );
   s.claims = s.claims.filter((c) => !eliminated(s, c.player));
   return payAll(
     s,

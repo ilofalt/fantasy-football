@@ -11,6 +11,7 @@ import {
   type BetaTrade,
   type TradeMessage,
   type Claim,
+  type ClaimResult,
   type Game,
   type LogEntry,
   type RosterEntry,
@@ -516,6 +517,24 @@ function claimOrder(state: BetaState, claims: Claim[]): Claim[] {
   return [...claims].sort((a, b) => b.bid - a.bid || rank(a.manager) - rank(b.manager) || a.createdAt - b.createdAt);
 }
 
+/** How many waiver runs each manager's report keeps. */
+const RUNS_KEPT = 10;
+
+/** Saves each manager's results from a waiver run, in the order he ranked his claims. */
+export function recordRuns(s: BetaState, at: number, done: { claim: Claim; result: ClaimResult }[]) {
+  const by = new Map<string, { claim: Claim; result: ClaimResult }[]>();
+  for (const d of done) by.set(d.claim.manager, [...(by.get(d.claim.manager) ?? []), d]);
+  for (const [m, list] of by) {
+    const results = list
+      .sort((a, b) => (a.claim.priority ?? a.claim.createdAt) - (b.claim.priority ?? b.claim.createdAt))
+      .map((d) => d.result);
+    const runs = ((s.waiverRuns ??= {})[m] ??= []);
+    if (runs[0]?.at === at) runs[0].results.push(...results);
+    else runs.unshift({ at, results });
+    runs.splice(RUNS_KEPT);
+  }
+}
+
 /**
  * Second Season: the highest bid on a player wins him, even when it's not its manager's first claim. That
  * claim waits (and the player with it) until the manager's higher-ranked claims are settled, so his order
@@ -563,6 +582,18 @@ export function processWaivers(
   for (const w of dueDrops) delete s.onWaivers[w.player.id];
   if (weeklyDone) delete s.weekly;
 
+  // How each claim went, for its manager's report: won, lost (to whom) or failed (why).
+  const results = new Map<Claim, ClaimResult>();
+  // Claims that failed, by player: a win shows them with the other bids.
+  const failedOn: Record<string, { manager: string; bid: number; why: string }[]> = {};
+  // This run's wins and drops by manager, to say why a later claim of his doesn't fit.
+  const wonBy: Record<string, string[]> = {};
+  const droppedFor: Record<string, { name: string; for: string }> = {};
+  const nameOf = (m: string, id: string) =>
+    state.teams[m]?.roster.find((r) => r.id === id)?.name ??
+    state.onWaivers[id]?.player.name ??
+    "the player you were dropping";
+
   while (queue.length) {
     // A team's claims go in the order it set: its first one has to be settled before its next is looked at.
     const first = new Map<string, number>();
@@ -572,18 +603,39 @@ export function processWaivers(
     queue = queue.filter((x) => x.id !== c.id);
     const player = c.player;
     const team = s.teams[c.manager];
-    if (!team || ownerOf(s, player.id)) continue;
-    const failed = (why: string) => log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: ${why}`, now);
+    if (!team) continue;
+    const failed = (why: string) => {
+      log(s, "waiver", `${c.manager}'s claim for ${player.name} failed: ${why}`, now);
+      results.set(c, { player, bid: c.bid, outcome: "failed", why: why.replace(/\.$/, "") });
+      (failedOn[player.id] ??= []).push({ manager: c.manager, bid: c.bid, why: why.replace(/\.$/, "") });
+    };
+    const owner = ownerOf(s, player.id);
+    if (owner) {
+      failed(`he's already on ${owner === c.manager ? "your" : `${owner}'s`} team.`);
+      continue;
+    }
     // Second Season: his team lost before the claim settled.
     if (eliminated(s, player)) {
       failed("his team is out of the playoffs.");
       continue;
     }
+    const mine = wonBy[c.manager] ?? [];
     if (c.bid > team.faab) {
-      failed("not enough FAAB.");
+      failed(
+        `not enough FAAB: $${c.bid} bid, $${team.faab} left${mine.length ? ` after you won ${mine.join(" and ")}` : ""}.`,
+      );
       continue;
     }
     const drop = c.dropId ? team.roster.find((r) => r.id === c.dropId) : undefined;
+    if (c.dropId && !drop) {
+      const gone = droppedFor[`${c.manager}|${c.dropId}`];
+      failed(
+        gone
+          ? `you already dropped ${gone.name} when you won ${gone.for}.`
+          : `${nameOf(c.manager, c.dropId)} isn't on your team anymore.`,
+      );
+      continue;
+    }
     if (drop && isLocked(drop, started)) {
       failed(`${drop.name}'s game has started, so he can't be dropped.`);
       continue;
@@ -599,7 +651,13 @@ export function processWaivers(
     const ir = c.toIr && (!isOut || isOut(player));
     if (!put(s, team, player, { ir, parkOnly: started.has(player.team) })) {
       if (dropped) team.roster.push(dropped);
-      failed("no roster spot.");
+      failed(
+        mine.length
+          ? `no spot for him after you won ${mine.join(" and ")}${dropped ? "" : ". Pick someone to drop"}.`
+          : dropped
+            ? `dropping ${dropped.name} doesn't open a spot he can play.`
+            : "no roster spot. Pick someone to drop.",
+      );
       continue;
     }
     team.faab -= c.bid;
@@ -613,13 +671,37 @@ export function processWaivers(
       now,
     );
     won.undo = diffMove(before, s.teams);
-    const losers = [
-      ...new Set(queue.filter((x) => x.player.id === player.id && x.manager !== c.manager).map((x) => x.manager)),
-    ];
+    results.set(c, { player, bid: c.bid, outcome: "won", ...(dropped ? { dropped: dropped.name } : {}) });
+    (wonBy[c.manager] ??= []).push(player.name);
+    if (dropped) droppedFor[`${c.manager}|${dropped.id}`] = { name: dropped.name, for: player.name };
+    const beaten = queue.filter((x) => x.player.id === player.id);
+    const losers = [...new Set(beaten.filter((x) => x.manager !== c.manager).map((x) => x.manager))];
     if (losers.length) won.losers = losers;
+    // Every claim on him: the winner's, the ones that lost to it, and any that failed first (a higher bid without the FAAB, say).
+    won.bids = [
+      { manager: c.manager, bid: c.bid },
+      ...[...beaten.map((x) => ({ manager: x.manager, bid: x.bid })), ...(failedOn[player.id] ?? [])].sort(
+        (a, b) => b.bid - a.bid,
+      ),
+    ];
     // Everyone else's claim on him lost.
+    for (const x of beaten)
+      results.set(x, {
+        player,
+        bid: x.bid,
+        outcome: "lost",
+        why:
+          x.manager === c.manager
+            ? `you already won him`
+            : `${c.manager} got him for $${c.bid}${x.bid === c.bid ? " (same bid: ahead of you on the waiver priority list)" : ""}`,
+      });
     queue = queue.filter((x) => x.player.id !== player.id);
   }
+  recordRuns(
+    s,
+    now,
+    [...results].map(([c, r]) => ({ claim: c, result: r })),
+  );
 
   for (const { player } of dueDrops)
     if (!ownerOf(s, player.id) && waiverUntil(s, player, now) === null && !eliminated(s, player))
@@ -1932,6 +2014,8 @@ export function viewFor(state: BetaState, manager: string): BetaState {
   return {
     ...state,
     claims: state.claims.filter((c) => c.manager === manager),
+    // Your own waiver report only.
+    waiverRuns: state.waiverRuns?.[manager] ? { [manager]: state.waiverRuns[manager] } : undefined,
     log: state.log.filter((l) => l.kind !== "claim"),
     // A trade's thread is between its teams (the commissioner included only when in it).
     trades: state.trades.map((t) =>

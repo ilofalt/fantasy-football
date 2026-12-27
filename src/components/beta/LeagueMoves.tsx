@@ -28,7 +28,6 @@ const grid = {
 
 export function LeagueWaivers({ me, state }: { me: string; state: BetaState }) {
   const teams = Object.values(state.teams).sort((a, b) => b.faab - a.faab || a.manager.localeCompare(b.manager));
-  const moves = yahooActivity(state.season).filter((l) => l.kind !== "trade");
   return (
     <Stack spacing={1.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
@@ -40,12 +39,6 @@ export function LeagueWaivers({ me, state }: { me: string; state: BetaState }) {
         </YahooLock>
       </Stack>
       <Box sx={grid}>
-        <Section title="Pickups and drops" meta="The notable ones">
-          <TransactionList entries={moves.slice(0, 40)} dateOnly />
-          <Note>
-            From Yahoo, added in the weekly update. The write-ups are on <Link href="#waiverwire">Waiver Wire</Link>.
-          </Note>
-        </Section>
         <Section title="FAAB left">
           <DenseTable>
             <TableBody>
@@ -58,6 +51,14 @@ export function LeagueWaivers({ me, state }: { me: string; state: BetaState }) {
             </TableBody>
           </DenseTable>
           <Note>As of {FAAB_UPDATED}.</Note>
+        </Section>
+        <Section title="Pickups and drops">
+          <SectionBody>
+            <Typography variant="body2" sx={{ fontSize: bodyText }}>
+              Every pickup, drop and trade is on <Link href="#activity">Transactions</Link>. The write-ups are on{" "}
+              <Link href="#waiverwire">Waiver Wire</Link>.
+            </Typography>
+          </SectionBody>
         </Section>
       </Box>
     </Stack>

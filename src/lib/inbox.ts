@@ -1,5 +1,5 @@
 import { partiesOf, threadOf, waitingOn } from "./beta/engine";
-import type { BetaState, BetaTrade } from "./beta/types";
+import type { BetaState, BetaTrade, ClaimResult, WaiverRun } from "./beta/types";
 import { sidesOf } from "./bets/kinds";
 import { isPush, responderOf, type Bet } from "./bets/types";
 
@@ -16,6 +16,8 @@ export interface InboxItem {
   action?: boolean;
   /** The page it opens. */
   tab: "trades" | "waivers" | "activity" | "sportsbook";
+  /** A waiver run: each of your claims and how it went, in the order you ranked them. */
+  lines?: { outcome: ClaimResult["outcome"]; text: string }[];
 }
 
 /** How far back the inbox looks. */
@@ -79,10 +81,40 @@ function tradeItems(state: BetaState, me: string): InboxItem[] {
   return out;
 }
 
+/** "Patriots (DEF · NE) for $5, dropping Chargers" / "Bengals ($0): failed. You already dropped…" */
+export function resultLine(r: ClaimResult): string {
+  const who = `${r.player.name} (${r.player.pos} · ${r.player.team})`;
+  if (r.outcome === "won") return `${who} for $${r.bid}${r.dropped ? `, dropping ${r.dropped}` : ""}`;
+  if (r.outcome === "lost") return `${who}: ${r.why ?? "someone else got him"}. You bid $${r.bid}.`;
+  return `${who}, $${r.bid}: failed. ${r.why ? r.why[0].toUpperCase() + r.why.slice(1) : "It didn't go through"}.`;
+}
+
+/** The headline for a waiver run. */
+export function runText(run: WaiverRun): string {
+  const won = run.results.filter((r) => r.outcome === "won").map((r) => r.player.name);
+  const n = run.results.length;
+  const rest = n - won.length;
+  if (won.length)
+    return `Waivers cleared: you got ${won.join(" and ")}.${rest ? ` ${rest} other claim${rest === 1 ? "" : "s"} didn't go through.` : ""}`;
+  return n === 1 ? "Your waiver claim didn't go through." : `Waivers cleared: none of your ${n} claims went through.`;
+}
+
 function waiverItems(state: BetaState, me: string): InboxItem[] {
   const out: InboxItem[] = [];
+  const runs = state.waiverRuns?.[me] ?? [];
+  for (const run of runs)
+    out.push({
+      key: `waiver-run:${run.at}`,
+      at: run.at,
+      kind: "waiver",
+      tab: "activity",
+      text: runText(run),
+      lines: run.results.map((r) => ({ outcome: r.outcome, text: resultLine(r) })),
+    });
+  // Older results, from before the reports: one line each.
+  const reported = new Set(runs.map((r) => r.at));
   for (const l of state.log) {
-    if (l.kind !== "waiver" || l.undone) continue;
+    if (l.kind !== "waiver" || l.undone || reported.has(l.at)) continue;
     const key = `waiver:${l.at}:${l.text}`;
     const won = /^(.+?) won (.+?) for \$(\d+)/.exec(l.text);
     if (l.text.startsWith(`${me} won `))

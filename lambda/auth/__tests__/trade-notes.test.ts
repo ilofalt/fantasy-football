@@ -68,3 +68,32 @@ it("a veto tells everyone in the trade, and withdrawing or nothing changing tell
   expect(titles([trade({})], [trade({ status: "cancelled" })])).toEqual([]);
   expect(titles([review], [review])).toEqual([]);
 });
+
+it("a waiver run is one note per manager, with how each of his claims went", () => {
+  const pats = { id: "patriots|NE", name: "Patriots", pos: "DEF" as const, team: "NE" };
+  const bengals = { id: "bengals|CIN", name: "Bengals", pos: "DEF" as const, team: "CIN" };
+  const run = {
+    at: 5,
+    results: [
+      { player: pats, bid: 5, outcome: "won" as const, dropped: "Chargers" },
+      {
+        player: bengals,
+        bid: 0,
+        outcome: "failed" as const,
+        why: "you already dropped Chargers when you won Patriots",
+      },
+    ],
+  };
+  const before = state([]);
+  const after = { ...state([]), waiverRuns: { Isaiah: [run] } } as BetaState;
+  expect(notesFor(before, after, "/ss.html")).toEqual([
+    {
+      to: "Isaiah",
+      title: "You got Patriots",
+      body: "✅ Patriots (DEF · NE) for $5, dropping Chargers\n⚠️ Bengals (DEF · CIN), $0: failed. You already dropped Chargers when you won Patriots.",
+      url: "/ss.html#activity",
+    },
+  ]);
+  // Not again.
+  expect(notesFor(after, after, "/ss.html")).toEqual([]);
+});
