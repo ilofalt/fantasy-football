@@ -75,7 +75,7 @@ test("a waiver win names whose claims it beat, and their inboxes say so", async 
   ]);
   const now = Date.now();
   // One item for the run, with how each claim went.
-  const chris = inboxFor("Chris", { state: await state(), now }).find((i) => i.key.startsWith("waiver-run:"))!;
+  const chris = inboxFor("Chris", { state: await state(), now }).find((i) => i.key.startsWith("waiver-run-"))!;
   expect(chris.text).toBe("Your waiver claim didn't go through.");
   expect(chris.lines).toEqual([
     {

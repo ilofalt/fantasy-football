@@ -69,7 +69,7 @@ it("a veto tells everyone in the trade, and withdrawing or nothing changing tell
   expect(titles([review], [review])).toEqual([]);
 });
 
-it("a waiver run is one note per manager, with how each of his claims went", () => {
+it("a waiver run is one note per manager: the players he got, and a tap opens the full report in the bell", () => {
   const pats = { id: "patriots|NE", name: "Patriots", pos: "DEF" as const, team: "NE" };
   const bengals = { id: "bengals|CIN", name: "Bengals", pos: "DEF" as const, team: "CIN" };
   const run = {
@@ -90,10 +90,20 @@ it("a waiver run is one note per manager, with how each of his claims went", () 
     {
       to: "Isaiah",
       title: "You got Patriots",
-      body: "✅ Patriots (DEF · NE) for $5, dropping Chargers\n⚠️ Bengals (DEF · CIN), $0: failed. You already dropped Chargers when you won Patriots.",
-      url: "/ss.html#activity",
+      body: "✅ Patriots for $5\n1 claim didn't go through. Tap for the full report.",
+      url: "/ss.html#inbox/waiver-run-5",
     },
   ]);
   // Not again.
   expect(notesFor(after, after, "/ss.html")).toEqual([]);
+  // Nothing won: it says so, and the bell has why.
+  const lost = { at: 9, results: [{ ...run.results[1], why: "Bo got him for $3" }, { ...run.results[1] }] };
+  expect(notesFor(before, { ...after, waiverRuns: { Isaiah: [lost] } } as BetaState, "/ss.html")).toEqual([
+    {
+      to: "Isaiah",
+      title: "None of your 2 waiver claims went through",
+      body: "Tap to see why.",
+      url: "/ss.html#inbox/waiver-run-9",
+    },
+  ]);
 });

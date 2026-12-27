@@ -991,7 +991,7 @@ describe("what waivers say when they clear", () => {
     ]);
 
     // The inbox: one item for the run.
-    const item = inboxFor("Al", { state: s, now: CLEAR + 2 }).find((i) => i.key.startsWith("waiver-run:"))!;
+    const item = inboxFor("Al", { state: s, now: CLEAR + 2 }).find((i) => i.key.startsWith("waiver-run-"))!;
     expect(item.text).toBe("Waivers cleared: you got Patriots. 1 other claim didn't go through.");
     expect(item.lines).toEqual([
       { outcome: "won", text: "Patriots (DEF · NE) for $5, dropping Al Def" },

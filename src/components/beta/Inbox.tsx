@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -55,24 +55,64 @@ export function useInbox() {
   return { items, unread: unreadOf(items, seenAt), seenAt, markSeen };
 }
 
+/** "#inbox" opens the bell; "#inbox/<item>" (a waiver note's link) opens it at that item. */
+const inboxHash = (hash: string) => {
+  const m = /^#inbox(?:\/(.+))?$/.exec(hash);
+  return m ? { item: m[1] ? decodeURIComponent(m[1]) : null } : null;
+};
+
 export default function Inbox() {
   const { me } = useBeta();
   const { items, unread, seenAt, markSeen } = useInbox();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   // What was new when you opened it stays marked while it's open.
   const [newSince, setNewSince] = useState(0);
+  // The item a link opened the bell at, shown highlighted.
+  const [linked, setLinked] = useState<string | null>(null);
+  const bell = useRef<HTMLButtonElement>(null);
+  const open = useCallback(
+    (el: HTMLElement) => {
+      setNewSince(seenAt);
+      setAnchor(el);
+      markSeen();
+    },
+    [seenAt, markSeen],
+  );
+  const shown = !!me;
+  useEffect(() => {
+    if (!shown) return;
+    const sync = () => {
+      const found = inboxHash(window.location.hash);
+      if (!found || !bell.current) return;
+      setLinked(found.item);
+      open(bell.current);
+      // The page underneath stays where it is; a reload doesn't open the bell again.
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+    // Opening marks the bell seen, which changes `open`: only the first look and later links should open it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+  // Scroll the linked item into view once the list is there.
+  useEffect(() => {
+    if (!anchor || !linked) return;
+    const t = setTimeout(() => document.getElementById(`inbox-${linked}`)?.scrollIntoView({ block: "nearest" }), 150);
+    return () => clearTimeout(t);
+  }, [anchor, linked, items]);
   if (!me) return null;
   return (
     <>
       <Tooltip title="Inbox">
         <IconButton
+          ref={bell}
           size="small"
           aria-label={unread ? `Inbox, ${unread} new` : "Inbox"}
           aria-haspopup="dialog"
           onClick={(e) => {
-            setNewSince(seenAt);
-            setAnchor(e.currentTarget);
-            markSeen();
+            setLinked(null);
+            open(e.currentTarget);
           }}
         >
           <Badge badgeContent={unread} color="error" max={99}>
@@ -83,7 +123,10 @@ export default function Inbox() {
       <Popover
         open={!!anchor}
         anchorEl={anchor}
-        onClose={() => setAnchor(null)}
+        onClose={() => {
+          setAnchor(null);
+          setLinked(null);
+        }}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{
@@ -104,8 +147,9 @@ export default function Inbox() {
             {items.map((i) => {
               const Icon = ICONS[i.kind];
               const fresh = i.action || i.at > newSince;
+              const here = linked === i.key;
               return (
-                <Box component="li" key={i.key}>
+                <Box component="li" key={i.key} id={`inbox-${i.key}`}>
                   <ButtonBase
                     onClick={() => {
                       setAnchor(null);
@@ -121,7 +165,8 @@ export default function Inbox() {
                       py: 1,
                       borderTop: 1,
                       borderColor: "divider",
-                      bgcolor: i.action ? "action.selected" : undefined,
+                      bgcolor: here || i.action ? "action.selected" : undefined,
+                      boxShadow: here ? (t) => `inset 3px 0 0 ${t.palette.primary.main}` : undefined,
                       "&:hover": { bgcolor: "action.hover" },
                     }}
                   >

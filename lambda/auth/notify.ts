@@ -11,7 +11,7 @@ import {
 } from "node:crypto";
 import { ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
 import type { BetaState } from "../../src/lib/beta/types";
-import { resultLine, runText } from "../../src/lib/inbox";
+import { runKey, runNote } from "../../src/lib/inbox";
 import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON } from "../../src/lib/notify/config";
 import { ssNotifying } from "./ss-gate";
 import type { Sound } from "../../src/lib/notify/sound";
@@ -75,20 +75,13 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
         out.push({ to, title: "The commissioner vetoed your trade", body: "It won't go through.", url: trades });
     }
   }
-  // Waiver runs: one note each, with how every claim went (from the manager's own report).
+  // Waiver runs: one note each (from the manager's own report).
   for (const [manager, runs] of Object.entries(after.waiverRuns ?? {})) {
     const seen = new Set((before.waiverRuns?.[manager] ?? []).map((r) => `${r.at}|${r.results.length}`));
     for (const run of runs) {
       if (seen.has(`${run.at}|${run.results.length}`)) continue;
-      const won = run.results.filter((r) => r.outcome === "won");
-      out.push({
-        to: manager,
-        title: won.length ? `You got ${won.map((r) => r.player.name).join(" and ")}` : runText(run),
-        body: run.results
-          .map((r) => `${r.outcome === "won" ? "✅" : r.outcome === "lost" ? "❌" : "⚠️"} ${resultLine(r)}`)
-          .join("\n"),
-        url: `${page}#activity`,
-      });
+      // The players he got; a tap opens the bell at the full report (who he didn't get, and why).
+      out.push({ to: manager, ...runNote(run), url: `${page}#inbox/${runKey(run)}` });
     }
   }
   // Claims settled before the reports existed (an old league): one note each.

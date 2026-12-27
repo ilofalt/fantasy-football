@@ -5,6 +5,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -15,6 +16,8 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import { standings } from "@/lib/beta/engine";
 import { BONUSES, eliminated, knockedOut, onBye, SS_SPOTS, weekName, weekShort } from "@/lib/beta/rules";
@@ -116,6 +119,63 @@ export function SecondWelcome({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * A notice that can be shrunk to its headline to give the screen back, and opened again. It stays the way
+ * you left it on this device (by `id`, so a new deadline shows in full again).
+ */
+function FoldAlert({
+  id,
+  severity,
+  title,
+  action,
+  children,
+}: {
+  id: string;
+  severity: "info" | "warning";
+  title: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const key = `ff-fold-${id}`;
+  const [small, setSmall] = useState(() => {
+    try {
+      return localStorage.getItem(key) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () => {
+    setSmall(!small);
+    try {
+      if (small) localStorage.removeItem(key);
+      else localStorage.setItem(key, "1");
+    } catch {}
+  };
+  return (
+    <Alert
+      severity={severity}
+      sx={small ? { py: 0, "& .MuiAlert-icon, & .MuiAlert-message": { py: 0.75 } } : undefined}
+      action={
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+          {action}
+          <IconButton
+            color="inherit"
+            size="small"
+            aria-label={small ? "Show all of it" : "Minimize"}
+            aria-expanded={!small}
+            onClick={toggle}
+          >
+            {small ? <ExpandMoreIcon fontSize="small" /> : <ExpandLessIcon fontSize="small" />}
+          </IconButton>
+        </Stack>
+      }
+    >
+      <strong>{title}</strong>
+      {!small && <> {children}</>}
+    </Alert>
+  );
+}
+
 /** My Team: what needs doing now. */
 export function SecondNotes() {
   const { me, state } = useBeta();
@@ -138,35 +198,40 @@ export function SecondNotes() {
   const missed = out.filter((r) => r.slot !== "BN");
   return (
     <Stack spacing={1} sx={{ "&:empty": { display: "none" } }}>
-      {!ss.cut && (
-        <Alert severity={missed.length ? "warning" : "info"}>
-          <strong>Pick the {SS_SPOTS} you&apos;re keeping.</strong> Whoever is in your starting spots at{" "}
-          {deadline(ss.keepUntil)} stays, and your bench goes to waivers. There&apos;s one RB, one WR and one FLEX. Do
-          nothing and your current starters stay. A waiver claim can only drop one of the 7 you&apos;re keeping.
+      {!ss.cut && now < ss.keepUntil && (
+        <FoldAlert
+          id={`keep-${ss.keepUntil}`}
+          severity={missed.length ? "warning" : "info"}
+          title={`Pick the ${SS_SPOTS} you're keeping by ${deadline(ss.keepUntil)}.`}
+        >
+          Whoever is in your starting spots then stays, and your bench goes to waivers. There&apos;s one RB, one WR and
+          one FLEX. Do nothing and your current starters stay. A waiver claim can only drop one of the 7 you&apos;re
+          keeping.
           {missed.length > 0 &&
             ` Already eliminated from the playoffs: ${names(missed)}. ${missed.length === 1 ? "He" : "They"} won't score.`}
           {!ss.field?.final && " The NFL's regular season is over by then, so you'll know who made the playoffs."}
           {!ss.rolled && " Rosters update to everyone's final Yahoo roster after Week 17."}
-        </Alert>
+        </FoldAlert>
       )}
       {state.weekly?.all && state.weekly.until > now && (
         // The opening waivers (everyone, from the start) clear on their own night, not the usual Tuesday.
-        <Alert
+        <FoldAlert
+          id={`waivers-${state.weekly.until}`}
           severity="warning"
           action={
             <Button color="inherit" size="small" href="#waivers">
               Claims
             </Button>
           }
+          title={`Waivers clear ${deadline(state.weekly.until)}, not the usual Tuesday.`}
         >
-          <strong>Waivers clear {deadline(state.weekly.until)}, not the usual Tuesday.</strong> Every player in the NFL
-          is on waivers until then, so nobody is a free agent
+          Every player in the NFL is on waivers until then, so nobody is a free agent
           {ss.cut
             ? ": the ones just cut and the ones nobody had."
             : ", and the players cut to 7 join them at the cut."}{" "}
           Put in your claims now and rank them: the highest bid on each player wins, and your order decides which of
           yours go through if you run short of FAAB.
-        </Alert>
+        </FoldAlert>
       )}
       {ss.cut && !ss.done && out.length > 0 && (
         <Alert

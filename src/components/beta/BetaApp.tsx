@@ -430,6 +430,7 @@ function Body({ header }: { header?: ReactNode }) {
     sync();
     // A link to another page opens it at the top, like the tabs do (a link to a spot on a page scrolls there instead).
     const onHash = () => {
+      if (window.location.hash.startsWith("#inbox")) return; // the bell opens itself (Inbox.tsx)
       sync();
       if (!tabFromHash(window.location.hash)?.anchor) window.scrollTo({ top: 0 });
     };

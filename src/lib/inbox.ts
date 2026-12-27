@@ -89,6 +89,25 @@ export function resultLine(r: ClaimResult): string {
   return `${who}, $${r.bid}: failed. ${r.why ? r.why[0].toUpperCase() + r.why.slice(1) : "It didn't go through"}.`;
 }
 
+/** A waiver run's item in the bell, as the "#inbox/<id>" a push note links to. */
+export const runKey = (run: WaiverRun) => `waiver-run-${run.at}`;
+
+/** A push note's summary of a waiver run: just the players he got, and how many claims didn't go through. */
+export function runNote(run: WaiverRun): { title: string; body: string } {
+  const won = run.results.filter((r) => r.outcome === "won");
+  const rest = run.results.length - won.length;
+  const others = rest ? `${rest} claim${rest === 1 ? "" : "s"} didn't go through. ` : "";
+  if (!won.length)
+    return {
+      title: rest === 1 ? "Your waiver claim didn't go through" : `None of your ${rest} waiver claims went through`,
+      body: "Tap to see why.",
+    };
+  return {
+    title: `You got ${won.map((r) => r.player.name).join(" and ")}`,
+    body: `${won.map((r) => `✅ ${r.player.name} for $${r.bid}`).join("\n")}\n${others}Tap for the full report.`,
+  };
+}
+
 /** The headline for a waiver run. */
 export function runText(run: WaiverRun): string {
   const won = run.results.filter((r) => r.outcome === "won").map((r) => r.player.name);
@@ -104,7 +123,7 @@ function waiverItems(state: BetaState, me: string): InboxItem[] {
   const runs = state.waiverRuns?.[me] ?? [];
   for (const run of runs)
     out.push({
-      key: `waiver-run:${run.at}`,
+      key: runKey(run),
       at: run.at,
       kind: "waiver",
       tab: "activity",
