@@ -14,6 +14,7 @@ import {
   setTradeBlock,
   standings,
   undoMove,
+  viewFor,
   waiverUntil,
 } from "../engine";
 import { secondBracket } from "../brackets";
@@ -523,6 +524,24 @@ describe("the rounds", () => {
     // No FAAB spent and nobody dropped, but the claim bonus is paid.
     expect(ownerOf(s, id("Al Wra", "PIT"))).toBe("Al");
     expect(s.teams.Al.faab).toBe(110);
+    // Only Al hears about it, in his own report: nobody else learns he had a claim, or what he bid.
+    const bo = JSON.stringify(viewFor(s, "Bo"));
+    expect(bo).not.toContain("Al's claim");
+    expect(viewFor(s, "Bo").waiverRuns).toBeUndefined();
+    expect(viewFor(s, "Al").waiverRuns!.Al.at(-1)!.results).toEqual([
+      expect.objectContaining({ bid: 5, outcome: "failed", why: "his team is out of the playoffs" }),
+    ]);
+  });
+
+  test("nobody sees another manager's claims or bids before they settle", () => {
+    let s = cut();
+    s = ok(
+      addPlayer(s, "Al", { player: p("Hidden Te", "TE", "BUF"), dropId: id("Al Wra", "PIT"), bid: 42 }, CUT + 1, "a"),
+    );
+    expect(viewFor(s, "Al").claims).toEqual([expect.objectContaining({ bid: 42 })]);
+    const bo = viewFor(s, "Bo");
+    expect(bo.claims).toEqual([]);
+    expect(JSON.stringify(bo)).not.toContain("Hidden Te");
   });
 
   test("a claim that comes due on a player whose team is out fails, and he doesn't become a free agent", () => {

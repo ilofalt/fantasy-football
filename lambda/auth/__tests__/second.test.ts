@@ -120,6 +120,31 @@ test("needs a login, and only the commissioner can start it", async () => {
   expect((await call("Isaiah", "POST", "/api/ss/init", {})).status).toBe(400);
 });
 
+test("a claim and its bid are seen only by the manager who made it: not other managers, the commissioner, or anyone logged out", async () => {
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  const te = (await ssState()).teams.Chris.roster.find((r) => r.slot === "TE")!;
+  const want = { id: playerKey("Secret Target", "BUF"), name: "Secret Target", pos: "TE", team: "BUF" };
+  const mine = await call("Chris", "POST", "/api/ss/add", { player: want, dropId: te.id, bid: 37 });
+  expect(mine.status).toBe(200);
+  expect(mine.body.state.claims).toEqual([expect.objectContaining({ manager: "Chris", bid: 37 })]);
+  expect((await call("Chris", "GET", "/api/ss/state")).body.state.claims).toHaveLength(1);
+  // Isaiah (the commissioner too): nothing about it anywhere in what he gets, from the page or from his own moves.
+  for (const r of [
+    await call("Isaiah", "GET", "/api/ss/state"),
+    await call("Isaiah", "POST", "/api/ss/lineup", { slots: [] }),
+  ]) {
+    const text = JSON.stringify(r.body);
+    expect(text).not.toContain("Secret Target");
+    expect(text).not.toContain('"bid":37');
+  }
+  // Logged out: nothing at all.
+  for (const path of ["/api/ss/state", "/api/beta/state"]) {
+    const r = await call(null, "GET", path);
+    expect(r.status).toBe(401);
+    expect(JSON.stringify(r.body)).not.toContain("Secret Target");
+  }
+});
+
 test("moves and chat stay out of the beta, and the first post pays $5", async () => {
   const beta = JSON.stringify(await store.getBeta());
   await call("Isaiah", "POST", "/api/ss/init", {});

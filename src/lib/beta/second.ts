@@ -305,14 +305,20 @@ function keepDay(state: BetaState): BetaState {
   return { ...state, ss: { ...state.ss, keepUntil: KEEP_DEADLINE } };
 }
 
-/** Settles the claims that are due, and pays everyone who had one for using waivers. */
+/**
+ * Settles the claims that are due, and pays everyone who had one for using waivers: those settled now, and
+ * those whose claims failed early because their player's team was knocked out (paid here, with everyone
+ * else's, so a bonus never gives away that someone had a claim before the waivers clear).
+ */
 export function settleClaims(state: BetaState, now: number, started: ReadonlySet<string>, force = false): BetaState {
   const after = processWaivers(state, now, force, started);
   if (after === state) return state;
   const left = new Set(after.claims.map((c) => c.id));
+  const settled = state.claims.filter((c) => !left.has(c.id)).map((c) => c.manager);
+  const failedEarly = Object.keys(after.waiverRuns ?? {});
   return payAll(
     after,
-    [...new Set(state.claims.filter((c) => !left.has(c.id)).map((c) => c.manager))].map((m) => [m, "claim"]),
+    [...new Set([...settled, ...failedEarly])].map((m) => [m, "claim"]),
   );
 }
 
@@ -481,14 +487,16 @@ function setField(
 
 /**
  * Players whose team is out aren't free agents or on waivers: they come off waivers, and claims on them fail
- * now rather than when they would have settled, so nobody pays for a player who won't score again. A claim
- * that fails this way still earns its bonus, as one that fails when it settles does.
+ * now rather than when they would have settled, so nobody pays for a player who won't score again. Only the
+ * claimant hears (his own report): claims are private until they settle, so nothing goes in the public log,
+ * and the bonus it earns waits for the next waiver run (settleClaims).
  */
 function offTheMarket(s: BetaState, now: number): BetaState {
   for (const [id, w] of Object.entries(s.onWaivers)) if (eliminated(s, w.player)) delete s.onWaivers[id];
   const dead = s.claims.filter((c) => eliminated(s, c.player));
+  // Kept for the record as a claim entry, which viewFor hides from everyone.
   for (const c of dead)
-    log(s, "waiver", `${c.manager}'s claim for ${c.player.name} failed: his team is out of the playoffs.`, now);
+    log(s, "claim", `${c.manager}'s claim for ${c.player.name} failed: his team is out of the playoffs.`, now);
   recordRuns(
     s,
     now,
@@ -498,10 +506,7 @@ function offTheMarket(s: BetaState, now: number): BetaState {
     })),
   );
   s.claims = s.claims.filter((c) => !eliminated(s, c.player));
-  return payAll(
-    s,
-    dead.map((c) => [c.manager, "claim"] as const),
-  );
+  return s;
 }
 
 /**
