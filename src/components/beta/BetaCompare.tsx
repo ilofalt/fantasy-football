@@ -167,7 +167,8 @@ export function BetaCompare({
             {free.map((p) => (
               <YahooLock key={p.id}>
                 <Button size="small" variant="outlined" onClick={() => onPickup(p)}>
-                  {state && !league && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"} {p.name}
+                  {state && (waiverUntil(state, p, now) !== null || (!league && lockedOf(p))) ? "Claim" : "Add"}{" "}
+                  {p.name}
                 </Button>
               </YahooLock>
             ))}

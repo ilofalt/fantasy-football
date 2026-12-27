@@ -11,3 +11,17 @@ export function isBye(team: string, week: number): boolean {
   const games = schedule.season === SEASON ? weeks[String(week)] : undefined;
   return !!games && !(team in games);
 }
+
+/** Each week's kickoffs (epoch ms) by NFL team, for this season; games without a time are left out. */
+export const kickoffs: Record<string, Record<string, number>> = Object.fromEntries(
+  schedule.season === SEASON
+    ? Object.entries(weeks).map(([week, games]) => [
+        week,
+        Object.fromEntries(
+          Object.entries(games)
+            .map(([team, g]) => [team, Date.parse(g.start ?? "")] as const)
+            .filter(([, t]) => !Number.isNaN(t)),
+        ),
+      ])
+    : [],
+);

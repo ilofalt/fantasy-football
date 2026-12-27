@@ -33,6 +33,8 @@ import {
   type PoolPlayer,
 } from "@/lib/beta/client";
 import { eliminated, liveNow, onBye } from "@/lib/beta/rules";
+import { gameTimeWaivers } from "@/lib/beta/engine";
+import { kickoffs } from "@/content/nflSchedule";
 import {
   mergeChat,
   reactionOf,
@@ -163,6 +165,15 @@ const subscribeNow = (onChange: () => void) => {
 const readNow = () => nowSnap || (nowSnap = Date.now());
 export const useNow = () => useSyncExternalStore(subscribeNow, readNow, () => 0);
 
+/**
+ * The league site's game-time waivers ("until|ARI,ATL", or "" between weeks), as a string so the page only
+ * re-renders when a team kicks off or the waivers clear, not every time the clock ticks.
+ */
+const readGameTime = () => {
+  const w = gameTimeWaivers(kickoffs, readNow());
+  return w ? `${w.until}|${w.teams.join(",")}` : "";
+};
+
 export default function BetaProvider({
   children,
   league = null,
@@ -176,7 +187,19 @@ export default function BetaProvider({
   const yahoo = league !== null;
   const api = second ? "ss" : "beta";
   const [betaState, setState] = useState<BetaState | null>(null);
-  const state = league ? league.state : betaState;
+  // Yahoo's waiver list isn't in the league's files, but its weekly rule is known: once a player's NFL team
+  // kicks off, nobody can add him until the waivers clear Tuesday night. The league site shows that much.
+  const gameTime = useSyncExternalStore(subscribeNow, readGameTime, () => "");
+  const leagueState = useMemo(() => {
+    if (!league) return null;
+    if (!gameTime) return league.state;
+    const [until, teams] = gameTime.split("|");
+    return {
+      ...league.state,
+      weekly: { week: league.state.week, until: Number(until), teams: teams ? teams.split(",") : [] },
+    };
+  }, [league, gameTime]);
+  const state = league ? leagueState : betaState;
   const [betaCommissioner, setCommissioner] = useState(false);
   const commissioner = yahoo ? user?.manager === COMMISSIONER : betaCommissioner;
   const [loaded, setLoaded] = useState(false);

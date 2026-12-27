@@ -373,7 +373,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   moves.sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
   const until = owner ? null : waiverUntil(state, p, now);
-  const onWire = !league && (until !== null || (!owner && lockedOf(p)));
+  const onWire = until !== null || (!league && !owner && lockedOf(p));
   // A bench or IR player can be dropped even after he plays.
   const benched =
     owner === me && state.teams[owner!].roster.some((r) => r.id === p.id && (r.slot === "BN" || r.slot === "IR"));

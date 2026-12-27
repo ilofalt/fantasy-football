@@ -240,6 +240,26 @@ export function waiverUntil(state: BetaState, p: { id: string; team: string }, n
   return until > now ? until : null;
 }
 
+/**
+ * Yahoo's "game time to Tuesday" waivers from the NFL schedule alone, for the league site, which can't see
+ * Yahoo's waiver list: in the week under way (its first kickoff to the Tuesday night after its last game),
+ * the teams that have kicked off, whose players nobody owns are on waivers until then. Null between weeks.
+ */
+export function gameTimeWaivers(
+  weeks: Record<string, Record<string, number>>,
+  now: number,
+): { until: number; teams: string[] } | null {
+  for (const games of Object.values(weeks)) {
+    const starts = Object.values(games);
+    if (!starts.length) continue;
+    const until = weeklyClearTime(Math.max(...starts));
+    if (Math.min(...starts) > now || until <= now) continue;
+    const teams = Object.keys(games).filter((t) => games[t] <= now);
+    return { until, teams: teams.sort() };
+  }
+  return null;
+}
+
 /** Puts the players of every NFL team that has kicked off this week on waivers until Tuesday night. */
 export function openWeeklyWaivers(
   state: BetaState,

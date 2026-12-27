@@ -368,8 +368,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               ["all", "All players"],
             ] as const
           )
-            // Who's on waivers is only known on Yahoo.
-            .filter(([k]) => !league || k !== "wire")
+            // The league site knows who Yahoo's game-time waivers hold (their team has kicked off), not
+            // who was dropped in the last 2 days.
             .map(([k, l]) => (
               <Chip
                 key={k}
@@ -406,6 +406,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             const owner = ownerOf(state, p.id);
             const who = owner === me ? "Your team" : owner;
             if (owner) return eliminated(state, p) ? `${who} · Eliminated` : (who ?? "");
+            // The league site goes by the schedule alone (see BetaContext): its live scores can still be last
+            // week's after Tuesday's clear.
             return until !== null ? `Waivers · ${fmtUntil(until, now)}` : lockedOf(p) && !league ? "Waivers" : "FA";
           }}
           actions={(p) => {
@@ -451,7 +453,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                         fontSize: { xs: "0.75rem", md: "0.8125rem" },
                       }}
                     >
-                      {!league && (waiverUntil(state, p, now) !== null || lockedOf(p)) ? "Claim" : "Add"}
+                      {waiverUntil(state, p, now) !== null || (!league && lockedOf(p)) ? "Claim" : "Add"}
                     </Button>
                   </YahooLock>
                 )}
