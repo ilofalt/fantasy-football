@@ -22,6 +22,20 @@ import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import StatsPoints from "./StatsPopover";
 import { PlayerAvatar, PlayerName } from "./PlayerCard";
+import { useWeatherRows, WeatherBackdrop, WeatherSticker } from "./Weather";
+
+type RowWeather = ReturnType<ReturnType<typeof useWeatherRows>["bitsOf"]>;
+
+/** His photo, with his game's weather sticker on it when there's a forecast. */
+function Photo({ p, size, wx }: { p: BetaPlayer; size: number; wx: RowWeather }) {
+  if (!wx) return <PlayerAvatar p={p} size={size} />;
+  return (
+    <Box sx={{ position: "relative", flexShrink: 0, display: "flex" }}>
+      <PlayerAvatar p={p} size={size} />
+      <WeatherSticker w={wx.w} onOpen={wx.open} />
+    </Box>
+  );
+}
 import { InjuryTag } from "./PlayerNews";
 import { Empty, Section } from "./ui";
 
@@ -152,6 +166,7 @@ function PhoneRow({
   status,
   actions,
   groups,
+  wx,
 }: {
   p: BetaPlayer;
   value: (p: BetaPlayer, id: string) => number | null;
@@ -160,6 +175,8 @@ function PhoneRow({
   status: string;
   actions: ReactNode;
   groups: Group[];
+  /** His game's weather (a pickup can be playing in snow). */
+  wx: RowWeather;
 }) {
   const { statsOf } = useBeta();
   const shown = new Set(groups.map((g) => g.label));
@@ -188,9 +205,17 @@ function PhoneRow({
     <Stack
       direction="row"
       spacing={0.75}
-      sx={{ alignItems: "center", px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}
+      sx={{
+        alignItems: "center",
+        px: 1,
+        py: 0.5,
+        borderBottom: 1,
+        borderColor: "divider",
+        ...(wx && { position: "relative", isolation: "isolate" }),
+      }}
     >
-      <PlayerAvatar p={p} size={26} />
+      {wx && <WeatherBackdrop w={wx.w} seed={p.id} />}
+      <Photo p={p} size={26} wx={wx} />
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
           <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, fontSize: "0.82rem", lineHeight: 1.25 }}>
@@ -301,6 +326,8 @@ export default function PlayerGrid({
   const theme = useTheme();
   const lg = useMediaQuery(theme.breakpoints.up("lg"));
   const { statsOf } = useBeta();
+  // Game-day weather on each player, for pickups.
+  const weather = useWeatherRows();
   const mixed = pos === "ALL" || pos === "FLEX";
   const SMALL_SCREEN_SKIP = ["completions", "receivingYardsAfterCatch", "fumblesLost"];
   const groups = GROUPS.filter((g) => g.for.includes(pos))
@@ -382,6 +409,7 @@ export default function PlayerGrid({
               status={status(p)}
               actions={actions(p)}
               groups={groups}
+              wx={weather.bitsOf(p)}
             />
           ))}
         </Section>
@@ -470,55 +498,62 @@ export default function PlayerGrid({
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((p) => (
-              <TableRow key={p.id} hover>
-                <TableCell sx={sticky}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                    <PlayerAvatar p={p} size={32} />
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                        <Typography
-                          variant="body2"
-                          sx={{ fontWeight: 600, maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis" }}
-                        >
-                          <PlayerName p={p} />
+            {rows.map((p) => {
+              const wx = weather.bitsOf(p);
+              return (
+                <TableRow key={p.id} hover>
+                  {/* The column stays put while the stats scroll, so the weather goes behind it (zIndex makes it a
+                    layer of its own, which the weather sits at the back of). */}
+                  <TableCell sx={sticky}>
+                    {wx && <WeatherBackdrop w={wx.w} seed={p.id} />}
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Photo p={p} size={32} wx={wx} />
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                          <Typography
+                            variant="body2"
+                            sx={{ fontWeight: 600, maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis" }}
+                          >
+                            <PlayerName p={p} />
+                          </Typography>
+                          <InjuryTag p={p} />
+                        </Stack>
+                        <Typography variant="caption" color="textSecondary">
+                          {p.pos} · {p.team} · {status(p)}
                         </Typography>
-                        <InjuryTag p={p} />
-                      </Stack>
-                      <Typography variant="caption" color="textSecondary">
-                        {p.pos} · {p.team} · {status(p)}
-                      </Typography>
-                    </Box>
-                    {actions(p)}
-                  </Stack>
-                </TableCell>
-                {groups.flatMap((g) =>
-                  g.cols.map((c, i) => (
-                    <TableCell
-                      key={`${g.label}-${c.id}`}
-                      align="right"
-                      sx={{
-                        borderLeft: i === 0 ? 1 : 0,
-                        borderColor: "divider",
-                        fontWeight: c.id === "fpts" || c.id === sortKey ? 700 : undefined,
-                        color: c.id === "fpts" ? "primary.main" : undefined,
-                      }}
-                    >
-                      {c.id === "wk" ? (
-                        <StatsPoints points={value(p, "wk")} stats={statsOf(p)}>
-                          {shown(p, g, c)}
-                        </StatsPoints>
-                      ) : (
-                        shown(p, g, c)
-                      )}
-                    </TableCell>
-                  )),
-                )}
-              </TableRow>
-            ))}
+                      </Box>
+                      {actions(p)}
+                    </Stack>
+                  </TableCell>
+                  {groups.flatMap((g) =>
+                    g.cols.map((c, i) => (
+                      <TableCell
+                        key={`${g.label}-${c.id}`}
+                        align="right"
+                        sx={{
+                          borderLeft: i === 0 ? 1 : 0,
+                          borderColor: "divider",
+                          fontWeight: c.id === "fpts" || c.id === sortKey ? 700 : undefined,
+                          color: c.id === "fpts" ? "primary.main" : undefined,
+                        }}
+                      >
+                        {c.id === "wk" ? (
+                          <StatsPoints points={value(p, "wk")} stats={statsOf(p)}>
+                            {shown(p, g, c)}
+                          </StatsPoints>
+                        ) : (
+                          shown(p, g, c)
+                        )}
+                      </TableCell>
+                    )),
+                  )}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </Box>
+      {weather.sheet}
     </>
   );
 }

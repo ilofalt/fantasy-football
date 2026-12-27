@@ -964,6 +964,11 @@ async function main() {
           await page.waitForTimeout(400);
         }
       }
+      // --weather on Players: the pickups list has each player's game weather too.
+      if (tab === "players" && WEATHER) {
+        const rows = await page.locator("[data-weather-sticker]").locator("visible=true").count();
+        check(rows > 0, `weather shows on Players (${rows} stickers)`);
+      }
       // The league site has the weather too.
       if (tab === "site:team" && WEATHER) {
         const rows = await page.locator("[data-weather-sticker]").locator("visible=true").count();
