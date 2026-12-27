@@ -19,6 +19,7 @@ import { loadWeather, type NflGame } from "@/lib/beta/client";
 import {
   gameKind,
   gameTemp,
+  gustWorthIt,
   hourKind,
   hourLabel,
   isWindy,
@@ -36,8 +37,10 @@ import { useBeta } from "./BetaContext";
 
 /** NWS updates about hourly; the tick saves soon after. */
 const RELOAD_MS = 15 * 60_000;
+/** After kickoff, a game is surely over by now. */
+const OVER_MS = 4.5 * 3_600_000;
 
-/** The weather for each player's game this week, or null for none (off, a bye, final, not this week). */
+/** The weather for each player's game this week, or null for none (off, a bye, over, not this week). */
 export function useWeather(on: boolean) {
   const { state } = useBeta();
   const [file, setFile] = useState<WeatherFile | null>(null);
@@ -58,7 +61,9 @@ export function useWeather(on: boolean) {
       if (file.type !== 2 || file.season !== state.season || file.week !== state.week) return null;
       const w = file.games[team];
       // The same game under both teams: the opponent the page has must be the one the forecast is for.
-      return w && file.games[g.opp]?.start === w.start ? w : null;
+      if (!w || file.games[g.opp]?.start !== w.start) return null;
+      // Over (in case the live file hasn't said so): nobody needs its weather.
+      return Date.now() > Date.parse(w.start) + OVER_MS ? null : w;
     },
     [on, file, state],
   );
@@ -84,9 +89,10 @@ const STILL = "@media (prefers-reduced-motion: reduce)";
  */
 export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; seed: string; across?: boolean }) {
   const kind = gameKind(w);
-  const n = (kind === "rain" ? 24 : kind === "snow" ? 16 : 3) * (across ? 2 : 1);
+  const n = (kind === "rain" ? 24 : kind === "snow" ? 16 : kind === "cold" ? 14 : 10) * (across ? 2 : 1);
   const bits = useMemo(() => spread(seed, n), [seed, n]);
-  if (kind === "cover") return null;
+  // Only what changes a game: snow, rain, strong wind, freezing. Sun and clouds get no picture.
+  if (kind !== "rain" && kind !== "snow" && kind !== "wind" && kind !== "cold") return null;
   const box: SxProps<Theme> = {
     position: "absolute",
     inset: 0,
@@ -163,65 +169,88 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
         ))}
       </Box>
     );
-  if (kind === "sun" || kind === "moon") {
-    const color = kind === "sun" ? "#ffcd3c" : "#9fb4d8";
+  if (kind === "wind")
     return (
       <Box
         aria-hidden
-        data-weather={kind}
+        data-weather="wind"
         sx={{
           ...box,
-          "@keyframes ffGlow": { from: { transform: "scale(.92)", opacity: 0.8 }, to: { transform: "scale(1.08)", opacity: 1 } },
-          "@keyframes ffTurn": { to: { transform: "rotate(360deg)" } },
-          "&::before": {
-            content: '""',
-            position: "absolute",
-            right: -40,
-            top: -60,
-            width: 170,
-            height: 170,
-            borderRadius: "50%",
-            background: `radial-gradient(circle, ${alpha(color, 0.36)}, ${alpha(color, 0.1)} 45%, transparent 70%)`,
-            animation: "ffGlow 3.5s ease-in-out infinite alternate",
+          background: (t) => `linear-gradient(90deg, transparent 25%, ${alpha(t.palette.text.secondary, 0.08)})`,
+          "@keyframes ffWind": {
+            from: { left: "-30%", opacity: 0 },
+            "15%": { opacity: 1 },
+            "85%": { opacity: 1 },
+            to: { left: "105%", opacity: 0 },
           },
-          ...(kind === "sun" && {
-            "&::after": {
-              content: '""',
-              position: "absolute",
-              right: -115,
-              top: -135,
-              width: 320,
-              height: 320,
-              background: `repeating-conic-gradient(${alpha("#ffbe28", 0.13)} 0 6deg, transparent 6deg 22deg)`,
-              mask: "radial-gradient(circle, #000 20%, transparent 62%)",
-              animation: "ffTurn 40s linear infinite",
-            },
-          }),
         }}
-      />
+      >
+        {bits.map(([y, d, delay, len], i) => (
+          <Box
+            key={i}
+            component="i"
+            sx={{
+              position: "absolute",
+              top: `${8 + y * 80}%`,
+              width: `${12 + len * 16}%`,
+              height: 1.5,
+              borderRadius: 1,
+              background: (t) =>
+                `linear-gradient(90deg, transparent, ${alpha(t.palette.mode === "dark" ? "#cfd8e3" : "#5b6b7d", 0.45)}, transparent)`,
+              animation: `ffWind ${0.9 + d * 0.8}s linear infinite`,
+              animationDelay: `-${delay * 2}s`,
+            }}
+          />
+        ))}
+      </Box>
     );
-  }
+  // Freezing: icicles along the top and frost twinkling.
+  const icicles = bits.slice(0, Math.ceil(bits.length * 0.6));
+  const sparkles = bits.slice(icicles.length);
   return (
     <Box
       aria-hidden
-      data-weather="cloud"
-      sx={{ ...box, "@keyframes ffCloud": { from: { transform: "translateX(-140px)" }, to: { transform: "translateX(1200px)" } } }}
+      data-weather="cold"
+      sx={{
+        ...box,
+        background: (t) => `linear-gradient(90deg, transparent 20%, ${alpha("#8cc8f5", t.palette.mode === "dark" ? 0.12 : 0.2)})`,
+        "@keyframes ffTwinkle": { "0%, 100%": { opacity: 0, transform: "rotate(45deg) scale(.4)" }, "50%": { opacity: 1, transform: "rotate(45deg) scale(1)" } },
+        "@keyframes ffDrip": { "0%, 80%": { transform: "scaleY(1)" }, "90%": { transform: "scaleY(1.12)" }, "100%": { transform: "scaleY(1)" } },
+      }}
     >
-      {bits.map(([y, d, delay, wide], i) => (
+      {icicles.map(([x, d, delay, len], i) => (
         <Box
-          key={i}
+          key={`i${i}`}
           component="i"
           sx={{
             position: "absolute",
-            top: `${y * 60}%`,
-            left: 0,
-            width: 70 + wide * 60,
-            height: 28,
-            borderRadius: 5,
-            bgcolor: (t) => alpha(t.palette.text.secondary, 0.1),
-            filter: "blur(5px)",
-            animation: `ffCloud ${20 + d * 12}s linear infinite`,
-            animationDelay: `-${delay * 30}s`,
+            top: 0,
+            left: `${x * 100}%`,
+            width: 0,
+            height: 0,
+            borderLeft: "3px solid transparent",
+            borderRight: "3px solid transparent",
+            borderTop: (t) => `${6 + len * 9}px solid ${alpha(t.palette.mode === "dark" ? "#cfeaff" : "#6fb0e0", 0.55)}`,
+            transformOrigin: "top",
+            animation: `ffDrip ${3 + d * 3}s ease-in-out infinite`,
+            animationDelay: `-${delay * 5}s`,
+          }}
+        />
+      ))}
+      {sparkles.map(([x, d, delay, y], i) => (
+        <Box
+          key={`s${i}`}
+          component="i"
+          sx={{
+            position: "absolute",
+            top: `${25 + y * 60}%`,
+            left: `${x * 100}%`,
+            width: 5,
+            height: 5,
+            bgcolor: (t) => alpha(t.palette.mode === "dark" ? "#ffffff" : "#5aa7e0", 0.6),
+            transform: "rotate(45deg)",
+            animation: `ffTwinkle ${1.8 + d * 2}s ease-in-out infinite`,
+            animationDelay: `-${delay * 3}s`,
           }}
         />
       ))}
@@ -314,6 +343,15 @@ export function WeatherIcon({ kind, size = 14, still = false }: { kind: WeatherK
         <path d={CLOUD} transform="translate(0,-1)" fill="#9aa3ad" />
       </Box>
     );
+  if (kind === "wind") return <WindIcon size={size} still={still} />;
+  if (kind === "cold")
+    return (
+      <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={sx}>
+        <path d="M10 4a2 2 0 0 1 4 0v9.5a4.5 4.5 0 1 1-4 0z" fill="#fff" stroke="#2f7fc1" strokeWidth={1.8} />
+        <circle cx="12" cy="17.5" r="2.6" fill="#2f7fc1" />
+        <rect x="11.1" y="9" width="1.8" height="7" rx=".9" fill="#2f7fc1" />
+      </Box>
+    );
   return (
     <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={sx}>
       <path d="M3 15c3-5 15-5 18 0v4H3z" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" />
@@ -322,7 +360,7 @@ export function WeatherIcon({ kind, size = 14, still = false }: { kind: WeatherK
   );
 }
 
-function WindIcon() {
+function WindIcon({ size = 10, still = false }: { size?: number; still?: boolean }) {
   return (
     <Box
       component="svg"
@@ -333,10 +371,11 @@ function WindIcon() {
       strokeWidth={2.4}
       strokeLinecap="round"
       sx={{
-        width: 10,
-        height: 10,
+        width: size,
+        height: size,
         flexShrink: 0,
-        "& path": { strokeDasharray: "14 6", animation: "ffGust 1.4s linear infinite" },
+        color: "#5b6b7d",
+        "& path": { strokeDasharray: "14 6", animation: still ? "none" : "ffGust 1.4s linear infinite" },
         "@keyframes ffGust": { to: { strokeDashoffset: -20 } },
         [STILL]: { "& path": { animation: "none" } },
       }}
@@ -350,7 +389,8 @@ function WindIcon() {
 const TINT: Partial<Record<WeatherKind, { bg: string; border: string; color: string }>> = {
   rain: { bg: "#e3eefc", border: "#b9cff0", color: "#1e5bb8" },
   snow: { bg: "#f2f6fa", border: "#c6d3e1", color: "#3d5675" },
-  sun: { bg: "#fff4d6", border: "#f3d58a", color: "#9a5800" },
+  wind: { bg: "#eef2f5", border: "#c3ccd6", color: "#37474f" },
+  cold: { bg: "#e6f4ff", border: "#a9d4f5", color: "#1b5e8c" },
 };
 
 /**
@@ -406,7 +446,7 @@ export function WeatherSticker({ w, onOpen }: { w: GameWeather; onOpen: () => vo
         <>
           <WeatherIcon kind={kind} size={11} />
           {temp !== undefined && `${temp}°`}
-          {isWindy(w) && <WindIcon />}
+          {kind !== "wind" && isWindy(w) && <WindIcon />}
         </>
       )}
     </ButtonBase>
@@ -473,7 +513,7 @@ export function WeatherSheet({
                 <TableCell align="right" title="Chance of rain or snow">
                   Rain/snow
                 </TableCell>
-                <TableCell title="Wind, mph (gusts)">Wind mph</TableCell>
+                <TableCell>Wind mph</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -517,10 +557,9 @@ export function WeatherSheet({
                         </Box>
                       )}{" "}
                       {h.dir} {h.wind}
-                      {h.gust !== undefined && h.gust > h.wind && (
+                      {gustWorthIt(h) && (
                         <Box component="span" sx={{ color: "text.secondary" }}>
-                          {" "}
-                          g{h.gust}
+                          , gusts {h.gust}
                         </Box>
                       )}
                     </TableCell>

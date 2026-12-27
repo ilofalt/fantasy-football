@@ -14,7 +14,7 @@
 //                                                # the stat-line popup on a player's points opened
 //   npm run beta:shots -- "link:#matchups/a-vs-b/td/<player>/1/6" "link:beta#matchups/a-vs-b/bad/<player>/fumble/1" --live --video
 //                                           # also a video of each link's banner playing (link:beta… opens it on the beta)
-//   npm run beta:shots -- team --weather    # a sample week's game-day weather (snow, rain, sun, clouds, night,
+//   npm run beta:shots -- team --weather    # a sample week's game-day weather (snow, rain, wind, freezing, sun,
 //                                           # a dome) on My Team, and a sticker's hourly forecast opened
 //   npm run beta:shots -- team --colorway=turf   # in that colorway from the header's Colors menu (pictures in
 //                                                # test-results/beta-shots/turf; --out=name picks another folder)
@@ -73,7 +73,7 @@ const RECAP_WEEK = Number(readFileSync("src/content/recaps.ts", "utf8").match(/R
 
 /**
  * --weather: a WeatherFile (src/lib/beta/weather.ts) for the league's week, from the NFL schedule: each game gets
- * the next of snow, rain, sun, clouds, a clear night and a dome, with four hours from kickoff.
+ * the next of snow, rain, sun, strong wind, freezing and a dome, with four hours from kickoff.
  */
 function sampleWeather(season, week) {
   const nfl = JSON.parse(readFileSync("public/beta/nfl-schedule.json", "utf8"));
@@ -82,8 +82,8 @@ function sampleWeather(season, week) {
     { words: ["Cloudy", "Snow", "Heavy Snow", "Snow Showers"], temps: [26, 25, 24, 23], pop: [40, 70, 90, 60], wind: [12, 16, 20, 18], gust: [20, 26, 32, 28], snow: 1.6 },
     { words: ["Cloudy", "Showers", "Rain", "Showers"], temps: [47, 46, 46, 45], pop: [20, 60, 80, 50], wind: [8, 10, 12, 12], gust: [14, 18, 20, 18], rain: 0.4 },
     { words: ["Sunny", "Sunny", "Mostly Sunny", "Mostly Sunny"], temps: [75, 76, 76, 75], pop: [0, 0, 2, 3], wind: [9, 9, 10, 9], gust: [14, 15, 15, 14] },
-    { words: ["Cloudy", "Cloudy", "Mostly Cloudy", "Mostly Cloudy"], temps: [47, 46, 45, 44], pop: [5, 5, 4, 3], wind: [7, 8, 8, 7], gust: [12, 12, 12, 11] },
-    { words: ["Mostly Clear", "Clear", "Clear", "Clear"], temps: [51, 50, 49, 48], pop: [0, 0, 0, 0], wind: [5, 5, 4, 4], gust: [8, 8, 7, 7], night: true },
+    { words: ["Cloudy", "Mostly Cloudy", "Mostly Cloudy", "Cloudy"], temps: [41, 40, 40, 39], pop: [5, 5, 4, 3], wind: [22, 25, 26, 24], gust: [34, 38, 40, 36] },
+    { words: ["Mostly Sunny", "Sunny", "Sunny", "Mostly Clear"], temps: [22, 21, 19, 18], pop: [0, 0, 0, 0], wind: [7, 8, 8, 7], gust: [12, 12, 12, 11] },
     { cover: "dome" },
   ];
   let i = 0;
