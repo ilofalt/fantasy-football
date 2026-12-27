@@ -43,6 +43,21 @@ test("a game looks like its worst hour, and says when the snow comes and the win
   );
 });
 
+test("a slight chance of rain stays cloudy, and the summary says there's a small chance", () => {
+  const g: GameWeather = {
+    start: at(11),
+    venue: "Acrisure Stadium",
+    hours: [
+      hr(11, "Mostly Cloudy", { temp: 46, pop: 14 }),
+      hr(12, "Mostly Cloudy", { temp: 47, pop: 14 }),
+      hr(13, "Slight Chance Light Rain", { temp: 46, pop: 17 }),
+      hr(14, "Slight Chance Light Rain", { temp: 45, pop: 22 }),
+    ],
+  };
+  expect(gameKind(g)).toBe("cloud");
+  expect(weatherSummary(g)).toBe("Mostly Cloudy, 47° to 45°. A small chance of rain (up to 22%). Light wind from the NW.");
+});
+
 test("a dry game, a dome, and ESPN's line alone", () => {
   const dry: GameWeather = { start: at(11), venue: "Hard Rock Stadium", hours: [hr(11, "Sunny", { temp: 75 }), hr(12, "Sunny", { temp: 77 })] };
   expect(gameKind(dry)).toBe("sun");

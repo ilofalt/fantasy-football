@@ -19,6 +19,7 @@ import { loadWeather, type NflGame } from "@/lib/beta/client";
 import {
   gameKind,
   gameTemp,
+  hourKind,
   hourLabel,
   isWindy,
   kindOf,
@@ -477,15 +478,17 @@ export function WeatherSheet({
             </TableHead>
             <TableBody>
               {hours.map((h) => {
+                // The picture goes by NWS's words; the row is tinted only when it's likely.
                 const kind = kindOf(h.word, h.day);
+                const likely = hourKind(h);
                 return (
                   <TableRow
                     key={h.at}
                     sx={{
                       bgcolor: (t) =>
-                        kind === "snow"
+                        likely === "snow"
                           ? alpha("#96afcd", 0.15)
-                          : kind === "rain"
+                          : likely === "rain"
                             ? alpha(t.palette.info.main, 0.07)
                             : undefined,
                     }}

@@ -62,12 +62,21 @@ export function kindOf(word: string, day = true): Exclude<WeatherKind, "cover"> 
   return "cloud";
 }
 
-/** The game's look: snow or rain if any hour has it, otherwise kickoff's. */
+/** An hour likely enough to be wet to show as rain or snow; "Slight Chance Light Rain" at 20% isn't. */
+export const LIKELY = 30;
+
+/** What an hour shows as: rain or snow only at LIKELY or more, otherwise clouds. */
+export function hourKind(h: WeatherHour): Exclude<WeatherKind, "cover"> {
+  const kind = kindOf(h.word, h.day);
+  return (kind === "rain" || kind === "snow") && h.pop < LIKELY ? "cloud" : kind;
+}
+
+/** The game's look: snow or rain if an hour is likely to have it, otherwise kickoff's. */
 export function gameKind(g: GameWeather): WeatherKind {
   if (g.cover) return "cover";
   const hours = g.hours ?? [];
   if (!hours.length) return kindOf(g.word ?? "", true);
-  const kinds = hours.map((h) => kindOf(h.word, h.day));
+  const kinds = hours.map(hourKind);
   if (kinds.includes("snow")) return "snow";
   if (kinds.includes("rain")) return "rain";
   return kinds[0];
@@ -103,7 +112,7 @@ export function weatherSummary(g: GameWeather): string {
   const parts: string[] = [];
   const kind = gameKind(g);
   if (kind === "snow" || kind === "rain") {
-    const wet = hours.filter((h) => kindOf(h.word, h.day) === kind);
+    const wet = hours.filter((h) => hourKind(h) === kind);
     const first = wet[0];
     const last = wet[wet.length - 1];
     const peak = wet.reduce((a, b) => (b.pop > a.pop ? b : a));
@@ -119,8 +128,12 @@ export function weatherSummary(g: GameWeather): string {
     );
   } else {
     const temps = hours.map((h) => h.temp);
+    const maybe = hours.find((h) => h.pop >= 15 && ["rain", "snow"].includes(kindOf(h.word, h.day)));
     const dry = Math.max(...hours.map((h) => h.pop)) < 20;
-    parts.push(`${hours[0].word}${dry ? " and dry" : ""}, ${Math.max(...temps)}° to ${Math.min(...temps)}°.`);
+    parts.push(
+      `${hours[0].word}${dry ? " and dry" : ""}, ${Math.max(...temps)}° to ${Math.min(...temps)}°.` +
+        (maybe ? ` A small chance of ${kindOf(maybe.word) === "snow" ? "snow" : "rain"} (up to ${Math.max(...hours.map((h) => h.pop))}%).` : ""),
+    );
   }
   const top = hours.reduce((a, b) => (b.wind > a.wind ? b : a));
   const gust = Math.max(0, ...hours.map((h) => h.gust ?? 0));
