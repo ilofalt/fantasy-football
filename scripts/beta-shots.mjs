@@ -16,6 +16,7 @@
 //                                           # also a video of each link's banner playing (link:beta… opens it on the beta)
 //   npm run beta:shots -- team --weather    # a sample week's game-day weather (snow, rain, wind, freezing, sun,
 //                                           # a dome) on My Team, and a sticker's hourly forecast opened
+//   npm run beta:shots -- team --weather-demo   # the commissioner's demo instead (/beta?weather=demo)
 //   npm run beta:shots -- team --colorway=turf   # in that colorway from the header's Colors menu (pictures in
 //                                                # test-results/beta-shots/turf; --out=name picks another folder)
 //
@@ -59,7 +60,8 @@ const PROBLEM = args.includes("--problem");
 const NOTICE = args.includes("--notice");
 const LIVE = args.includes("--live");
 const VIDEO = args.includes("--video");
-const WEATHER = args.includes("--weather");
+const WEATHER_DEMO = args.includes("--weather-demo");
+const WEATHER = args.includes("--weather") || WEATHER_DEMO;
 // --phone="iPhone 15": the phone to take the pictures on (a Playwright device; default iPhone 13). --phone-height=852:
 // a taller screen than the device's browser leaves, like the app installed on the home screen.
 const PHONE = devices[args.find((a) => a.startsWith("--phone="))?.slice(8) ?? "iPhone 13"];
@@ -510,8 +512,10 @@ async function main() {
       const live = await liveFile();
       await page.route("**/data/live-points.json*", (route) => route.fulfill({ json: live }));
     }
+    // --weather-demo: the commissioner's demo switch is on, as /beta?weather=demo leaves it.
+    if (WEATHER_DEMO) await context.addInitScript(() => localStorage.setItem("ff:weather-demo", "1"));
     // --weather: the browser gets a sample week's weather (the hourly job doesn't run here).
-    if (WEATHER) {
+    if (WEATHER && !WEATHER_DEMO) {
       await page.route("**/api/beta/weather", async (route) => {
         const res = await route.fetch({ url: route.request().url().replace(/weather$/, "state") });
         const { state } = await res.json();
@@ -802,6 +806,11 @@ async function main() {
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/matchup-${device}.png` });
         shots.push(`${OUT}/matchup-${device}.png`);
+        // --weather: the open matchup's rows have the weather too.
+        if (WEATHER) {
+          const stickers = await page.locator("[role=dialog] [data-weather-sticker]").locator("visible=true").count();
+          check(stickers > 0, `weather shows in the matchup (${stickers} stickers)`);
+        }
         // Every starter on the first screen of the window, with no scrolling, and every row the same height
         // whatever state his game is in (compare a run with --live to one without).
         const starters = await page.evaluate(() => {
@@ -944,6 +953,10 @@ async function main() {
         const rows = await page.locator("[data-weather]").locator("visible=true").count();
         const stickers = page.locator("[data-weather-sticker]").locator("visible=true");
         check(rows > 0 && (await stickers.count()) > 0, `weather shows on My Team (${rows} rows)`);
+        if (WEATHER_DEMO) {
+          const banner = await page.locator("[data-weather-demo]").locator("visible=true").count();
+          check(banner > 0 && AS === "Isaiah", `the weather demo says it's a demo (${banner})`);
+        }
         const snow = page.locator('[data-weather-sticker="snow"]').locator("visible=true");
         const open = (await snow.count()) ? snow.first() : stickers.first();
         if (await open.count()) {
@@ -959,7 +972,11 @@ async function main() {
           await page.waitForTimeout(400);
         }
       }
-      // The league site doesn't have the weather yet (WEATHER_ON_LEAGUE_SITE in TeamPanel.tsx).
+      if (tab === "site:matchups" && WEATHER) {
+        const rows = await page.locator("[data-weather], [data-weather-sticker]").count();
+        check(rows === 0, `no weather on the league site's Matchups (${rows})`);
+      }
+      // The league site doesn't have the weather yet (WEATHER_ON_LEAGUE_SITE in Weather.tsx).
       if (tab === "site:team" && WEATHER) {
         const rows = await page.locator("[data-weather], [data-weather-sticker]").count();
         check(rows === 0, `no weather on the league site's My Team (${rows})`);

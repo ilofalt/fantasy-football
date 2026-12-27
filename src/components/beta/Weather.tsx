@@ -35,15 +35,95 @@ import { useBeta } from "./BetaContext";
 // player's row (rain, snow, sun, clouds), a sticker on his photo gives the temperature, and tapping it opens
 // his game's forecast hour by hour.
 
+/** Game-day weather on the league site's My Team and Matchups: the beta's for now. */
+export const WEATHER_ON_LEAGUE_SITE = false;
+
 /** NWS updates about hourly; the tick saves soon after. */
 const RELOAD_MS = 15 * 60_000;
 /** After kickoff, a game is surely over by now. */
 const OVER_MS = 4.5 * 3_600_000;
 
-/** The weather for each player's game this week, or null for none (off, a bye, over, not this week). */
-export function useWeather(on: boolean) {
-  const { state } = useBeta();
+/**
+ * The commissioner's demo: /beta?weather=demo gives every game made-up snow, rain, wind or freezing in his browser,
+ * to see the looks when the real week has none; ?weather=off ends it. Nobody else's page changes.
+ */
+const DEMO_KEY = "ff:weather-demo";
+const demoParam = () =>
+  typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("weather");
+function demoWanted(): boolean {
+  if (typeof window === "undefined") return false;
+  const param = demoParam();
+  if (param === "demo") return true;
+  if (param === "off") return false;
+  try {
+    return localStorage.getItem(DEMO_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+const DEMO_LOOKS = [
+  { words: ["Cloudy", "Snow", "Heavy Snow", "Snow Showers"], temps: [26, 25, 24, 23], pop: [40, 70, 90, 60], wind: [12, 16, 20, 18], gust: [20, 26, 32, 28], snow: 1.6 },
+  { words: ["Cloudy", "Showers", "Rain", "Showers"], temps: [47, 46, 46, 45], pop: [20, 60, 80, 50], wind: [8, 10, 12, 12], gust: [14, 18, 20, 18], rain: 0.4 },
+  { words: ["Cloudy", "Mostly Cloudy", "Mostly Cloudy", "Cloudy"], temps: [41, 40, 40, 39], pop: [5, 5, 4, 3], wind: [22, 25, 26, 24], gust: [34, 38, 40, 36] },
+  { words: ["Mostly Sunny", "Sunny", "Sunny", "Mostly Clear"], temps: [22, 21, 19, 18], pop: [0, 0, 0, 0], wind: [7, 8, 8, 7], gust: [12, 12, 12, 11] },
+];
+
+/** A made-up forecast for a game: the same look for both teams. */
+function demoWeather(team: string, g: NflGame): GameWeather {
+  const key = [team, g.opp].sort().join("-");
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const look = DEMO_LOOKS[h % DEMO_LOOKS.length];
+  const start = g.start ?? new Date().toISOString();
+  const first = Math.floor(Date.parse(start) / 3_600_000) * 3_600_000;
+  return {
+    start,
+    venue: "Demo weather (made up)",
+    ...(look.snow ? { snow: look.snow } : {}),
+    ...(look.rain ? { rain: look.rain } : {}),
+    hours: look.words.map((word, i) => ({
+      at: new Date(first + i * 3_600_000).toISOString(),
+      word,
+      temp: look.temps[i],
+      pop: look.pop[i],
+      dir: "NW",
+      wind: look.wind[i],
+      gust: look.gust[i],
+      day: true,
+    })),
+  };
+}
+
+/**
+ * The weather for each player's game this week, or null for none (off, a bye, over, not this week); and whether
+ * the commissioner's demo is on.
+ */
+export function useWeather(wantOn = true) {
+  const { state, commissioner, league, second } = useBeta();
+  // Not on the league site (WEATHER_ON_LEAGUE_SITE) or in Second Season.
+  const on = wantOn && !second && (!league || WEATHER_ON_LEAGUE_SITE);
   const [file, setFile] = useState<WeatherFile | null>(null);
+  const [wanted, setWanted] = useState(demoWanted);
+  const demo = on && commissioner && wanted;
+  const endDemo = useCallback(() => {
+    try {
+      localStorage.removeItem(DEMO_KEY);
+    } catch {}
+    setWanted(false);
+  }, []);
+  // The switch is remembered in this browser, and taken out of the address.
+  useEffect(() => {
+    const param = demoParam();
+    if (param !== "demo" && param !== "off") return;
+    try {
+      if (param === "demo") localStorage.setItem(DEMO_KEY, "1");
+      else localStorage.removeItem(DEMO_KEY);
+    } catch {}
+    const url = new URL(window.location.href);
+    url.searchParams.delete("weather");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
   useEffect(() => {
     if (!on) return;
     let gone = false;
@@ -55,8 +135,9 @@ export function useWeather(on: boolean) {
       clearInterval(timer);
     };
   }, [on]);
-  return useCallback(
+  const weatherOf = useCallback(
     (team: string, g: NflGame | "bye" | "out" | "tbd" | null): GameWeather | null => {
+      if (demo) return typeof g === "object" && g && !g.out ? demoWeather(team, g) : null;
       if (!on || !file || !state || typeof g !== "object" || !g || g.out || g.state === "post") return null;
       if (file.type !== 2 || file.season !== state.season || file.week !== state.week) return null;
       const w = file.games[team];
@@ -65,8 +146,31 @@ export function useWeather(on: boolean) {
       // Over (in case the live file hasn't said so): nobody needs its weather.
       return Date.now() > Date.parse(w.start) + OVER_MS ? null : w;
     },
-    [on, file, state],
+    [on, demo, file, state],
   );
+  return { weatherOf, demo, endDemo };
+}
+
+/**
+ * For a list of players: each one's game weather with a way to open its forecast, the forecast sheet to render, and
+ * the demo's state. `on` false (another week, say) gives nothing.
+ */
+export function useWeatherRows(on = true) {
+  const { gameOf } = useBeta();
+  const { weatherOf, demo, endDemo } = useWeather(on);
+  const [open, setOpen] = useState<{ w: GameWeather; title: string; sub: string } | null>(null);
+  const bitsOf = (p: { name: string; team: string } | null | undefined) => {
+    if (!p) return null;
+    const g = gameOf(p.team);
+    const w = weatherOf(p.team, g);
+    if (!w || !g || typeof g !== "object") return null;
+    const title = g.home ? `${g.opp} @ ${p.team}` : `${p.team} @ ${g.opp}`;
+    const day = new Date(w.start).toLocaleDateString([], { weekday: "short" });
+    const sub = `${p.name}'s game · kickoff ${day} ${hourLabel(w.start)}`;
+    return { w, open: () => setOpen({ w, title, sub }) };
+  };
+  const sheet = open ? <WeatherSheet w={open.w} title={open.title} sub={open.sub} onClose={() => setOpen(null)} /> : null;
+  return { bitsOf, sheet, demo, endDemo };
 }
 
 /** A repeatable spread of positions, so a row's drops don't jump around on every render. */
@@ -446,7 +550,6 @@ export function WeatherSticker({ w, onOpen }: { w: GameWeather; onOpen: () => vo
         <>
           <WeatherIcon kind={kind} size={11} />
           {temp !== undefined && `${temp}°`}
-          {kind !== "wind" && isWindy(w) && <WindIcon />}
         </>
       )}
     </ButtonBase>

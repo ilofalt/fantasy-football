@@ -53,6 +53,7 @@ import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
 import { useBetaBrackets } from "./useBrackets";
 import { CardReactTarget, PlayerAvatar, PlayerName } from "./PlayerCard";
+import { useWeatherRows, WeatherBackdrop, WeatherSticker } from "./Weather";
 import { InjuryTag } from "./PlayerNews";
 import { ReactButton } from "./Chat";
 import WinBar from "@/components/WinBar";
@@ -669,6 +670,8 @@ function Lineups({
   afterStarters?: ReactNode;
 }) {
   const { state } = useBeta();
+  // This week's game-day weather (the beta's: see WEATHER_ON_LEAGUE_SITE in Weather.tsx).
+  const weather = useWeatherRows(week === state?.week);
   const { starterSlots } = rulesOf(state);
   const l = arrange(left, starterSlots);
   const r = arrange(right, starterSlots);
@@ -748,9 +751,9 @@ function Lineups({
                   borderColor: "divider",
                 }}
               >
-                <LiveSide row={x} side="left" />
-                <LiveSide row={y} side="right" />
-                <PlayerCell row={x} side="left" week={week} manager={managers[0]} />
+                <LiveSide row={x} side="left" wx={weather.bitsOf(x.p)} />
+                <LiveSide row={y} side="right" wx={weather.bitsOf(y.p)} />
+                <PlayerCell row={x} side="left" week={week} manager={managers[0]} wx={weather.bitsOf(x.p)} />
                 <Points row={x} other={y} showProj={showProj} align="right" />
                 <Typography
                   variant="caption"
@@ -765,19 +768,25 @@ function Lineups({
                   {x.slot}
                 </Typography>
                 <Points row={y} other={x} showProj={showProj} align="left" />
-                <PlayerCell row={y} side="right" week={week} manager={managers[1]} />
+                <PlayerCell row={y} side="right" week={week} manager={managers[1]} wx={weather.bitsOf(y.p)} />
               </Box>
             ))}
           </Box>
         );
       })}
       {sections.length === 1 && afterStarters && <Box>{afterStarters}</Box>}
+      {weather.sheet}
     </Stack>
   );
 }
 
-/** Behind and over one player's half of the row: a tint while he's playing, and his plays as they come in. */
-function LiveSide({ row, side }: { row: Row; side: "left" | "right" }) {
+type RowWeather = ReturnType<ReturnType<typeof useWeatherRows>["bitsOf"]>;
+
+/**
+ * Behind and over one player's half of the row: his game's weather, a tint while he's playing, and his plays as they
+ * come in.
+ */
+function LiveSide({ row, side, wx }: { row: Row; side: "left" | "right"; wx: RowWeather }) {
   // Half the row, short of the slot in the middle.
   const half = {
     position: "absolute",
@@ -787,6 +796,11 @@ function LiveSide({ row, side }: { row: Row; side: "left" | "right" }) {
   };
   return (
     <>
+      {wx && row.p && (
+        <Box sx={{ ...half, top: 0, bottom: 0, [side]: 0 }}>
+          <WeatherBackdrop w={wx.w} seed={`${row.p.id}-${side}`} />
+        </Box>
+      )}
       {row.playing && <InGameGlow edge={side} sx={{ ...half, inset: undefined, [side]: 0 }} />}
       <PlayOverlay p={row.p} sx={{ ...half, inset: undefined, [side]: 0 }} />
     </>
@@ -836,7 +850,19 @@ const StatLine = ({ line, sx }: { line: string; sx: object }) => (
   </Typography>
 );
 
-function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "right"; week: number; manager: string }) {
+function PlayerCell({
+  row,
+  side,
+  week,
+  manager,
+  wx,
+}: {
+  row: Row;
+  side: "left" | "right";
+  week: number;
+  manager: string;
+  wx: RowWeather;
+}) {
   const { me, league, state } = useBeta();
   if (!row.p) {
     return (
@@ -876,7 +902,14 @@ function PlayerCell({ row, side, week, manager }: { row: Row; side: "left" | "ri
           sx={{ alignItems: "center", minWidth: 0 }}
         >
           {/* Pictures on every screen, like the league site's matchup page: smaller on a phone. */}
-          <PlayerAvatar p={p} size={{ xs: 28, sm: 40 }} />
+          {wx ? (
+            <Box sx={{ position: "relative", flexShrink: 0, display: "flex" }}>
+              <PlayerAvatar p={p} size={{ xs: 28, sm: 40 }} />
+              <WeatherSticker w={wx.w} onOpen={wx.open} />
+            </Box>
+          ) : (
+            <PlayerAvatar p={p} size={{ xs: 28, sm: 40 }} />
+          )}
           <Box sx={{ minWidth: 0, textAlign: side, flex: 1 }}>
             <Typography
               variant="body2"

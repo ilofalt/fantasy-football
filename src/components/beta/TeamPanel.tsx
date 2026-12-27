@@ -47,8 +47,7 @@ import {
   useInGame,
 } from "./LivePlay";
 import VsRank from "./VsRank";
-import { useWeather, WeatherBackdrop, WeatherSheet, WeatherSticker } from "./Weather";
-import { hourLabel, type GameWeather } from "@/lib/beta/weather";
+import { useWeatherRows, WeatherBackdrop, WeatherSticker } from "./Weather";
 import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
@@ -72,13 +71,9 @@ const SECTIONS: { label: string; slots: readonly string[] }[] = [
   { label: "Injured reserve", slots: ["IR"] },
 ];
 
-/** Game-day weather on My Team (rows, photo stickers, the hourly sheet): the beta's for now. */
-const WEATHER_ON_LEAGUE_SITE = false;
-
 export default function TeamPanel() {
   const {
     league,
-    second,
     me,
     state,
     run,
@@ -114,10 +109,8 @@ export default function TeamPanel() {
   const [fillSlot, setFillSlot] = useState<string | null>(null);
   // The best projected lineup's preview.
   const [showBest, setShowBest] = useState(false);
-  // Game-day weather: not on the league site (WEATHER_ON_LEAGUE_SITE) or in Second Season.
-  const weatherOf = useWeather(!second && (!league || WEATHER_ON_LEAGUE_SITE));
-  // The forecast sheet that's open.
-  const [forecast, setForecast] = useState<{ w: GameWeather; title: string; sub: string } | null>(null);
+  // Game-day weather (the beta's: see WEATHER_ON_LEAGUE_SITE in Weather.tsx).
+  const weather = useWeatherRows();
 
   // Start from the saved lineup whenever the team or its saved lineup changes. The page reloads the
   // league every minute; that mustn't wipe moves you haven't saved yet, so compare by content.
@@ -133,15 +126,7 @@ export default function TeamPanel() {
   if (!state || !team) return null;
 
   /** His game's weather, and opening its forecast. */
-  const weatherBits = (r: RosterEntry) => {
-    const g = gameOf(r.team);
-    const w = weatherOf(r.team, g);
-    if (!w || !g || typeof g !== "object") return null;
-    const title = g.home ? `${g.opp} @ ${r.team}` : `${r.team} @ ${g.opp}`;
-    const day = new Date(w.start).toLocaleDateString([], { weekday: "short" });
-    const sub = `${r.name}'s game · kickoff ${day} ${hourLabel(w.start)}`;
-    return { w, open: () => setForecast({ w, title, sub }) };
-  };
+  const weatherBits = (r: RosterEntry) => weather.bitsOf(r);
 
   const { eligible, slotLimits, slotOrder, starterSlots, activeSize, bench } = rulesOf(state);
   const sections = SECTIONS.filter((x) => x.slots.some((slot) => slotOrder.includes(slot)));
@@ -329,6 +314,16 @@ export default function TeamPanel() {
         />
         {anyPts && <Chip size={chip} color="primary" label={`${weekName(state, state.week)} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip size={chip} color="warning" label="Lineups locked" />}
+        {weather.demo && (
+          <Chip
+            size={chip}
+            color="info"
+            label="Weather demo"
+            title="Made-up weather on every game, only for you"
+            onDelete={weather.endDemo}
+            data-weather-demo
+          />
+        )}
         {canOptimize && problems.length === 0 && (
           <YahooLock sx={{ ml: "auto !important" }}>
             <Button
@@ -1119,9 +1114,7 @@ export default function TeamPanel() {
           }}
         />
       )}
-      {forecast && (
-        <WeatherSheet w={forecast.w} title={forecast.title} sub={forecast.sub} onClose={() => setForecast(null)} />
-      )}
+      {weather.sheet}
       {mine && showBest && (
         <BestLineupSheet
           roster={team.roster}
