@@ -47,6 +47,8 @@ import {
   useInGame,
 } from "./LivePlay";
 import VsRank from "./VsRank";
+import { useWeather, WeatherBackdrop, WeatherSheet, WeatherSticker } from "./Weather";
+import { hourLabel, type GameWeather } from "@/lib/beta/weather";
 import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
@@ -70,9 +72,13 @@ const SECTIONS: { label: string; slots: readonly string[] }[] = [
   { label: "Injured reserve", slots: ["IR"] },
 ];
 
+/** Game-day weather on My Team (rows, photo stickers, the hourly sheet): the beta's for now. */
+const WEATHER_ON_LEAGUE_SITE = false;
+
 export default function TeamPanel() {
   const {
     league,
+    second,
     me,
     state,
     run,
@@ -108,6 +114,10 @@ export default function TeamPanel() {
   const [fillSlot, setFillSlot] = useState<string | null>(null);
   // The best projected lineup's preview.
   const [showBest, setShowBest] = useState(false);
+  // Game-day weather: not on the league site (WEATHER_ON_LEAGUE_SITE) or in Second Season.
+  const weatherOf = useWeather(!second && (!league || WEATHER_ON_LEAGUE_SITE));
+  // The forecast sheet that's open.
+  const [forecast, setForecast] = useState<{ w: GameWeather; title: string; sub: string } | null>(null);
 
   // Start from the saved lineup whenever the team or its saved lineup changes. The page reloads the
   // league every minute; that mustn't wipe moves you haven't saved yet, so compare by content.
@@ -121,6 +131,17 @@ export default function TeamPanel() {
   }
 
   if (!state || !team) return null;
+
+  /** His game's weather, and opening its forecast. */
+  const weatherBits = (r: RosterEntry) => {
+    const g = gameOf(r.team);
+    const w = weatherOf(r.team, g);
+    if (!w || !g || typeof g !== "object") return null;
+    const title = g.home ? `${g.opp} @ ${r.team}` : `${r.team} @ ${g.opp}`;
+    const day = new Date(w.start).toLocaleDateString([], { weekday: "short" });
+    const sub = `${r.name}'s game · kickoff ${day} ${hourLabel(w.start)}`;
+    return { w, open: () => setForecast({ w, title, sub }) };
+  };
 
   const { eligible, slotLimits, slotOrder, starterSlots, activeSize, bench } = rulesOf(state);
   const sections = SECTIONS.filter((x) => x.slots.some((slot) => slotOrder.includes(slot)));
@@ -420,6 +441,8 @@ export default function TeamPanel() {
       <Box
         sx={{
           display: { xs: "none", md: "block" },
+          // A row's weather is as wide as this (100cqw).
+          containerType: "inline-size",
           overflowX: "auto",
           border: 1,
           borderColor: "divider",
@@ -474,6 +497,7 @@ export default function TeamPanel() {
                   const why = typeof landing === "string" ? landing : null;
                   const canDrop = !!landing && !why;
                   const { on: playing, pace } = inGame(r);
+                  const wx = r ? weatherBits(r) : null;
                   return (
                     <PlayTableRow
                       key={key}
@@ -527,9 +551,12 @@ export default function TeamPanel() {
                         outline: over === key ? "2px dashed" : undefined,
                         outlineColor: why ? "error.main" : "primary.main",
                         outlineOffset: -2,
+                        // The weather goes behind the whole row, from the first cell.
+                        ...(wx && PLAY_ROW),
                       }}
                     >
                       <TableCell sx={{ position: "relative" }}>
+                        {wx && r && <WeatherBackdrop w={wx.w} seed={r.id} across />}
                         {playing && !out && <InGameGlow bar sx={{ zIndex: 0 }} />}
                         <Tooltip open={over === key && !!why} title={why ?? ""} placement="top-start" arrow>
                           <Box
@@ -559,7 +586,14 @@ export default function TeamPanel() {
                           <TableCell sx={{ position: "relative" }}>
                             <PlayOverlay p={r} flash={false} sx={{ top: 3, bottom: 3 }} />
                             <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-                              <PlayerAvatar p={r} size={32} />
+                              {wx ? (
+                                <Box sx={{ position: "relative", flexShrink: 0, display: "flex" }}>
+                                  <PlayerAvatar p={r} size={32} />
+                                  <WeatherSticker w={wx.w} onOpen={wx.open} />
+                                </Box>
+                              ) : (
+                                <PlayerAvatar p={r} size={32} />
+                              )}
                               <Box sx={{ minWidth: 0 }}>
                                 <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
                                   <Typography
@@ -816,6 +850,7 @@ export default function TeamPanel() {
                 const g = gameOf(r.team);
                 const p = pointsOf(r);
                 const { on: playing, pace } = inGame(r);
+                const wx = weatherBits(r);
                 return (
                   <Stack
                     key={r.id}
@@ -835,6 +870,7 @@ export default function TeamPanel() {
                       boxShadow: out ? outEdge : undefined,
                     }}
                   >
+                    {wx && <WeatherBackdrop w={wx.w} seed={r.id} />}
                     {playing && !out && <InGameGlow />}
                     <PlayOverlay p={r} />
                     {/* On your own team the slot label is the lineup picker. */}
@@ -908,7 +944,14 @@ export default function TeamPanel() {
                         {names.short(slot)}
                       </Box>
                     )}
-                    <PlayerAvatar p={r} size={26} />
+                    {wx ? (
+                      <Box sx={{ position: "relative", flexShrink: 0, display: "flex" }}>
+                        <PlayerAvatar p={r} size={26} />
+                        <WeatherSticker w={wx.w} onOpen={wx.open} />
+                      </Box>
+                    ) : (
+                      <PlayerAvatar p={r} size={26} />
+                    )}
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
                         <Typography noWrap sx={{ fontWeight: 600, minWidth: 0, fontSize: "0.82rem", lineHeight: 1.25 }}>
@@ -1075,6 +1118,9 @@ export default function TeamPanel() {
               setFillSlot(null);
           }}
         />
+      )}
+      {forecast && (
+        <WeatherSheet w={forecast.w} title={forecast.title} sub={forecast.sub} onClose={() => setForecast(null)} />
       )}
       {mine && showBest && (
         <BestLineupSheet

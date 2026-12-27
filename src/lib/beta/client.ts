@@ -1,6 +1,7 @@
 import type { GameState } from "@/lib/live/types";
 import type { ChatMessage, ChatTargetInput } from "./chat";
 import type { Highlight } from "./highlights";
+import type { WeatherFile } from "./weather";
 import type { BetaPlayer, BetaSeed, BetaView } from "./types";
 
 /** Which league: the beta's, or Second Season's own (/api/ss). Injuries, stats and news are shared. */
@@ -131,6 +132,16 @@ export async function loadHighlights(playerId: string): Promise<Highlight[] | nu
   try {
     const res = await fetch(`/api/beta/highlights/${encodeURIComponent(playerId)}`, { credentials: "same-origin" });
     return res.ok ? ((await res.json()).clips ?? []) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** This NFL week's game-day weather (lambda/auth/weather.ts). Null if it can't be loaded. */
+export async function loadWeather(): Promise<WeatherFile | null> {
+  try {
+    const res = await fetch("/api/beta/weather", { credentials: "same-origin" });
+    return res.ok ? ((await res.json()).weather ?? null) : null;
   } catch {
     return null;
   }

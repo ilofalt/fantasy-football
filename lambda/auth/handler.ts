@@ -28,6 +28,7 @@ import { getSuperlatives, reveal, vote } from "./superlatives";
 import { getSecond, getSecondProjections, reward, secondAction, secondStore, secondTick } from "./second";
 import { getUsage, pingUsage } from "./usage";
 import { getHighlights, highlightsTick } from "./highlights";
+import { getWeather, weatherTick } from "./weather";
 import { watchLive } from "./watch";
 import { MAX_AGE_MS, MAX_GUESTS } from "./beta-push";
 
@@ -121,6 +122,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
       return respond(await getPlayerProfile(path.slice("/api/beta/player/".length)));
     if (method === "GET" && path.startsWith("/api/beta/highlights/"))
       return respond(await getHighlights(store, path.slice("/api/beta/highlights/".length)));
+    if (method === "GET" && path === "/api/beta/weather") return respond(await getWeather(store));
     if (method === "GET" && path.startsWith("/api/beta/news/"))
       return respond(await getPlayerNews(path.slice("/api/beta/news/".length)));
   }
@@ -303,6 +305,7 @@ export const handler = (event: HttpEvent | SocketEvent | TickEvent | WarmEvent) 
       secondTick(s),
       watchLive(),
       highlightsTick(s),
+      weatherTick(s),
     ]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
   }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);

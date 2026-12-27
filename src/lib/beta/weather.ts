@@ -1,0 +1,130 @@
+// Game-day weather for the beta's My Team: the National Weather Service's hourly forecast at each open-air
+// stadium, saved by the every-minute tick (lambda/auth/weather.ts) about once an hour. Domes say so. A game
+// NWS can't forecast (abroad, too far off, NWS down) gets ESPN's word and temperature instead.
+
+/** One hour of a game, as NWS forecasts it. */
+export interface WeatherHour {
+  /** The hour's start, ISO. */
+  at: string;
+  /** NWS's words, e.g. "Chance Light Snow". */
+  word: string;
+  /** °F */
+  temp: number;
+  /** Chance of rain or snow that hour, %. */
+  pop: number;
+  /** Where the wind comes from, e.g. "NW". */
+  dir: string;
+  /** mph */
+  wind: number;
+  /** mph, when NWS gives one. */
+  gust?: number;
+  day: boolean;
+}
+
+export interface GameWeather {
+  /** Kickoff, ISO. */
+  start: string;
+  venue: string;
+  /** Under a roof: no weather to show. "roof" is SoFi's, roofed but open at the sides. */
+  cover?: "dome" | "roof";
+  /** From NWS: kickoff's hour and the three after it. */
+  hours?: WeatherHour[];
+  /** Expected during the game, inches (NWS). */
+  snow?: number;
+  rain?: number;
+  /** When NWS last updated the forecast, ISO. */
+  updated?: string;
+  /** ESPN's, when there are no hours. */
+  word?: string;
+  temp?: number;
+}
+
+/** What /api/beta/weather gives: the NFL week ESPN is on, each game under both teams (Yahoo style). */
+export interface WeatherFile {
+  season: number;
+  /** ESPN's season type: 2 the regular season, 3 the playoffs. */
+  type: number;
+  week: number;
+  /** When it was saved, ms. */
+  at: number;
+  games: Record<string, GameWeather>;
+}
+
+export type WeatherKind = "snow" | "rain" | "sun" | "moon" | "cloud" | "cover";
+
+/** What a forecast's words look like. */
+export function kindOf(word: string, day = true): Exclude<WeatherKind, "cover"> {
+  const w = word.toLowerCase();
+  if (/snow|flurr|sleet|ice|wintry|freezing/.test(w)) return "snow";
+  if (/rain|shower|drizzle|thunder|storm/.test(w)) return "rain";
+  if (/cloudy|overcast|fog|haze|smoke/.test(w) && !/partly|mostly sunny|mostly clear/.test(w)) return "cloud";
+  if (/sun|clear|fair|partly/.test(w)) return day ? "sun" : "moon";
+  return "cloud";
+}
+
+/** The game's look: snow or rain if any hour has it, otherwise kickoff's. */
+export function gameKind(g: GameWeather): WeatherKind {
+  if (g.cover) return "cover";
+  const hours = g.hours ?? [];
+  if (!hours.length) return kindOf(g.word ?? "", true);
+  const kinds = hours.map((h) => kindOf(h.word, h.day));
+  if (kinds.includes("snow")) return "snow";
+  if (kinds.includes("rain")) return "rain";
+  return kinds[0];
+}
+
+/** Kickoff's temperature. */
+export const gameTemp = (g: GameWeather): number | undefined => g.hours?.[0]?.temp ?? g.temp;
+
+/** Windy enough to matter: 15 mph or gusts of 25. */
+export const isWindy = (g: GameWeather) => (g.hours ?? []).some((h) => h.wind >= 15 || (h.gust ?? 0) >= 25);
+
+/** "1p", "12p", "8:15p", in the viewer's time. */
+export function hourLabel(at: string): string {
+  const t = new Date(at);
+  const h = t.getHours();
+  const m = t.getMinutes();
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "a" : "p"}`;
+}
+
+const inches = (n: number) => (n < 0.25 ? "under ¼ in." : n < 1 ? `about ${Math.round(n * 4) / 4} in.` : `about ${Math.round(n)} in.`);
+const plural = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/**
+ * One line on the game: when it snows or rains, how much, and the wind. E.g. "Snow from about 12p to 2p,
+ * heaviest around 1p (about 2 in.). Wind NW up to 20 mph, gusts to 32."
+ */
+export function weatherSummary(g: GameWeather): string {
+  if (g.cover === "roof") return `${g.venue} has a roof. Rain and snow stay out; the sides are open, so it can be breezy.`;
+  if (g.cover) return `Indoors at ${g.venue}: the weather won't matter.`;
+  const hours = g.hours ?? [];
+  if (!hours.length)
+    return g.word ? `${g.word}${g.temp !== undefined ? `, ${g.temp}°` : ""}. No hour-by-hour forecast for this game yet.` : "No forecast yet.";
+  const parts: string[] = [];
+  const kind = gameKind(g);
+  if (kind === "snow" || kind === "rain") {
+    const wet = hours.filter((h) => kindOf(h.word, h.day) === kind);
+    const first = wet[0];
+    const last = wet[wet.length - 1];
+    const peak = wet.reduce((a, b) => (b.pop > a.pop ? b : a));
+    const amount = kind === "snow" ? g.snow : g.rain;
+    const span =
+      wet.length === 1
+        ? `around ${hourLabel(first.at)}`
+        : `from about ${hourLabel(first.at)} to ${hourLabel(new Date(Date.parse(last.at) + 3_600_000).toISOString())}`;
+    parts.push(
+      `${plural(kind)} ${span}${wet.length > 2 ? `, most likely around ${hourLabel(peak.at)}` : ""}` +
+        (amount ? ` (${inches(amount)})` : "") +
+        ".",
+    );
+  } else {
+    const temps = hours.map((h) => h.temp);
+    const dry = Math.max(...hours.map((h) => h.pop)) < 20;
+    parts.push(`${hours[0].word}${dry ? " and dry" : ""}, ${Math.max(...temps)}° to ${Math.min(...temps)}°.`);
+  }
+  const top = hours.reduce((a, b) => (b.wind > a.wind ? b : a));
+  const gust = Math.max(0, ...hours.map((h) => h.gust ?? 0));
+  if (isWindy(g)) parts.push(`Wind ${top.dir} up to ${top.wind} mph${gust > top.wind + 4 ? `, gusts to ${gust}` : ""}.`);
+  else parts.push(`Light wind${top.dir ? ` from the ${top.dir}` : ""}.`);
+  return parts.join(" ");
+}

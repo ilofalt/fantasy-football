@@ -8,6 +8,7 @@ import { seasonOf } from "../../src/lib/season/config";
 import type { Prefs } from "../../src/lib/prefs/types";
 import type { AuthStore, PushState, Reset, Session, Socket, UsageDay, User } from "./core";
 import type { SavedClip } from "./highlights";
+import type { WeatherFile } from "../../src/lib/beta/weather";
 
 export interface MemoryData {
   users: Record<string, User>;
@@ -21,6 +22,7 @@ export interface MemoryData {
   secondChat?: { messages: ChatMessage[]; version: number };
   results?: Results;
   highlights?: Record<string, SavedClip[]>;
+  weather?: WeatherFile;
   push?: PushState;
   chat?: { messages: ChatMessage[]; version: number };
   sockets?: Record<string, Socket>;
@@ -147,6 +149,13 @@ export function createMemoryStore(
     },
     async putHighlights(season, clips) {
       (data.highlights ??= {})[season] = clone(clips);
+      changed();
+    },
+    async getWeather() {
+      return clone(data.weather ?? null);
+    },
+    async putWeather(weather) {
+      data.weather = clone(weather);
       changed();
     },
     async getPush() {

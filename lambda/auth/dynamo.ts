@@ -19,6 +19,7 @@ import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
 import type { AuthStore, PushState, Session, StoredChat, UsageDay, User } from "./core";
 import type { SavedClip } from "./highlights";
+import type { WeatherFile } from "../../src/lib/beta/weather";
 import { SOCKETS, socketStore } from "./sockets";
 
 /** A stored bet item back to a Bet (drops the key). */
@@ -257,6 +258,15 @@ export function createDynamoStore(
       await client.send(
         new PutCommand({ TableName: table, Item: { pk: `HIGHLIGHTS#${season}`, clips: JSON.stringify(clips) } }),
       );
+    },
+
+    async getWeather() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "WEATHER" } }));
+      return Item ? (JSON.parse(Item.weather as string) as WeatherFile) : null;
+    },
+
+    async putWeather(weather) {
+      await client.send(new PutCommand({ TableName: table, Item: { pk: "WEATHER", weather: JSON.stringify(weather) } }));
     },
 
     async getPush() {

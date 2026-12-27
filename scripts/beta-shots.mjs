@@ -14,6 +14,8 @@
 //                                                # the stat-line popup on a player's points opened
 //   npm run beta:shots -- "link:#matchups/a-vs-b/td/<player>/1/6" "link:beta#matchups/a-vs-b/bad/<player>/fumble/1" --live --video
 //                                           # also a video of each link's banner playing (link:beta… opens it on the beta)
+//   npm run beta:shots -- team --weather    # a sample week's game-day weather (snow, rain, sun, clouds, night,
+//                                           # a dome) on My Team, and a sticker's hourly forecast opened
 //   npm run beta:shots -- team --colorway=turf   # in that colorway from the header's Colors menu (pictures in
 //                                                # test-results/beta-shots/turf; --out=name picks another folder)
 //
@@ -57,6 +59,7 @@ const PROBLEM = args.includes("--problem");
 const NOTICE = args.includes("--notice");
 const LIVE = args.includes("--live");
 const VIDEO = args.includes("--video");
+const WEATHER = args.includes("--weather");
 // --phone="iPhone 15": the phone to take the pictures on (a Playwright device; default iPhone 13). --phone-height=852:
 // a taller screen than the device's browser leaves, like the app installed on the home screen.
 const PHONE = devices[args.find((a) => a.startsWith("--phone="))?.slice(8) ?? "iPhone 13"];
@@ -67,6 +70,51 @@ const tabs = tabArgs.length ? tabArgs : ["team", "players", "waivers"];
 const AS = args.find((a) => a.startsWith("--as="))?.slice(5) ?? "Isaiah";
 // The weekly recap and the "get the app" prompt open by themselves; mark them as already closed.
 const RECAP_WEEK = Number(readFileSync("src/content/recaps.ts", "utf8").match(/RECAP_WEEK = (\d+)/)?.[1] ?? 0);
+
+/**
+ * --weather: a WeatherFile (src/lib/beta/weather.ts) for the league's week, from the NFL schedule: each game gets
+ * the next of snow, rain, sun, clouds, a clear night and a dome, with four hours from kickoff.
+ */
+function sampleWeather(season, week) {
+  const nfl = JSON.parse(readFileSync("public/beta/nfl-schedule.json", "utf8"));
+  const games = {};
+  const looks = [
+    { words: ["Cloudy", "Snow", "Heavy Snow", "Snow Showers"], temps: [26, 25, 24, 23], pop: [40, 70, 90, 60], wind: [12, 16, 20, 18], gust: [20, 26, 32, 28], snow: 1.6 },
+    { words: ["Cloudy", "Showers", "Rain", "Showers"], temps: [47, 46, 46, 45], pop: [20, 60, 80, 50], wind: [8, 10, 12, 12], gust: [14, 18, 20, 18], rain: 0.4 },
+    { words: ["Sunny", "Sunny", "Mostly Sunny", "Mostly Sunny"], temps: [75, 76, 76, 75], pop: [0, 0, 2, 3], wind: [9, 9, 10, 9], gust: [14, 15, 15, 14] },
+    { words: ["Cloudy", "Cloudy", "Mostly Cloudy", "Mostly Cloudy"], temps: [47, 46, 45, 44], pop: [5, 5, 4, 3], wind: [7, 8, 8, 7], gust: [12, 12, 12, 11] },
+    { words: ["Mostly Clear", "Clear", "Clear", "Clear"], temps: [51, 50, 49, 48], pop: [0, 0, 0, 0], wind: [5, 5, 4, 4], gust: [8, 8, 7, 7], night: true },
+    { cover: "dome" },
+  ];
+  let i = 0;
+  for (const [team, g] of Object.entries(nfl.weeks[String(week)] ?? {})) {
+    if (!g.home || !g.start) continue;
+    const look = looks[i++ % looks.length];
+    const first = Math.floor(Date.parse(g.start) / 3_600_000) * 3_600_000;
+    const w = look.cover
+      ? { start: g.start, venue: "Sample Dome", cover: look.cover }
+      : {
+          start: g.start,
+          venue: "Sample Stadium",
+          updated: new Date().toISOString(),
+          ...(look.snow ? { snow: look.snow } : {}),
+          ...(look.rain ? { rain: look.rain } : {}),
+          hours: look.words.map((word, h) => ({
+            at: new Date(first + h * 3_600_000).toISOString(),
+            word,
+            temp: look.temps[h],
+            pop: look.pop[h],
+            dir: "NW",
+            wind: look.wind[h],
+            gust: look.gust[h],
+            day: !look.night,
+          })),
+        };
+    games[team] = w;
+    games[g.opp] = w;
+  }
+  return { season, type: 2, week, at: Date.now(), games };
+}
 
 /**
  * --live: ESPN's real live file for this week with every game started (the first half of them in the 3rd
@@ -461,6 +509,14 @@ async function main() {
     if (LIVE) {
       const live = await liveFile();
       await page.route("**/data/live-points.json*", (route) => route.fulfill({ json: live }));
+    }
+    // --weather: the browser gets a sample week's weather (the hourly job doesn't run here).
+    if (WEATHER) {
+      await page.route("**/api/beta/weather", async (route) => {
+        const res = await route.fetch({ url: route.request().url().replace(/weather$/, "state") });
+        const { state } = await res.json();
+        await route.fulfill({ json: { weather: sampleWeather(state.season, state.week) } });
+      });
     }
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -882,6 +938,31 @@ async function main() {
           await page.keyboard.press("Escape");
           await page.waitForTimeout(400);
         }
+      }
+      // --weather: the weather is on My Team's rows, and a sticker opens the game's hourly forecast.
+      if (tab === "team" && WEATHER) {
+        const rows = await page.locator("[data-weather]").locator("visible=true").count();
+        const stickers = page.locator("[data-weather-sticker]").locator("visible=true");
+        check(rows > 0 && (await stickers.count()) > 0, `weather shows on My Team (${rows} rows)`);
+        const snow = page.locator('[data-weather-sticker="snow"]').locator("visible=true");
+        const open = (await snow.count()) ? snow.first() : stickers.first();
+        if (await open.count()) {
+          await open.click();
+          const dialog = page.getByRole("dialog");
+          await dialog.waitFor({ timeout: 5000 }).catch(() => {});
+          await page.waitForTimeout(700);
+          const hours = await dialog.locator("tbody tr").count();
+          check(hours === 4, `the forecast sheet lists ${hours} hours`);
+          await page.screenshot({ path: `${OUT}/weather-${device}.png` });
+          shots.push(`${OUT}/weather-${device}.png`);
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(400);
+        }
+      }
+      // The league site doesn't have the weather yet (WEATHER_ON_LEAGUE_SITE in TeamPanel.tsx).
+      if (tab === "site:team" && WEATHER) {
+        const rows = await page.locator("[data-weather], [data-weather-sticker]").count();
+        check(rows === 0, `no weather on the league site's My Team (${rows})`);
       }
       // Players: tick two players to compare and open the comparison.
       if (tab === "players") {

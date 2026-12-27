@@ -10,6 +10,7 @@ import type { Picks } from "../../src/lib/superlatives/types";
 import type { Prefs } from "../../src/lib/prefs/types";
 import type { Site } from "../../src/lib/usage/types";
 import type { SavedClip } from "./highlights";
+import type { WeatherFile } from "../../src/lib/beta/weather";
 
 // Accounts for the league's managers: email + password, one account per
 // manager. Passwords are scrypt-hashed but otherwise kept deliberately simple
@@ -76,6 +77,9 @@ export interface AuthStore {
   /** A season's NFL clips for the player card's Highlights tab, or null before the first are saved. */
   getHighlights(season: number): Promise<SavedClip[] | null>;
   putHighlights(season: number, clips: SavedClip[]): Promise<void>;
+  /** This NFL week's game-day weather (WEATHER, lambda/auth/weather.ts), or null before the first is saved. */
+  getWeather(): Promise<WeatherFile | null>;
+  putWeather(weather: WeatherFile): Promise<void>;
   /** Notification keys and subscriptions (PUSH#STATE). Unused while notifications are off. */
   getPush(): Promise<PushState>;
   putPush(push: PushState): Promise<void>;
