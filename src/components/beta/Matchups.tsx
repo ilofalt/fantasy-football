@@ -670,7 +670,7 @@ function Lineups({
   afterStarters?: ReactNode;
 }) {
   const { state } = useBeta();
-  // This week's game-day weather (the beta's: see WEATHER_ON_LEAGUE_SITE in Weather.tsx).
+  // This week's game-day weather.
   const weather = useWeatherRows(week === state?.week);
   const { starterSlots } = rulesOf(state);
   const l = arrange(left, starterSlots);

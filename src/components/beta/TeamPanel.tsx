@@ -109,7 +109,7 @@ export default function TeamPanel() {
   const [fillSlot, setFillSlot] = useState<string | null>(null);
   // The best projected lineup's preview.
   const [showBest, setShowBest] = useState(false);
-  // Game-day weather (the beta's: see WEATHER_ON_LEAGUE_SITE in Weather.tsx).
+  // Game-day weather.
   const weather = useWeatherRows();
 
   // Start from the saved lineup whenever the team or its saved lineup changes. The page reloads the
@@ -314,16 +314,6 @@ export default function TeamPanel() {
         />
         {anyPts && <Chip size={chip} color="primary" label={`${weekName(state, state.week)} · ${fmt(pts)} pts`} />}
         {state.settings.lineupsLocked && <Chip size={chip} color="warning" label="Lineups locked" />}
-        {weather.demo && (
-          <Chip
-            size={chip}
-            color="info"
-            label="Weather demo"
-            title="Made-up weather on every game, only for you"
-            onDelete={weather.endDemo}
-            data-weather-demo
-          />
-        )}
         {canOptimize && problems.length === 0 && (
           <YahooLock sx={{ ml: "auto !important" }}>
             <Button

@@ -137,10 +137,11 @@ export async function loadHighlights(playerId: string): Promise<Highlight[] | nu
   }
 }
 
-/** This NFL week's game-day weather (lambda/auth/weather.ts). Null if it can't be loaded. */
+/** This NFL week's game-day weather (lambda/auth/weather.ts), for anyone. Null if it can't be loaded. */
 export async function loadWeather(): Promise<WeatherFile | null> {
   try {
-    const res = await fetch("/api/beta/weather", { credentials: "same-origin" });
+    // Public, so the league site's visitors get it without logging in.
+    const res = await fetch("/api/weather", { credentials: "same-origin" });
     return res.ok ? ((await res.json()).weather ?? null) : null;
   } catch {
     return null;

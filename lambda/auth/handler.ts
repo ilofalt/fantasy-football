@@ -97,6 +97,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
   // Every NFL player's season stats in the league's scoring, for the league site's player comparison.
   // Also public ESPN data (the beta's grid reads the same numbers from /api/beta/stats).
   if (method === "GET" && path === "/api/stats") return respond(await getSeasonStats());
+  // Game-day weather for My Team and Matchups on the beta, the league site and Second Season. Public forecasts.
+  if (method === "GET" && path === "/api/weather") return respond(await getWeather(store));
 
   // The league site's finished weeks and next week's matchups. The same scores the page shows everyone.
   if (method === "GET" && path === "/api/league") return respond(await getLeague(store));
