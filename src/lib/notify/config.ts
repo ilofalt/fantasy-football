@@ -20,5 +20,6 @@ export const BETA_NOTIFICATIONS: boolean = false;
  * (notify.ts); and in its chat, a message that @-names you or reacts to your lineup, move or trade.
  */
 export const SS_NOTIFICATIONS: boolean = true;
+// Even with this on, Second Season sends nothing until Week 17 is final (lambda/auth/ss-gate.ts).
 
 export const NOTIFICATIONS_ON = LEAGUE_ALERTS || BETA_NOTIFICATIONS || SS_NOTIFICATIONS;

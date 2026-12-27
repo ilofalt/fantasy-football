@@ -12,7 +12,8 @@ import {
 import { ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
 import type { BetaState } from "../../src/lib/beta/types";
 import { resultLine, runText } from "../../src/lib/inbox";
-import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON, SS_NOTIFICATIONS } from "../../src/lib/notify/config";
+import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON } from "../../src/lib/notify/config";
+import { ssNotifying } from "./ss-gate";
 import type { Sound } from "../../src/lib/notify/sound";
 import { loadInjuries, nameKey } from "./beta-news";
 import type { AuthResult, AuthStore, PushState } from "./core";
@@ -117,7 +118,7 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
 /** Trade and waiver notes: Second Season's, and the beta's while BETA_NOTIFICATIONS is on. */
 export async function notifyChanges(store: AuthStore, before: BetaState, after: BetaState): Promise<void> {
   const ss = store.site === "ss";
-  if (!(ss ? SS_NOTIFICATIONS : BETA_NOTIFICATIONS)) return;
+  if (!(ss ? ssNotifying() : BETA_NOTIFICATIONS)) return;
   await deliver(store, notesFor(before, after, ss ? "/ss.html" : "/beta.html"));
 }
 

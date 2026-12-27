@@ -16,7 +16,8 @@ import {
 import type { Bet } from "../../src/lib/bets/types";
 import type { BetaState } from "../../src/lib/beta/types";
 import { MANAGERS_BY_TEAM } from "../../src/content/managers";
-import { LEAGUE_ALERTS, SS_NOTIFICATIONS } from "../../src/lib/notify/config";
+import { LEAGUE_ALERTS } from "../../src/lib/notify/config";
+import { ssNotifying } from "./ss-gate";
 import { seasonOf } from "../../src/lib/season/config";
 import pool from "../../public/beta/players.json";
 import { getPlayerNews } from "./beta-news";
@@ -185,7 +186,7 @@ export async function postChat(
     },
     now,
   );
-  if (posted && res.status === 200 && (store.site === "ss" ? SS_NOTIFICATIONS : LEAGUE_ALERTS))
+  if (posted && res.status === 200 && (store.site === "ss" ? ssNotifying() : LEAGUE_ALERTS))
     await deliver(store, chatNotes(message, state, store.site));
   return res;
 }

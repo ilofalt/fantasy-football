@@ -17,9 +17,9 @@ import { addKickers, newSecondSeason, payAll, rollOver, type SecondSeed } from "
 import type { BetaState, Pos, RoundGames } from "../../src/lib/beta/types";
 import type { WeekProjections } from "../../src/lib/live/projections";
 import { nameKey, playerKey, yahooTeam } from "../../src/lib/live/types";
-import { SS_NOTIFICATIONS } from "../../src/lib/notify/config";
+import { ssNotifying, yahooDone } from "./ss-gate";
 import { teamsOf } from "../../src/lib/season/auto";
-import { LAST_WEEK, SEASON, SECOND_SEASON } from "../../src/lib/season/config";
+import { SEASON, SECOND_SEASON } from "../../src/lib/season/config";
 import { betaAction, getBeta, settle } from "./beta";
 import { cached, getJson, type Loose } from "./beta-news";
 import { loadSeasonPoints } from "./beta-profile";
@@ -30,10 +30,6 @@ import { deliver, type Note } from "./notify";
 // Second Season (/ss.html, src/lib/beta/second.ts) on the server. It's the beta's code over its own saved
 // league and chat: secondStore hands the beta's functions a store whose league and chat are these, so
 // nothing done here can touch the beta.
-
-const LAST_YAHOO_WEEK = LAST_WEEK;
-/** Tuesday after Week 17, midnight Mountain: Yahoo's rosters can be final from here. */
-const OPENS = SECOND_SEASON.opens;
 
 export const secondStore = (store: AuthStore): AuthStore => ({
   ...store,
@@ -58,10 +54,6 @@ const seed = (): SecondSeed[] =>
       slot: p.slot,
     })),
   }));
-
-/** Week 17 is over and its file has Yahoo's final numbers. */
-const yahooDone = (now: number) =>
-  now >= OPENS && currentMatchups.week === LAST_YAHOO_WEEK && currentMatchups.status === "final";
 
 export const getSecond = (store: AuthStore, manager: string) => getBeta(secondStore(store), manager);
 
@@ -133,7 +125,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
     const version = stored?.version ?? 0;
     if (!(await ss.putBeta(state, version))) return;
     await broadcast(ss, { type: "ss", version: version + 1 }, now);
-    if (SS_NOTIFICATIONS)
+    if (ssNotifying(now))
       await deliver(
         store,
         Object.keys(state.teams).map((to) => ({
@@ -153,7 +145,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   }
   const cur = await settle(ss, now);
   if (!cur) return;
-  if (SS_NOTIFICATIONS) await deliver(store, await touchdowns(store, cur.state, now));
+  if (ssNotifying(now)) await deliver(store, await touchdowns(store, cur.state, now));
 
   let next = cur.state;
   if (Object.keys(next.teams).some((m) => !next.ss!.earned[m]?.includes("notify"))) {
@@ -169,8 +161,8 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   if (waivers) next = { ...next, ss: { ...next.ss!, waiverNotes: waivers.sent } };
   if (next === cur.state || !(await ss.putBeta(next, cur.version))) return;
   await broadcast(ss, { type: "ss", version: cur.version + 1 }, now);
-  if (notes && SS_NOTIFICATIONS) await deliver(store, notes);
-  if (waivers && SS_NOTIFICATIONS) await deliver(store, waivers.notes);
+  if (notes && ssNotifying(now)) await deliver(store, notes);
+  if (waivers && ssNotifying(now)) await deliver(store, waivers.notes);
 }
 
 /**

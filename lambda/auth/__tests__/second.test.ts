@@ -247,10 +247,24 @@ test("each player's playoff game shows as soon as ESPN lists the round, before t
 });
 
 test("each manager hears about his own players' touchdowns during the round, once", async () => {
+  // Notifications only go out once Week 17 is final.
+  const file = { week: currentMatchups.week, status: currentMatchups.status };
+  Object.assign(currentMatchups, { week: 17, status: "final" });
+  try {
+    await touchdownNotes();
+  } finally {
+    Object.assign(currentMatchups, file);
+  }
+});
+
+async function touchdownNotes() {
+  const now = Math.max(Date.now(), OPEN);
   await call("Isaiah", "POST", "/api/ss/init", {});
+  mockLive = null;
+  await secondTick(store, now); // Week 17 is final: everyone's final Yahoo roster comes in
+  mockSent.length = 0;
   const s = await ssState();
   const p = s.teams.Chris.roster.find((r) => r.pos !== "DEF")!;
-  const now = Date.now();
   const round = (players: LivePoints["players"]): LivePoints => ({
     source: "ESPN",
     season: s.season,
@@ -287,6 +301,28 @@ test("each manager hears about his own players' touchdowns during the round, onc
   );
   expect(body.startsWith(`Rushing touchdown, 9.50 points. ${score}`)).toBe(true);
   if (mine) expect(roastsFor(opp, "them", mine, "Chris").some((r) => body.endsWith(r))).toBe(true);
+}
+
+test("nothing is sent before Week 17 is final", async () => {
+  await call("Isaiah", "POST", "/api/ss/init", {});
+  await call("Isaiah", "POST", "/api/ss/chat", { text: "@Chris you're done" });
+  const s = await ssState();
+  const p = s.teams.Chris.roster.find((r) => r.pos !== "DEF")!;
+  const live = (players: LivePoints["players"]): LivePoints => ({
+    source: "ESPN",
+    season: s.season,
+    seasonType: 3,
+    week: roundOf(s.week)!.espn!,
+    updatedAt: new Date().toISOString(),
+    games: { [p.team]: { state: "in", detail: "Q1 9:00", start: new Date(Date.now() - 600_000).toISOString() } },
+    players,
+    defenses: {},
+  });
+  mockLive = live({});
+  await secondTick(store, Date.now() + 60_000);
+  mockLive = live({ [playerKey(p.name, p.team)]: { name: p.name, team: p.team, points: 9.5, line: "1 Rush TD" } });
+  await secondTick(store, Date.now() + 120_000);
+  expect(mockSent).toEqual([]);
 });
 
 describe("on its own", () => {
