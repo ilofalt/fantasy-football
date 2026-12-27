@@ -83,9 +83,7 @@ export function useWeather(on = true) {
 export function useWeatherRows(on = true) {
   const { gameOf } = useBeta();
   const weatherOf = useWeather(on);
-  const [open, setOpen] = useState<{ w: GameWeather; title: string; sub: string; react: ChatTargetInput } | null>(
-    null,
-  );
+  const [open, setOpen] = useState<{ w: GameWeather; title: string; sub: string; react: ChatTargetInput } | null>(null);
   const bitsOf = (p: { name: string; team: string } | null | undefined) => {
     if (!p) return null;
     const g = gameOf(p.team);
@@ -95,7 +93,14 @@ export function useWeatherRows(on = true) {
     const day = new Date(w.start).toLocaleDateString([], { weekday: "short" });
     const sub = `${p.name}'s game · kickoff ${day} ${hourLabel(w.start)}`;
     // The league can react to it like anything else: the server posts its own copy of the forecast.
-    const react: ChatTargetInput = { kind: "weather", team: p.team, title, start: w.start, forecast: w };
+    const react: ChatTargetInput = {
+      kind: "weather",
+      team: p.team,
+      player: p.name,
+      title,
+      start: w.start,
+      forecast: w,
+    };
     return { w, open: () => setOpen({ w, title, sub, react }) };
   };
   const sheet = open ? (
@@ -175,7 +180,8 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
         data-weather="snow"
         sx={{
           ...box,
-          background: (t) => `linear-gradient(90deg, transparent 25%, ${alpha("#96afcd", t.palette.mode === "dark" ? 0.12 : 0.18)})`,
+          background: (t) =>
+            `linear-gradient(90deg, transparent 25%, ${alpha("#96afcd", t.palette.mode === "dark" ? 0.12 : 0.18)})`,
           "@keyframes ffSnow": {
             "0%": { transform: "translate(0, 0)" },
             "25%": { transform: "translate(6px, 22px)" },
@@ -248,9 +254,17 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
       data-weather="cold"
       sx={{
         ...box,
-        background: (t) => `linear-gradient(90deg, transparent 20%, ${alpha("#8cc8f5", t.palette.mode === "dark" ? 0.12 : 0.2)})`,
-        "@keyframes ffTwinkle": { "0%, 100%": { opacity: 0, transform: "rotate(45deg) scale(.4)" }, "50%": { opacity: 1, transform: "rotate(45deg) scale(1)" } },
-        "@keyframes ffDrip": { "0%, 80%": { transform: "scaleY(1)" }, "90%": { transform: "scaleY(1.12)" }, "100%": { transform: "scaleY(1)" } },
+        background: (t) =>
+          `linear-gradient(90deg, transparent 20%, ${alpha("#8cc8f5", t.palette.mode === "dark" ? 0.12 : 0.2)})`,
+        "@keyframes ffTwinkle": {
+          "0%, 100%": { opacity: 0, transform: "rotate(45deg) scale(.4)" },
+          "50%": { opacity: 1, transform: "rotate(45deg) scale(1)" },
+        },
+        "@keyframes ffDrip": {
+          "0%, 80%": { transform: "scaleY(1)" },
+          "90%": { transform: "scaleY(1.12)" },
+          "100%": { transform: "scaleY(1)" },
+        },
       }}
     >
       {icicles.map(([x, d, delay, len], i) => (
@@ -265,7 +279,8 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
             height: 0,
             borderLeft: "3px solid transparent",
             borderRight: "3px solid transparent",
-            borderTop: (t) => `${6 + len * 9}px solid ${alpha(t.palette.mode === "dark" ? "#cfeaff" : "#6fb0e0", 0.55)}`,
+            borderTop: (t) =>
+              `${6 + len * 9}px solid ${alpha(t.palette.mode === "dark" ? "#cfeaff" : "#6fb0e0", 0.55)}`,
             transformOrigin: "top",
             animation: `ffDrip ${3 + d * 3}s ease-in-out infinite`,
             animationDelay: `-${delay * 5}s`,
@@ -489,8 +504,22 @@ export function WeatherSticker({ w, onOpen }: { w: GameWeather; onOpen: () => vo
 
 /** Where the wind blows to, as an arrow: wind from the NW blows toward the SE. */
 const FROM: Record<string, number> = {
-  N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
-  S: 180, SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
+  N: 0,
+  NNE: 22.5,
+  NE: 45,
+  ENE: 67.5,
+  E: 90,
+  ESE: 112.5,
+  SE: 135,
+  SSE: 157.5,
+  S: 180,
+  SSW: 202.5,
+  SW: 225,
+  WSW: 247.5,
+  W: 270,
+  WNW: 292.5,
+  NW: 315,
+  NNW: 337.5,
 };
 
 /** His game's forecast, hour by hour from kickoff. */
@@ -546,7 +575,10 @@ export function WeatherSheet({
           {weatherSummary(w)}
         </Box>
         {hours.length > 0 && (
-          <Table size="small" sx={{ "& td, & th": { px: 0.5, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" } }}>
+          <Table
+            size="small"
+            sx={{ "& td, & th": { px: 0.5, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" } }}
+          >
             <TableHead>
               <TableRow sx={{ "& th": { color: "text.secondary", fontSize: "0.7rem", fontWeight: 600 } }}>
                 <TableCell>Time</TableCell>
@@ -585,7 +617,10 @@ export function WeatherSheet({
                     <TableCell align="right" sx={{ fontWeight: 700 }}>
                       {h.temp}°
                     </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, color: h.pop >= 30 ? "info.main" : "text.secondary" }}>
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: 700, color: h.pop >= 30 ? "info.main" : "text.secondary" }}
+                    >
                       {h.pop}%
                     </TableCell>
                     <TableCell>
@@ -593,7 +628,12 @@ export function WeatherSheet({
                         <Box
                           component="span"
                           aria-hidden
-                          sx={{ display: "inline-block", width: 12, textAlign: "center", transform: `rotate(${FROM[h.dir]}deg)` }}
+                          sx={{
+                            display: "inline-block",
+                            width: 12,
+                            textAlign: "center",
+                            transform: `rotate(${FROM[h.dir]}deg)`,
+                          }}
                         >
                           ↓
                         </Box>

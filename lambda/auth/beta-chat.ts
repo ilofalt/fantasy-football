@@ -144,7 +144,7 @@ async function realWeather(store: AuthStore, sent: Record<string, unknown>): Pro
   // Both teams in the title are in this game: the forecast saved under each is the same kickoff.
   if (!w || w.start !== start || !teams.includes(team) || teams.some((t) => file?.games[t]?.start !== start))
     return "That game's forecast isn't here anymore.";
-  return { kind: "weather", team, title, start, forecast: w };
+  return { kind: "weather", team, title, start, forecast: w, player: sent.player };
 }
 
 /**

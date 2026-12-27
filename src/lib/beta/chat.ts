@@ -10,7 +10,7 @@
 import { partiesOf } from "./engine";
 import { weekName } from "./rules";
 import { STARTER_SLOTS, type BetaState, type BetaTrade, type LogEntry } from "./types";
-import type { GameWeather } from "./weather";
+import { gameKind, type GameWeather, type WeatherKind } from "./weather";
 
 export const REACTIONS = [
   { id: "laugh", emoji: "😂", label: "Laugh", line: (l: string) => `laughed at ${l}` },
@@ -50,9 +50,9 @@ export type ChatTargetInput =
   | { kind: "news"; espn: string; name: string; story: NewsStory }
   /**
    * A game's weather, by a team in it and its kickoff. The server posts its own forecast (the saved one), not the
-   * page's; `title` is "GB @ CHI".
+   * page's; `title` is "GB @ CHI". `player` is whose forecast was opened, for "Malik Willis playing in rainy weather".
    */
-  | ({ kind: "weather"; team: string } & GameForecast)
+  | ({ kind: "weather"; team: string; player?: string } & GameForecast)
   /** A player in a lineup. `name` and `slot` are only used for weeks played on Yahoo, which the server can't look up. */
   | {
       kind: "lineup";
@@ -291,6 +291,18 @@ function lineupLabel(manager: string, name: string, slot: string): string {
   return `${manager} starting ${name}`;
 }
 
+/** "Malik Willis playing in rainy weather": the weather a game's look shows, the worst first. */
+const WEATHER_WORDS: Record<WeatherKind, string> = {
+  snow: "the snow",
+  rain: "rainy weather",
+  wind: "high winds",
+  cold: "freezing weather",
+  sun: "sunny weather",
+  moon: "clear weather",
+  cloud: "cloudy weather",
+  cover: "a dome",
+};
+
 /** The saved target for what the page sent, checked against the league; null if it isn't there. */
 export function describeTarget(state: BetaState, input: unknown): ChatTarget | null {
   if (!input || typeof input !== "object") return null;
@@ -337,14 +349,18 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
   }
   if (t.kind === "weather") {
     const title = clean(t.title, 20);
+    // Only a name's letters: it's shown as written (like the news's), and nothing else can ride along in it.
+    const player = clean(t.player, 60)
+      .replace(/[^\p{L} .'-]/gu, "")
+      .trim();
     const start = clean(t.start, 40);
     if (!/^[A-Z]{2,4} @ [A-Z]{2,4}$/.test(title) || !Number.isFinite(Date.parse(start))) return null;
     const forecast = cleanForecast(t.forecast, start);
     if (!forecast) return null;
     return {
       kind: "weather",
-      key: `weather:${title}:${start}`,
-      label: `the weather for ${title}`,
+      key: `weather:${title}:${start}${player ? `:${player}` : ""}`,
+      label: player ? `${player} playing in ${WEATHER_WORDS[gameKind(forecast)]}` : `the weather for ${title}`,
       weather: { title, start, forecast },
     };
   }

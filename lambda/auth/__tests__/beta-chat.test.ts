@@ -6,7 +6,7 @@
  */
 import seed from "../../../public/beta/seed.json";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
-import { moveTarget, reactionLine } from "../../../src/lib/beta/chat";
+import { describeTarget, moveTarget, reactionLine } from "../../../src/lib/beta/chat";
 import { betaAction } from "../beta";
 import { deleteChat, getChat, getChatArchive, postChat } from "../beta-chat";
 import { ARCHIVE_BATCH, MAX_CHAT } from "../../../src/lib/beta/chat";
@@ -126,16 +126,27 @@ test("a crying reaction to a game's weather posts the saved forecast, not the pa
   };
   await store.putWeather({ season: 2026, type: 2, week: 16, at: 0, games: { GB: forecast, CHI: forecast } });
   const fake = { ...forecast, hours: [{ ...forecast.hours[0], word: "Sunny", temp: 99 }] };
-  const target = { kind: "weather", team: "CHI", title: "GB @ CHI", start, forecast: fake };
+  const target = { kind: "weather", team: "CHI", player: "Caleb Williams", title: "GB @ CHI", start, forecast: fake };
   expect((await postChat(store, "Daniel", { reaction: "cry", text: "my kicker", target })).status).toBe(200);
   const [m] = (await getChat(store)).body.messages as {
     reaction: string;
     target: { label: string; weather: { forecast: typeof forecast } };
   }[];
   expect(m.reaction).toBe("cry");
-  expect(m.target.label).toBe("the weather for GB @ CHI");
+  // The saved forecast says snow, whatever the page sent.
+  expect(m.target.label).toBe("Caleb Williams playing in the snow");
   expect(m.target.weather.forecast.hours[0]).toMatchObject({ word: "Heavy Snow", temp: 24 });
-  expect(reactionLine("Daniel", "cry", m.target.label)).toBe("Daniel is crying over the weather for GB @ CHI");
+  expect(reactionLine("Daniel", "cry", m.target.label)).toBe(
+    "Daniel is crying over Caleb Williams playing in the snow",
+  );
+  // Without a player it's the game's weather; a name keeps only its letters.
+  const state = await league();
+  expect(describeTarget(state, { ...target, player: undefined })?.label).toBe("the weather for GB @ CHI");
+  expect(describeTarget(state, { ...target, player: "D'Andre <b>Swift</b>" })?.label).toBe(
+    "D'Andre bSwiftb playing in high winds",
+  );
+  const rain = { ...forecast, hours: [{ ...forecast.hours[0], word: "Rain Showers", pop: 70 }] };
+  expect(describeTarget(state, { ...target, forecast: rain })?.label).toBe("Caleb Williams playing in rainy weather");
   // A game that isn't in the forecast, or the wrong kickoff, can't be reacted to.
   for (const bad of [
     { ...target, title: "GB @ DET" },

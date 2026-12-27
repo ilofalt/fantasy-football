@@ -961,7 +961,7 @@ async function main() {
           await page.screenshot({ path: `${OUT}/weather-${device}.png` });
           shots.push(`${OUT}/weather-${device}.png`);
           // Its React button, in the corner: the reaction window shows the forecast and every reaction.
-          const react = page.getByRole("button", { name: /^React to the weather for / }).last();
+          const react = page.getByRole("button", { name: / playing in |^React to the weather for / }).last();
           check((await react.count()) > 0, "the forecast has a React button");
           if (await react.count()) {
             await react.click();
