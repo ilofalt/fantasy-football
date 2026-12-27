@@ -438,7 +438,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Scoring",
-    "The league's own scoring, live from ESPN. Not PPR; first downs are worth 0.5. Projections are each player's season average, since nobody projects the playoffs in our scoring.",
+    "Live from ESPN. Not PPR; first downs are worth 0.5. Projections are each player's season average, since nobody projects the playoffs.",
   ],
   [
     "Waivers",

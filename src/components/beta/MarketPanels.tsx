@@ -383,7 +383,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         </Stack>
         <Typography variant="body2" color="textSecondary" sx={{ fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
           {statsLoaded
-            ? `${season} season stats from ESPN. FPTS uses the league's scoring. Sort by any stat.`
+            ? `${season} season stats from ESPN. Sort by any stat.`
             : statsFailed
               ? "Season stats aren't available right now. Projections and this week's points still work."
               : "Loading season stats…"}
