@@ -97,9 +97,16 @@ describe("a player's live projection", () => {
   });
 
   it("shows his pre-game projection beside his points once it's over, and his team is colored against its own", async () => {
-    // 10.40 against 12.87: the team finishes 2.47 under what it was projected for before kickoff.
+    // 10.40 against 12.87: the team finishes 2.47 under the 30.77 it was projected for before kickoff,
+    // 8% short, close enough to stay white.
     open({ state: "post", detail: "Final" }, 10.4);
     expect(await text("shown")).toBe("12.87");
+    expect(await text("pace")).toBe("none");
+  });
+
+  it("colors a team red once it finishes more than 15% under its projection", async () => {
+    // 7.00 against 12.87: 24.90 against 30.77 is 19% short.
+    open({ state: "post", detail: "Final" }, 7);
     expect(await text("pace")).toBe("under");
   });
 

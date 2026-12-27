@@ -46,16 +46,14 @@ import { useBeta } from "./BetaContext";
  */
 /**
  * Points up to 15% under the projection stay white instead of red, for players (in their game and after it)
- * and teams: they did about what they were projected. On the beta only; the league site keeps its old lines
- * (any shortfall once a player is done, 10% during his game, a point for a team). Flip this to move it there.
+ * and teams: they did about what they were projected. Everywhere: the league site, the beta and Second Season.
+ * The share of the projection that still counts as about on it.
  */
-export const NEAR_PROJECTION_ON_LEAGUE_SITE = false;
-/** How far under his projection still counts as about on it, as a share of it. */
 export const NEAR_PROJECTION = 0.15;
 
 export function useInGame() {
-  const { state, live, pointsOf, projOf, leftOf, league } = useBeta();
-  const close = !league || NEAR_PROJECTION_ON_LEAGUE_SITE ? NEAR_PROJECTION : 0;
+  const { state, live, pointsOf, projOf, leftOf } = useBeta();
+  const close = NEAR_PROJECTION;
   return (p: BetaPlayer | null): { on: boolean; pace: Pace | null } => {
     const game = p && live && liveNow(state, live) ? live.games[p.team] : undefined;
     const on = game?.state === "in";
@@ -64,7 +62,7 @@ export function useInGame() {
     if (!p || points === null || game?.unscored) return { on, pace: null };
     return {
       on,
-      pace: on ? paceOf(points, projOf(p), leftOf(p), close || undefined) : resultOf(points, projOf(p), close),
+      pace: on ? paceOf(points, projOf(p), leftOf(p), close) : resultOf(points, projOf(p), close),
     };
   };
 }
