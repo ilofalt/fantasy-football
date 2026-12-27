@@ -44,15 +44,24 @@ import { useBeta } from "./BetaContext";
  * Whether a player's game is on right now, and how he's doing against his projection so far. Once it's over
  * `pace` is how he finished, so his points keep their color and it's clear he's played.
  */
+/**
+ * A player who finishes within a tenth of his projection stays white instead of red: he did about what he was
+ * projected. On the beta only; the league site still shows any shortfall red (flip this to move it there).
+ */
+export const NEAR_PROJECTION_ON_LEAGUE_SITE = false;
+/** How far under his projection still counts as about on it, as a share of it. */
+export const NEAR_PROJECTION = 0.1;
+
 export function useInGame() {
-  const { state, live, pointsOf, projOf, leftOf } = useBeta();
+  const { state, live, pointsOf, projOf, leftOf, league } = useBeta();
+  const close = !league || NEAR_PROJECTION_ON_LEAGUE_SITE ? NEAR_PROJECTION : 0;
   return (p: BetaPlayer | null): { on: boolean; pace: Pace | null } => {
     const game = p && live && liveNow(state, live) ? live.games[p.team] : undefined;
     const on = game?.state === "in";
     const points = p && (on || game?.state === "post") ? pointsOf(p) : null;
     // Started, but ESPN has no stats for the game yet: its zeros aren't real.
     if (!p || points === null || game?.unscored) return { on, pace: null };
-    return { on, pace: on ? paceOf(points, projOf(p), leftOf(p)) : resultOf(points, projOf(p)) };
+    return { on, pace: on ? paceOf(points, projOf(p), leftOf(p)) : resultOf(points, projOf(p), close) };
   };
 }
 

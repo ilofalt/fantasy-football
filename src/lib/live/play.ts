@@ -18,20 +18,26 @@ export function paceOf(points: number, projected: number | null, left: number): 
   return ahead >= close ? "over" : ahead <= -close ? "under" : null;
 }
 
-/** The same once his game is over: above or below his projection, however close. Null only if he hit it exactly. */
-export function resultOf(points: number, projected: number | null): Pace | null {
+/**
+ * The same once his game is over: above or below his projection. Above by any amount is over. Below is under
+ * unless it's within `close` (a share of the projection: 0.1 lets him finish up to a tenth short and still
+ * count as having done about what he was projected). Null when he's neither.
+ */
+export function resultOf(points: number, projected: number | null, close = 0): Pace | null {
   if (projected === null || points === projected) return null;
-  return points > projected ? "over" : "under";
+  if (points > projected) return "over";
+  return points < projected - projected * close ? "under" : null;
 }
 
 /**
  * Whether a whole team is ahead of or behind its pre-game projection: its projection now (points so far plus
  * what's still to play) against what it was projected before kickoff. Within a point either way it's on pace,
- * so a team doesn't flash red the moment its first starter takes the field.
+ * so a team doesn't flash red the moment its first starter takes the field. `close` widens the "under" side
+ * to that share of the projection (0.1: up to a tenth short is still about what it was projected).
  */
-export function teamPaceOf(now: number, before: number): Pace | null {
+export function teamPaceOf(now: number, before: number, close = 0): Pace | null {
   const ahead = now - before;
-  return ahead >= 1 ? "over" : ahead <= -1 ? "under" : null;
+  return ahead >= 1 ? "over" : ahead <= -Math.max(1, before * close) ? "under" : null;
 }
 
 /** The touchdowns in a scoring line. "TD" by itself is a defense's. */

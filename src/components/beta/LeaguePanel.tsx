@@ -22,6 +22,7 @@ import { moveTarget } from "@/lib/beta/chat";
 import { yahooActivity } from "@/lib/beta/yahoo";
 import { bodyText, DenseTable, Empty, Note, Section } from "./ui";
 import { SECOND_RULES, SecondStandings } from "./Second";
+import { NEAR_PROJECTION, NEAR_PROJECTION_ON_LEAGUE_SITE } from "./LivePlay";
 
 const fmt = (n: number) => n.toFixed(2);
 const when = (t: number) =>
@@ -54,7 +55,9 @@ export function useTeamScore() {
  * (a starter at halftime counts half), which is what keeps the win probability honest.
  */
 export function useTeamProjection() {
-  const { state, pointsOf, projOf, leftOf, liveProjOf, gameOf } = useBeta();
+  const { state, pointsOf, projOf, leftOf, liveProjOf, gameOf, league } = useBeta();
+  // A team within a tenth of its projection stays white, not red (the beta only, like a player's points).
+  const close = !league || NEAR_PROJECTION_ON_LEAGUE_SITE ? NEAR_PROJECTION : 0;
   return (
     week: number,
     manager: string,
@@ -75,7 +78,7 @@ export function useTeamProjection() {
     return {
       total,
       before,
-      pace: teamPaceOf(total, before),
+      pace: teamPaceOf(total, before, close),
       left: starters.filter((r) => pointsOf(r) === null && !noGame(r.team)).length,
       gamesLeft: starters.reduce((s, r) => s + leftOf(r), 0),
     };
