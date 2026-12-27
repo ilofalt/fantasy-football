@@ -4,6 +4,8 @@ import {
   gustWorthIt,
   isWindy,
   kindOf,
+  stickerText,
+  weatherLevel,
   weatherSummary,
   type GameWeather,
   type WeatherHour,
@@ -64,7 +66,9 @@ test("a slight chance of rain stays cloudy, and the summary says there's a small
     ],
   };
   expect(gameKind(g)).toBe("cloud");
-  expect(weatherSummary(g)).toBe("Mostly Cloudy, 47° to 45°. A small chance of rain (up to 22%). Light wind from the NW.");
+  expect(weatherSummary(g)).toBe(
+    "Mostly Cloudy, 47° to 45°. A small chance of rain (up to 22%). Light wind from the NW.",
+  );
 });
 
 test("strong wind all game outranks the cold; freezing outranks the sky; small gusts aren't shown", () => {
@@ -82,7 +86,11 @@ test("strong wind all game outranks the cold; freezing outranks the sky; small g
   expect(weatherSummary(windy)).toBe(
     "Cloudy and dry. Below freezing: 30° at kickoff, 28° by the end. Windy all game: NW 18–25 mph, gusts to 40.",
   );
-  const cold: GameWeather = { start: at(11), venue: "Lambeau Field", hours: [hr(11, "Sunny", { temp: 22 }), hr(12, "Sunny", { temp: 19 })] };
+  const cold: GameWeather = {
+    start: at(11),
+    venue: "Lambeau Field",
+    hours: [hr(11, "Sunny", { temp: 22 }), hr(12, "Sunny", { temp: 19 })],
+  };
   expect(gameKind(cold)).toBe("cold");
   // One gusty hour isn't a wind game.
   expect(gameKind({ ...windy, hours: windy.hours!.map((h, i) => (i ? { ...h, wind: 8 } : h)) })).toBe("cold");
@@ -92,7 +100,11 @@ test("strong wind all game outranks the cold; freezing outranks the sky; small g
 });
 
 test("a dry game, a dome, and ESPN's line alone", () => {
-  const dry: GameWeather = { start: at(11), venue: "Hard Rock Stadium", hours: [hr(11, "Sunny", { temp: 75 }), hr(12, "Sunny", { temp: 77 })] };
+  const dry: GameWeather = {
+    start: at(11),
+    venue: "Hard Rock Stadium",
+    hours: [hr(11, "Sunny", { temp: 75 }), hr(12, "Sunny", { temp: 77 })],
+  };
   expect(gameKind(dry)).toBe("sun");
   expect(weatherSummary(dry)).toBe("Sunny and dry, 77° to 75°. Light wind from the NW.");
   expect(gameKind({ start: at(11), venue: "Ford Field", cover: "dome" })).toBe("cover");
@@ -103,4 +115,40 @@ test("a dry game, a dome, and ESPN's line alone", () => {
   expect(gameKind(espn)).toBe("rain");
   expect(gameTemp(espn)).toBe(48);
   expect(weatherSummary(espn)).toMatch(/^Light rain, 48°\./);
+});
+
+test("how strong the weather is: 30% rain is light, a 100% downpour is heavy; the sticker gives the number", () => {
+  const game = (hours: WeatherHour[], extra: Partial<GameWeather> = {}): GameWeather => ({
+    start: at(12),
+    venue: "Field",
+    hours,
+    ...extra,
+  });
+  const light = game([hr(12, "Chance Light Rain", { pop: 35 }), hr(13, "Cloudy")]);
+  expect([gameKind(light), weatherLevel(light), stickerText(light)]).toEqual(["rain", 0, "35%"]);
+  const steady = game([hr(12, "Rain", { pop: 70 }), hr(13, "Rain", { pop: 60 })]);
+  expect([weatherLevel(steady), stickerText(steady)]).toEqual([1, "70%"]);
+  const downpour = game([hr(12, "Thunderstorms", { pop: 100 }), hr(13, "Heavy Rain", { pop: 90 })]);
+  expect([weatherLevel(downpour), stickerText(downpour)]).toEqual([2, "100%"]);
+  // 90% light rain all game is still light; a likely soaking (½ in.) is heavy.
+  expect(weatherLevel(game([hr(12, "Light Rain", { pop: 90 })]))).toBe(0);
+  expect(weatherLevel(game([hr(12, "Rain", { pop: 90 })], { rain: 0.6 }))).toBe(2);
+  // Snow: flurries, snow, a blizzard (heavy snow, 2 in., or snow in 25 mph wind).
+  expect(weatherLevel(game([hr(12, "Flurries", { pop: 40, temp: 30 })]))).toBe(0);
+  expect(weatherLevel(game([hr(12, "Snow", { pop: 70, temp: 28 })]))).toBe(1);
+  expect(weatherLevel(game([hr(12, "Snow", { pop: 90, temp: 28 })], { snow: 3 }))).toBe(2);
+  expect(weatherLevel(game([hr(12, "Snow", { pop: 90, temp: 28, wind: 27 })]))).toBe(2);
+  // Wind: 20s, 30s (or gusts of 40), 40s (or gusts of 50).
+  const wind = (w: number, g: number) =>
+    game([hr(12, "Cloudy", { wind: w, gust: g }), hr(13, "Cloudy", { wind: w, gust: g })]);
+  expect([weatherLevel(wind(22, 30)), stickerText(wind(22, 30))]).toEqual([0, "22"]);
+  expect(weatherLevel(wind(24, 41))).toBe(1);
+  expect(weatherLevel(wind(42, 55))).toBe(2);
+  // Cold: the coldest hour.
+  const cold = (t: number) => game([hr(12, "Sunny", { temp: t + 2 }), hr(13, "Sunny", { temp: t })]);
+  expect([weatherLevel(cold(28)), stickerText(cold(28))]).toEqual([0, "28°"]);
+  expect(weatherLevel(cold(18))).toBe(1);
+  expect([weatherLevel(cold(4)), stickerText(cold(4))]).toEqual([2, "4°"]);
+  // Anything else shows kickoff's temperature.
+  expect(stickerText(game([hr(12, "Sunny", { temp: 75 })]))).toBe("75°");
 });

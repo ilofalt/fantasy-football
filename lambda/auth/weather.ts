@@ -64,7 +64,9 @@ function layer(grid: Loose, name: string): [number, number, number][] {
   return (grid.properties?.[name]?.values ?? []).flatMap((v: Loose) => {
     const [at, dur] = String(v.validTime).split("/");
     const from = Date.parse(at);
-    return Number.isFinite(from) && typeof v.value === "number" ? [[from, from + durationMs(dur ?? "PT1H"), v.value]] : [];
+    return Number.isFinite(from) && typeof v.value === "number"
+      ? [[from, from + durationMs(dur ?? "PT1H"), v.value]]
+      : [];
   });
 }
 
@@ -159,7 +161,10 @@ export async function buildWeather(now: number, before: WeatherFile | null): Pro
       const base: GameWeather = { start, venue: String(comp.venue?.fullName ?? "") };
       const espn = ev.weather ?? comp.weather;
       const espnPart: Partial<GameWeather> = espn?.displayValue
-        ? { word: String(espn.displayValue), ...(typeof espn.temperature === "number" ? { temp: espn.temperature } : {}) }
+        ? {
+            word: String(espn.displayValue),
+            ...(typeof espn.temperature === "number" ? { temp: espn.temperature } : {}),
+          }
         : {};
       let g: GameWeather;
       if (comp.venue?.indoor) g = { ...base, cover: "dome" };
@@ -171,7 +176,8 @@ export async function buildWeather(now: number, before: WeatherFile | null): Pro
           const was = before?.games[yahooTeam(teams[0])];
           try {
             const nws = await nwsForecast(venueId, at, start, was?.start === start ? was : undefined);
-            if (nws) g = { ...base, ...nws };
+            // When NWS wrote it is `updated`; when this checked for a newer one, `checked`.
+            if (nws) g = { ...base, ...nws, checked: new Date(now).toISOString() };
           } catch (err) {
             console.error(`Weather: NWS failed for ${base.venue}:`, String(err));
             // Keep the last NWS forecast for the game over ESPN's one line.

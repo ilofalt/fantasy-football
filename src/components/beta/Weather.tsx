@@ -24,6 +24,8 @@ import {
   hourLabel,
   isWindy,
   kindOf,
+  stickerText,
+  weatherLevel,
   weatherSummary,
   type GameWeather,
   type WeatherFile,
@@ -123,14 +125,28 @@ function spread(seed: string, n: number): number[][] {
 
 const STILL = "@media (prefers-reduced-motion: reduce)";
 
+/** "Sat 1:31 PM", in the viewer's time. */
+const when = (at: string) => new Date(at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+
 /**
  * The weather faintly behind a row (which needs PLAY_ROW): it takes no space and no taps. `across`: it's in a table
  * row's first cell and spans the row, as wide as the table's box (which needs containerType inline-size).
  */
 export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; seed: string; across?: boolean }) {
   const kind = gameKind(w);
-  const n = (kind === "rain" ? 24 : kind === "snow" ? 16 : kind === "cold" ? 14 : 10) * (across ? 2 : 1);
+  const level = weatherLevel(w);
+  const pick = <T,>(by: readonly [T, T, T]) => by[level];
+  const n =
+    (kind === "rain"
+      ? pick([8, 24, 56])
+      : kind === "snow"
+        ? pick([6, 16, 34])
+        : kind === "cold"
+          ? pick([8, 15, 24])
+          : pick([6, 10, 18])) * (across ? 2 : 1);
   const bits = useMemo(() => spread(seed, n), [seed, n]);
+  // The heaviest weather's extras: splashes, debris.
+  const extra = useMemo(() => spread(`${seed}+`, level === 2 ? (across ? 16 : 8) : 0), [seed, level, across]);
   // Only what changes a game: snow, rain, strong wind, freezing. Sun and clouds get no picture.
   if (kind !== "rain" && kind !== "snow" && kind !== "wind" && kind !== "cold") return null;
   const box: SxProps<Theme> = {
@@ -142,15 +158,31 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
     pointerEvents: "none",
     [STILL]: { "& *, &::before, &::after": { animation: "none !important" } },
   };
-  if (kind === "rain")
+  const dark = (t: Theme) => t.palette.mode === "dark";
+  if (kind === "rain") {
+    const hard = level === 2;
     return (
       <Box
         aria-hidden
         data-weather="rain"
+        data-weather-level={level}
         sx={{
           ...box,
-          background: (t) => `linear-gradient(90deg, transparent 25%, ${alpha(t.palette.info.main, 0.1)})`,
+          background: (t) =>
+            `linear-gradient(90deg, transparent 15%, ${alpha(t.palette.info.main, pick([0.05, 0.1, 0.22]))})`,
           "@keyframes ffRain": { to: { transform: "translate(-18px, 90px) rotate(14deg)" } },
+          "@keyframes ffRainHard": { to: { transform: "translate(-34px, 95px) rotate(22deg)" } },
+          "@keyframes ffFlash": {
+            "0%, 91%, 100%": { opacity: 0 },
+            "92%": { opacity: 0.55 },
+            "93%": { opacity: 0.1 },
+            "95%": { opacity: 0.4 },
+            "97%": { opacity: 0 },
+          },
+          "@keyframes ffSplash": {
+            from: { transform: "scale(.2)", opacity: 0.8 },
+            to: { transform: "scale(1.4)", opacity: 0 },
+          },
         }}
       >
         {bits.map(([x, d, delay], i) => (
@@ -159,29 +191,67 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
             component="i"
             sx={{
               position: "absolute",
-              top: -20,
-              left: `${x * 105}%`,
-              width: 1.5,
-              height: 13,
+              top: -24,
+              left: `${x * 110}%`,
+              width: hard ? 2 : 1.5,
+              height: pick([9, 13, 20]),
               borderRadius: 1,
-              bgcolor: (t) => alpha(t.palette.mode === "dark" ? "#8fb8ff" : "#285fb4", 0.35),
-              transform: "rotate(14deg)",
-              animation: `ffRain ${0.55 + d * 0.3}s linear infinite`,
+              bgcolor: (t) => alpha(dark(t) ? "#8fb8ff" : "#285fb4", pick([0.25, 0.35, 0.5])),
+              transform: `rotate(${hard ? 22 : 14}deg)`,
+              animation: `${hard ? "ffRainHard" : "ffRain"} ${pick([0.9, 0.6, 0.36]) + d * 0.25}s linear infinite`,
               animationDelay: `-${delay}s`,
             }}
           />
         ))}
+        {hard && (
+          <>
+            {/* Lightning: the row flashes now and then. */}
+            <Box
+              component="i"
+              sx={{
+                position: "absolute",
+                inset: 0,
+                opacity: 0,
+                bgcolor: (t) => alpha(dark(t) ? "#dfe8ff" : "#c8d7ff", 0.7),
+                animation: `ffFlash ${6 + (bits[0]?.[1] ?? 0) * 3}s linear infinite`,
+              }}
+            />
+            {extra.map(([x, d, delay], i) => (
+              <Box
+                key={`s${i}`}
+                component="i"
+                sx={{
+                  position: "absolute",
+                  bottom: 2,
+                  left: `${5 + x * 90}%`,
+                  width: 14,
+                  height: 4,
+                  opacity: 0,
+                  borderRadius: "50%",
+                  border: 1,
+                  borderColor: (t) => alpha(dark(t) ? "#8fb8ff" : "#285fb4", 0.6),
+                  animation: `ffSplash ${0.6 + d * 0.4}s ease-out infinite`,
+                  animationDelay: `-${delay}s`,
+                }}
+              />
+            ))}
+          </>
+        )}
       </Box>
     );
-  if (kind === "snow")
+  }
+  if (kind === "snow") {
+    // A blizzard drives the snow sideways, in a whiteout.
+    const blizzard = level === 2;
     return (
       <Box
         aria-hidden
         data-weather="snow"
+        data-weather-level={level}
         sx={{
           ...box,
           background: (t) =>
-            `linear-gradient(90deg, transparent 25%, ${alpha("#96afcd", t.palette.mode === "dark" ? 0.12 : 0.18)})`,
+            `linear-gradient(90deg, transparent 15%, ${alpha("#96afcd", pick([0.08, 0.18, 0.3]) * (dark(t) ? 0.7 : 1))})`,
           "@keyframes ffSnow": {
             "0%": { transform: "translate(0, 0)" },
             "25%": { transform: "translate(6px, 22px)" },
@@ -189,6 +259,8 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
             "75%": { transform: "translate(5px, 68px)" },
             "100%": { transform: "translate(-2px, 90px)" },
           },
+          "@keyframes ffSnowSide": { to: { transform: "translate(-160px, 80px)" } },
+          "@keyframes ffHaze": { "0%, 100%": { opacity: 0.35 }, "50%": { opacity: 0.65 } },
         }}
       >
         {bits.map(([x, d, delay, s], i) => (
@@ -198,31 +270,53 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
             sx={{
               position: "absolute",
               top: -8,
-              left: `${x * 100}%`,
-              width: 2.5 + s * 2.5,
-              height: 2.5 + s * 2.5,
+              left: `${x * (blizzard ? 140 : 100)}%`,
+              width: pick([2, 2.5, 3]) + s * pick([1.5, 2.5, 3]),
+              height: pick([2, 2.5, 3]) + s * pick([1.5, 2.5, 3]),
               borderRadius: "50%",
-              bgcolor: (t) => (t.palette.mode === "dark" ? alpha("#ffffff", 0.7) : alpha("#6e8cb4", 0.55)),
-              animation: `ffSnow ${3 + d * 2.5}s linear infinite`,
+              bgcolor: (t) => (dark(t) ? alpha("#ffffff", 0.75) : alpha("#6e8cb4", 0.6)),
+              animation: blizzard
+                ? `ffSnowSide ${1.1 + d * 0.6}s linear infinite`
+                : `ffSnow ${pick([5, 3.4, 2.4]) + d * 2}s linear infinite`,
               animationDelay: `-${delay * 5}s`,
             }}
           />
         ))}
+        {blizzard && (
+          <Box
+            component="i"
+            sx={{
+              position: "absolute",
+              inset: 0,
+              background: (t) => `linear-gradient(90deg, transparent, ${alpha(dark(t) ? "#c8d6e6" : "#ebf2fa", 0.55)})`,
+              animation: "ffHaze 3s ease-in-out infinite",
+            }}
+          />
+        )}
       </Box>
     );
-  if (kind === "wind")
+  }
+  if (kind === "wind") {
+    const gale = level === 2;
     return (
       <Box
         aria-hidden
         data-weather="wind"
+        data-weather-level={level}
         sx={{
           ...box,
-          background: (t) => `linear-gradient(90deg, transparent 25%, ${alpha(t.palette.text.secondary, 0.08)})`,
+          background: (t) =>
+            `linear-gradient(90deg, transparent 20%, ${alpha(t.palette.text.secondary, pick([0.06, 0.09, 0.15]))})`,
           "@keyframes ffWind": {
             from: { left: "-30%", opacity: 0 },
             "15%": { opacity: 1 },
             "85%": { opacity: 1 },
             to: { left: "105%", opacity: 0 },
+          },
+          "@keyframes ffDebris": {
+            from: { left: "-8%", transform: "translateY(0) rotate(0)" },
+            "50%": { transform: "translateY(-10px) rotate(200deg)" },
+            to: { left: "108%", transform: "translateY(6px) rotate(420deg)" },
           },
         }}
       >
@@ -233,29 +327,51 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
             sx={{
               position: "absolute",
               top: `${8 + y * 80}%`,
-              width: `${12 + len * 16}%`,
-              height: 1.5,
+              width: `${12 + len * (gale ? 28 : 16)}%`,
+              height: gale ? 2 : 1.5,
               borderRadius: 1,
               background: (t) =>
-                `linear-gradient(90deg, transparent, ${alpha(t.palette.mode === "dark" ? "#cfd8e3" : "#5b6b7d", 0.45)}, transparent)`,
-              animation: `ffWind ${0.9 + d * 0.8}s linear infinite`,
+                `linear-gradient(90deg, transparent, ${alpha(dark(t) ? "#cfd8e3" : "#5b6b7d", pick([0.35, 0.45, 0.6]))}, transparent)`,
+              animation: `ffWind ${pick([1.6, 1.0, 0.6]) + d * 0.6}s linear infinite`,
               animationDelay: `-${delay * 2}s`,
+            }}
+          />
+        ))}
+        {/* A gale blows debris across. */}
+        {extra.slice(0, across ? 6 : 3).map(([y, d, delay], i) => (
+          <Box
+            key={`d${i}`}
+            component="i"
+            sx={{
+              position: "absolute",
+              left: "-8%",
+              top: `${20 + y * 55}%`,
+              width: 7,
+              height: 4,
+              borderRadius: "0 4px 0 4px",
+              bgcolor: "#9c7a3c",
+              opacity: 0.75,
+              animation: `ffDebris ${1.2 + d * 0.6}s linear infinite`,
+              animationDelay: `-${delay * 1.5}s`,
             }}
           />
         ))}
       </Box>
     );
-  // Freezing: icicles along the top and frost twinkling.
+  }
+  // Freezing: icicles along the top and frost twinkling; bitter cold frosts the row's edges.
   const icicles = bits.slice(0, Math.ceil(bits.length * 0.6));
   const sparkles = bits.slice(icicles.length);
+  const bitter = level === 2;
   return (
     <Box
       aria-hidden
       data-weather="cold"
+      data-weather-level={level}
       sx={{
         ...box,
         background: (t) =>
-          `linear-gradient(90deg, transparent 20%, ${alpha("#8cc8f5", t.palette.mode === "dark" ? 0.12 : 0.2)})`,
+          `linear-gradient(90deg, transparent 15%, ${alpha("#8cc8f5", pick([0.14, 0.22, 0.34]) * (dark(t) ? 0.6 : 1))})`,
         "@keyframes ffTwinkle": {
           "0%, 100%": { opacity: 0, transform: "rotate(45deg) scale(.4)" },
           "50%": { opacity: 1, transform: "rotate(45deg) scale(1)" },
@@ -265,6 +381,7 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
           "90%": { transform: "scaleY(1.12)" },
           "100%": { transform: "scaleY(1)" },
         },
+        "@keyframes ffFrost": { "0%, 100%": { opacity: 0.55 }, "50%": { opacity: 0.9 } },
       }}
     >
       {icicles.map(([x, d, delay, len], i) => (
@@ -277,10 +394,10 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
             left: `${x * 100}%`,
             width: 0,
             height: 0,
-            borderLeft: "3px solid transparent",
-            borderRight: "3px solid transparent",
+            borderLeft: `${bitter ? 3.5 : 3}px solid transparent`,
+            borderRight: `${bitter ? 3.5 : 3}px solid transparent`,
             borderTop: (t) =>
-              `${6 + len * 9}px solid ${alpha(t.palette.mode === "dark" ? "#cfeaff" : "#6fb0e0", 0.55)}`,
+              `${pick([5, 7, 11]) + len * pick([5, 9, 12])}px solid ${alpha(dark(t) ? "#cfeaff" : "#6fb0e0", 0.55)}`,
             transformOrigin: "top",
             animation: `ffDrip ${3 + d * 3}s ease-in-out infinite`,
             animationDelay: `-${delay * 5}s`,
@@ -297,13 +414,39 @@ export function WeatherBackdrop({ w, seed, across = false }: { w: GameWeather; s
             left: `${x * 100}%`,
             width: 5,
             height: 5,
-            bgcolor: (t) => alpha(t.palette.mode === "dark" ? "#ffffff" : "#5aa7e0", 0.6),
+            bgcolor: (t) => alpha(dark(t) ? "#ffffff" : "#5aa7e0", 0.6),
             transform: "rotate(45deg)",
             animation: `ffTwinkle ${1.8 + d * 2}s ease-in-out infinite`,
             animationDelay: `-${delay * 3}s`,
           }}
         />
       ))}
+      {bitter && (
+        <>
+          <Box
+            component="i"
+            sx={{
+              position: "absolute",
+              inset: 0,
+              boxShadow: (t) => `inset 0 0 18px 6px ${alpha(dark(t) ? "#9fc9ec" : "#c8e6ff", 0.85)}`,
+              animation: "ffFrost 3s ease-in-out infinite",
+            }}
+          />
+          <Box
+            component="i"
+            sx={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 5,
+              opacity: 0.8,
+              background: (t) =>
+                `repeating-linear-gradient(90deg, ${alpha(dark(t) ? "#cfeaff" : "#dcf0ff", 0.9)} 0 3px, transparent 3px 7px)`,
+            }}
+          />
+        </>
+      )}
     </Box>
   );
 }
@@ -451,9 +594,14 @@ export function WeatherSticker({ w, onOpen }: { w: GameWeather; onOpen: () => vo
   const kind = gameKind(w);
   const temp = gameTemp(w);
   const tint = TINT[kind];
+  const text = stickerText(w);
+  // Narrow enough to stay under the photo: it mustn't run into a name, a team or a stat.
+  const long = (text?.length ?? 0) >= 4;
   const label = w.cover
     ? `${w.cover === "roof" ? "Roof" : "Dome"}: weather won't matter. Open the forecast`
-    : `${w.hours?.[0]?.word ?? w.word ?? "Weather"}${temp !== undefined ? `, ${temp}°` : ""}${isWindy(w) ? ", windy" : ""}. Open the forecast`;
+    : `${w.hours?.[0]?.word ?? w.word ?? "Weather"}${temp !== undefined ? `, ${temp}°` : ""}${
+        kind === "wind" ? `, wind ${stickerText(w)} mph` : isWindy(w) ? ", windy" : ""
+      }. Open the forecast`;
   return (
     <ButtonBase
       onClick={(e) => {
@@ -471,15 +619,15 @@ export function WeatherSticker({ w, onOpen }: { w: GameWeather; onOpen: () => vo
         zIndex: 1,
         display: "flex",
         alignItems: "center",
-        gap: "1px",
+        gap: 0,
         height: 14,
-        px: "3px",
+        px: long ? "1px" : "2px",
         borderRadius: 7,
         border: 1,
         whiteSpace: "nowrap",
-        fontSize: w.cover ? 8 : 9.5,
+        fontSize: w.cover || long ? 8 : 8.5,
         fontWeight: 800,
-        letterSpacing: w.cover ? 0.3 : 0,
+        letterSpacing: w.cover ? 0.3 : -0.3,
         lineHeight: 1,
         fontVariantNumeric: "tabular-nums",
         boxShadow: "0 1px 2px rgba(0,0,0,.15)",
@@ -494,8 +642,17 @@ export function WeatherSticker({ w, onOpen }: { w: GameWeather; onOpen: () => vo
         w.cover.toUpperCase()
       ) : (
         <>
-          <WeatherIcon kind={kind} size={11} />
-          {temp !== undefined && `${temp}°`}
+          <WeatherIcon kind={kind} size={long ? 8.5 : 10} />
+          {text?.endsWith("%") ? (
+            <>
+              {text.slice(0, -1)}
+              <Box component="span" sx={{ fontSize: "0.8em" }}>
+                %
+              </Box>
+            </>
+          ) : (
+            text
+          )}
         </>
       )}
     </ButtonBase>
@@ -653,11 +810,14 @@ export function WeatherSheet({
         )}
         <Typography variant="caption" color="textSecondary" sx={{ display: "block", mt: 1 }}>
           {hours.length
-            ? `National Weather Service hourly forecast${
+            ? [
                 w.updated
-                  ? ` · updated ${new Date(w.updated).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}`
-                  : ""
-              }`
+                  ? `National Weather Service forecast from ${when(w.updated)}`
+                  : "National Weather Service forecast",
+                w.checked && `checked ${when(w.checked)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : w.cover
               ? ""
               : "ESPN's forecast. The hour-by-hour forecast shows up about a week before the game."}

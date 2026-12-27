@@ -75,16 +75,125 @@ const RECAP_WEEK = Number(readFileSync("src/content/recaps.ts", "utf8").match(/R
  * --weather: a WeatherFile (src/lib/beta/weather.ts) for the league's week, from the NFL schedule: each game gets
  * the next of snow, rain, sun, strong wind, freezing and a dome, with four hours from kickoff.
  */
+/** Words on the page a weather sticker covers: it sits under a photo and mustn't run into a name or a team. */
+async function stickerOverlaps(page) {
+  return page.evaluate(() => {
+    const stickers = [...document.querySelectorAll("[data-weather-sticker]")]
+      .filter((e) => !e.closest("[role=dialog]"))
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0);
+    const hit = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      if (!t.textContent.trim() || t.parentElement.closest("[data-weather-sticker], [role=dialog], [aria-hidden=true]"))
+        continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      for (const r of range.getClientRects())
+        // With 2px to spare on either side, so a sticker never looks like it touches the words.
+        for (const s of stickers)
+          if (
+            r.width > 0 &&
+            r.left < s.right + 2 &&
+            r.right > s.left - 2 &&
+            r.top < s.bottom - 0.5 &&
+            r.bottom > s.top + 0.5
+          )
+            hit.push(
+              `${t.textContent.trim().slice(0, 30)} (${Math.round(Math.min(r.right, s.right) - Math.max(r.left, s.left))}×${Math.round(Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top))}px)`,
+            );
+    }
+    return [...new Set(hit)];
+  });
+}
+
 function sampleWeather(season, week) {
   const nfl = JSON.parse(readFileSync("public/beta/nfl-schedule.json", "utf8"));
   const games = {};
+  // Every look at every strength: light, steady, heavy (a blizzard, a downpour, a gale, bitter cold).
   const looks = [
-    { words: ["Cloudy", "Snow", "Heavy Snow", "Snow Showers"], temps: [26, 25, 24, 23], pop: [40, 70, 90, 60], wind: [12, 16, 20, 18], gust: [20, 26, 32, 28], snow: 1.6 },
-    { words: ["Cloudy", "Showers", "Rain", "Showers"], temps: [47, 46, 46, 45], pop: [20, 60, 80, 50], wind: [8, 10, 12, 12], gust: [14, 18, 20, 18], rain: 0.4 },
-    { words: ["Sunny", "Sunny", "Mostly Sunny", "Mostly Sunny"], temps: [75, 76, 76, 75], pop: [0, 0, 2, 3], wind: [9, 9, 10, 9], gust: [14, 15, 15, 14] },
-    { words: ["Cloudy", "Mostly Cloudy", "Mostly Cloudy", "Cloudy"], temps: [41, 40, 40, 39], pop: [5, 5, 4, 3], wind: [22, 25, 26, 24], gust: [34, 38, 40, 36] },
-    { words: ["Mostly Sunny", "Sunny", "Sunny", "Mostly Clear"], temps: [22, 21, 19, 18], pop: [0, 0, 0, 0], wind: [7, 8, 8, 7], gust: [12, 12, 12, 11] },
+    {
+      words: ["Snow", "Heavy Snow", "Heavy Snow", "Blowing Snow"],
+      temps: [26, 25, 24, 23],
+      pop: [90, 100, 100, 90],
+      wind: [20, 24, 28, 26],
+      gust: [32, 38, 42, 38],
+      snow: 4,
+    },
+    {
+      words: ["Rain", "Thunderstorms", "Heavy Rain", "Rain"],
+      temps: [71, 70, 70, 69],
+      pop: [90, 100, 100, 80],
+      wind: [10, 14, 16, 12],
+      gust: [20, 30, 34, 24],
+      rain: 0.9,
+    },
+    {
+      words: ["Sunny", "Sunny", "Mostly Sunny", "Mostly Sunny"],
+      temps: [75, 76, 76, 75],
+      pop: [0, 0, 2, 3],
+      wind: [9, 9, 10, 9],
+      gust: [14, 15, 15, 14],
+    },
+    {
+      words: ["Cloudy", "Mostly Cloudy", "Mostly Cloudy", "Cloudy"],
+      temps: [41, 40, 40, 39],
+      pop: [5, 5, 4, 3],
+      wind: [36, 40, 42, 38],
+      gust: [48, 54, 56, 50],
+    },
+    {
+      words: ["Sunny", "Sunny", "Sunny", "Clear"],
+      temps: [6, 5, 4, 3],
+      pop: [0, 0, 0, 0],
+      wind: [7, 8, 8, 7],
+      gust: [12, 12, 12, 11],
+    },
     { cover: "dome" },
+    {
+      words: ["Chance Light Rain", "Chance Light Rain", "Cloudy", "Cloudy"],
+      temps: [58, 58, 57, 57],
+      pop: [35, 40, 25, 20],
+      wind: [8, 9, 9, 8],
+      gust: [12, 14, 14, 12],
+    },
+    {
+      words: ["Snow", "Snow", "Snow Showers", "Cloudy"],
+      temps: [29, 29, 28, 28],
+      pop: [60, 70, 60, 40],
+      wind: [10, 12, 12, 10],
+      gust: [16, 18, 18, 16],
+      snow: 1,
+    },
+    {
+      words: ["Cloudy", "Cloudy", "Mostly Cloudy", "Cloudy"],
+      temps: [45, 45, 44, 44],
+      pop: [5, 5, 5, 5],
+      wind: [22, 24, 24, 22],
+      gust: [30, 32, 34, 30],
+    },
+    {
+      words: ["Mostly Sunny", "Sunny", "Sunny", "Mostly Clear"],
+      temps: [20, 19, 18, 17],
+      pop: [0, 0, 0, 0],
+      wind: [7, 8, 8, 7],
+      gust: [12, 12, 12, 11],
+    },
+    {
+      words: ["Rain", "Rain", "Rain", "Showers"],
+      temps: [48, 47, 47, 46],
+      pop: [60, 70, 70, 60],
+      wind: [10, 12, 12, 12],
+      gust: [18, 20, 20, 18],
+      rain: 0.3,
+    },
+    {
+      words: ["Flurries", "Flurries", "Cloudy", "Cloudy"],
+      temps: [30, 30, 29, 29],
+      pop: [40, 40, 20, 20],
+      wind: [8, 9, 9, 8],
+      gust: [12, 14, 14, 12],
+    },
   ];
   let i = 0;
   for (const [team, g] of Object.entries(nfl.weeks[String(week)] ?? {})) {
@@ -96,7 +205,8 @@ function sampleWeather(season, week) {
       : {
           start: g.start,
           venue: "Sample Stadium",
-          updated: new Date().toISOString(),
+          updated: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+          checked: new Date().toISOString(),
           ...(look.snow ? { snow: look.snow } : {}),
           ...(look.rain ? { rain: look.rain } : {}),
           hours: look.words.map((word, h) => ({
@@ -513,7 +623,12 @@ async function main() {
     // --weather: the browser gets a sample week's weather (the hourly job doesn't run here).
     if (WEATHER) {
       await page.route("**/api/weather", async (route) => {
-        const res = await route.fetch({ url: route.request().url().replace(/\/api\/weather$/, "/api/beta/state") });
+        const res = await route.fetch({
+          url: route
+            .request()
+            .url()
+            .replace(/\/api\/weather$/, "/api/beta/state"),
+        });
         const { state } = await res.json();
         await route.fulfill({ json: { weather: sampleWeather(state.season, state.week) } });
       });
@@ -806,6 +921,10 @@ async function main() {
         if (WEATHER) {
           const stickers = await page.locator("[role=dialog] [data-weather-sticker]").locator("visible=true").count();
           check(stickers > 0, `weather shows in the matchup (${stickers} stickers)`);
+          {
+            const over = await stickerOverlaps(page);
+            check(!over.length, `no weather sticker covers any words${over.length ? `: ${over.join(", ")}` : ""}`);
+          }
         }
         // Every starter on the first screen of the window, with no scrolling, and every row the same height
         // whatever state his game is in (compare a run with --live to one without).
@@ -949,6 +1068,10 @@ async function main() {
         const rows = await page.locator("[data-weather]").locator("visible=true").count();
         const stickers = page.locator("[data-weather-sticker]").locator("visible=true");
         check(rows > 0 && (await stickers.count()) > 0, `weather shows on My Team (${rows} rows)`);
+        {
+          const over = await stickerOverlaps(page);
+          check(!over.length, `no weather sticker covers any words${over.length ? `: ${over.join(", ")}` : ""}`);
+        }
         const snow = page.locator('[data-weather-sticker="snow"]').locator("visible=true");
         const open = (await snow.count()) ? snow.first() : stickers.first();
         if (await open.count()) {
@@ -967,7 +1090,10 @@ async function main() {
             await react.click();
             const win = page.getByRole("dialog").filter({ has: page.getByRole("radiogroup", { name: "Reaction" }) });
             await win.waitFor({ timeout: 5000 }).catch(() => {});
-            await win.getByRole("radio", { name: "Crying" }).click().catch(() => {});
+            await win
+              .getByRole("radio", { name: "Crying" })
+              .click()
+              .catch(() => {});
             await page.waitForTimeout(500);
             const radios = await win.getByRole("radio").count();
             const card = await win.locator("[data-forecast-card]").count();
@@ -985,6 +1111,10 @@ async function main() {
       if (tab === "players" && WEATHER) {
         const rows = await page.locator("[data-weather-sticker]").locator("visible=true").count();
         check(rows > 0, `weather shows on Players (${rows} stickers)`);
+        {
+          const over = await stickerOverlaps(page);
+          check(!over.length, `no weather sticker covers any words${over.length ? `: ${over.join(", ")}` : ""}`);
+        }
       }
       // The league site has the weather too.
       if (tab === "site:team" && WEATHER) {

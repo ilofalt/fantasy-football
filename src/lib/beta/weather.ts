@@ -34,6 +34,8 @@ export interface GameWeather {
   rain?: number;
   /** When NWS last updated the forecast, ISO. */
   updated?: string;
+  /** When this last asked NWS for it, ISO. */
+  checked?: string;
   /** ESPN's, when there are no hours. */
   word?: string;
   temp?: number;
@@ -103,6 +105,62 @@ export function gameKind(g: GameWeather): WeatherKind {
   return kinds[0];
 }
 
+/** How strong a game's weather is: 0 light, 1 steady, 2 heavy (a downpour, a blizzard, a gale, bitter cold). */
+export type WeatherLevel = 0 | 1 | 2;
+
+const HEAVY_RAIN = /heavy|thunder|storm/i;
+const HEAVY_SNOW = /heavy|blizzard/i;
+const LIGHT_WET = /light|drizzle|flurr/i;
+
+/**
+ * How strong the game's look is, from its worst hour. Rain or snow: light under 60% (or only light rain,
+ * drizzle, flurries), steady at 60%, heavy at 80% with heavy rain or thunderstorms (½ in.+), or heavy snow
+ * (2 in.+, or snow in 25 mph wind). Wind: 30 mph or gusts of 40 is steady, 40 or 50 heavy. Cold: 20° steady,
+ * 10° heavy.
+ */
+export function weatherLevel(g: GameWeather): WeatherLevel {
+  const kind = gameKind(g);
+  const hours = g.hours ?? [];
+  if (kind === "rain" || kind === "snow") {
+    const wet = hours.filter((h) => hourKind(h) === kind);
+    if (!wet.length) return 0;
+    const pop = Math.max(...wet.map((h) => h.pop));
+    const heavy =
+      kind === "rain"
+        ? wet.some((h) => HEAVY_RAIN.test(h.word)) || (g.rain ?? 0) >= 0.5
+        : wet.some((h) => HEAVY_SNOW.test(h.word)) || (g.snow ?? 0) >= 2 || wet.some((h) => h.wind >= 25);
+    if (pop >= 80 && heavy) return 2;
+    return pop >= 60 && !wet.every((h) => LIGHT_WET.test(h.word)) ? 1 : 0;
+  }
+  if (kind === "wind") {
+    const wind = Math.max(...hours.map((h) => h.wind));
+    const gust = Math.max(0, ...hours.map((h) => h.gust ?? 0));
+    return wind >= 40 || gust >= 50 ? 2 : wind >= 30 || gust >= 40 ? 1 : 0;
+  }
+  if (kind === "cold") {
+    const low = Math.min(...hours.map((h) => h.temp));
+    return low <= 10 ? 2 : low <= 20 ? 1 : 0;
+  }
+  return 0;
+}
+
+/**
+ * The sticker's number: the worst hour's chance of rain or snow ("70%"), the strongest steady wind ("32"),
+ * the coldest hour ("8°"); otherwise kickoff's temperature. Short, so it fits under the photo.
+ */
+export function stickerText(g: GameWeather): string | undefined {
+  const kind = gameKind(g);
+  const hours = g.hours ?? [];
+  if ((kind === "rain" || kind === "snow") && hours.length) {
+    const wet = hours.filter((h) => hourKind(h) === kind);
+    if (wet.length) return `${Math.max(...wet.map((h) => h.pop))}%`;
+  }
+  if (kind === "wind" && hours.length) return String(Math.max(...hours.map((h) => h.wind)));
+  if (kind === "cold" && hours.length) return `${Math.min(...hours.map((h) => h.temp))}°`;
+  const temp = gameTemp(g);
+  return temp !== undefined ? `${temp}°` : undefined;
+}
+
 /** Gusts worth showing: 20 mph or more, or well over the steady wind. */
 export const gustWorthIt = (h: Pick<WeatherHour, "wind" | "gust">) =>
   h.gust !== undefined && h.gust > h.wind && (h.gust >= 20 || h.gust >= h.wind + 10);
@@ -121,7 +179,8 @@ export function hourLabel(at: string): string {
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "a" : "p"}`;
 }
 
-const inches = (n: number) => (n < 0.25 ? "under ¼ in." : n < 1 ? `about ${Math.round(n * 4) / 4} in.` : `about ${Math.round(n)} in.`);
+const inches = (n: number) =>
+  n < 0.25 ? "under ¼ in." : n < 1 ? `about ${Math.round(n * 4) / 4} in.` : `about ${Math.round(n)} in.`;
 const plural = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /**
@@ -129,11 +188,14 @@ const plural = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
  * heaviest around 1p (about 2 in.). Wind NW up to 20 mph, gusts to 32."
  */
 export function weatherSummary(g: GameWeather): string {
-  if (g.cover === "roof") return `${g.venue} has a roof. Rain and snow stay out; the sides are open, so it can be breezy.`;
+  if (g.cover === "roof")
+    return `${g.venue} has a roof. Rain and snow stay out; the sides are open, so it can be breezy.`;
   if (g.cover) return `Indoors at ${g.venue}: the weather won't matter.`;
   const hours = g.hours ?? [];
   if (!hours.length)
-    return g.word ? `${g.word}${g.temp !== undefined ? `, ${g.temp}°` : ""}. No hour-by-hour forecast for this game yet.` : "No forecast yet.";
+    return g.word
+      ? `${g.word}${g.temp !== undefined ? `, ${g.temp}°` : ""}. No hour-by-hour forecast for this game yet.`
+      : "No forecast yet.";
   const parts: string[] = [];
   const kind = gameKind(g);
   if (kind === "snow" || kind === "rain") {
@@ -158,17 +220,21 @@ export function weatherSummary(g: GameWeather): string {
     parts.push(
       // A freezing game's temperatures come in their own line below.
       `${hours[0].word}${dry ? " and dry" : ""}${isFreezing(g) ? "" : `, ${Math.max(...temps)}° to ${Math.min(...temps)}°`}.` +
-        (maybe ? ` A small chance of ${kindOf(maybe.word) === "snow" ? "snow" : "rain"} (up to ${Math.max(...hours.map((h) => h.pop))}%).` : ""),
+        (maybe
+          ? ` A small chance of ${kindOf(maybe.word) === "snow" ? "snow" : "rain"} (up to ${Math.max(...hours.map((h) => h.pop))}%).`
+          : ""),
     );
   }
   const first = hours[0].temp;
   const last = hours[hours.length - 1].temp;
-  if (isFreezing(g)) parts.push(`Below freezing: ${first}° at kickoff${last !== first ? `, ${last}° by the end` : ""}.`);
+  if (isFreezing(g))
+    parts.push(`Below freezing: ${first}° at kickoff${last !== first ? `, ${last}° by the end` : ""}.`);
   const top = hours.reduce((a, b) => (b.wind > a.wind ? b : a));
   const low = Math.min(...hours.map((h) => h.wind));
   const gusty = hours.filter(gustWorthIt);
   const gust = gusty.length ? `, gusts to ${Math.max(...gusty.map((h) => h.gust ?? 0))}` : "";
-  if (isWindGame(g)) parts.push(`Windy all game: ${top.dir} ${low === top.wind ? top.wind : `${low}–${top.wind}`} mph${gust}.`);
+  if (isWindGame(g))
+    parts.push(`Windy all game: ${top.dir} ${low === top.wind ? top.wind : `${low}–${top.wind}`} mph${gust}.`);
   else if (isWindy(g)) parts.push(`Wind ${top.dir} up to ${top.wind} mph${gust}.`);
   else parts.push(`Light wind${top.dir ? ` from the ${top.dir}` : ""}.`);
   return parts.join(" ");
