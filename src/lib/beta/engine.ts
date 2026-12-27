@@ -550,7 +550,8 @@ function topBidReady(state: BetaState, queue: Claim[], isFirst: (c: Claim) => bo
 /**
  * Settles every waiver that has reached its time (or all the claims, with `force`), the way Yahoo and
  * Sleeper do: the highest FAAB bid on a player wins him, and a team's own claims settle in the order it
- * ranked them (topBidReady). A tie goes to whoever is first on the rolling list, and only then does the
+ * ranked them (topBidReady). If every top bid is waiting on its team's earlier claims, the biggest bid in
+ * the league settles first, as on Sleeper. A tie goes to whoever is first on the rolling list, and only then does the
  * winner drop to the back of it (Yahoo: "waiver order doesn't change except in the event of a tie"). A
  * claim that can't be filled (not enough FAAB, no roster spot, a player he already dropped, a healthy
  * player on IR) fails with its reason and that team's next claim is tried. Players nobody claims become
@@ -597,7 +598,9 @@ export function processWaivers(
     const first = new Map<string, number>();
     for (const x of queue) first.set(x.manager, Math.min(first.get(x.manager) ?? Infinity, x.priority ?? x.createdAt));
     const isFirst = (x: Claim) => (x.priority ?? x.createdAt) === first.get(x.manager);
-    const c = topBidReady(s, queue, isFirst) || claimOrder(s, queue.filter(isFirst))[0];
+    // When nobody's top bid is his next claim (two teams each waiting on the other), the biggest bid in
+    // the league goes first, as on Sleeper, so the higher bid still wins.
+    const c = topBidReady(s, queue, isFirst) || claimOrder(s, queue)[0];
     queue = queue.filter((x) => x.id !== c.id);
     const player = c.player;
     const team = s.teams[c.manager];

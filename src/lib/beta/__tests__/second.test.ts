@@ -819,6 +819,19 @@ describe("the waivers after the cut", () => {
     expect(s.teams.Al.faab).toBe(faab - 55 + bonus);
   });
 
+  test("two teams each with the top bid on the other's first claim: each gets the player he bid most on", () => {
+    let s = cut();
+    const def = p("Open Def", "DEF", "KC");
+    const qb = p("Open Qb", "QB", "BUF");
+    s = ok(addPlayer(s, "Al", { player: def, dropId: id("Al Rba", "DEN"), bid: 5 }, CUT + 1, "a1"));
+    s = ok(addPlayer(s, "Al", { player: qb, dropId: id("Al Wra", "PIT"), bid: 20 }, CUT + 2, "a2"));
+    s = ok(addPlayer(s, "Bo", { player: qb, dropId: id("Bo Wra", "TB"), bid: 10 }, CUT + 3, "b1"));
+    s = ok(addPlayer(s, "Bo", { player: def, dropId: id("Bo Rba", "PHI"), bid: 20 }, CUT + 4, "b2"));
+    s = advanceSecond(s, CLEAR + 1);
+    expect(ownerOf(s, qb.id)).toBe("Al");
+    expect(ownerOf(s, def.id)).toBe("Bo");
+  });
+
   test("claims can add up to more FAAB than you have, and your order decides which go through", () => {
     let s = cut();
     const faab = s.teams.Al.faab;
