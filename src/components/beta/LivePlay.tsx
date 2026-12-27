@@ -45,12 +45,13 @@ import { useBeta } from "./BetaContext";
  * `pace` is how he finished, so his points keep their color and it's clear he's played.
  */
 /**
- * A player who finishes within a tenth of his projection stays white instead of red: he did about what he was
- * projected. On the beta only; the league site still shows any shortfall red (flip this to move it there).
+ * Points up to 15% under the projection stay white instead of red, for players (in their game and after it)
+ * and teams: they did about what they were projected. On the beta only; the league site keeps its old lines
+ * (any shortfall once a player is done, 10% during his game, a point for a team). Flip this to move it there.
  */
 export const NEAR_PROJECTION_ON_LEAGUE_SITE = false;
 /** How far under his projection still counts as about on it, as a share of it. */
-export const NEAR_PROJECTION = 0.1;
+export const NEAR_PROJECTION = 0.15;
 
 export function useInGame() {
   const { state, live, pointsOf, projOf, leftOf, league } = useBeta();
@@ -61,7 +62,10 @@ export function useInGame() {
     const points = p && (on || game?.state === "post") ? pointsOf(p) : null;
     // Started, but ESPN has no stats for the game yet: its zeros aren't real.
     if (!p || points === null || game?.unscored) return { on, pace: null };
-    return { on, pace: on ? paceOf(points, projOf(p), leftOf(p)) : resultOf(points, projOf(p), close) };
+    return {
+      on,
+      pace: on ? paceOf(points, projOf(p), leftOf(p), close || undefined) : resultOf(points, projOf(p), close),
+    };
   };
 }
 

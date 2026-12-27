@@ -9,18 +9,19 @@ export type Pace = "over" | "under";
 /**
  * Whether a player whose game is on is ahead of or behind his projection, by the clock: 6 points at
  * halftime on a 10-point projection is ahead. Null while he's about on pace (within a point, or a tenth
- * of a bigger projection), so nobody turns red for a quiet first drive.
+ * of a bigger projection), so nobody turns red for a quiet first drive. `under` widens the red side to that
+ * share of his projection.
  */
-export function paceOf(points: number, projected: number | null, left: number): Pace | null {
+export function paceOf(points: number, projected: number | null, left: number, under = 0.1): Pace | null {
   if (projected === null) return null;
   const ahead = liveProjected(points, projected, left) - projected;
   const close = Math.max(1, projected * 0.1);
-  return ahead >= close ? "over" : ahead <= -close ? "under" : null;
+  return ahead >= close ? "over" : ahead <= -Math.max(close, projected * under) ? "under" : null;
 }
 
 /**
  * The same once his game is over: above or below his projection. Above by any amount is over. Below is under
- * unless it's within `close` (a share of the projection: 0.1 lets him finish up to a tenth short and still
+ * unless it's within `close` (a share of the projection: 0.15 lets him finish up to 15% short and still
  * count as having done about what he was projected). Null when he's neither.
  */
 export function resultOf(points: number, projected: number | null, close = 0): Pace | null {
@@ -33,7 +34,7 @@ export function resultOf(points: number, projected: number | null, close = 0): P
  * Whether a whole team is ahead of or behind its pre-game projection: its projection now (points so far plus
  * what's still to play) against what it was projected before kickoff. Within a point either way it's on pace,
  * so a team doesn't flash red the moment its first starter takes the field. `close` widens the "under" side
- * to that share of the projection (0.1: up to a tenth short is still about what it was projected).
+ * to that share of the projection (0.15: up to 15% short is still about what it was projected).
  */
 export function teamPaceOf(now: number, before: number, close = 0): Pace | null {
   const ahead = now - before;

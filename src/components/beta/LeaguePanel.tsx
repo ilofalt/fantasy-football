@@ -56,7 +56,7 @@ export function useTeamScore() {
  */
 export function useTeamProjection() {
   const { state, pointsOf, projOf, leftOf, liveProjOf, gameOf, league } = useBeta();
-  // A team within a tenth of its projection stays white, not red (the beta only, like a player's points).
+  // A team up to 15% under its projection stays white, not red (the beta only, like a player's points).
   const close = !league || NEAR_PROJECTION_ON_LEAGUE_SITE ? NEAR_PROJECTION : 0;
   return (
     week: number,

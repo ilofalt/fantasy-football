@@ -10,11 +10,11 @@ describe("resultOf", () => {
   });
 
   it("with a cushion, a little short of his projection is neither: white, not red", () => {
-    expect(resultOf(12.4, 12.87, 0.1)).toBeNull();
-    expect(resultOf(11.6, 12.87, 0.1)).toBeNull(); // 9.9% short
-    expect(resultOf(11.5, 12.87, 0.1)).toBe("under"); // 10.6% short
-    expect(resultOf(12.9, 12.87, 0.1)).toBe("over");
-    expect(resultOf(0, 6, 0.1)).toBe("under");
+    expect(resultOf(12.4, 12.87, 0.15)).toBeNull();
+    expect(resultOf(11, 12.87, 0.15)).toBeNull(); // 14.5% short
+    expect(resultOf(10.9, 12.87, 0.15)).toBe("under"); // 15.3% short
+    expect(resultOf(12.9, 12.87, 0.15)).toBe("over");
+    expect(resultOf(0, 6, 0.15)).toBe("under");
   });
 });
 
@@ -31,6 +31,19 @@ describe("paceOf", () => {
     // A tenth of a big projection: 1.5 off pace on 20 is still close.
     expect(paceOf(8.5, 20, 0.5)).toBeNull();
     expect(paceOf(8, null, 0.5)).toBeNull();
+  });
+
+  it("with a wider red line, he has to be 15% behind his pace to turn red; ahead still turns green at 10%", () => {
+    // 20 projected, halfway: on pace for 20. 3.5 now is 13 for the game, 35% behind.
+    expect(paceOf(3.5, 20, 0.5, 0.15)).toBe("under");
+    // 8.6 now is on pace for 18.6, 7% behind: white on either line.
+    expect(paceOf(8.6, 20, 0.5, 0.15)).toBeNull();
+    // 7.9 is on pace for 17.9: 10.5% behind is red on the old line, white on the new one.
+    expect(paceOf(7.9, 20, 0.5)).toBe("under");
+    expect(paceOf(7.9, 20, 0.5, 0.15)).toBeNull();
+    // 6.9 is on pace for 16.9: 15.5% behind is red either way.
+    expect(paceOf(6.9, 20, 0.5, 0.15)).toBe("under");
+    expect(paceOf(12.1, 20, 0.5, 0.15)).toBe("over");
   });
 });
 
@@ -157,13 +170,13 @@ describe("teamPaceOf", () => {
   it("is over or under once a team is a point or more off its pre-game projection", () => {
     expect(teamPaceOf(112.5, 110)).toBe("over");
     expect(teamPaceOf(104, 110)).toBe("under");
-    // With a cushion, a team has to be a tenth short to turn red.
-    expect(teamPaceOf(104, 110, 0.1)).toBeNull();
-    expect(teamPaceOf(99.5, 110, 0.1)).toBeNull(); // 9.5% short
-    expect(teamPaceOf(98.5, 110, 0.1)).toBe("under"); // 10.5% short
-    expect(teamPaceOf(112.5, 110, 0.1)).toBe("over");
+    // With a cushion, a team has to be 15% short to turn red.
+    expect(teamPaceOf(104, 110, 0.15)).toBeNull();
+    expect(teamPaceOf(94, 110, 0.15)).toBeNull(); // 14.5% short
+    expect(teamPaceOf(93, 110, 0.15)).toBe("under"); // 15.5% short
+    expect(teamPaceOf(112.5, 110, 0.15)).toBe("over");
     // A small projection still needs a point.
-    expect(teamPaceOf(4.5, 5, 0.1)).toBeNull();
+    expect(teamPaceOf(4.5, 5, 0.15)).toBeNull();
   });
   it("is on pace within a point, as before kickoff", () => {
     expect(teamPaceOf(110, 110)).toBeNull();
