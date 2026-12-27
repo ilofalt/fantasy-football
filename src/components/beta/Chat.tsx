@@ -51,6 +51,7 @@ import {
 import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useBeta } from "./BetaContext";
 import ChatBet from "./ChatBet";
+import { ForecastCard } from "./Weather";
 import { useOpenMatchup } from "./Matchups";
 import { useOpenCard } from "./PlayerCard";
 import { and, Gets, STATUS } from "./TradeSummary";
@@ -205,10 +206,15 @@ function ReactDialog({
             <StoryCard news={described.news} />
           </Box>
         )}
+        {described.weather && (
+          <Box sx={{ mb: 1.5 }}>
+            <ForecastCard weather={described.weather} />
+          </Box>
+        )}
         <Box
           role="radiogroup"
           aria-label="Reaction"
-          sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.5, mb: 1.5 }}
+          sx={{ display: "grid", gridTemplateColumns: `repeat(${REACTIONS.length}, minmax(0, 1fr))`, gap: 0.5, mb: 1.5 }}
         >
           {REACTIONS.map((r) => {
             const on = reaction === r.id;
@@ -253,7 +259,8 @@ function ReactDialog({
             <>
               Posts to the league chat
               {target.kind === "trade" && described.label.includes("offer") ? ", with the offer" : ""}
-              {target.kind === "news" ? ", with the story" : ""}: <strong>{preview}</strong>
+              {target.kind === "news" ? ", with the story" : ""}
+              {target.kind === "weather" ? ", with the forecast" : ""}: <strong>{preview}</strong>
             </>
           ) : (
             "Pick a reaction, write a comment, or both. It posts to the league chat."
@@ -380,6 +387,8 @@ function TargetLink({ target, children }: { target: ChatTarget; children: ReactN
       </Link>
     );
   }
+  // A forecast is in the card under the reaction.
+  if (target.kind === "weather") return <>{children}</>;
   if (target.kind === "recap") {
     // Only the latest week's recaps are kept.
     if (target.week !== recapWeek || !target.manager) return <>{children}</>;
@@ -702,6 +711,7 @@ function Message({
         {/* An offer isn't in the chat on its own; reacting to one posts it here, under the reaction. */}
         {offer && <TradeCard t={offer} />}
         {m.target?.news && <StoryCard news={m.target.news} />}
+        {m.target?.weather && <ForecastCard weather={m.target.weather} />}
         {m.bet && <ChatBet id={m.bet} />}
         {m.text && (
           <Typography

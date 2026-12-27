@@ -960,6 +960,23 @@ async function main() {
           check(hours === 4, `the forecast sheet lists ${hours} hours`);
           await page.screenshot({ path: `${OUT}/weather-${device}.png` });
           shots.push(`${OUT}/weather-${device}.png`);
+          // Its React button, in the corner: the reaction window shows the forecast and every reaction.
+          const react = page.getByRole("button", { name: /^React to the weather for / }).last();
+          check((await react.count()) > 0, "the forecast has a React button");
+          if (await react.count()) {
+            await react.click();
+            const win = page.getByRole("dialog").filter({ has: page.getByRole("radiogroup", { name: "Reaction" }) });
+            await win.waitFor({ timeout: 5000 }).catch(() => {});
+            await win.getByRole("radio", { name: "Crying" }).click().catch(() => {});
+            await page.waitForTimeout(500);
+            const radios = await win.getByRole("radio").count();
+            const card = await win.locator("[data-forecast-card]").count();
+            check(radios === 8 && card === 1, `the weather's reaction window has ${radios} reactions and the forecast`);
+            await page.screenshot({ path: `${OUT}/weather-react-${device}.png` });
+            shots.push(`${OUT}/weather-react-${device}.png`);
+            await page.keyboard.press("Escape");
+            await page.waitForTimeout(400);
+          }
           await page.keyboard.press("Escape");
           await page.waitForTimeout(400);
         }

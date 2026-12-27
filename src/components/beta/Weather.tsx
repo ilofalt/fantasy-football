@@ -29,7 +29,9 @@ import {
   type WeatherFile,
   type WeatherKind,
 } from "@/lib/beta/weather";
+import type { ChatTargetInput, GameForecast } from "@/lib/beta/chat";
 import { useBeta } from "./BetaContext";
+import { ReactButton } from "./Chat";
 
 // My Team's game-day weather (the beta's; see src/lib/beta/weather.ts): the weather plays faintly behind a
 // player's row (rain, snow, sun, clouds), a sticker on his photo gives the temperature, and tapping it opens
@@ -81,7 +83,9 @@ export function useWeather(on = true) {
 export function useWeatherRows(on = true) {
   const { gameOf } = useBeta();
   const weatherOf = useWeather(on);
-  const [open, setOpen] = useState<{ w: GameWeather; title: string; sub: string } | null>(null);
+  const [open, setOpen] = useState<{ w: GameWeather; title: string; sub: string; react: ChatTargetInput } | null>(
+    null,
+  );
   const bitsOf = (p: { name: string; team: string } | null | undefined) => {
     if (!p) return null;
     const g = gameOf(p.team);
@@ -90,9 +94,13 @@ export function useWeatherRows(on = true) {
     const title = g.home ? `${g.opp} @ ${p.team}` : `${p.team} @ ${g.opp}`;
     const day = new Date(w.start).toLocaleDateString([], { weekday: "short" });
     const sub = `${p.name}'s game · kickoff ${day} ${hourLabel(w.start)}`;
-    return { w, open: () => setOpen({ w, title, sub }) };
+    // The league can react to it like anything else: the server posts its own copy of the forecast.
+    const react: ChatTargetInput = { kind: "weather", team: p.team, title, start: w.start, forecast: w };
+    return { w, open: () => setOpen({ w, title, sub, react }) };
   };
-  const sheet = open ? <WeatherSheet w={open.w} title={open.title} sub={open.sub} onClose={() => setOpen(null)} /> : null;
+  const sheet = open ? (
+    <WeatherSheet w={open.w} title={open.title} sub={open.sub} react={open.react} onClose={() => setOpen(null)} />
+  ) : null;
   return { bitsOf, sheet };
 }
 
@@ -490,6 +498,7 @@ export function WeatherSheet({
   w,
   title,
   sub,
+  react,
   onClose,
 }: {
   w: GameWeather;
@@ -497,12 +506,19 @@ export function WeatherSheet({
   title: string;
   /** "Matthew Golden's game · kickoff Sun 11a" */
   sub: string;
+  /** What its React button in the corner reacts to. */
+  react?: ChatTargetInput;
   onClose: () => void;
 }) {
   const hours = w.hours ?? [];
   return (
     <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="weather-title">
-      <DialogTitle id="weather-title" sx={{ pb: 0.5 }}>
+      {react && (
+        <Box sx={{ position: "absolute", top: { xs: 20, sm: 12 }, right: 12, zIndex: 1 }}>
+          <ReactButton target={react} compact />
+        </Box>
+      )}
+      <DialogTitle id="weather-title" sx={{ pb: 0.5, pr: react ? 8 : undefined }}>
         {title}
         {w.venue ? ` · ${w.venue}` : ""}
         <Typography variant="body2" color="textSecondary">
@@ -611,5 +627,40 @@ export function WeatherSheet({
         <Button onClick={onClose}>Close</Button>
       </DialogActions>
     </ResponsiveDialog>
+  );
+}
+
+/** A weather reaction's forecast, under it in the chat and in its React window: the game, and the forecast's line. */
+export function ForecastCard({ weather }: { weather: GameForecast }) {
+  const w = weather.forecast;
+  const day = new Date(weather.start).toLocaleDateString([], { weekday: "short" });
+  return (
+    <Box
+      data-forecast-card
+      sx={{
+        display: "flex",
+        gap: 1,
+        alignItems: "flex-start",
+        mt: 0.5,
+        p: 1,
+        borderRadius: 2,
+        border: 1,
+        borderColor: "divider",
+        bgcolor: (t) => alpha(t.palette.info.main, 0.06),
+        fontSize: "0.85rem",
+        lineHeight: 1.4,
+      }}
+    >
+      <Box sx={{ pt: "2px", color: "text.secondary" }}>
+        <WeatherIcon kind={gameKind(w)} size={20} still />
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+          {weather.title} · {day} {hourLabel(weather.start)}
+          {w.venue ? ` · ${w.venue}` : ""}
+        </Typography>
+        {weatherSummary(w)}
+      </Box>
+    </Box>
   );
 }

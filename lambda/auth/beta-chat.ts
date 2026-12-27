@@ -131,6 +131,23 @@ async function realStory(sent: Record<string, unknown>): Promise<Record<string, 
 }
 
 /**
+ * The forecast a weather reaction points at, from the saved forecasts (lambda/auth/weather.ts), so what's posted is
+ * never the page's own wording. An error to show if that game's forecast isn't there anymore.
+ */
+async function realWeather(store: AuthStore, sent: Record<string, unknown>): Promise<Record<string, unknown> | string> {
+  const file = await store.getWeather();
+  const team = String(sent.team ?? "");
+  const title = String(sent.title ?? "");
+  const start = String(sent.start ?? "");
+  const w = file?.games[team];
+  const teams = title.split(" @ ");
+  // Both teams in the title are in this game: the forecast saved under each is the same kickoff.
+  if (!w || w.start !== start || !teams.includes(team) || teams.some((t) => file?.games[t]?.start !== start))
+    return "That game's forecast isn't here anymore.";
+  return { kind: "weather", team, title, start, forecast: w };
+}
+
+/**
  * A new side bet in the league chat, posted as its bettor's message, so anyone can take it from there. It
  * names nobody, so nobody gets a notification for it.
  */
@@ -156,6 +173,11 @@ export async function postChat(
     let about = body.target as Record<string, unknown>;
     if (about.kind === "news") {
       const found = await realStory(about);
+      if (typeof found === "string") return fail(400, found);
+      about = found;
+    }
+    if (about.kind === "weather") {
+      const found = await realWeather(store, about);
       if (typeof found === "string") return fail(400, found);
       about = found;
     }

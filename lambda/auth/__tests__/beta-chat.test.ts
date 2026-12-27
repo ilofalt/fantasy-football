@@ -116,6 +116,35 @@ test("reactions need something real to point at", async () => {
   ).toBe(400);
 });
 
+test("a crying reaction to a game's weather posts the saved forecast, not the page's", async () => {
+  const start = "2026-12-27T18:00:00.000Z";
+  const forecast = {
+    start,
+    venue: "Soldier Field",
+    hours: [{ at: start, word: "Heavy Snow", temp: 24, pop: 90, dir: "NW", wind: 20, gust: 32, day: true }],
+    snow: 2,
+  };
+  await store.putWeather({ season: 2026, type: 2, week: 16, at: 0, games: { GB: forecast, CHI: forecast } });
+  const fake = { ...forecast, hours: [{ ...forecast.hours[0], word: "Sunny", temp: 99 }] };
+  const target = { kind: "weather", team: "CHI", title: "GB @ CHI", start, forecast: fake };
+  expect((await postChat(store, "Daniel", { reaction: "cry", text: "my kicker", target })).status).toBe(200);
+  const [m] = (await getChat(store)).body.messages as {
+    reaction: string;
+    target: { label: string; weather: { forecast: typeof forecast } };
+  }[];
+  expect(m.reaction).toBe("cry");
+  expect(m.target.label).toBe("the weather for GB @ CHI");
+  expect(m.target.weather.forecast.hours[0]).toMatchObject({ word: "Heavy Snow", temp: 24 });
+  expect(reactionLine("Daniel", "cry", m.target.label)).toBe("Daniel is crying over the weather for GB @ CHI");
+  // A game that isn't in the forecast, or the wrong kickoff, can't be reacted to.
+  for (const bad of [
+    { ...target, title: "GB @ DET" },
+    { ...target, start: "2026-12-28T18:00:00.000Z" },
+    { ...target, team: "KC", title: "KC @ CHI" },
+  ])
+    expect((await postChat(store, "Daniel", { reaction: "cry", target: bad })).status).toBe(400);
+});
+
 test("only the sender (or the commissioner) can delete a message", async () => {
   await postChat(store, "Daniel", { text: "first" });
   const [m] = (await getChat(store)).body.messages as { id: string }[];

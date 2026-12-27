@@ -3,13 +3,14 @@
 // reaction window previews is exactly the line the server posts.
 //
 // A reaction points at something in the league (a trade, an add/drop/waiver win from the log, a
-// player in someone's lineup, someone's weekly recap, or a story in a player's news). The server builds the line
+// player in someone's lineup, someone's weekly recap, a story in a player's news, or a game's weather). The server builds the line
 // itself from the league state (and looks a story up in the news feed), so nobody can post a reaction to a move or
 // a story that didn't happen.
 
 import { partiesOf } from "./engine";
 import { weekName } from "./rules";
 import { STARTER_SLOTS, type BetaState, type BetaTrade, type LogEntry } from "./types";
+import type { GameWeather } from "./weather";
 
 export const REACTIONS = [
   { id: "laugh", emoji: "😂", label: "Laugh", line: (l: string) => `laughed at ${l}` },
@@ -19,6 +20,7 @@ export const REACTIONS = [
   { id: "skull", emoji: "💀", label: "Dead", line: (l: string) => `is dead over ${l}` },
   { id: "eyes", emoji: "👀", label: "Side-eye", line: (l: string) => `side-eyed ${l}` },
   { id: "trash", emoji: "🗑️", label: "Trash", line: (l: string) => `trashed ${l}` },
+  { id: "cry", emoji: "😭", label: "Crying", line: (l: string) => `is crying over ${l}` },
 ] as const;
 export type ReactionId = (typeof REACTIONS)[number]["id"];
 export const reactionOf = (id: string | undefined) => REACTIONS.find((r) => r.id === id);
@@ -46,6 +48,11 @@ export type ChatTargetInput =
   | { kind: "recap"; week: number; manager: string }
   /** A story in a player's news, by his ESPN id. The server posts its own copy of the story and his name. */
   | { kind: "news"; espn: string; name: string; story: NewsStory }
+  /**
+   * A game's weather, by a team in it and its kickoff. The server posts its own forecast (the saved one), not the
+   * page's; `title` is "GB @ CHI".
+   */
+  | ({ kind: "weather"; team: string } & GameForecast)
   /** A player in a lineup. `name` and `slot` are only used for weeks played on Yahoo, which the server can't look up. */
   | {
       kind: "lineup";
@@ -56,6 +63,57 @@ export type ChatTargetInput =
       slot?: string;
       /** A lineup on the league site: Yahoo's, which the beta doesn't have. */ yahoo?: true;
     };
+
+/**
+ * A game's forecast as a weather reaction carries it, for the chat to show under the reaction. The forecast itself,
+ * not a line about it, so each page says its hours in its own time zone.
+ */
+export interface GameForecast {
+  /** "GB @ CHI" */
+  title: string;
+  /** Kickoff, ISO. */
+  start: string;
+  forecast: GameWeather;
+}
+
+/** A forecast as the page sent it, kept to what one has (it's only shown; the server sends its own). */
+function cleanForecast(f: unknown, start: string): GameWeather | null {
+  if (!f || typeof f !== "object") return null;
+  const g = f as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined);
+  const hours = Array.isArray(g.hours)
+    ? g.hours.slice(0, 6).flatMap((h: Record<string, unknown>) => {
+        const temp = num(h?.temp);
+        const at = clean(h?.at, 40);
+        if (temp === undefined || !Number.isFinite(Date.parse(at))) return [];
+        return [
+          {
+            at,
+            word: clean(h.word, 60),
+            temp,
+            pop: num(h.pop) ?? 0,
+            dir: clean(h.dir, 4),
+            wind: num(h.wind) ?? 0,
+            ...(num(h.gust) !== undefined ? { gust: num(h.gust) } : {}),
+            day: h.day !== false,
+          },
+        ];
+      })
+    : [];
+  const cover = g.cover === "dome" || g.cover === "roof" ? g.cover : undefined;
+  const out: GameWeather = {
+    start,
+    venue: clean(g.venue, 80),
+    ...(cover ? { cover } : {}),
+    ...(hours.length ? { hours } : {}),
+    ...(num(g.snow) !== undefined ? { snow: num(g.snow) } : {}),
+    ...(num(g.rain) !== undefined ? { rain: num(g.rain) } : {}),
+    ...(clean(g.updated, 40) ? { updated: clean(g.updated, 40) } : {}),
+    ...(clean(g.word, 60) ? { word: clean(g.word, 60) } : {}),
+    ...(num(g.temp) !== undefined ? { temp: num(g.temp) } : {}),
+  };
+  return cover || hours.length || out.word ? out : null;
+}
 
 /** What a reaction is about, as it's saved on the message. `key` groups every reaction to the same thing. */
 export interface ChatTarget {
@@ -69,6 +127,8 @@ export interface ChatTarget {
   manager?: string;
   /** The story itself, for a news reaction, and whose news it is (his ESPN id). */
   news?: NewsStory & { espn: string };
+  /** The forecast, for a weather reaction. */
+  weather?: GameForecast;
 }
 
 export interface ChatMessage {
@@ -273,6 +333,19 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
         published,
         link: link.startsWith("https://") ? link : null,
       },
+    };
+  }
+  if (t.kind === "weather") {
+    const title = clean(t.title, 20);
+    const start = clean(t.start, 40);
+    if (!/^[A-Z]{2,4} @ [A-Z]{2,4}$/.test(title) || !Number.isFinite(Date.parse(start))) return null;
+    const forecast = cleanForecast(t.forecast, start);
+    if (!forecast) return null;
+    return {
+      kind: "weather",
+      key: `weather:${title}:${start}`,
+      label: `the weather for ${title}`,
+      weather: { title, start, forecast },
     };
   }
   if (t.kind === "lineup") {
