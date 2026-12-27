@@ -26,7 +26,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
-import { clearAt, clearDay, irProblem, isOutStatus, ownerOf, roomFor, staysOnIr, waiverUntil } from "@/lib/beta/engine";
+import { clearAt, irProblem, isOutStatus, ownerOf, roomFor, staysOnIr, waiverUntil } from "@/lib/beta/engine";
 import { addsClosed, eliminated, keeping, posTeam, rulesOf, weekName } from "@/lib/beta/rules";
 import type { BetaPlayer, Pos } from "@/lib/beta/types";
 import { useBeta, useNow } from "./BetaContext";
@@ -650,8 +650,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               <Note>
                 Everyone whose team has played in{" "}
                 {state.ss ? `the ${weekName(state, weekly.week)} round` : `Week ${weekly.week}`} is on waivers until{" "}
-                {clearDay(weekly.until)} (11:59 PM Mountain). Claim them from the Players tab. Dropped players are
-                listed here.
+                {clearAt(weekly.until)}. Claim them from the Players tab. Dropped players are listed here.
               </Note>
             )}
             {onWire.length === 0 ? (

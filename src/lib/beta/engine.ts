@@ -225,10 +225,6 @@ export const waiverClearTime = (now: number): number => nightAfter(now, 2);
 export const weeklyClearTime = (lastKickoff: number): number =>
   nightAfter(lastKickoff, (2 - leagueDay(lastKickoff).dow + 7) % 7 || 1);
 
-/** "Tuesday night", for the day a player clears. */
-export const clearDay = (until: number) =>
-  `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long" })} night`;
-
 /** "Thursday, Jan 14 at 11:59 PM Mountain": the day a player clears, with its date. */
 export const clearAt = (until: number) =>
   `${new Date(until).toLocaleDateString("en-US", { timeZone: LEAGUE_TZ, weekday: "long", month: "short", day: "numeric" })} at 11:59 PM Mountain`;

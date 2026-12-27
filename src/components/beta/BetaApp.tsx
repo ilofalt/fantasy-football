@@ -31,7 +31,7 @@ import AccountMenu from "@/components/AccountMenu";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import RecapReactions from "./RecapReactions";
 import { useKeyboard } from "./useKeyboard";
-import { waitingOn } from "@/lib/beta/engine";
+import { clearAt, waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
 import Notices from "./Notices";
@@ -514,9 +514,14 @@ function Body({ header }: { header?: ReactNode }) {
   }
 
   const sitePage = isSitePage(current);
-  const [title, description] = sitePage
+  const [title, plain] = sitePage
     ? [SITE_PAGES[current][0], ""]
     : (league && LEAGUE_TITLES[current]) || (second && SECOND_TITLES[current]) || TITLES[current];
+  // Second Season's opening waivers: nobody is a free agent yet.
+  const description =
+    current === "players" && state?.weekly?.all
+      ? `Every NFL player is on waivers until ${clearAt(state.weekly.until)}. Adding anyone puts in a claim.`
+      : plain;
   // Red counts: trades waiting on your answer on the Trades page's button. They add up in the header's
   // inbox, not on the Players section. Unread chat shows on League too, unless the chat is what's open.
   const tradesWaiting = state && me ? state.trades.filter((t) => waitingOn(t).includes(me)).length : 0;
