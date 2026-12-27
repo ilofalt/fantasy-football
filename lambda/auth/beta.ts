@@ -20,6 +20,7 @@ import {
   setLineup,
   setMatchups,
   viewFor,
+  waiverRecord,
   editRoster,
   undoMove,
   setKeeperRules,
@@ -44,6 +45,7 @@ import { playoffField, playoffGames } from "./second";
 import { loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
 import { loadSeasonPoints } from "./beta-profile";
+import { sealWaivers } from "./waiver-record";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
 // The Yahoo-replacement beta. Its league state is one item of its own in the
@@ -138,6 +140,32 @@ async function surroundings(state: BetaState, live: LivePoints | null, now: numb
 }
 
 /**
+ * Waivers closing: every claim, the rolling list and each team's FAAB are written for good before any of
+ * them is settled (lambda/auth/waiver-record.ts). Null if that couldn't be done, and then the run waits;
+ * "off" if no run is due (or records aren't kept here, in tests and a local server).
+ */
+async function sealIfDue(store: AuthStore, state: BetaState, now: number) {
+  const record = waiverRecord(state, now, store.site ?? "beta");
+  return record ? sealWaivers(record) : ("off" as const);
+}
+
+/** The run's receipt in the league's log: the record's SHA-256, so anyone can check a copy of it. */
+function withReceipt(before: BetaState, next: BetaState, sealed: Awaited<ReturnType<typeof sealIfDue>>, now: number) {
+  if (!sealed || sealed === "off" || next === before) return next;
+  return {
+    ...next,
+    log: [
+      ...next.log,
+      {
+        at: now,
+        kind: "commish" as const,
+        text: `Before the waivers ran, every claim, the waiver order and each team's FAAB were saved where nobody can change them (SHA-256 ${sealed.sha256}).`,
+      },
+    ],
+  };
+}
+
+/**
  * Applies anything that came due since the league was last read (waivers clearing, trade reviews
  * ending, weeks finishing) and saves it. If someone else saved first, theirs is as current as ours.
  * Open pages are told when it saved.
@@ -145,13 +173,21 @@ async function surroundings(state: BetaState, live: LivePoints | null, now: numb
 export async function settle(store: AuthStore, now: number) {
   const stored = await store.getBeta();
   if (!stored) return null;
+  const sealed = await sealIfDue(store, stored.state, now);
+  // The record couldn't be written: nothing moves this time; the next request or minute tries again.
+  if (sealed === null) return { state: stored.state, version: stored.version };
   const live = await getLive(now);
   const [started, season, input] = await Promise.all([
     kickedOff(stored.state),
     loadSeasonPoints(),
     surroundings(stored.state, live, now),
   ]);
-  const next = step(stored.state)(stored.state, now, live, started, season, input);
+  const next = withReceipt(
+    stored.state,
+    step(stored.state)(stored.state, now, live, started, season, input),
+    sealed,
+    now,
+  );
   if (next === stored.state) return { state: next, version: stored.version };
   const saved = await store.putBeta(next, stored.version);
   if (saved) {
@@ -192,6 +228,9 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
   for (let attempt = 0; attempt < 4; attempt++) {
     const stored = await store.getBeta();
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
+    // Waivers that closed run before anything else, and only once their record is written.
+    const sealed = await sealIfDue(store, stored.state, now);
+    if (sealed === null) return fail(503, "Waivers are being settled. Try again in a minute.");
     const live = await getLive(now);
     const [espn, season, input] = await Promise.all([
       kickedOff(stored.state),
@@ -199,7 +238,12 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
       surroundings(stored.state, live, now),
     ]);
     const locked = new Set([...espn, ...startedFromLive(stored.state, live)]);
-    const current = step(stored.state)(stored.state, now, live, locked, season, input);
+    const current = withReceipt(
+      stored.state,
+      step(stored.state)(stored.state, now, live, locked, season, input),
+      sealed,
+      now,
+    );
     // If the week closed just now, last week's games don't lock anyone in the new one.
     const started: ReadonlySet<string> = current.week === stored.state.week ? locked : new Set();
     const result = run(current, now, started, input);

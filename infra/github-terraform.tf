@@ -103,6 +103,14 @@ data "aws_iam_policy_document" "github_actions_terraform" {
     resources = [aws_s3_bucket.site.arn]
   }
 
+  # The waiver record's bucket: its settings, to read and keep as they are. Not its files (they're under
+  # bucket/*), not its lock (changed only by hand), and it can't be deleted.
+  statement {
+    sid       = "WaiverRecordBucket"
+    actions   = ["s3:Get*", "s3:ListBucket", "s3:PutBucketPolicy", "s3:PutBucketPublicAccessBlock", "s3:PutBucketVersioning", "s3:PutBucketTagging"]
+    resources = [aws_s3_bucket.waiver_record.arn]
+  }
+
   statement {
     sid     = "Cdn"
     actions = ["cloudfront:UpdateDistribution", "cloudfront:UpdateOriginAccessControl", "cloudfront:TagResource"]

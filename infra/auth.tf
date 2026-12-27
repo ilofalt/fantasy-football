@@ -73,6 +73,13 @@ data "aws_iam_policy_document" "auth" {
     resources = ["${aws_apigatewayv2_api.beta_ws.execution_arn}/${aws_apigatewayv2_stage.beta_ws.name}/POST/@connections/*"]
   }
 
+  # The waiver record (infra/waiver-record.tf): written once, read back if two requests race. No deletes.
+  statement {
+    effect    = "Allow"
+    actions   = ["s3:PutObject", "s3:GetObject"]
+    resources = ["${aws_s3_bucket.waiver_record.arn}/*"]
+  }
+
   # The auth function and the every-minute tick (infra/tick.tf) share this role.
   statement {
     effect    = "Allow"
@@ -96,11 +103,13 @@ resource "aws_lambda_function" "auth" {
   source_code_hash = data.archive_file.auth.output_base64sha256
   timeout          = 10
   # The beta's season-stats and injury requests use up to ~240 MB; 512 leaves room and also buys more CPU.
-  memory_size      = 512
+  memory_size = 512
 
   environment {
     variables = {
       TABLE = aws_dynamodb_table.auth.name
+      # Where each waiver run's record goes before it's settled (infra/waiver-record.tf).
+      WAIVER_RECORD_BUCKET = aws_s3_bucket.waiver_record.bucket
       # Where to send notes to open beta pages: https://<api-id>.execute-api.<region>.amazonaws.com/ws
       WS_ENDPOINT = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
     }

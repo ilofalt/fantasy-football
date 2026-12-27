@@ -35,9 +35,10 @@ resource "aws_lambda_function" "tick" {
   environment {
     variables = {
       # Finds the NFL's clips for the beta's Highlights tab (lambda/auth/highlights.ts). Empty = off.
-      YOUTUBE_API_KEY = var.youtube_api_key
-      TABLE           = aws_dynamodb_table.auth.name
-      WS_ENDPOINT     = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
+      YOUTUBE_API_KEY      = var.youtube_api_key
+      TABLE                = aws_dynamodb_table.auth.name
+      WAIVER_RECORD_BUCKET = aws_s3_bucket.waiver_record.bucket
+      WS_ENDPOINT          = "${replace(aws_apigatewayv2_api.beta_ws.api_endpoint, "wss://", "https://")}/ws"
     }
   }
 

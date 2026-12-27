@@ -573,6 +573,83 @@ function topBidReady(state: BetaState, queue: Claim[], isFirst: (c: Claim) => bo
  * player on IR) fails with its reason and that team's next claim is tried. Players nobody claims become
  * free agents. Results, every bid included, are public once they settle.
  */
+/** What the waiver record keeps for one claim. */
+export interface RecordedClaim {
+  /** 1 is the manager's first claim, the one settled first. */
+  order: number;
+  player: { id: string; name: string; pos: string; team: string };
+  bid: number;
+  drop: { id: string; name: string } | null;
+  toIr: boolean;
+  /** When the claim was made (ISO). */
+  made: string;
+}
+
+/**
+ * The record of a waiver run as it stood when the waivers closed, before anything was settled: every
+ * manager's claims in his own order, the rolling list, and everyone's FAAB. It's written once, to storage
+ * that can't be changed or deleted (lambda/auth/waiver-record.ts), so it settles any argument later.
+ */
+export interface WaiverRecord {
+  league: string;
+  season: number;
+  week: number;
+  /** When these waivers closed (ISO): the latest waiver time among the claims being settled. */
+  closed: string;
+  /** When the record was written (ISO), just before the run. */
+  recorded: string;
+  /** The rolling list, first to last: it breaks ties between equal bids. */
+  waiverOrder: string[];
+  faab: Record<string, number>;
+  /** Every manager, with his claims being settled in this run (an empty list if he made none). */
+  claims: Record<string, RecordedClaim[]>;
+}
+
+/**
+ * The waiver record for a run that's due now, or null if no claim is due. Read from the league as it
+ * was saved, so it's taken before anything in this run happens.
+ */
+export function waiverRecord(state: BetaState, now: number, league: string): WaiverRecord | null {
+  const due = state.claims.filter((c) => waiverUntil(state, c.player, now) === null);
+  if (!due.length) return null;
+  // When each one's waivers ended: his own 2 days, or Tuesday night if his team had played.
+  const endOf = (c: Claim) =>
+    Math.max(
+      state.onWaivers[c.player.id]?.until ?? 0,
+      state.weekly && (state.weekly.all || state.weekly.teams.includes(c.player.team)) ? state.weekly.until : 0,
+    );
+  const closed = Math.max(...due.map(endOf)) || now;
+  const nameOf = (m: string, id: string) => state.teams[m]?.roster.find((r) => r.id === id)?.name ?? id;
+  const managers = Object.keys(state.teams).sort((a, b) => a.localeCompare(b));
+  const claims = Object.fromEntries(
+    managers.map((m) => [
+      m,
+      due
+        .filter((c) => c.manager === m)
+        // His own order, the one the run follows.
+        .sort((a, b) => (a.priority ?? a.createdAt) - (b.priority ?? b.createdAt) || a.createdAt - b.createdAt)
+        .map((c, i): RecordedClaim => ({
+          order: i + 1,
+          player: { id: c.player.id, name: c.player.name, pos: c.player.pos, team: c.player.team },
+          bid: c.bid,
+          drop: c.dropId ? { id: c.dropId, name: nameOf(m, c.dropId) } : null,
+          toIr: c.toIr,
+          made: new Date(c.createdAt).toISOString(),
+        })),
+    ]),
+  );
+  return {
+    league,
+    season: state.season,
+    week: state.week,
+    closed: new Date(closed).toISOString(),
+    recorded: new Date(now).toISOString(),
+    waiverOrder: [...state.waiverPriority],
+    faab: Object.fromEntries(managers.map((m) => [m, state.teams[m].faab])),
+    claims,
+  };
+}
+
 export function processWaivers(
   state: BetaState,
   now: number,
