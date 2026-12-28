@@ -28,14 +28,14 @@ export const leagueReleases: readonly Release[] = [
   {
     version: "1.1",
     date: "2026-12-28",
-    features: [],
-    changes: [
+    features: [
       {
-        title: "A more complete action log",
+        title: "Action log: now complete",
         text: "It now also has final scores and stat corrections, kickoff times on lineup changes, league-wide commissioner changes, refused side bets, and logins and password changes on your account.",
         only: "Beta",
       },
     ],
+    changes: [],
     fixes: [
       {
         title: "Waiver record line",
@@ -68,13 +68,13 @@ export const secondReleases: readonly Release[] = [
   {
     version: "1.1",
     date: "2026-12-28",
-    features: [],
-    changes: [
+    features: [
       {
-        title: "A more complete action log",
+        title: "Action log: now complete",
         text: "It now also has final scores and stat corrections, kickoff times on lineup changes, league-wide commissioner changes, refused side bets, and logins and password changes on your account.",
       },
     ],
+    changes: [],
     fixes: [
       {
         title: "Waiver record line",

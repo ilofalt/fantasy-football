@@ -22,7 +22,7 @@ These rules are for every session, on any computer. The notes are in `src/conten
 
 **Sections**, always in this order; leave one empty (`[]`) if there's nothing for it:
 
-1. `features` (New features): something the app couldn't do before.
+1. `features` (New features): something the app couldn't do before, or a big addition to a major feature (the action log, say). Judge by the feature, not by the size of each piece.
 2. `changes` (Minor changes): something it already did works or looks different.
 3. `fixes` (Bug fixes): something was wrong and now isn't.
 

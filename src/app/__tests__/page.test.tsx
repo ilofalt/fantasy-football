@@ -39,7 +39,7 @@ describe("the league site", () => {
 
   it("greets you with the release notes, then opens on your own matchup", async () => {
     open("", "Isaiah");
-    expect(await screen.findByText("New features")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "What's new" })).toBeInTheDocument();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     await closeNotes();
     expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Raymond/.test(d.textContent ?? ""))).toBe(
@@ -64,7 +64,7 @@ describe("the league site", () => {
   it("goes straight to a linked matchup, without the release notes", async () => {
     open("#matchups/isaiah-vs-raymond", "Isaiah");
     expect((await screen.findAllByRole("dialog")).some((d) => /Raymond/.test(d.textContent ?? ""))).toBe(true);
-    expect(screen.queryByText("New features")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "What's new" })).toBeNull();
   });
 
   it("keeps every release under League office", async () => {
