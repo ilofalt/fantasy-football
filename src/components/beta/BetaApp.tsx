@@ -30,6 +30,7 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined
 import AccountMenu from "@/components/AccountMenu";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import RecapReactions from "./RecapReactions";
+import ReleaseNotesProvider, { ReleaseNotesPage, ReleaseNotesPopUp } from "./ReleaseNotes";
 import { useKeyboard } from "./useKeyboard";
 import { clearAt, waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
@@ -104,6 +105,7 @@ const TITLES = {
     "Every add, drop, settled waiver (with everyone's bids), trade and lineup change in the beta. Claims stay private until they settle.",
   ],
   rules: ["League Rules", "The beta follows the league's own settings."],
+  releases: ["Release Notes", "What's new on the league site and the beta, newest first."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
   league: ["League", "Everything else in the league: the clubhouse pages and the league office."],
   chat: [
@@ -147,6 +149,7 @@ const SECOND_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
     "Every add, drop, settled waiver (with everyone's bids) and trade in Second Season. Claims stay private until they settle.",
   ],
   rules: ["Rules", "How Second Season works."],
+  releases: ["Release Notes", "What's new in Second Season, newest first."],
   commissioner: ["Commissioner", "Run Second Season: rosters, waivers, points and settings."],
 };
 /** Pages about you (or that change nothing without you), which ask a visitor to log in. */
@@ -223,9 +226,13 @@ const CLUBHOUSE: readonly HubTile[] = [
   { id: "suggestions", label: "Suggestion Box", blurb: "Straight to the commissioner" },
 ];
 // Transactions (every move) is under Players now, with Waivers and Trades.
-const OFFICE: readonly HubTile[] = [{ id: "rules", label: "League Rules", blurb: "The league's settings" }];
+const RELEASES_TILE: HubTile = { id: "releases", label: "Release Notes", blurb: "What's new in the app" };
+const OFFICE: readonly HubTile[] = [
+  { id: "rules", label: "League Rules", blurb: "The league's settings" },
+  RELEASES_TILE,
+];
 const LEAGUE_OFFICE: readonly HubTile[] = OFFICE;
-const SECOND_OFFICE: readonly HubTile[] = [{ id: "rules", label: "Rules", blurb: "How it works" }];
+const SECOND_OFFICE: readonly HubTile[] = [{ id: "rules", label: "Rules", blurb: "How it works" }, RELEASES_TILE];
 const LEAGUE_COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Usage and password resets" };
 const COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Run the beta" };
 
@@ -332,6 +339,7 @@ function Panel({
       />
     );
   }
+  if (tab === "releases") return <ReleaseNotesPage />;
   if (!state) return null;
   switch (tab) {
     case "team":
@@ -818,10 +826,14 @@ function Body({ header }: { header?: ReactNode }) {
 
       {second ? (
         <SecondWelcome>
-          <NotificationPrompt />
+          <ReleaseNotesPopUp>
+            <NotificationPrompt />
+          </ReleaseNotesPopUp>
         </SecondWelcome>
       ) : (
-        <NotificationPrompt />
+        <ReleaseNotesPopUp>
+          <NotificationPrompt />
+        </ReleaseNotesPopUp>
       )}
       <RecapReactions />
 
@@ -1003,11 +1015,13 @@ function SiteButton({ href, label, about }: { href: string; label: string; about
 export default function BetaApp({ league = false, second = false }: { league?: boolean; second?: boolean }) {
   useKeyboard();
   const pages = (
-    <PlayerCardProvider>
-      <MatchupProvider>
-        <Body header={<Header />} />
-      </MatchupProvider>
-    </PlayerCardProvider>
+    <ReleaseNotesProvider>
+      <PlayerCardProvider>
+        <MatchupProvider>
+          <Body header={<Header />} />
+        </MatchupProvider>
+      </PlayerCardProvider>
+    </ReleaseNotesProvider>
   );
   return league ? <LeagueSource>{pages}</LeagueSource> : <BetaProvider second={second}>{pages}</BetaProvider>;
 }

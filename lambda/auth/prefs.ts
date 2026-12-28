@@ -21,6 +21,7 @@ const SHAPES: Record<(typeof PREF_KEYS)[number], (v: unknown) => boolean> = {
   notices: (v) => isRecord(v) && Object.entries(v).every(([k, x]) => LEAGUES.test(k) && ids(x)),
   chatRead: (v) => isRecord(v) && Object.entries(v).every(([k, x]) => LEAGUES.test(k) && time(x)),
   inboxSeen: (v) => isRecord(v) && Object.entries(v).every(([k, x]) => LEAGUES.test(k) && time(x)),
+  releaseSeen: (v) => isRecord(v) && Object.entries(v).every(([k, x]) => LEAGUES.test(k) && time(x)),
   recapSeen: time,
 };
 

@@ -58,6 +58,7 @@ import { InjuryTag } from "./PlayerNews";
 import { ReactButton } from "./Chat";
 import WinBar from "@/components/WinBar";
 import { useRecap } from "@/components/WeeklyRecap";
+import { useReleaseWaiting } from "./ReleaseNotes";
 import { parseHash } from "@/lib/permalink";
 import { NeedBox, shortName } from "@/components/MatchupDetail";
 import { seriesText } from "@/lib/history/stats";
@@ -1020,21 +1021,22 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
   const ready = !!state && !!sw;
 
   // Phones open straight to your own game this week; swipe the sheet down to see the rest of the league.
-  // The league site does that on every screen when you first open it, once the weekly recap is closed
-  // and unless the link was to another matchup.
+  // The league site does that on every screen when you first open it, once the weekly recap
+  // and the release notes are closed and unless the link was to another matchup.
   const { isOpen: recapOpen } = useRecap();
+  const releaseWaiting = useReleaseWaiting();
   const openMatchup = useOpenMatchup();
   const opened = useRef(false);
   const thisWeek = state ? schedule.find((w) => w.week === state.week) : undefined;
   const myGame = thisWeek && me ? gameFor(thisWeek, me) : null;
   const opponent = myGame?.sides[1].manager ?? null;
   useEffect(() => {
-    if (opened.current || !state || !me || !opponent || (league && recapOpen)) return;
+    if (opened.current || !state || !me || !opponent || (league && recapOpen) || releaseWaiting) return;
     opened.current = true;
     if (league && parseHash(window.location.hash).anchor) return;
     if ((league && landing) || window.matchMedia("(max-width: 599.95px)").matches)
       openMatchup(state.week, me, opponent);
-  }, [state, me, opponent, openMatchup, league, landing, recapOpen]);
+  }, [state, me, opponent, openMatchup, league, landing, recapOpen, releaseWaiting]);
 
   useEffect(() => {
     if (!ready) return;

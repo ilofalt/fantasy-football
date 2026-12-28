@@ -26,6 +26,12 @@ test("read times only move forward, so a late save from an old tab can't mark th
   expect(await prefsOf("Isaiah")).toEqual({ chatRead: { beta: 200, ss: 7 }, inboxSeen: { beta: 60 }, recapSeen: 9 });
 });
 
+test("remembers the release notes closed, by list", async () => {
+  await savePrefs(store, "Isaiah", { releaseSeen: { league: 10001 } });
+  await savePrefs(store, "Isaiah", { releaseSeen: { league: 10000, ss: 10000 } });
+  expect(await prefsOf("Isaiah")).toEqual({ releaseSeen: { league: 10001, ss: 10000 } });
+});
+
 test("turns away settings it doesn't know, the wrong shape, or too much", async () => {
   expect((await savePrefs(store, "Isaiah", { theme: "dark" })).status).toBe(400);
   expect((await savePrefs(store, "Isaiah", { watch: { beta: "1|DAL" } })).status).toBe(400);

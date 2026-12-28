@@ -401,6 +401,8 @@ async function seed() {
   if (!init.ok) throw new Error(`Starting the beta failed: ${JSON.stringify(init.json)}`);
   const state = init.json.state;
   if (!state.teams[AS]) throw new Error(`${AS} has no team in the beta.`);
+  // The release notes greet everyone too: count them all as closed.
+  await api(me, "prefs", { releaseSeen: { league: 1e9, ss: 1e9 } });
 
   // Their players on waivers, plus one of yours, then claims on theirs.
   const theirs = await dropBench(otherCookie, state, other, 3);

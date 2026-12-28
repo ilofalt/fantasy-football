@@ -1,4 +1,4 @@
-import { fireEvent, renderWithTheme, screen } from "@/test-utils";
+import { fireEvent, renderWithTheme, screen, waitForElementToBeRemoved } from "@/test-utils";
 import { YAHOO_TIP } from "@/components/beta/YahooLock";
 import AuthProvider from "@/components/AuthProvider";
 import { standings } from "@/content/standings";
@@ -22,6 +22,13 @@ function open(hash = "", manager: string | null = null) {
   );
 }
 
+/** Closes the release notes that greet a manager. */
+async function closeNotes() {
+  const notes = await screen.findByRole("dialog", { name: "What's new" });
+  fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  await waitForElementToBeRemoved(notes);
+}
+
 describe("the league site", () => {
   it("opens on Matchups for a visitor, with the Yahoo league's games", async () => {
     const { container } = open();
@@ -30,8 +37,11 @@ describe("the league site", () => {
     expect(screen.queryByText("Beta test.")).toBeNull();
   });
 
-  it("opens on your own matchup when you're logged in", async () => {
+  it("greets you with the release notes, then opens on your own matchup", async () => {
     open("", "Isaiah");
+    expect(await screen.findByText("Major features")).toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    await closeNotes();
     expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Raymond/.test(d.textContent ?? ""))).toBe(
       true,
     );
@@ -44,10 +54,24 @@ describe("the league site", () => {
 
   it("greys out moves, which are made on Yahoo", async () => {
     open("#team", "Isaiah");
+    await closeNotes();
     expect(await screen.findByRole("heading", { level: 2, name: "My Team" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save lineup" })).toBeDisabled();
     expect(screen.getAllByRole("note", { name: YAHOO_TIP }).length).toBeGreaterThan(10);
     expect((global.fetch as jest.Mock).mock.calls.some(([url]) => url === "/api/beta/state")).toBe(false);
+  });
+
+  it("goes straight to a linked matchup, without the release notes", async () => {
+    open("#matchups/isaiah-vs-raymond", "Isaiah");
+    expect((await screen.findAllByRole("dialog")).some((d) => /Raymond/.test(d.textContent ?? ""))).toBe(true);
+    expect(screen.queryByText("Major features")).toBeNull();
+  });
+
+  it("keeps every release under League office", async () => {
+    open("#league");
+    fireEvent.click(await screen.findByRole("button", { name: /^Release Notes/ }));
+    expect(await screen.findByRole("heading", { level: 2, name: "Release Notes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "v1.0" })).toBeInTheDocument();
   });
 
   it("keeps the old links to the brackets working", async () => {

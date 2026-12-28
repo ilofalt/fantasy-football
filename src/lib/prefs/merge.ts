@@ -22,6 +22,13 @@ export function mergePrefs(saved: Prefs, patch: Prefs): Prefs {
         later(saved.inboxSeen?.[k], patch.inboxSeen?.[k]),
       ]),
     );
+  if (patch.releaseSeen)
+    out.releaseSeen = Object.fromEntries(
+      [...new Set([...Object.keys(saved.releaseSeen ?? {}), ...Object.keys(patch.releaseSeen)])].map((k) => [
+        k,
+        later(saved.releaseSeen?.[k], patch.releaseSeen?.[k]),
+      ]),
+    );
   if (patch.recapSeen !== undefined) out.recapSeen = later(saved.recapSeen, patch.recapSeen);
   return out;
 }

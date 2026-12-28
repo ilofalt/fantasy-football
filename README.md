@@ -59,6 +59,8 @@ The league site (`/`) and the beta (`/beta.html`) are one app, [`src/components/
 
 - **Share links:** a copy-link button ([`Permalink`](src/components/Permalink.tsx)) copies `/s/<tab>/<item>.html`, a page built for that item ([`src/app/s`](src/app/s)). It carries the item's own title, summary and picture (`/og/<tab>/<item>.png`, drawn at build time by [`src/app/og`](src/app/og)), so a text or chat previews the story, trade or award, and it opens the league site at the item. The items are listed in [`src/lib/share/items.ts`](src/lib/share/items.ts). A new copy-link button needs an item there (a test checks the fixed ones), or `share={false}` (sports book bets, which live on the server). Share pages exist only in the built site, not under `npm run dev`.
 
+- **Release notes:** [`src/content/releaseNotes.ts`](src/content/releaseNotes.ts) lists what changed in each release, one list for the league site and the beta and one for Second Season. They're on the League tab under League office, and a pop-up shows each logged-in manager the ones since he last closed it ([`ReleaseNotes.tsx`](src/components/beta/ReleaseNotes.tsx)). Every push that changes the app adds a release; the rules are at the top of the file.
+
 - **Second Season (SS Beta):** the same app again at `/ss.html`, over its own league and chat (see Second Season).
 
 ## League data

@@ -14,6 +14,7 @@ import StyleOutlinedIcon from "@mui/icons-material/StyleOutlined";
 import HistoryEduOutlinedIcon from "@mui/icons-material/HistoryEduOutlined";
 import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
 import GavelIcon from "@mui/icons-material/Gavel";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 
@@ -31,6 +32,7 @@ const ICONS: Record<string, ComponentType<SvgIconProps>> = {
   suggestions: LightbulbOutlinedIcon,
   activity: ReceiptLongOutlinedIcon,
   rules: GavelIcon,
+  releases: NewReleasesOutlinedIcon,
   commissioner: AdminPanelSettingsOutlinedIcon,
 };
 

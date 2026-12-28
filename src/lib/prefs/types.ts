@@ -12,6 +12,8 @@ export interface Prefs {
   recapSeen?: number;
   /** When the inbox was last opened, by site ("league", "beta", "ss"), ms. */
   inboxSeen?: Record<string, number>;
+  /** The newest release notes closed, by list ("league" is the league site and the beta; "ss"): versionNumber. */
+  releaseSeen?: Record<string, number>;
 }
 
 export const PREF_KEYS = [
@@ -20,6 +22,7 @@ export const PREF_KEYS = [
   "notices",
   "recapSeen",
   "inboxSeen",
+  "releaseSeen",
 ] as const satisfies readonly (keyof Prefs)[];
 
 /** The most a manager's settings can take, so nobody fills the table. */
