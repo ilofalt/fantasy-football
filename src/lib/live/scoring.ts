@@ -274,8 +274,8 @@ function gainOnPlay(play: CorePlay): number {
 /**
  * A run or catch past the line to gain that a penalty on the same play took back (offensive holding
  * enforced behind the sticks: Javonte Williams, Week 11). With an accepted penalty, the first down
- * counts only if ESPN has the same team starting its next snap on 1st down. Plays with a fumble keep
- * the league's rule that the first down still counts.
+ * counts only if ESPN has the same team starting its next snap on 1st down. (A fumble on the play is
+ * left to lostFumble.)
  */
 function lostToPenalty(play: CorePlay, text: string): boolean {
   if (!/PENALTY on/i.test(text) || /FUMBLES/i.test(text)) return false;
@@ -284,6 +284,20 @@ function lostToPenalty(play: CorePlay, text: string): boolean {
   const end = play.end;
   if (!end?.down || !end.team?.$ref || end.team.$ref !== play.start?.team?.$ref) return false;
   return end.down !== 1;
+}
+
+/**
+ * The ball carrier's fumble that the defense ended up with: recovered by them, or out of the end zone
+ * for a touchback. Like Yahoo, a first down on that play doesn't count (DJ Moore's 12-yard catch on
+ * 2nd-and-1 that Patrick Surtain II took away, Week 16). One his own team recovers still counts.
+ */
+function lostFumble(type: string, text: string, defense: string | undefined): boolean {
+  if (/Fumble Recovery \(Opponent\)/i.test(type)) return true;
+  const last = text.split(/FUMBLES/i).slice(1).at(-1);
+  if (last === undefined) return false;
+  if (/Touchback/i.test(last) && !/RECOVERED by/i.test(last)) return true;
+  const by = /RECOVERED by ([A-Z]{2,3})-/i.exec(last)?.[1];
+  return !!by && !!defense && by.toUpperCase() === defense.toUpperCase();
 }
 
 const RUSH_TYPES = /^(Rush|Rushing Touchdown)$/;
@@ -530,13 +544,15 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
       touchbackFumbles.set(defense, (touchbackFumbles.get(defense) ?? 0) + 1);
     }
 
-    // First downs: the carry or catch gained the yards needed, or scored. It counts even if he fumbles
-    // afterward and loses it; that's the league's call, though Yahoo leaves those out (Omarion Hampton's
-    // 4-yard 3rd-and-2 he fumbled away in Week 15 is 0.5 more here than on Yahoo).
+    // First downs: the carry or catch gained the yards needed, or scored, and his team kept the ball.
+    // One he fumbles away doesn't count, as on Yahoo (Omarion Hampton's 4-yard 3rd-and-2, Week 15).
     const down = play.start?.down ?? 0;
     if (down > 0 && (RUSH_TYPES.test(type) || CATCH_TYPES.test(type) || FUMBLE_TYPES.test(type))) {
       const isTD = /Touchdown/.test(type);
-      const firstDown = (isTD || gainOnPlay(play) >= (play.start?.distance ?? Infinity)) && !lostToPenalty(play, text);
+      const firstDown =
+        (isTD || gainOnPlay(play) >= (play.start?.distance ?? Infinity)) &&
+        !lostToPenalty(play, text) &&
+        !lostFumble(type, text, abbrById.get(defense));
       if (firstDown) {
         const rushers = who("rusher");
         const receivers = who("receiver");
