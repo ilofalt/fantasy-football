@@ -25,6 +25,8 @@ export interface ActionEntry {
   detail?: string;
   /** The app turned it down, and `detail` says why. */
   refused?: true;
+  /** The commissioner changed something of his: it shows in his bell too. (His call on a trade shows there as a trade.) */
+  commish?: true;
 }
 export type ActionDraft = Omit<ActionEntry, "id">;
 
@@ -230,9 +232,17 @@ export function actionsBetween(
 ): ActionDraft[] {
   if (before === after) return [];
   const out: ActionDraft[] = [];
-  const add = (manager: string, kind: ActionKind, text: string, detail?: string) =>
-    out.push({ at, manager, by, kind, text, ...(detail ? { detail } : {}) });
   const commish = !!by && action in COMMISH;
+  const add = (manager: string, kind: ActionKind, text: string, detail?: string) =>
+    out.push({
+      at,
+      manager,
+      by,
+      kind,
+      text,
+      ...(detail ? { detail } : {}),
+      ...(commish && action !== "trade-review" && manager !== by ? { commish: true as const } : {}),
+    });
   const games = (players: readonly BetaPlayer[]) =>
     gameOf && players.length ? ` Games: ${players.map((p) => `${p.name} ${gameOf(p.team)}`).join("; ")}.` : "";
 

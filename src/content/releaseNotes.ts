@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-28",
+    features: [
+      {
+        title: "Everything in the bell",
+        text: "The bell at the top now keeps release notes you missed. On the beta it also has stat corrections, commissioner changes and side bets. Tap anything in it, new or old, to go straight to it.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-28",
     features: [],
@@ -76,6 +88,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.2.0",
+    date: "2026-12-28",
+    features: [
+      {
+        title: "Everything in the bell",
+        text: "The bell at the top now also has side bets, stat corrections, commissioner changes and release notes you missed. Tap anything in it, new or old, to go straight to it.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
   {
     version: "1.1.0",
     date: "2026-12-28",

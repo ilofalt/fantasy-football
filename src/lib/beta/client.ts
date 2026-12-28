@@ -266,9 +266,13 @@ export const removeChat = (id: string, api: Api = "beta") =>
   chatRequest(api, "chat/delete", { method: "POST", body: JSON.stringify({ id }) });
 
 /** Your own action log, newest first, or null if it couldn't be loaded. */
-export async function loadActions(api: Api = "beta"): Promise<ActionEntry[] | null> {
+export const loadActions = (api: Api = "beta") => loadLog(api, "actions");
+/** What the commissioner changed for you in the last two weeks, for the bell. */
+export const loadChanges = (api: Api = "beta") => loadLog(api, "changes");
+
+async function loadLog(api: Api, what: "actions" | "changes"): Promise<ActionEntry[] | null> {
   try {
-    const res = await fetch(`/api/${api}/actions`, { credentials: "same-origin", cache: "no-store" });
+    const res = await fetch(`/api/${api}/${what}`, { credentials: "same-origin", cache: "no-store" });
     return res.ok ? ((await res.json()) as { entries: ActionEntry[] }).entries : null;
   } catch {
     return null;

@@ -7,7 +7,7 @@
 import seed from "../../../public/beta/seed.json";
 import { actionsBetween, type ActionEntry } from "../../../src/lib/beta/actions";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
-import { betAnswer, getActions, sealActions } from "../actions";
+import { betAnswer, getActions, getChanges, sealActions } from "../actions";
 import { betaAction, settle } from "../beta";
 import { acceptBet, cancelBet, counterBet, placeBet } from "../bets";
 import type { AuthStore } from "../core";
@@ -154,6 +154,11 @@ test("the commissioner's changes are in his log and the team's", async () => {
     detail: "the commissioner's change",
   });
   expect((await logOf("Isaiah"))[0].text).toBe("Commissioner: Set a team's FAAB");
+  // And in the team's bell, but nobody else's.
+  const bell = async (m: string) => ((await getChanges(store, m)).body.entries as ActionEntry[]).map((e) => e.text);
+  expect(await bell(ME)).toEqual([expect.stringMatching(/^FAAB went from/)]);
+  expect(await bell("Isaiah")).toEqual([]);
+  expect(await bell(OTHER)).toEqual([]);
   // The settings are everyone's business.
   await good("Isaiah", "settings", { lineupsLocked: true });
   expect((await logOf("Noah"))[0]).toMatchObject({

@@ -12,21 +12,35 @@ import Typography from "@mui/material/Typography";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
+import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
+import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
+import TuneIcon from "@mui/icons-material/Tune";
 import CasinoOutlinedIcon from "@mui/icons-material/CasinoOutlined";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import { usePrefs } from "@/components/PrefsProvider";
 import { useBets } from "@/lib/bets/store";
-import { inboxFor, INBOX_DAYS, unreadOf } from "@/lib/inbox";
+import type { ActionEntry } from "@/lib/beta/actions";
+import { loadChanges } from "@/lib/beta/client";
+import { inboxFor, INBOX_DAYS, isNew, unreadOf, type InboxItem } from "@/lib/inbox";
 import { useBeta } from "./BetaContext";
+import { useOpenMatchup } from "./Matchups";
+import { useReleases } from "./ReleaseNotes";
 import { when } from "./TradeSummary";
 
-// The bell in the header: trades (offers waiting on you, answers, messages in a trade's thread), waiver
-// results, and on the league site your SportsBook bets, in one list. Its count is what's waiting on you
-// plus anything new since you last opened it (saved with your settings, so it's the same on every device).
+// The bell in the header: everything that's happened to you in one list (src/lib/inbox.ts). Its count is what's
+// waiting on you plus anything new since you last opened it (saved with your settings, so it's the same on every
+// device). Read items stay, and tapping any of them opens what it's about.
 
-const ICONS = { trade: SwapHorizIcon, waiver: PersonAddAltIcon, bet: CasinoOutlinedIcon };
+const ICONS = {
+  trade: SwapHorizIcon,
+  waiver: PersonAddAltIcon,
+  bet: CasinoOutlinedIcon,
+  correction: TuneIcon,
+  commish: AdminPanelSettingsOutlinedIcon,
+  release: NewReleasesOutlinedIcon,
+};
 /** A waiver run's claims: won, lost to a better bid, or failed (and why). */
 const OUTCOME = {
   won: { Icon: CheckCircleIcon, color: "success.main", label: "Won" },
@@ -34,18 +48,41 @@ const OUTCOME = {
   failed: { Icon: ErrorOutlineIcon, color: "warning.main", label: "Failed" },
 } as const;
 
+const NO_OUTCOME = { Icon: null, color: "", label: "" };
+
 export function useInbox() {
-  const { me, state, league, second } = useBeta();
-  // On the league site: the bets, kept up to date as they change (src/lib/bets/store.ts).
-  const { bets } = useBets(!!league && !!me);
+  const { me, state, league, second, commissioner } = useBeta();
+  // Kept up to date as they change (src/lib/bets/store.ts).
+  const { bets } = useBets(!!me);
+  const { all, missed, prefix } = useReleases();
+  // What the commissioner changed for you, looked up again whenever the league changes. (He knows what he did.)
+  const [changes, setChanges] = useState<ActionEntry[] | null>(null);
+  const looks = !!me && !league && !commissioner;
+  useEffect(() => {
+    if (!looks) return;
+    let gone = false;
+    loadChanges(second ? "ss" : "beta").then((c) => !gone && c && setChanges(c));
+    return () => {
+      gone = true;
+    };
+  }, [looks, second, state]);
   const { prefs, save } = usePrefs();
   const site = league ? "league" : second ? "ss" : "beta";
   const seenAt = prefs.inboxSeen?.[site] ?? 0;
   // A minute is close enough for "the last two weeks"; it only moves when something else re-renders.
   const [now, setNow] = useState(() => Date.now());
   const items = useMemo(
-    () => (me ? inboxFor(me, { state: league ? null : state, bets, now }) : []),
-    [me, state, league, bets, now],
+    () =>
+      me
+        ? inboxFor(me, {
+            state: league ? null : state,
+            bets,
+            changes: looks ? changes : null,
+            releases: { all, missed, prefix },
+            now,
+          })
+        : [],
+    [me, state, league, bets, looks, changes, all, missed, prefix, now],
   );
   const markSeen = useCallback(() => {
     const t = Date.now();
@@ -61,10 +98,27 @@ const inboxHash = (hash: string) => {
   return m ? { item: m[1] ? decodeURIComponent(m[1]) : null } : null;
 };
 
+/** Goes to a spot in the app. If the address already says so, it's said again, so it scrolls there again. */
+function openHash(hash: string) {
+  if (window.location.hash === hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+  else window.location.hash = hash;
+}
+
 export default function Inbox() {
-  const { me } = useBeta();
+  const { me, state } = useBeta();
   const { items, unread, seenAt, markSeen } = useInbox();
+  const openMatchup = useOpenMatchup();
+  const { open: openReleases } = useReleases();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  /** Opens what an item is about: the releases you missed, your matchup that week, or its spot on a page. */
+  const goTo = (i: InboxItem) => {
+    setAnchor(null);
+    if (i.missed) return openReleases();
+    const game = i.week && state?.matchups[String(i.week)]?.find(([a, b]) => a === me || b === me);
+    if (game && me) return openMatchup(i.week!, me, game[0] === me ? game[1] : game[0]);
+    const hash = `#${i.tab}${i.item ? `/${i.item}` : ""}`;
+    openHash(hash);
+  };
   // What was new when you opened it stays marked while it's open.
   const [newSince, setNewSince] = useState(0);
   // The item a link opened the bell at, shown highlighted.
@@ -140,21 +194,19 @@ export default function Inbox() {
         <Typography sx={{ px: 2, pt: 1.5, pb: 1, fontWeight: 700 }}>Inbox</Typography>
         {items.length === 0 ? (
           <Typography variant="body2" color="textSecondary" sx={{ px: 2, pb: 2 }}>
-            Nothing in the last {INBOX_DAYS} days. Trade offers, answers to yours, and waiver results show up here.
+            Nothing in the last {INBOX_DAYS} days. Trades, waiver results, side bets, stat corrections and commissioner
+            changes show up here.
           </Typography>
         ) : (
           <Stack component="ul" sx={{ listStyle: "none", p: 0, m: 0, pb: 0.5 }}>
             {items.map((i) => {
               const Icon = ICONS[i.kind];
-              const fresh = i.action || i.at > newSince;
+              const fresh = isNew(i, newSince);
               const here = linked === i.key;
               return (
                 <Box component="li" key={i.key} id={`inbox-${i.key}`}>
                   <ButtonBase
-                    onClick={() => {
-                      setAnchor(null);
-                      window.location.hash = i.tab;
-                    }}
+                    onClick={() => goTo(i)}
                     sx={{
                       width: "100%",
                       textAlign: "left",
@@ -178,7 +230,7 @@ export default function Inbox() {
                       {i.lines && i.lines.length > 0 && (
                         <Stack component="ul" spacing={0.25} sx={{ listStyle: "none", p: 0, m: 0, my: 0.5 }}>
                           {i.lines.map((l, n) => {
-                            const { Icon: Mark, color, label } = OUTCOME[l.outcome];
+                            const { Icon: Mark, color, label } = l.outcome ? OUTCOME[l.outcome] : NO_OUTCOME;
                             return (
                               <Stack
                                 component="li"
@@ -187,7 +239,9 @@ export default function Inbox() {
                                 spacing={0.75}
                                 sx={{ alignItems: "flex-start" }}
                               >
-                                <Mark aria-label={label} sx={{ fontSize: 16, mt: "2px", color, flexShrink: 0 }} />
+                                {Mark && (
+                                  <Mark aria-label={label} sx={{ fontSize: 16, mt: "2px", color, flexShrink: 0 }} />
+                                )}
                                 <Typography variant="caption" sx={{ lineHeight: 1.4, overflowWrap: "anywhere" }}>
                                   {l.text}
                                 </Typography>

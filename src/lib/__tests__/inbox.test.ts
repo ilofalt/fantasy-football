@@ -1,3 +1,4 @@
+import type { ActionEntry } from "../beta/actions";
 import { inboxFor, unreadOf } from "../inbox";
 import type { BetaState, BetaTrade, LogEntry } from "../beta/types";
 import type { Bet } from "../bets/types";
@@ -131,4 +132,74 @@ test("bets: a counter waiting on you, a bet on your game, and how a bet you were
     "Daniel bet $20 that Isaiah scores under 120.5. Take it?",
   ]);
   expect(items[0].action).toBe(true);
+});
+
+describe("the rest of the bell", () => {
+  const league = (extra: object) =>
+    ({ trades: [], log: [], settings: {}, matchups: {}, ...extra }) as unknown as BetaState;
+
+  it("has stat corrections with your matchup's players only, and opens that week", () => {
+    const notice = {
+      id: "correction-16-123",
+      at: NOW - 1000,
+      title: "Stat corrections for Week 16",
+      items: [
+        "A (Isaiah): 1.00 → 2.00",
+        "B (Chris, bench): 3.00 → 4.00",
+        "C (Noah): 5.00 → 6.00",
+        "Score: Isaiah 90.00 → 91.00",
+      ],
+    };
+    const [item] = inboxFor("Isaiah", {
+      state: league({ notices: [notice], matchups: { "16": [["Chris", "Isaiah"]] } }),
+      now: NOW,
+    });
+    expect(item).toMatchObject({ kind: "correction", week: 16, text: "Stat corrections for Week 16." });
+    expect(item.lines!.map((l) => l.text)).toEqual([notice.items[0], notice.items[3], notice.items[1]]);
+    const [other] = inboxFor("Ray", { state: league({ notices: [notice] }), now: NOW });
+    expect(other.text).toBe("Stat corrections for Week 16. None in your matchup.");
+  });
+
+  it("groups what the commissioner did at once, and opens the page it's about", () => {
+    const e = (kind: string, text: string, at: number, detail?: string) =>
+      ({ id: text, at, manager: "Chris", by: "Isaiah", commish: true, kind, text, detail }) as ActionEntry;
+    const items = inboxFor("Chris", {
+      changes: [
+        e("roster", "Lost A (WR, DAL) (the commissioner's change)", NOW - 5),
+        e("faab", "FAAB went from $5 to $9", NOW - 5),
+        e("other", "The commissioner changed the settings", NOW - 9, "Lineups were locked."),
+      ],
+      now: NOW,
+    });
+    expect(items).toMatchObject([
+      {
+        tab: "team",
+        text: "The commissioner changed your team.",
+        lines: [{ text: "Lost A (WR, DAL)" }, { text: "FAAB went from $5 to $9" }],
+      },
+      { tab: "actions", text: "The commissioner changed the settings.", lines: [{ text: "Lineups were locked." }] },
+    ]);
+  });
+
+  it("counts missed releases once until they're read, then keeps them to go back to", () => {
+    const r = (version: string) => ({
+      version,
+      date: "2026-12-28",
+      features: [{ title: "Thing", text: "" }],
+      changes: [],
+      fixes: [],
+    });
+    const all = [r("1.2.0"), r("1.1.0")];
+    const later = Date.parse("2026-12-29T12:00:00Z");
+    const missed = inboxFor("Chris", { releases: { all, missed: all, prefix: "" }, now: later });
+    expect(missed).toMatchObject([{ missed: true, text: "See what's new: 2 releases you missed." }]);
+    // Opening the bell doesn't read them.
+    expect(unreadOf(missed, later)).toBe(1);
+    const read = inboxFor("Chris", { releases: { all, missed: [], prefix: "SS " }, now: later });
+    expect(read.map((i) => [i.text, i.tab, i.item])).toEqual([
+      ["Release notes for SS v1.2.0: Thing", "releases", "v1.2.0"],
+      ["Release notes for SS v1.1.0: Thing", "releases", "v1.1.0"],
+    ]);
+    expect(unreadOf(read, 0)).toBe(0);
+  });
 });

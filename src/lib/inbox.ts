@@ -1,23 +1,34 @@
 import { partiesOf, threadOf, waitingOn } from "./beta/engine";
 import type { BetaState, BetaTrade, ClaimResult, WaiverRun } from "./beta/types";
+import type { Release } from "@/content/releaseNotes";
+import type { ActionEntry } from "./beta/actions";
 import { sidesOf } from "./bets/kinds";
 import { isPush, responderOf, type Bet } from "./bets/types";
 
-// The inbox: everything that's happened to you in one list, under the bell in the header. Trades
-// (offers waiting on you, answers to yours, messages in their threads), waiver results, and on the
-// league site your SportsBook bets. Items waiting on you always count; the rest count until you open it.
+// The inbox: everything that's happened to you in one list, under the bell in the header: trades (offers
+// waiting on you, answers, messages in their threads), waiver results, stat corrections, what the commissioner
+// changed, side bets and release notes. Items waiting on you always count; the rest count until you open it.
+// Read ones stay for INBOX_DAYS, and every one opens what it's about.
 
 export interface InboxItem {
   key: string;
   at: number;
-  kind: "trade" | "waiver" | "bet";
+  kind: "trade" | "waiver" | "bet" | "correction" | "commish" | "release";
   text: string;
   /** Waiting on you to answer (counts until it's answered, not just until the inbox is opened). */
   action?: boolean;
   /** The page it opens. */
-  tab: "trades" | "waivers" | "activity" | "sportsbook";
-  /** A waiver run: each of your claims and how it went, in the order you ranked them. */
-  lines?: { outcome: ClaimResult["outcome"]; text: string }[];
+  tab: "trades" | "waivers" | "activity" | "sportsbook" | "team" | "matchups" | "actions" | "releases";
+  /** The one thing on that page, as in "#<tab>/<item>". */
+  item?: string;
+  /** Opens your matchup that week. */
+  week?: number;
+  /** The releases you missed: opens them to click through. */
+  missed?: true;
+  /** Whether it counts as new, when that isn't about when you last opened the bell (something you did yourself never is). */
+  unread?: boolean;
+  /** The details. A waiver run's are your claims and how each went, in the order you ranked them. */
+  lines?: { outcome?: ClaimResult["outcome"]; text: string }[];
 }
 
 /** How far back the inbox looks. */
@@ -43,6 +54,7 @@ function tradeItems(state: BetaState, me: string): InboxItem[] {
         kind: "trade",
         action: true,
         tab: "trades",
+        item: `offer-${t.id}`,
         text: t.counterOf
           ? `${t.from} countered with a new offer.`
           : `${t.from} sent you ${three ? "a three-way trade" : "a trade offer"}.`,
@@ -50,18 +62,28 @@ function tradeItems(state: BetaState, me: string): InboxItem[] {
     }
     const end = t.resolvedAt ?? 0;
     const proposer = t.from === me;
-    const item = (key: string, at: number, text: string) =>
-      out.push({ key: `trade:${t.id}:${key}`, at, kind: "trade", tab: "trades", text });
+    const item = (key: string, at: number, text: string, unread?: boolean) =>
+      out.push({
+        key: `trade:${t.id}:${key}`,
+        at,
+        kind: "trade",
+        tab: "trades",
+        item: `offer-${t.id}`,
+        text,
+        ...(unread === undefined ? {} : { unread }),
+      });
+    const reviewed = t.reviewUntil ? t.reviewUntil - state.settings.tradeReviewHours * 3_600_000 : t.createdAt;
     if (t.status === "completed") item("done", end, `Your trade with ${others(t, me)} went through.`);
     else if (t.status === "vetoed") item("veto", end, `The commissioner vetoed your trade with ${others(t, me)}.`);
     else if (t.status === "failed")
       item("failed", end, `Your trade with ${others(t, me)} fell through${t.reason ? `: ${t.reason}` : "."}`);
     else if (t.status === "review" && proposer)
-      item(
-        "review",
-        t.reviewUntil ? t.reviewUntil - state.settings.tradeReviewHours * 3_600_000 : t.createdAt,
-        `${others(t, me)} accepted your trade. It's in the commissioner's review.`,
-      );
+      item("review", reviewed, `${others(t, me)} accepted your trade. It's in the commissioner's review.`);
+    // Your own answers, so the offer is still here to go back to.
+    else if (t.status === "review")
+      item("review", reviewed, `You accepted ${t.from}'s trade. It's in the commissioner's review.`, false);
+    else if (t.status === "rejected" && threadOf(t).some((m) => m.manager === me && m.kind === "reject"))
+      item("no", end, `You turned down ${t.from}'s ${three ? "three-way trade" : "offer"}.`, false);
     else if (t.status === "cancelled" && !proposer)
       item("withdrawn", end, t.reason ? `${t.from}'s offer expired.` : `${t.from} withdrew their offer.`);
     // A "no" (with its reason, if there was one), and anything else someone else said in the thread.
@@ -159,14 +181,29 @@ function betItems(bets: Bet[], me: string): InboxItem[] {
     const other = b.bettor === me ? b.taker : b.bettor;
     const sides = sidesOf(b);
     const mine = b.bettor === me ? sides.bettor : sides.taker;
-    const item = (key: string, text: string, action?: boolean) =>
-      out.push({ key: `bet:${b.id}:${key}`, at, kind: "bet", tab: "sportsbook", text, ...(action ? { action } : {}) });
+    const item = (key: string, text: string, extra: Pick<InboxItem, "action" | "unread"> = {}) =>
+      out.push({
+        key: `bet:${b.id}:${key}`,
+        at,
+        kind: "bet",
+        tab: "sportsbook",
+        item: `bet-${b.id}`,
+        text,
+        ...extra,
+      });
     if (b.status === "countered" && responderOf(b) === me)
-      item(`counter-${b.amount}`, `${b.offeredBy} countered your bet that ${mine}: $${b.amount}.`, true);
+      item(`counter-${b.amount}`, `${b.offeredBy} countered your bet that ${mine}: $${b.amount}.`, { action: true });
     else if (b.status === "open" && b.bettor !== me && b.teams.includes(me))
       item("open", `${b.bettor} bet $${b.amount} that ${sides.bettor}. Take it?`);
+    // Matched: whoever made the last offer is the one who hears it was taken.
     else if (b.status === "matched" && b.bettor === me && b.changedAt)
-      item("matched", `${b.taker} took your $${b.amount} bet that ${sides.bettor}.`);
+      if (b.offeredBy === me) item("matched", `${b.taker} took your $${b.amount} bet that ${sides.bettor}.`);
+      else item("matched", `You took ${b.taker}'s $${b.amount} counter on your bet that ${mine}.`, { unread: false });
+    else if (b.status === "matched" && b.taker === me && b.changedAt)
+      if (b.offeredBy === me) item("matched", `${b.bettor} took your $${b.amount} counter. You have ${mine}.`);
+      else item("matched", `You took ${b.bettor}'s $${b.amount} bet. You have ${mine}.`, { unread: false });
+    else if (b.status === "cancelled" && other && (b.bettor === me || b.taker === me) && b.changedAt)
+      item("cancelled", `Your $${b.amount} bet with ${other} is off.`);
     else if (b.status === "settled" && (b.bettor === me || b.taker === me) && other)
       item(
         "settled",
@@ -180,19 +217,112 @@ function betItems(bets: Bet[], me: string): InboxItem[] {
   return out;
 }
 
+/** The NFL's stat corrections to a finished week: your players and your opponent's, then your matchup. */
+function correctionItems(state: BetaState, me: string): InboxItem[] {
+  return (state.notices ?? []).map((n) => {
+    const week = Number(/^correction-(\d+)-/.exec(n.id)?.[1]) || undefined;
+    const game = week ? state.matchups[String(week)]?.find(([a, b]) => a === me || b === me) : undefined;
+    const rival = game && (game[0] === me ? game[1] : game[0]);
+    // "Bhayshul Tuten (Isaiah, bench): 14.40 → 14.50 (…)" and "Score: Isaiah 101.20 → 101.30".
+    const about = (m: string) => (line: string) =>
+      line.includes(`(${m})`) || line.includes(`(${m}, bench)`) || line.startsWith(`Score: ${m} `);
+    const lines = [...n.items.filter(about(me)), ...(rival ? n.items.filter(about(rival)) : [])];
+    return {
+      key: `notice:${n.id}`,
+      at: n.at,
+      kind: "correction" as const,
+      tab: "matchups" as const,
+      ...(game ? { week } : {}),
+      text: lines.length ? `${n.title}.` : `${n.title}. None in your matchup.`,
+      lines: lines.map((text) => ({ text })),
+    };
+  });
+}
+
+const CHANGE_LINES = 5;
+/** What the commissioner changed for you (the action log's entries): one item for each thing he did. */
+function commishItems(changes: ActionEntry[]): InboxItem[] {
+  const by = new Map<number, ActionEntry[]>();
+  for (const e of changes) by.set(e.at, [...(by.get(e.at) ?? []), e]);
+  return [...by].map(([at, entries]) => {
+    const said = entries.find((e) => e.text.startsWith("The commissioner "));
+    const rest = entries.filter((e) => e !== said);
+    const lines = [...(said?.detail ? [said.detail] : []), ...rest.map((e) => e.text)].map((t) =>
+      t.replaceAll(" (the commissioner's change)", ""),
+    );
+    const kinds = new Set(entries.map((e) => e.kind));
+    const mine = kinds.has("roster") || kinds.has("lineup") || kinds.has("faab");
+    return {
+      key: `commish:${at}`,
+      at,
+      kind: "commish" as const,
+      tab: mine ? "team" : kinds.has("scores") ? "matchups" : kinds.has("waivers") ? "waivers" : "actions",
+      text: said ? `${said.text}.` : `The commissioner changed ${mine ? "your team" : "something of yours"}.`,
+      lines: [
+        ...lines.slice(0, CHANGE_LINES),
+        ...(lines.length > CHANGE_LINES ? [`${lines.length - CHANGE_LINES} more in your action log`] : []),
+      ].map((text) => ({ text })),
+    };
+  });
+}
+
+/** The releases you missed, as one item to click through, then the ones you've seen. */
+function releaseItems(releases: readonly Release[], missed: readonly Release[], prefix: string, now: number) {
+  const name = (r: Release) => `${prefix}v${r.version}`;
+  // A release has a day, not a time: noon in the league's time zone.
+  const at = (r: Release) => Math.min(now, Date.parse(`${r.date}T19:00:00Z`));
+  const about = (r: Release) => [...r.features, ...r.changes, ...r.fixes].map((n) => n.title).join(", ");
+  const out: InboxItem[] = releases
+    .filter((r) => !missed.includes(r))
+    .map((r) => ({
+      key: `release:${r.version}`,
+      at: at(r),
+      kind: "release",
+      tab: "releases",
+      item: `v${r.version}`,
+      unread: false,
+      text: `Release notes for ${name(r)}: ${about(r)}`,
+    }));
+  if (missed.length)
+    out.push({
+      key: "release:missed",
+      at: at(missed[0]),
+      kind: "release",
+      tab: "releases",
+      missed: true,
+      unread: true,
+      text:
+        missed.length === 1
+          ? `What's new in ${name(missed[0])}: ${about(missed[0])}`
+          : `See what's new: ${missed.length} releases you missed.`,
+    });
+  return out;
+}
+
+export interface InboxSources {
+  state?: BetaState | null;
+  bets?: Bet[] | null;
+  /** The commissioner's changes to you, from the action log. */
+  changes?: ActionEntry[] | null;
+  releases?: { all: readonly Release[]; missed: readonly Release[]; prefix: string };
+  now: number;
+}
+
 /** Your inbox, newest first: the last INBOX_DAYS days, with anything still waiting on you on top. */
-export function inboxFor(
-  me: string,
-  { state, bets, now }: { state?: BetaState | null; bets?: Bet[] | null; now: number },
-): InboxItem[] {
+export function inboxFor(me: string, { state, bets, changes, releases, now }: InboxSources): InboxItem[] {
   const items = [
-    ...(state ? [...tradeItems(state, me), ...waiverItems(state, me)] : []),
+    ...(state ? [...tradeItems(state, me), ...waiverItems(state, me), ...correctionItems(state, me)] : []),
+    ...(changes ? commishItems(changes) : []),
     ...(bets ? betItems(bets, me) : []),
+    ...(releases ? releaseItems(releases.all, releases.missed, releases.prefix, now) : []),
   ];
   return items
-    .filter((i) => i.action || now - i.at < INBOX_DAYS * DAY)
+    .filter((i) => i.action || i.missed || now - i.at < INBOX_DAYS * DAY)
     .sort((a, b) => Number(!!b.action) - Number(!!a.action) || b.at - a.at);
 }
 
+/** Whether an item is new since the inbox was last opened, or still waiting on you. */
+export const isNew = (i: InboxItem, seenAt: number) => !!i.action || (i.unread ?? i.at > seenAt);
+
 /** The bell's count: everything waiting on you, and anything new since the inbox was last opened. */
-export const unreadOf = (items: InboxItem[], seenAt: number) => items.filter((i) => i.action || i.at > seenAt).length;
+export const unreadOf = (items: InboxItem[], seenAt: number) => items.filter((i) => isNew(i, seenAt)).length;

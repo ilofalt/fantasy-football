@@ -30,6 +30,10 @@ import { Section } from "./ui";
 const NONE: readonly Release[] = [];
 
 interface ReleaseValue {
+  /** Every release here, and the ones he hasn't read, whether or not they've been put away for now (the bell). */
+  all: readonly Release[];
+  missed: readonly Release[];
+  prefix: string;
   /** What he missed, newest first. */
   unseen: readonly Release[];
   /** The pop-up is up or on its way: whatever else opens by itself waits. */
@@ -44,6 +48,9 @@ interface ReleaseValue {
   later: () => void;
 }
 const ReleaseContext = createContext<ReleaseValue>({
+  all: NONE,
+  missed: NONE,
+  prefix: "",
   unseen: NONE,
   waiting: false,
   quiet: false,
@@ -52,6 +59,9 @@ const ReleaseContext = createContext<ReleaseValue>({
   close: () => {},
   later: () => {},
 });
+
+/** For the bell: the releases, the ones he missed, and opening those. */
+export const useReleases = () => useContext(ReleaseContext);
 
 /** Whether something that opens by itself should wait: the pop-up is up or on its way. */
 export const useReleaseWaiting = () => useContext(ReleaseContext).waiting;
@@ -84,18 +94,22 @@ export default function ReleaseNotesProvider({ children }: { children: ReactNode
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, []);
 
-  const unseen = useMemo(
-    () => (greet && loaded ? unseenReleases(releases, seen) : NONE),
-    [greet, loaded, releases, seen],
-  );
+  const missed = useMemo(() => (me && loaded ? unseenReleases(releases, seen) : NONE), [me, loaded, releases, seen]);
+  const unseen = greet ? missed : NONE;
   const later = useCallback(() => setClosed(true), []);
-  const open = useCallback(() => setOpened(true), []);
+  const open = useCallback(() => {
+    setClosed(false);
+    setOpened(true);
+  }, []);
   const close = useCallback(() => {
     setClosed(true);
     save({ releaseSeen: { [site]: versionNumber(releases[0].version) } });
   }, [save, site, releases]);
   const value = useMemo(
     () => ({
+      all: releases,
+      missed,
+      prefix: second ? "SS " : "",
       unseen,
       quiet,
       over: opened,
@@ -104,7 +118,7 @@ export default function ReleaseNotesProvider({ children }: { children: ReactNode
       close,
       later,
     }),
-    [unseen, quiet, opened, greet, loaded, open, close, later],
+    [releases, missed, second, unseen, quiet, opened, greet, loaded, open, close, later],
   );
   return <ReleaseContext.Provider value={value}>{children}</ReleaseContext.Provider>;
 }
@@ -252,11 +266,14 @@ export function ReleaseNotesPage() {
   return (
     <Stack spacing={2}>
       {(second ? secondReleases : leagueReleases).map((r) => (
-        <Section key={r.version} title={versionName(r, second)} meta={day(r.date)}>
-          <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5 }}>
-            <Notes release={r} />
-          </Box>
-        </Section>
+        // The bell links to one: "#releases/v1.1.0".
+        <Box key={r.version} id={`v${r.version}`}>
+          <Section title={versionName(r, second)} meta={day(r.date)}>
+            <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5 }}>
+              <Notes release={r} />
+            </Box>
+          </Section>
+        </Box>
       ))}
     </Stack>
   );

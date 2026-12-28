@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { COMMISSIONER } from "../../src/content/managers";
 import { type ActionDraft, type ActionEntry, startingPoint } from "../../src/lib/beta/actions";
+import { INBOX_DAYS } from "../../src/lib/inbox";
 import type { AuthResult, AuthStore } from "./core";
 import { putOnce } from "./waiver-record";
 
@@ -105,7 +106,10 @@ export async function logAccount(store: AuthStore, manager: string, event: Accou
     "wrong-password": [entry("Someone tried to log in to your account with the wrong password", null)],
     logout: [entry("Logged out", manager)],
     "reset-link": [
-      entry("The commissioner made a password reset link for you", COMMISSIONER, "It works once, for 2 days."),
+      {
+        ...entry("The commissioner made a password reset link for you", COMMISSIONER, "It works once, for 2 days."),
+        ...(manager === COMMISSIONER ? {} : { commish: true as const }),
+      },
       ...(manager === COMMISSIONER
         ? []
         : [entry(`Commissioner: Made a password reset link for ${manager}`, COMMISSIONER, "", COMMISSIONER)]),
@@ -124,6 +128,15 @@ export async function getActions(store: AuthStore, manager: string): Promise<Aut
   // Newest first; entries from the same moment stay in the reverse of the order they happened.
   entries.sort((a, b) => b.at - a.at);
   return { status: 200, body: { entries } };
+}
+
+/** What the commissioner changed for a manager lately, for his bell (src/lib/inbox.ts). Only his own. */
+export async function getChanges(store: AuthStore, manager: string, now = Date.now()): Promise<AuthResult> {
+  const { entries } = (await getActions(store, manager)).body as { entries: ActionEntry[] };
+  return {
+    status: 200,
+    body: { entries: entries.filter((e) => e.commish && now - e.at < INBOX_DAYS * 86_400_000) },
+  };
 }
 
 /** Every minute: seals what's new, then files it. If it can't be sealed it waits, and the tick's alarm goes off. */
