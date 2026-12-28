@@ -3,6 +3,7 @@ import { applyLivePoints } from "../apply";
 import { finalLine, liveLine, type LivePoints } from "../types";
 import { briefLabel, gameLabel, gameStatus, teamLabel } from "@/components/beta/Matchups";
 import type { WeekMatchups } from "@/lib/matchups/types";
+import { rosterNumbers } from "@/lib/league/state";
 
 // Once a game is over, every place that shows a player's game reads like Yahoo: "Final W 28-7 vs MIA".
 
@@ -157,6 +158,102 @@ describe("a finished game's line", () => {
     const g = { opp: "MIA", home: true, state: "post" as const, detail: "Final/OT", score: 28, oppScore: 7 };
     expect(teamLabel("KC", g)).toBe("KC W 28-7 vs MIA");
     expect(briefLabel("KC", g)).toEqual(["KC W 28-7"]);
+  });
+});
+
+describe("a finished game already entered from Yahoo", () => {
+  // Week 16: ESPN gave Jonathan Taylor 2 rushing first downs (13.50), Yahoo 3 (14.00).
+  const taylor = {
+    slot: "RB",
+    name: "Jonathan Taylor",
+    position: "RB",
+    nflTeam: "IND",
+    projected: 15.12,
+    game: "Final L 23-41 vs Cin",
+    points: 14,
+    line: "62 Rush Yds, 1 Rush TD, 3 Rush 1st Downs, 3 Rec Yds",
+    imageUrl: null,
+  };
+  const ravens = {
+    slot: "DEF",
+    name: "Ravens",
+    position: "DEF",
+    nflTeam: "BAL",
+    projected: 8.51,
+    game: "Final W 23-20 vs Cle",
+    points: 13,
+    line: "7 Sack, 9 TFL, 7 3 and Outs, 20 Pts Allow, 256 Yds Allow",
+    imageUrl: null,
+  };
+  const kittle = {
+    slot: "TE",
+    name: "George Kittle",
+    position: "TE",
+    nflTeam: "SF",
+    projected: 10.85,
+    game: "Sun 2:25 pm @ KC",
+    imageUrl: null,
+  };
+  const week = {
+    week: 16,
+    updated: "",
+    status: "live",
+    matchups: [
+      {
+        id: "a-b",
+        bracket: "toiletbowl",
+        teams: [
+          { manager: "A", record: "", rank: 1, logoUrl: null, projected: 0, players: [taylor, ravens, kittle] },
+          { manager: "B", record: "", rank: 2, logoUrl: null, projected: 0, players: [] },
+        ],
+      },
+    ],
+  } as unknown as WeekMatchups;
+  const live: LivePoints = {
+    source: "ESPN",
+    season: 2026,
+    seasonType: 2,
+    week: 16,
+    updatedAt: "",
+    games: {
+      IND: { state: "post", detail: "Final", opp: "CIN", home: true, score: 23, oppScore: 41 },
+      BAL: { state: "post", detail: "Final", opp: "CLE", home: true, score: 23, oppScore: 20 },
+      SF: { state: "in", detail: "Q2 3:44", opp: "KC", home: false, score: 6, oppScore: 6 },
+    },
+    players: {
+      "jonathan taylor|IND": {
+        name: "Jonathan Taylor",
+        team: "IND",
+        points: 13.5,
+        line: "62 Rush Yds, 1 Rush TD, 2 Rush 1st Downs, 3 Rec Yds",
+        box: "13 car, 62 yds, 1 TD · 2 tgt, 1 rec, 3 yds",
+      },
+      "george kittle|SF": { name: "George Kittle", team: "SF", points: 1.2, line: "12 Rec Yds", box: "1 rec, 12 yds" },
+    },
+    defenses: {
+      BAL: { name: "BAL", team: "BAL", points: 14, line: "7 Sack, 9 TFL, 7 3 and Outs, 13 Pts Allow, 256 Yds Allow" },
+    },
+  } as unknown as LivePoints;
+  const [mine] = applyLivePoints(week, live).matchups[0].teams;
+
+  it("keeps Yahoo's points, not ESPN's", () => {
+    expect(mine.players[0].points).toBe(14);
+    expect(mine.players[1].points).toBe(13);
+    expect(mine.points).toBe(28.2);
+  });
+
+  it("still shows ESPN's box at a glance, and a defense's line from the file", () => {
+    expect(mine.players[0].statLine).toBe("13 car, 62 yds, 1 TD · 2 tgt, 1 rec, 3 yds");
+    expect(mine.players[1].statLine).toBe(ravens.line);
+  });
+
+  it("gives the popup the line that adds up to Yahoo's points", () => {
+    const { lines } = rosterNumbers(applyLivePoints(week, live));
+    expect([...lines.values()]).toEqual([taylor.line, ravens.line]);
+  });
+
+  it("goes on taking ESPN's points for a game still on", () => {
+    expect(mine.players[2].points).toBe(1.2);
   });
 });
 

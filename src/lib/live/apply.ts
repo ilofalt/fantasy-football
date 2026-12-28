@@ -1,4 +1,4 @@
-import type { RosterPlayer, RosterTeam, WeekMatchups } from "@/lib/matchups/types";
+import { enteredFinal, type RosterPlayer, type RosterTeam, type WeekMatchups } from "@/lib/matchups/types";
 import { gameLeft } from "./progress";
 import { finalLine, liveLine, playerKey, type LivePoints } from "./types";
 
@@ -21,6 +21,12 @@ function livePlayer(player: RosterPlayer, live: LivePoints): RosterPlayer {
   if (!game || game.state === "pre") return player;
   const entry =
     player.position === "DEF" ? live.defenses[player.nflTeam] : live.players[playerKey(player.name, player.nflTeam)];
+  // His game is over and the file has Yahoo's points for it: those stand. ESPN only adds the
+  // at-a-glance box (a defense's is the file's scoring line, so it agrees with the points).
+  if (enteredFinal(player)) {
+    const glance = entry?.box ?? player.line ?? entry?.line;
+    return glance ? { ...player, statLine: glance } : player;
+  }
   // His game has started: ESPN's points if he's recorded a stat, else what we
   // had (a name ESPN spells differently keeps the last hand-entered value), else 0.
   // gameLeft lets the live projection keep counting the rest of his game.

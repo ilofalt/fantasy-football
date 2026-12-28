@@ -1,6 +1,7 @@
 import type { BracketGame, PostseasonBracket, Slot } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import {
+  enteredFinal,
   matchupDone,
   type RosterMatchup,
   type RosterPlayer,
@@ -70,7 +71,12 @@ export function resultOf(file: WeekMatchups, season: SeasonPoints | null): WeekR
     const mine: Record<string, number> = {};
     for (const p of t.players) {
       const g = games.find((x) => p.nflTeam in x.defenses);
-      const espn = p.position === "DEF" ? g?.defenses[p.nflTeam] : g?.players[nameKey(p.name)];
+      // A game the file already has from Yahoo keeps Yahoo's points.
+      const espn = enteredFinal(p)
+        ? undefined
+        : p.position === "DEF"
+          ? g?.defenses[p.nflTeam]
+          : g?.players[nameKey(p.name)];
       mine[nameKey(p.name)] = (official ? p.points : (espn ?? p.points)) ?? 0;
     }
     players[t.manager] = mine;

@@ -5,7 +5,7 @@ import { standings } from "@/content/standings";
 import type { BetaState, BoxEntry, Game, Pos, RosterEntry } from "@/lib/beta/types";
 import type { HistoryGame } from "@/lib/history/types";
 import { playerKey } from "@/lib/live/types";
-import type { RosterPlayer, WeekMatchups } from "@/lib/matchups/types";
+import { enteredFinal, type RosterPlayer, type WeekMatchups } from "@/lib/matchups/types";
 import { finishWeek, teamsOf, type Results } from "@/lib/season/auto";
 
 // The real (Yahoo) league, in the shape the beta's pages read, so the league site can show the same pages.
@@ -105,8 +105,9 @@ export function leagueState(week: WeekMatchups, results: Results, history: reado
 }
 
 /**
- * Points and Yahoo's projection for everyone on a roster this week, by player id; and once the week is
- * final (its points are Yahoo's, not ESPN's live ones), each one's complete stat line.
+ * Points and Yahoo's projection for everyone on a roster this week, by player id; and for every game
+ * whose points are Yahoo's, not ESPN's live ones (the week is final, or the file has his finished
+ * game), his complete stat line.
  */
 export function rosterNumbers(week: WeekMatchups): {
   points: Map<string, number>;
@@ -120,7 +121,7 @@ export function rosterNumbers(week: WeekMatchups): {
     for (const p of t.players) {
       if (p.points !== undefined) points.set(idOf(p), p.points);
       projected.set(idOf(p), p.projected);
-      if (week.status === "final" && p.line !== undefined) lines.set(idOf(p), p.line);
+      if ((week.status === "final" || enteredFinal(p)) && p.line !== undefined) lines.set(idOf(p), p.line);
     }
   return { points, projected, lines };
 }

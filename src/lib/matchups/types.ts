@@ -85,6 +85,13 @@ export interface WeekMatchups {
 
 export const STARTING_SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "W/R/T", "K", "DEF"] as const;
 
+/**
+ * Whether the week's file already has his finished game, entered from Yahoo ("Final W 30-24 @ Dal" with
+ * points). Those are the league's numbers: ESPN's live ones can be a first down or a three-and-out off
+ * them, so they never replace these.
+ */
+export const enteredFinal = (p: RosterPlayer) => p.points !== undefined && /^Final\b/.test(p.game);
+
 /** Share of a starter's game still to play: all of it before kickoff, none once it's over. */
 const leftOf = (p: RosterPlayer) => (p.points === undefined ? 1 : (p.gameLeft ?? 0));
 
