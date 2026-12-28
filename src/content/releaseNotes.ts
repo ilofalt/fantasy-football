@@ -11,7 +11,7 @@ export interface ReleaseNote {
 }
 
 export interface Release {
-  /** "1.0", "1.1"… */
+  /** "1.0", "1.0.1", "1.1"… */
   version: string;
   /** The day it went live, YYYY-MM-DD. */
   date: string;
@@ -26,7 +26,7 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
-    version: "1.1",
+    version: "1.0.1",
     date: "2026-12-28",
     features: [],
     changes: [],
@@ -65,7 +65,7 @@ export const leagueReleases: readonly Release[] = [
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
   {
-    version: "1.1",
+    version: "1.0.1",
     date: "2026-12-28",
     features: [],
     changes: [],

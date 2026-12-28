@@ -16,7 +16,11 @@ These rules are for every session, on any computer. The notes are in `src/conten
 
 **Which list:** `leagueReleases` is the league site and the beta (shown as "v1.4"); `secondReleases` is Second Season (shown as "SS v1.4"). Each counts on its own. A change to both gets a release in both. On the shared list, mark a note `only: "Beta"` or `only: "League site"` if it's on just one of them.
 
-**Number:** major.minor. Fetch `origin/main` first, since another session may have released since, then add 1 to the minor of the newest release on that list (1.9 is followed by 1.10, not 2.0). There's no third number. The major only goes up when Isaiah says so.
+**Number:** major.minor.fix. Fetch `origin/main` first, since another session may have released since, then go up from the newest release on that list:
+
+- **Something under New features:** add 1 to the minor and drop the third number (1.0.4 is followed by 1.1, and 1.9 by 1.10, not 2.0).
+- **Only minor changes or bug fixes:** add 1 to the third number (1.0 is followed by 1.0.1, then 1.0.2).
+- **Major:** only when Isaiah says so.
 
 **Entry:** a new release at the TOP of its list, with today's date (Mountain time). Never add to or renumber one that's already on `main`: whoever closed it wouldn't see the change. Fix a mistake in the wording freely.
 
