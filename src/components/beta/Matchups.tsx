@@ -48,6 +48,7 @@ import { useBeta } from "./BetaContext";
 import StatsPoints, { type GameStats } from "./StatsPopover";
 import type { Pace } from "@/lib/live/play";
 import { InGameGlow, LiveDot, paceColor, PLAY_ROW, PlayDelta, PlayOverlay, useInGame } from "./LivePlay";
+import { Takeover } from "./MatchupTakeover";
 import LiveFreshness from "./LiveFreshness";
 import { DenseTable, Section } from "./ui";
 import { useTeamProjection, useTeamScore } from "./LeaguePanel";
@@ -670,7 +671,7 @@ function Lineups({
   /** Shown between the starters and the bench. */
   afterStarters?: ReactNode;
 }) {
-  const { state } = useBeta();
+  const { state, me } = useBeta();
   // This week's game-day weather.
   const weather = useWeatherRows(week === state?.week);
   const { starterSlots } = rulesOf(state);
@@ -729,49 +730,61 @@ function Lineups({
                 {total(1)}
               </Typography>
             </Stack>
-            {s.pairs.map(([x, y], j) => (
-              <Box
-                key={`${s.label}-${j}`}
-                data-matchup-starter={s.label === "Starters" ? j : undefined}
-                sx={{
-                  ...PLAY_ROW,
-                  display: "grid",
-                  gridTemplateColumns: {
-                    xs: "minmax(0,1fr) 2.5rem 2.25rem 2.5rem minmax(0,1fr)",
-                    sm: "minmax(0,1fr) 3.5rem 3rem 3.5rem minmax(0,1fr)",
-                  },
-                  alignItems: "center",
-                  columnGap: { xs: 0.5, sm: 1 },
-                  // The same height before, during and after his game, so the rows never move and all the
-                  // starters fit on the first screen. What doesn't fit on a line ends in "…": tap his points
-                  // for the whole stat line.
-                  height: ROW_HEIGHT,
-                  boxSizing: "border-box",
-                  containerType: "size",
-                  borderBottom: 1,
-                  borderColor: "divider",
-                }}
-              >
-                <LiveSide row={x} side="left" wx={weather.bitsOf(x.p)} />
-                <LiveSide row={y} side="right" wx={weather.bitsOf(y.p)} />
-                <PlayerCell row={x} side="left" week={week} manager={managers[0]} wx={weather.bitsOf(x.p)} />
-                <Points row={x} other={y} showProj={showProj} align="right" />
-                <Typography
-                  variant="caption"
-                  color="textSecondary"
+            <Box sx={{ position: "relative" }}>
+              {s.label === "Starters" &&
+                (["left", "right"] as const).map((side, k) => (
+                  <Takeover
+                    key={side}
+                    manager={managers[k]}
+                    mine={managers[k] === me}
+                    side={side}
+                    rows={s.pairs.length}
+                  />
+                ))}
+              {s.pairs.map(([x, y], j) => (
+                <Box
+                  key={`${s.label}-${j}`}
+                  data-matchup-starter={s.label === "Starters" ? j : undefined}
                   sx={{
-                    textAlign: "center",
-                    fontWeight: 700,
-                    fontSize: { xs: "0.6875rem", sm: "0.75rem" },
-                    whiteSpace: "nowrap",
+                    ...PLAY_ROW,
+                    display: "grid",
+                    gridTemplateColumns: {
+                      xs: "minmax(0,1fr) 2.5rem 2.25rem 2.5rem minmax(0,1fr)",
+                      sm: "minmax(0,1fr) 3.5rem 3rem 3.5rem minmax(0,1fr)",
+                    },
+                    alignItems: "center",
+                    columnGap: { xs: 0.5, sm: 1 },
+                    // The same height before, during and after his game, so the rows never move and all the
+                    // starters fit on the first screen. What doesn't fit on a line ends in "…": tap his points
+                    // for the whole stat line.
+                    height: ROW_HEIGHT,
+                    boxSizing: "border-box",
+                    containerType: "size",
+                    borderBottom: 1,
+                    borderColor: "divider",
                   }}
                 >
-                  {x.slot}
-                </Typography>
-                <Points row={y} other={x} showProj={showProj} align="left" />
-                <PlayerCell row={y} side="right" week={week} manager={managers[1]} wx={weather.bitsOf(y.p)} />
-              </Box>
-            ))}
+                  <LiveSide row={x} side="left" wx={weather.bitsOf(x.p)} />
+                  <LiveSide row={y} side="right" wx={weather.bitsOf(y.p)} />
+                  <PlayerCell row={x} side="left" week={week} manager={managers[0]} wx={weather.bitsOf(x.p)} />
+                  <Points row={x} other={y} showProj={showProj} align="right" />
+                  <Typography
+                    variant="caption"
+                    color="textSecondary"
+                    sx={{
+                      textAlign: "center",
+                      fontWeight: 700,
+                      fontSize: { xs: "0.6875rem", sm: "0.75rem" },
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {x.slot}
+                  </Typography>
+                  <Points row={y} other={x} showProj={showProj} align="left" />
+                  <PlayerCell row={y} side="right" week={week} manager={managers[1]} wx={weather.bitsOf(y.p)} />
+                </Box>
+              ))}
+            </Box>
           </Box>
         );
       })}

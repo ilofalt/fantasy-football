@@ -81,7 +81,16 @@ export interface LiveEntry {
   line: string;
   /** The box score at a glance, e.g. "18/27, 212 yds, 2 TD · 3 car, 14 yds" or "4 tgt, 3 rec, 56 yds, 1 TD". */
   box?: string;
+  /**
+   * The long ones the notifications call out (src/lib/notify/moments.ts), in the order they happened: his
+   * touchdown plays of LONG_YARDS or more (the passer's and the scorer's), his made field goals of LONG_YARDS
+   * or more, and a defense's pick-sixes.
+   */
+  long?: { td?: number[]; fg?: number[]; pick6?: number };
 }
+
+/** A touchdown or made field goal this long gets its own notification and sound. */
+export const LONG_YARDS = 50;
 
 export interface LivePoints {
   source: "ESPN";

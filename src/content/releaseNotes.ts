@@ -33,8 +33,36 @@ export const leagueReleases: readonly Release[] = [
         title: "Everything in the bell",
         text: "The bell at the top now keeps release notes you missed. On the beta it also has stat corrections, commissioner changes and side bets. Tap anything in it, new or old, to go straight to it.",
       },
+      {
+        title: "Big plays on your matchup",
+        text: "A 50+ yard touchdown or a pick-six sets the player's row on fire, and a 50+ yard field goal sails through the uprights to fireworks, each with its own meme sound. If the other team scores while you're watching your matchup, that player's row goes dark. On the league site, a 50+ yard field goal by one of your starters also sends you a notification.",
+      },
+      {
+        title: "Game decided",
+        text: "You get a notification as soon as your game is locked up or out of reach, roast included. It plays across your starters on the matchup, when it comes in or when you tap it.",
+        only: "League site",
+      },
+      {
+        title: "End of the week",
+        text: "Winning the title, losing the Toilet Bowl, and the week's top and lowest scores each get their own notification and meme sound. Tapping a top or lowest score opens that week's matchup and plays across your starters.",
+        only: "League site",
+      },
+      {
+        title: "Starter ruled out",
+        text: "If one of your starters is ruled out before his game, you get a notification with a meme sound and a breaking-news bar, so you can fix your lineup in time.",
+        only: "League site",
+      },
+      {
+        title: "React to release notes",
+        text: "Leave a reaction on anything in the release notes, from the same emoji as the chat, and see everyone else's. Tap the smiley under a note, in the pop-up or on the Release Notes page.",
+      },
     ],
-    changes: [],
+    changes: [
+      {
+        title: "Chat mentions",
+        text: "When someone mentions you in the chat, the notification has its own sound.",
+      },
+    ],
     fixes: [],
   },
   {
@@ -96,8 +124,29 @@ export const secondReleases: readonly Release[] = [
         title: "Everything in the bell",
         text: "The bell at the top now also has side bets, stat corrections, commissioner changes and release notes you missed. Tap anything in it, new or old, to go straight to it.",
       },
+      {
+        title: "Trade accepted",
+        text: "When everyone has said yes to your trade, you get a notification with a roast about whoever said yes last. It takes over the screen with a handshake and a meme sound. Tap it, or its spot in the bell, to see the whole trade.",
+      },
+      {
+        title: "Big plays on your matchup",
+        text: "A 50+ yard touchdown or a pick-six sets the player's row on fire, and a 50+ yard field goal sails through the uprights to fireworks, each with its own meme sound. If the other team scores while you're watching your matchup, that player's row goes dark. A 50+ yard field goal by one of your starters also sends you a notification.",
+      },
+      {
+        title: "Game decided",
+        text: "You get a notification as soon as your game is locked up or out of reach, roast included. It plays across your starters on the matchup, when it comes in or when you tap it.",
+      },
+      {
+        title: "React to release notes",
+        text: "Leave a reaction on anything in the release notes, from the same emoji as the chat, and see everyone else's. Tap the smiley under a note, in the pop-up or on the Release Notes page.",
+      },
     ],
-    changes: [],
+    changes: [
+      {
+        title: "Trade and waiver notifications",
+        text: "Trade offers, turned-down offers, vetoes and waiver results each have their own meme sound and a breaking-news bar across the top of the page. Tapping one opens that trade or your waiver report. Chat mentions have their own sound too.",
+      },
+    ],
     fixes: [],
   },
   {

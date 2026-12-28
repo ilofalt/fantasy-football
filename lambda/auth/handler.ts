@@ -2,6 +2,7 @@ import { betAnswer, getActions, getChanges, logAccount, sealActions } from "./ac
 import { betaAction, getBeta, tick } from "./beta";
 import { getPrefs, savePrefs } from "./prefs";
 import { deleteChat, getChat, getChatArchive, postChat, reactChat } from "./beta-chat";
+import { getReleaseReactions, reactRelease } from "./release-reactions";
 import { getProjections } from "./beta-projections";
 import { getInjuries, getPlayerNews } from "./beta-news";
 import { getPlayerProfile } from "./beta-profile";
@@ -120,6 +121,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
     if (method === "GET" && path === "/api/beta/changes") return respond(await getChanges(store, user.manager));
     if (method === "GET" && path === "/api/beta/projections") return respond(await getProjections(store));
     if (method === "GET" && path === "/api/beta/chat") return respond(await getChat(store));
+    if (method === "GET" && path === "/api/beta/releases/reactions") return respond(await getReleaseReactions(store));
     if (method === "GET" && path.startsWith("/api/beta/chat/archive/"))
       return respond(await getChatArchive(store, path.slice("/api/beta/chat/archive/".length)));
     if (method === "GET" && path === "/api/beta/injuries") return respond(await getInjuries());
@@ -145,6 +147,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
       return respond(await getChanges(secondStore(store), user.manager));
     if (method === "GET" && path === "/api/ss/projections") return respond(await getSecondProjections(store));
     if (method === "GET" && path === "/api/ss/chat") return respond(await getChat(secondStore(store)));
+    if (method === "GET" && path === "/api/ss/releases/reactions")
+      return respond(await getReleaseReactions(secondStore(store)));
     if (method === "GET" && path.startsWith("/api/ss/chat/archive/"))
       return respond(await getChatArchive(secondStore(store), path.slice("/api/ss/chat/archive/".length)));
   }
@@ -252,6 +256,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
       const user = (await currentUser(store, token))!; // checked above
       if (path === "/api/beta/chat") return respond(await postChat(store, user.manager, body));
       if (path === "/api/beta/chat/react") return respond(await reactChat(store, user.manager, body.id, body.reaction));
+      if (path === "/api/beta/releases/react") return respond(await reactRelease(store, user.manager, body));
       if (path === "/api/beta/chat/delete")
         return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
@@ -266,6 +271,7 @@ export async function route(store: AuthStore, event: HttpEvent) {
         return respond(posted);
       }
       if (path === "/api/ss/chat/react") return respond(await reactChat(ss, user.manager, body.id, body.reaction));
+      if (path === "/api/ss/releases/react") return respond(await reactRelease(ss, user.manager, body));
       if (path === "/api/ss/chat/delete")
         return respond(await deleteChat(ss, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await secondAction(store, user.manager, path.slice("/api/ss/".length), body));

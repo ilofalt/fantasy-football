@@ -1,5 +1,6 @@
 import rules from "../../../rules/scoring.json";
 import { liveProjected } from "./progress";
+import type { LiveEntry } from "./types";
 
 // What makes a player's live points stand out: whether he's ahead of his projection, and what just
 // happened to him from one live update to the next (src/components/beta/LivePlay.tsx shows both).
@@ -141,6 +142,29 @@ export function badPlayBetween(was: string | undefined, now: string | undefined,
   return { kind: "bad", what, points: points * (n1[i] - n0[i]), count: n1[i] };
 }
 
+/** A 50+ yard touchdown or field goal, or a pick-six (LiveEntry.long): its own banner, above a touchdown's. */
+export interface LongPlay {
+  kind: "long";
+  what: "td" | "fg" | "pick6";
+  /** How long (a pick-six's isn't known). */
+  yards: number | null;
+  /** What it's worth, when it came in with its points: 0 when its distance came in after them. */
+  points: number;
+  /** How many of them he has now, which tells this one from his next. */
+  count: number;
+}
+
+/** The newest long one between two readings, if any. */
+export function longPlayBetween(was: LiveEntry["long"], now: LiveEntry["long"]): Omit<LongPlay, "points"> | null {
+  const kinds = [
+    ["td", now?.td?.length ?? 0, was?.td?.length ?? 0, now?.td?.at(-1)],
+    ["pick6", now?.pick6 ?? 0, was?.pick6 ?? 0, null],
+    ["fg", now?.fg?.length ?? 0, was?.fg?.length ?? 0, now?.fg?.at(-1)],
+  ] as const;
+  const hit = kinds.find(([, n, n0]) => n > n0);
+  return hit ? { kind: "long", what: hit[0], yards: hit[3] ?? null, count: hit[1] } : null;
+}
+
 export type Play =
   | {
       kind: "td" | "up" | "down";
@@ -148,21 +172,26 @@ export type Play =
       points: number;
     }
   | BigPlay
-  | BadPlay;
+  | BadPlay
+  | LongPlay;
 
 export interface Reading {
   points: number;
   line?: string;
   box?: string;
+  long?: LiveEntry["long"];
 }
 
 /** What one live update did for a player, or null if his points didn't move. */
 export function playBetween(was: Reading, now: Reading, isDefense: boolean): Play | null {
   const td = newTouchdownPoints(touchdownCounts(was.line), touchdownCounts(now.line), isDefense);
+  const moved = Math.round((now.points - was.points) * 100) / 100;
+  // A long one shows over the touchdown it was (ESPN's play-by-play can bring its distance a little later).
+  const long = longPlayBetween(was.long, now.long);
+  if (long) return { ...long, points: Math.max(0, long.what === "fg" ? moved : td || moved) };
   if (td > 0) return { kind: "td", points: td };
   const bad = badPlayBetween(was.line, now.line, isDefense);
   if (bad) return bad;
-  const moved = Math.round((now.points - was.points) * 100) / 100;
   if (moved === 0) return null;
   // Not one that ended with him losing the ball and points for it.
   if (moved > 0) return bigPlayBetween(was.box, now.box) ?? { kind: "up", points: moved };

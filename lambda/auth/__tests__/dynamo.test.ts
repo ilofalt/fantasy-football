@@ -37,6 +37,16 @@ class FakeDynamo {
   }
 
   private apply(kind: "Put" | "Delete" | "Update", input: Input) {
+    if (kind === "Update" && input.UpdateExpression === "SET #m = :n") {
+      // One attribute set, the rest of the item kept (a manager's release-note reactions).
+      const cur = this.items.get(input.Key!.pk) ?? { pk: input.Key!.pk };
+      this.items.set(input.Key!.pk, {
+        ...cur,
+        [input.ExpressionAttributeNames!["#m"]]: input.ExpressionAttributeValues![":n"],
+      });
+      this.writes.push(`Update ${input.Key!.pk}`);
+      return;
+    }
     if (kind === "Update") {
       // The two the action log makes: adding to a list, and taking the first few off it.
       const cur = this.items.get(input.Key!.pk) ?? { pk: input.Key!.pk };
@@ -306,5 +316,22 @@ describe("the action log", () => {
     expect(await store.putBeta(state(undefined), 1, [entry("b")])).toBe(true);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("full"), expect.stringContaining("move b"));
     error.mockRestore();
+  });
+});
+
+describe("release-note reactions", () => {
+  it("saves each manager's apart, so one doesn't undo another's, and keeps Second Season's separate", async () => {
+    const fake = new FakeDynamo();
+    const store = storeOn(fake);
+    expect(await store.getReleaseReactions("league")).toEqual({});
+    // Both read before either saved: each writes only his own.
+    await store.putReleaseReactions("league", "Isaiah", { "1.2.0/A": "fire" });
+    await store.putReleaseReactions("league", "Daniel", { "1.2.0/A": "clown" });
+    await store.putReleaseReactions("ss", "Daniel", { "1.2.0/B": "laugh" });
+    expect(await store.getReleaseReactions("league")).toEqual({
+      Isaiah: { "1.2.0/A": "fire" },
+      Daniel: { "1.2.0/A": "clown" },
+    });
+    expect(await store.getReleaseReactions("ss")).toEqual({ Daniel: { "1.2.0/B": "laugh" } });
   });
 });

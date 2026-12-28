@@ -28,9 +28,9 @@ const state = {
   adjustments: [],
 } as unknown as BetaState;
 
-const page = (p: RosterEntry, scored: boolean) => {
+const page = (p: RosterEntry, scored: boolean, game = false, long?: object) => {
   const league = {
-    state,
+    state: game ? { ...state, matchups: { "16": [["Nicholas", "Matthew"]] } } : state,
     live: {
       season: 2026,
       seasonType: 2,
@@ -38,7 +38,13 @@ const page = (p: RosterEntry, scored: boolean) => {
       updatedAt: "",
       games: { PHI: { state: "in", detail: "" } },
       players: {
-        [p.id]: { name: p.name, team: "PHI", points: scored ? 7 : 1, line: scored ? "1 Rush TD" : "10 Rush Yds" },
+        [p.id]: {
+          name: p.name,
+          team: "PHI",
+          points: scored ? 7 : 1,
+          line: scored ? "1 Rush TD" : "10 Rush Yds",
+          ...(scored && long ? { long } : {}),
+        },
       },
       defenses: {},
     },
@@ -80,6 +86,30 @@ describe("the touchdown clip", () => {
     await score(bench);
     await score(theirs);
     expect(touchdownSeen).not.toHaveBeenCalled();
+  });
+
+  it("your opponent's starter scoring on you gets the dark banner and its own sound", async () => {
+    const { container, rerender } = render(page(theirs, false, true));
+    await act(async () => {});
+    rerender(page(theirs, true, true));
+    expect(container.querySelector("[data-play=td]")?.textContent).toMatch(/😈TOUCHDOWN/);
+    expect(touchdownSeen).toHaveBeenCalledWith("saquon barkley|PHI/1", "oppTd");
+  });
+
+  it("a 50+ yard touchdown is on fire, and a 50+ yard field goal sails through to fireworks, each with its own sound", async () => {
+    for (const [long, words, sound, id] of [
+      [{ td: [64] }, /64-YD TD!/, "bigTd", "tank bigsby|PHI/long/td/1"],
+      // Fireworks over the uprights; the yards count up.
+      [{ fg: [57] }, /\d+-YD FG! IT'S GOOD!/, "longFg", "tank bigsby|PHI/long/fg/1"],
+    ] as const) {
+      jest.clearAllMocks();
+      const { container, rerender, unmount } = render(page(starter, false, false, long));
+      await act(async () => {});
+      rerender(page(starter, true, false, long));
+      expect(container.querySelector("[data-play=long]")?.textContent).toMatch(words);
+      expect(touchdownSeen).toHaveBeenCalledWith(id, sound);
+      unmount();
+    }
   });
 
   it("plays when his notification is opened, a bench player's too", async () => {

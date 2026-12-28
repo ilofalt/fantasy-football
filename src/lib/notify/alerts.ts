@@ -8,6 +8,8 @@ import { blunderHash, scorerKey, touchdownHash } from "@/lib/permalink";
 import { hashOf, roast, touchdownRoast } from "./roasts";
 import { blunderRoast } from "./blunder-roasts";
 import { blunderSound, type Sound } from "./sound";
+import { momentRoast } from "./moment-roasts";
+import { newLong, type Longs } from "./moments";
 
 // What the league site's notifications say. Every manager hears about his own players' touchdowns, in any
 // game that week (or none), and how his game came out once the recap is up; the bracket only changes the words.
@@ -25,18 +27,32 @@ export interface Alert {
 const CLOSE = 10;
 const BLOWOUT = 20;
 
+/**
+ * What else a result was, which changes its title, roast and sound: winning the title game (champ), losing
+ * the Toilet Bowl (toilet), or the week's top or lowest score (high, low).
+ */
+export type ResultMoment = "champ" | "toilet" | "high" | "low";
+
 /** `safe`: a playoff or placement game, so losing it doesn't lead to the Toilet Bowl. */
 export function resultAlert(
   me: { manager: string; points: number },
   them: { manager: string; points: number },
   week: number,
   safe = false,
+  moment?: ResultMoment,
 ): Alert {
   const margin = Math.round(Math.abs(me.points - them.points) * 100) / 100;
   const by = margin.toFixed(2);
   const score = `${me.points.toFixed(2)} to ${them.points.toFixed(2)}`;
   const name = them.manager;
   const won = me.points > them.points;
+  if (moment === "champ" || moment === "toilet")
+    return {
+      to: me.manager,
+      title: moment === "champ" ? `🏆 You're the champion! ${score}` : `🚽 You lost the Toilet Bowl, ${score}`,
+      body: `${moment === "champ" ? `You beat ${name} by ${by} for the title.` : `${name} beat you by ${by}. Last place is yours.`} ${momentRoast(moment, me.manager, `${week}|${score}`)}`,
+      sound: moment,
+    };
   const body =
     margin === 0
       ? `You tied ${name}.`
@@ -51,12 +67,17 @@ export function resultAlert(
           : margin >= BLOWOUT
             ? `You pulled an Abiy! Get training for the combine! You lost to ${name} by ${by}`
             : `You lost to ${name} by ${by}`;
-  const line = margin === 0 ? "" : roast(won ? name : me.manager, won ? "them" : "you", `${week}|final|${score}`);
+  // The week's best or worst score says so, with its own roast and sound.
+  const line = moment
+    ? `${moment === "high" ? "Top score of the week." : "Lowest score of the week."} ${momentRoast(moment, me.manager, `${week}|${score}`)}`
+    : margin === 0
+      ? ""
+      : roast(won ? name : me.manager, won ? "them" : "you", `${week}|final|${score}`);
   return {
     to: me.manager,
     title: `Week ${week} final: ${score}`,
     body: line ? `${body.replace(/\.$/, "")}. ${line}` : body,
-    sound: margin === 0 ? undefined : won ? "win" : "loss",
+    sound: moment ?? (margin === 0 ? undefined : won ? "win" : "loss"),
   };
 }
 
@@ -66,7 +87,9 @@ export function byeAlert(manager: string, points: number, rank: number, teams: n
   return {
     to: manager,
     title: `Week ${week}: you scored ${points.toFixed(2)}`,
-    body: `You had a bye, and that was the ${rank === 1 ? "best" : `${ordinal(rank)}-best`} score of the week.${line} Your recap is up.`,
+    body: `You had a bye, and that was the ${rank === 1 ? "best" : `${ordinal(rank)}-best`} score of the week.${line} Your recap is up. ${momentRoast("bye", manager, `${week}|${points}`)}`,
+    // No soundbite for a bye itself (Isaiah's pick), but the week's best or worst score still gets one.
+    ...(rank === 1 ? { sound: "high" as const } : rank === teams ? { sound: "low" as const } : {}),
   };
 }
 
@@ -127,7 +150,8 @@ export type TouchdownAlert = Alert & { hash: string };
 /**
  * One alert for each of a team's players who has scored since the last look, with the score of the matchup
  * and a roast of whoever's behind (when there's a matchup), harsher the further behind they are (roasts.ts).
- * Bench players count too. Both teams carry their live points.
+ * Bench players count too. Both teams carry their live points. With `longs`, a touchdown of 50+ yards or a
+ * pick-six says so, with its own sound.
  */
 export function touchdownAlerts(
   team: ScoringTeam,
@@ -137,6 +161,7 @@ export function touchdownAlerts(
   after: Touchdowns,
   live: LivePoints,
   now: number,
+  longs?: { before: Longs; after: Longs },
 ): TouchdownAlert[] {
   const keyOf = (p: ScoringTeam["players"][number]) => scorerKey({ name: p.name, team: p.nflTeam, pos: p.position });
   const sum = (ns: number[] = []) => ns.reduce((a, n) => a + Math.max(0, n), 0);
@@ -165,14 +190,21 @@ export function touchdownAlerts(
       newTouchdownPoints(before[key] ?? [], after[key], p.position === "DEF"),
       opponent && [team.manager, opponent.manager],
     );
+    const isStarter = p.slot !== "BN" && p.slot !== "IR";
+    const long = longs && newLong(key, longs.before, longs.after, live, p.position === "DEF");
+    const title = !long
+      ? `Touchdown! ${p.name}`
+      : "pick6" in long
+        ? `Pick-six! ${p.name}`
+        : `${long.yards}-yard touchdown! ${p.name}`;
     // The clip is for starters. A bench player's gets the plain sound.
-    const sound = p.slot === "BN" || p.slot === "IR" ? {} : { sound: "touchdown" as const };
+    const sound = isStarter ? { sound: long ? ("bigTd" as const) : ("touchdown" as const) } : {};
     if (!opponent)
       return [
         {
           hash,
           to: team.manager,
-          title: `Touchdown! ${p.name}`,
+          title,
           body: `${what[0].toUpperCase()}${what.slice(1)}.`,
           ...sound,
         },
@@ -193,15 +225,16 @@ export function touchdownAlerts(
             nth,
             won ? team.manager : name,
           );
-    return [
-      {
-        hash,
-        to: team.manager,
-        title: `Touchdown! ${p.name}`,
-        body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim(),
-        ...sound,
-      },
-    ];
+    const toYou: TouchdownAlert = {
+      hash,
+      to: team.manager,
+      title,
+      body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim(),
+      ...sound,
+    };
+    // The other team doesn't get a note when someone scores on them (Isaiah's call): only for his mistakes
+    // (blunderAlerts). On the page, watching the matchup, it still gets its dark banner (MomentBanners.tsx).
+    return [toYou];
   });
 }
 

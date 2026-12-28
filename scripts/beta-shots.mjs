@@ -5,6 +5,8 @@
 //   npm run beta:shots -- waivers trades    # just these tabs ("home" is the main site's front page)
 //   npm run beta:shots -- site:bracket         # a main league site tab (Playoffs)
 //   npm run beta:shots -- "link:#matchups/a-vs-b/bad/<player>/int/1"   # a notification's link, banner mid-play
+//   npm run beta:shots -- moments           # the moments' animations: notes' links and notes coming in
+//   npm run beta:shots -- releases          # Release Notes: reacting to a note
 //   npm run beta:shots -- --as=Raymond      # seen from another manager's account
 //   npm run beta:shots -- team --dark       # in dark mode (pictures in test-results/beta-shots/dark)
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab and Game log popup
@@ -35,6 +37,7 @@
 import { spawn, execSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
+import { momentChecks } from "./moment-checks.mjs";
 
 const AUTH_PORT = 8788;
 const WEB_PORT = 3100;
@@ -653,6 +656,63 @@ async function main() {
         // Logged in, the front page opens your matchup in a popup; close it to see the page.
         await page.waitForTimeout(2000);
         await page.keyboard.press("Escape");
+      } else if (tab === "moments") {
+        // The moments' animations from their notifications' links and as notes come in (moment-checks.mjs).
+        try {
+          await momentChecks({ page, device, WEB, AS, results, shots, OUT });
+        } catch (e) {
+          // What the page showed when a step gave up.
+          await page.screenshot({ path: `${OUT}/moment-stuck-${device}.png` }).catch(() => {});
+          console.log(`Stuck at ${page.url()}`);
+          throw e;
+        }
+        continue;
+      } else if (tab === "releases") {
+        // Release Notes: react to the newest note, see it saved after a reload, then take it back.
+        const check = (ok, what) => results.push({ ok, what: `releases · ${device}: ${what}` });
+        const open = async () => {
+          await page.goto(`${WEB}/#releases`, { timeout: 180_000 });
+          await page.locator("[id^=v]").first().waitFor({ timeout: 120_000 });
+        };
+        await open();
+        const button = page.getByRole("button", { name: /^React to / }).first();
+        await button.waitFor({ timeout: 30_000 });
+        const label = await button.getAttribute("aria-label");
+        await button.click();
+        await page.getByRole("button", { name: "Fire", exact: true }).click();
+        const chip = page.getByRole("button", { name: new RegExp(`^Fire: ${AS}`) }).first();
+        check(
+          await chip
+            .waitFor({ timeout: 10_000 })
+            .then(() => true)
+            .catch(() => false),
+          `${label}: 🔥 under it`,
+        );
+        await page.waitForTimeout(800);
+        let path = `${OUT}/releases-${device}.png`;
+        await page.screenshot({ path });
+        shots.push(path);
+        await open();
+        check(
+          await chip
+            .waitFor({ timeout: 15_000 })
+            .then(() => true)
+            .catch(() => false),
+          "still there after a reload",
+        );
+        await chip.click();
+        await page.waitForTimeout(1500);
+        check((await chip.count()) === 0, "tapping it again takes it back");
+        await page
+          .getByRole("button", { name: /^React to / })
+          .first()
+          .click();
+        await page.waitForTimeout(500);
+        path = `${OUT}/releases-picker-${device}.png`;
+        await page.screenshot({ path });
+        shots.push(path);
+        await page.keyboard.press("Escape");
+        continue;
       } else if (tab.startsWith("link:")) {
         // "link:<hash>" opens the league site at a notification's link, like
         // link:#matchups/isaiah-vs-raymond/bad/geno%20smith%7CNYJ/int/1, and catches its banner mid-play.

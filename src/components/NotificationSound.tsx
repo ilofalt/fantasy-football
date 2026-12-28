@@ -5,7 +5,9 @@ import Button from "@mui/material/Button";
 import Portal from "@mui/material/Portal";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import { blunderId, parseHash, splitTouchdown, touchdownId } from "@/lib/permalink";
-import type { Sound } from "@/lib/notify/sound";
+import { isFx, isTakeover, type Sound } from "@/lib/notify/sound";
+import { playFx } from "./MomentFx";
+import { playTakeover } from "./beta/MatchupTakeover";
 
 // The sound a notification makes when it comes in while the site is open on screen. The service worker
 // (public/sw.js) asks the page to play it and shows the notification silently once it has. With the site
@@ -83,7 +85,8 @@ const horn = (t: Tone): Tone[] =>
     to: t.to && t.to * 2 ** (cents / 1200),
   }));
 
-const TUNES: Record<Sound, Tone[]> = {
+/** A sound without its own tune here plays the ding's when its clip can't be loaded in time. */
+const TUNES: Partial<Record<Sound, Tone[]>> & Pick<Record<Sound, Tone[]>, "ding"> = {
   // Two bell notes.
   ding: [
     { at: 0, freq: 880, len: 0.7, vol: 0.25 },
@@ -201,6 +204,23 @@ const CLIPS: Partial<Record<Sound, { src: string; from?: number; to?: number }>>
   fumble: { src: "/sounds/fumble.mp3" },
   int: { src: "/sounds/int.mp3" },
   kick: { src: "/sounds/kick.mp3" },
+  trade: { src: "/sounds/trade.mp3" },
+  tradeAccepted: { src: "/sounds/trade-accepted.mp3" },
+  declined: { src: "/sounds/declined.mp3" },
+  veto: { src: "/sounds/veto.mp3" },
+  waiverWon: { src: "/sounds/waiver-won.mp3" },
+  waiverLost: { src: "/sounds/waiver-lost.mp3" },
+  out: { src: "/sounds/out.mp3" },
+  mention: { src: "/sounds/mention.mp3" },
+  oppTd: { src: "/sounds/opp-td.mp3" },
+  bigTd: { src: "/sounds/big-td.mp3" },
+  longFg: { src: "/sounds/long-fg.mp3" },
+  clinched: { src: "/sounds/clinched.mp3" },
+  dead: { src: "/sounds/dead.mp3", from: 0, to: 8.1 },
+  champ: { src: "/sounds/champ.mp3", from: 0, to: 18.6 },
+  toilet: { src: "/sounds/toilet.mp3" },
+  high: { src: "/sounds/high.mp3" },
+  low: { src: "/sounds/low.mp3" },
 };
 const MAX_S = 8;
 /** How long a sound waits for its file before the tune plays instead (the service worker waits 1s). */
@@ -256,7 +276,7 @@ async function play(sound: Sound | undefined, loadWait = LOAD_WAIT_MS): Promise<
   if (!c) return false;
   if (c.state !== "running") await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 300))]).catch(() => {});
   if (c.state !== "running") return false;
-  const kind: Sound = sound && sound in TUNES ? sound : "ding";
+  const kind: Sound = sound && (sound in TUNES || sound in CLIPS) ? sound : "ding";
   const clip = CLIPS[kind];
   const buf = clip
     ? await Promise.race([load(c, clip.src), new Promise<null>((r) => setTimeout(() => r(null), loadWait))])
@@ -270,7 +290,7 @@ async function play(sound: Sound | undefined, loadWait = LOAD_WAIT_MS): Promise<
     src.onended = () => {
       if (clipOn === src) clipOn = null;
     };
-  } else for (const t of TUNES[kind]) tone(c, out, start, t);
+  } else for (const t of TUNES[kind] ?? TUNES.ding) tone(c, out, start, t);
   return true;
 }
 
@@ -376,6 +396,10 @@ export default function NotificationSound() {
       if (e.data?.type !== "ff-sound") return;
       const answer = e.ports[0];
       const id = touchdownIn(e.data.url);
+      // Its animation too: over whatever page is open, or over the viewer's starters if his matchup is up.
+      const sound = e.data.sound;
+      if (!id && isFx(sound)) playFx(sound, typeof e.data.title === "string" ? e.data.title : undefined);
+      if (!id && isTakeover(sound)) playTakeover(sound, null);
       // Its banner played it already: the notification comes in without a sound.
       if (id && played.has(id)) return answer?.postMessage(true);
       if (id) played.add(id);

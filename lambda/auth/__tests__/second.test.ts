@@ -30,10 +30,11 @@ jest.mock("../beta-profile", () => ({
   ...jest.requireActual("../beta-profile"),
   loadSeasonPoints: async () => mockSeason,
 }));
-const mockSent: { to: string; title: string; body?: string }[] = [];
+const mockSent: { to: string; title: string; body?: string; sound?: string }[] = [];
 jest.mock("../notify", () => ({
   ...jest.requireActual("../notify"),
-  deliver: async (_: unknown, notes: { to: string; title: string; body?: string }[]) => void mockSent.push(...notes),
+  deliver: async (_: unknown, notes: { to: string; title: string; body?: string; sound?: string }[]) =>
+    void mockSent.push(...notes),
 }));
 let mockSeeds: Record<string, number> | null = null;
 /** ESPN's "clincher" mark by team: "e" is eliminated, the others have clinched something. */
@@ -301,7 +302,7 @@ async function touchdownNotes() {
     defenses: {},
   });
   const td = { [playerKey(p.name, p.team)]: { name: p.name, team: p.team, points: 9.5, line: "1 Rush TD" } };
-  const touchdowns = () => mockSent.filter((n) => n.title.startsWith("Touchdown"));
+  const touchdowns = () => mockSent.filter((n) => n.title.startsWith("Touchdown!"));
 
   // The score against this round's opponent comes with it, and the same roasts as the league site.
   mockLive = round({});
@@ -326,6 +327,8 @@ async function touchdownNotes() {
   );
   expect(body.startsWith(`Rushing touchdown, 9.50 points. ${score}`)).toBe(true);
   if (mine) expect(roastsFor(opp, "them", mine, "Chris").some((r) => body.endsWith(r))).toBe(true);
+  // The team it was scored on doesn't hear about it.
+  expect(mockSent.filter((n) => n.title.includes("against you"))).toEqual([]);
 }
 
 test("nothing is sent before Week 17 is final", async () => {

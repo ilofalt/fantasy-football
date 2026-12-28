@@ -99,7 +99,7 @@ describe("notifications", () => {
   it("tell whoever's @-named, once each, in any case, but not the sender", async () => {
     await postChat(store, "Daniel", { text: "@chris you and @CHRIS and @Daniel and @nobody and @lanny" });
     expect(mockNotes).toEqual([
-      expect.objectContaining({ to: "Chris", title: "Daniel mentioned you", url: "/#chat", sound: "chat" }),
+      expect.objectContaining({ to: "Chris", title: "Daniel mentioned you", url: "/#chat", sound: "mention" }),
       expect.objectContaining({ to: "lanny", title: "Daniel mentioned you" }),
     ]);
     expect(mockNotes[0].body).toBe("@chris you and @CHRIS and @Daniel and @nobody and @lanny");

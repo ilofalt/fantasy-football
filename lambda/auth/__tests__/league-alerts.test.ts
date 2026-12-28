@@ -13,6 +13,7 @@ import type { AuthStore } from "../core";
 import { leagueAlerts } from "../league";
 import { createMemoryStore } from "../memory";
 import { pushKey, subscribe } from "../notify";
+import { MOMENT_ROASTS } from "../../../src/lib/notify/moment-roasts";
 
 let live: LivePoints | null = null;
 let mockRecapWeek = 14;
@@ -39,6 +40,8 @@ jest.mock("../../../src/content/weekly", () => ({
   },
 }));
 jest.mock("../beta-live", () => ({ getLive: async () => live }));
+let mockInjuries: Record<string, { status: string; detail: string; comment: string }> = {};
+jest.mock("../beta-news", () => ({ ...jest.requireActual("../beta-news"), loadInjuries: async () => mockInjuries }));
 jest.mock("../beta-profile", () => ({ ...jest.requireActual("../beta-profile"), loadSeasonPoints: async () => null }));
 jest.mock("../../../src/content/matchups", () => ({
   currentMatchups: jest.requireActual("../../../src/content/matchups/week-15.json"),
@@ -84,7 +87,12 @@ async function join(manager: string) {
   });
 }
 
-const entry = (name: string, team: string, line: string, points = 10) => ({ name, team, points, line });
+const entry = (name: string, team: string, line: string, points = 10): LivePoints["players"][string] => ({
+  name,
+  team,
+  points,
+  line,
+});
 function game(
   players: Record<string, ReturnType<typeof entry>>,
   defenses: LivePoints["defenses"] = {},
@@ -152,20 +160,27 @@ describe("touchdown and recap alerts", () => {
 
     live = game(
       {
-        "george kittle|SF": entry("George Kittle", "SF", "50 Rec Yds, 2 Rec TD", 21.5),
+        // His second went 64 yards (LiveEntry.long).
+        "george kittle|SF": { ...entry("George Kittle", "SF", "90 Rec Yds, 2 Rec TD", 21.5), long: { td: [64] } },
         "braelon allen|NYJ": entry("Braelon Allen", "NYJ", "50 Rush Yds, 1 Rush TD", 12),
         "nobody special|SF": entry("Nobody Special", "SF", "1 Rec TD"),
       },
       { LAC: entry("LAC", "LAC", "2 Sack, 1 TD, 14 Pts Allow, 200 Yds Allow", 14) },
     );
     await leagueAlerts(store, NOW);
-    // The clip is for starters: Allen's on the bench, so his has the plain sound.
+    // The clip is for starters: Allen's on the bench, so his has the plain sound. A 50+ yard one has its own.
+    // Daniel doesn't hear about Isaiah's scoring on him: only his mistakes.
     expect(sent.map((s) => [s.to, s.title, s.url, s.sound]).sort()).toEqual([
+      [
+        "Isaiah",
+        "64-yard touchdown! George Kittle",
+        "/#matchups/isaiah-vs-daniel/td/george%20kittle%7CSF/2/6",
+        "bigTd",
+      ],
       ["Isaiah", "Touchdown! Braelon Allen", "/#matchups/isaiah-vs-daniel/td/braelon%20allen%7CNYJ/1/6", undefined],
       ["Isaiah", "Touchdown! Chargers", "/#matchups/isaiah-vs-daniel/td/DEF%7CLAC/1/6", "touchdown"],
-      ["Isaiah", "Touchdown! George Kittle", "/#matchups/isaiah-vs-daniel/td/george%20kittle%7CSF/2/6", "touchdown"],
     ]);
-    const says = (name: string) => sent.find((s) => s.title.endsWith(name))!.body;
+    const says = (name: string) => sent.find((s) => s.to === "Isaiah" && s.title.endsWith(name))!.body;
     expect(says("Kittle")).toMatch(
       /^Touchdown catch, 21\.50 points\. You're (beating|losing to) Daniel \d+\.\d\d to \d+\.\d\d\. ./,
     );
@@ -270,7 +285,28 @@ describe("touchdown and recap alerts", () => {
     expect(sent.find((s) => s.to === "Zachary")!.body).toMatch(/You're (beating|losing to) lanny /);
   });
 
-  it("sends everyone's result once, when a new recap goes live, and opens the recap", async () => {
+  it("tells a manager when one of his starters is ruled Out before his game, once", async () => {
+    const week = jest.requireMock("../../../src/content/matchups").currentMatchups;
+    week.status = "live";
+    try {
+      mockInjuries = {};
+      await leagueAlerts(store, NOW); // the first look only records who's already out
+      mockInjuries = { "geno smith": { status: "Out", detail: "Knee", comment: "" } };
+      await leagueAlerts(store, NOW);
+      expect(sent.map((s) => [s.to, s.title, s.url, s.sound])).toEqual([
+        ["Isaiah", "Geno Smith is out", "/?fx=out#matchups/isaiah-vs-daniel", "out"],
+      ]);
+      expect(sent[0].body).toMatch(/^He's in your starting lineup\. ./);
+      sent = [];
+      await leagueAlerts(store, NOW);
+      expect(sent).toEqual([]);
+    } finally {
+      week.status = "final";
+      mockInjuries = {};
+    }
+  });
+
+  it("sends everyone's result once, when a new recap goes live, and opens the recap (the top score: the matchup)", async () => {
     for (const m of ["Zachary", "Matthew"]) await join(m);
     sent = [];
     await leagueAlerts(store, NOW); // Week 14's was already up when this was turned on
@@ -280,22 +316,37 @@ describe("touchdown and recap alerts", () => {
     await leagueAlerts(store, NOW);
     const by = Object.fromEntries(sent.map((s) => [s.to, s]));
     expect(sent.map((s) => s.to).sort()).toEqual(["Daniel", "Isaiah", "Matthew", "Zachary"]);
-    expect(new Set(sent.map((s) => s.url))).toEqual(new Set(["/?recap=15"]));
+    // The best score opens that week's matchup, where it takes over his starters (MatchupTakeover.tsx); the worst
+    // was a bye (Matthew), so his opens the recap like the rest.
+    expect(Object.fromEntries(sent.map((s) => [s.to, s.url]))).toEqual({
+      Isaiah: "/?fx=high#matchups/isaiah-vs-daniel/w15",
+      Daniel: "/?recap=15",
+      Zachary: "/?recap=15",
+      Matthew: "/?recap=15",
+    });
     expect(by.Daniel.title).toBe("Week 15 final: 113.74 to 118.04");
     expect(by.Daniel.body).toMatch(
       /^Uh Oh, time to work on that 40 time, the toilet bowl awaits, you lost to Isaiah by 4\.30\. ./,
     );
     expect(ROASTS.Daniel.you.some((r) => by.Daniel.body.endsWith(r))).toBe(true);
-    expect(by.Isaiah.body).toMatch(/^Phew! Close one! You beat Daniel by 4\.30\. ./);
-    expect(ROASTS.Daniel.them.some((r) => by.Isaiah.body.endsWith(r))).toBe(true);
+    // The week's top score says so, with its own roast (moment-roasts.ts) in place of the result's.
+    expect(by.Isaiah.body).toMatch(/^Phew! Close one! You beat Daniel by 4\.30\. Top score of the week\. ./);
+    expect(MOMENT_ROASTS.moments.high.Isaiah.some((r) => by.Isaiah.body.endsWith(r))).toBe(true);
     // A playoff loser isn't headed for the Toilet Bowl.
     expect(by.Zachary.body).toMatch(/^Uh Oh, time to work on that 40 time, you lost to lanny by 1\.00\. ./);
-    // While the site is open, a win and a loss each have their own sound; a bye has the plain one.
-    expect([by.Isaiah.sound, by.Daniel.sound, by.Matthew.sound]).toEqual(["win", "loss", undefined]);
-    expect([by.Matthew.title, by.Matthew.body]).toEqual([
-      "Week 15: you scored 90.00",
-      "You had a bye, and that was the 5th-best score of the week. Good week to have off. Your recap is up.",
+    // While the site is open, a win and a loss each have their own sound, and so do the week's best and
+    // worst scores (a bye's own is the plain one).
+    expect([by.Isaiah.sound, by.Daniel.sound, by.Zachary.sound, by.Matthew.sound]).toEqual([
+      "high",
+      "loss",
+      "loss",
+      "low",
     ]);
+    expect(by.Matthew.title).toBe("Week 15: you scored 90.00");
+    expect(by.Matthew.body).toMatch(
+      /^You had a bye, and that was the 5th-best score of the week\. Good week to have off\. Your recap is up\. ./,
+    );
+    expect(MOMENT_ROASTS.moments.bye.Matthew.some((r) => by.Matthew.body.endsWith(r))).toBe(true);
   });
 
   it("roasts whoever's behind: the opponent if you're winning, you if you're losing", () => {

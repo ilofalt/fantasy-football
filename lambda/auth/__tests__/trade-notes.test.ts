@@ -1,8 +1,9 @@
 /**
  * @jest-environment node
  *
- * Who hears about a trade: an offer and a counteroffer go to the teams that have to answer, a trade turned
- * down or vetoed to the rest of its teams. (Sent from Second Season; the beta's are switched off.)
+ * Who hears about a trade: an offer and a counteroffer go to the teams that have to answer, a trade accepted
+ * to the ones who'd said yes before, a trade turned down or vetoed to the rest of its teams. Each opens its
+ * trade. (Sent from Second Season; the beta's are switched off.)
  */
 import type { BetaState, BetaTrade } from "../../../src/lib/beta/types";
 import { notesFor } from "../notify";
@@ -24,12 +25,15 @@ function trade(over: Partial<BetaTrade>): BetaTrade {
   } as BetaTrade;
 }
 const state = (trades: BetaTrade[]) => ({ trades, claims: [], log: [], teams: {} }) as unknown as BetaState;
+/** The note's own words, then a roast (moment-roasts.ts). */
+const roasted = (text: string) =>
+  expect.stringMatching(new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\S`));
 const titles = (before: BetaTrade[], after: BetaTrade[]) =>
   notesFor(state(before), state(after), "/ss.html").map((n) => [n.to, n.title, n.body, n.url]);
 
 it("an offer goes to the team it's sent to", () => {
   expect(titles([], [trade({ note: "Kittle for your RB?" })])).toEqual([
-    ["Chris", "Trade offer from Isaiah", "Kittle for your RB?", "/ss.html#trades"],
+    ["Chris", "Trade offer from Isaiah", roasted('"Kittle for your RB?"'), "/ss.html#trades/offer-t1"],
   ]);
 });
 
@@ -38,7 +42,7 @@ it("a counteroffer is one note, not a 'turned down' as well", () => {
   const turned = trade({ status: "rejected", reason: "Countered by Chris." });
   const counter = trade({ id: "t2", from: "Chris", to: "Isaiah", counterOf: "t1", note: "Add a 3rd" });
   expect(titles([offer], [turned, counter])).toEqual([
-    ["Isaiah", "Counteroffer from Chris", "Add a 3rd", "/ss.html#trades"],
+    ["Isaiah", "Counteroffer from Chris", roasted('"Add a 3rd"'), "/ss.html#trades/offer-t2"],
   ]);
 });
 
@@ -50,13 +54,43 @@ it("a trade turned down tells the rest of its teams, with the reason if there wa
     messages: [{ at: 2, manager: "Chris", text: "Not a chance", kind: "reject" }],
   });
   expect(titles([offer], [no])).toEqual([
-    ["Isaiah", "Chris turned down your trade offer", '"Not a chance"', "/ss.html#trades"],
-    ["Daniel", "Chris turned down Isaiah's trade offer", '"Not a chance"', "/ss.html#trades"],
+    ["Isaiah", "Chris turned down your trade offer", roasted('"Not a chance"'), "/ss.html#trades/offer-t1"],
+    ["Daniel", "Chris turned down Isaiah's trade offer", roasted('"Not a chance"'), "/ss.html#trades/offer-t1"],
   ]);
   const quiet = trade({ status: "rejected", messages: [{ at: 2, manager: "Chris", text: "", kind: "reject" }] });
   expect(titles([trade({})], [quiet])).toEqual([
-    ["Isaiah", "Chris turned down your trade offer", "No reason given.", "/ss.html#trades"],
+    ["Isaiah", "Chris turned down your trade offer", roasted("No reason given."), "/ss.html#trades/offer-t1"],
   ]);
+});
+
+it("a trade everyone's accepted tells the ones who'd said yes before, with who said yes last", () => {
+  const notes = (before: BetaTrade, after: BetaTrade) =>
+    notesFor(state([before]), state([after]), "/ss.html").map((n) => [n.to, n.title, n.body, n.url, n.sound]);
+  expect(notes(trade({}), trade({ status: "review" }))).toEqual([
+    [
+      "Isaiah",
+      "Chris accepted your trade",
+      roasted("It's in the commissioner's review."),
+      "/ss.html#trades/offer-t1",
+      "tradeAccepted",
+    ],
+  ]);
+  // Three teams: Daniel had said yes, Chris was last.
+  const three = { parties: ["Isaiah", "Chris", "Daniel"] };
+  expect(
+    notes(trade({ ...three, accepted: ["Daniel"] }), trade({ ...three, accepted: ["Daniel"], status: "completed" })),
+  ).toEqual([
+    ["Isaiah", "Chris accepted your trade", roasted("It went through."), "/ss.html#trades/offer-t1", "tradeAccepted"],
+    [
+      "Daniel",
+      "Chris accepted Isaiah's trade",
+      roasted("It went through."),
+      "/ss.html#trades/offer-t1",
+      "tradeAccepted",
+    ],
+  ]);
+  // Through review to completed: nobody hears it twice.
+  expect(notes(trade({ status: "review" }), trade({ status: "completed" }))).toEqual([]);
 });
 
 it("a veto tells everyone in the trade, and withdrawing or nothing changing tells nobody", () => {
@@ -90,8 +124,9 @@ it("a waiver run is one note per manager: the players he got, and a tap opens th
     {
       to: "Isaiah",
       title: "You got Patriots",
-      body: "✅ Patriots for $5\n1 claim didn't go through. Tap for the full report.",
+      body: roasted("✅ Patriots for $5\n1 claim didn't go through. Tap for the full report."),
       url: "/ss.html#inbox/waiver-run-5",
+      sound: "waiverWon",
     },
   ]);
   // Not again.
@@ -102,8 +137,9 @@ it("a waiver run is one note per manager: the players he got, and a tap opens th
     {
       to: "Isaiah",
       title: "None of your 2 waiver claims went through",
-      body: "Tap to see why.",
+      body: roasted("Tap to see why."),
       url: "/ss.html#inbox/waiver-run-9",
+      sound: "waiverLost",
     },
   ]);
 });

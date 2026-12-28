@@ -13,14 +13,20 @@ import Paper from "@mui/material/Paper";
 import Portal from "@mui/material/Portal";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import Tooltip from "@mui/material/Tooltip";
+import AddReactionOutlinedIcon from "@mui/icons-material/AddReactionOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import { leagueReleases, secondReleases, type Release, type ReleaseNote } from "@/content/releaseNotes";
 import { unseenReleases, versionNumber } from "@/lib/releases";
+import { noteKey, type ReleaseReactions } from "@/lib/releaseReactions";
+import { loadReleaseReactions, reactToRelease } from "@/lib/beta/client";
+import { reactionOf } from "@/lib/beta/chat";
 import { parseHash } from "@/lib/permalink";
 import { usePrefs } from "@/components/PrefsProvider";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { useRecap } from "@/components/WeeklyRecap";
 import { useBeta } from "./BetaContext";
+import { Reactions } from "./Reactions";
 import { Section } from "./ui";
 
 // What's new in the app (src/content/releaseNotes.ts): a page on the League tab, and a pop-up that greets a
@@ -46,6 +52,10 @@ interface ReleaseValue {
   close: () => void;
   /** Puts the note away until his next visit. */
   later: () => void;
+  /** Everyone's reactions to the notes (note → manager → reaction); empty until they're in, or logged out. */
+  reactions: ReleaseReactions;
+  /** Adds his reaction to a note, swaps it, or takes it back. */
+  react: (note: string, reaction: string) => void;
 }
 const ReleaseContext = createContext<ReleaseValue>({
   all: NONE,
@@ -58,6 +68,8 @@ const ReleaseContext = createContext<ReleaseValue>({
   open: () => {},
   close: () => {},
   later: () => {},
+  reactions: {},
+  react: () => {},
 });
 
 /** For the bell: the releases, the ones he missed, and opening those. */
@@ -94,6 +106,36 @@ export default function ReleaseNotesProvider({ children }: { children: ReactNode
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, []);
 
+  // Everyone's reactions, once he's logged in.
+  const api = second ? "ss" : "beta";
+  const [reactions, setReactions] = useState<ReleaseReactions>({});
+  useEffect(() => {
+    if (!me) return;
+    let live = true;
+    loadReleaseReactions(api).then((r) => live && r && setReactions(r));
+    return () => {
+      live = false;
+    };
+  }, [me, api]);
+  const react = useCallback(
+    (note: string, reaction: string) => {
+      const r = reactionOf(reaction);
+      if (!me || !r) return;
+      // Shown at once; the answer brings everyone else's too.
+      setReactions((all) => {
+        const by = { ...all[note] };
+        if (by[me] === r.id) delete by[me];
+        else by[me] = r.id;
+        return { ...all, [note]: by };
+      });
+      reactToRelease(note, reaction, api).then((res) => {
+        if (res.reactions) setReactions(res.reactions);
+        else window.alert(res.error);
+      });
+    },
+    [me, api],
+  );
+
   const missed = useMemo(() => (me && loaded ? unseenReleases(releases, seen) : NONE), [me, loaded, releases, seen]);
   const unseen = greet ? missed : NONE;
   const later = useCallback(() => setClosed(true), []);
@@ -117,8 +159,10 @@ export default function ReleaseNotesProvider({ children }: { children: ReactNode
       open,
       close,
       later,
+      reactions,
+      react,
     }),
-    [releases, missed, second, unseen, quiet, opened, greet, loaded, open, close, later],
+    [releases, missed, second, unseen, quiet, opened, greet, loaded, open, close, later, reactions, react],
   );
   return <ReleaseContext.Provider value={value}>{children}</ReleaseContext.Provider>;
 }
@@ -294,14 +338,24 @@ const day = (date: string) =>
 function Notes({ release }: { release: Release }) {
   return (
     <Stack spacing={2}>
-      <Group title="New features" edge="success.main" notes={release.features} />
-      <Group title="Minor changes" edge="info.main" notes={release.changes} />
-      <Group title="Bug fixes" edge="warning.main" notes={release.fixes} />
+      <Group title="New features" edge="success.main" release={release} notes={release.features} />
+      <Group title="Minor changes" edge="info.main" release={release} notes={release.changes} />
+      <Group title="Bug fixes" edge="warning.main" release={release} notes={release.fixes} />
     </Stack>
   );
 }
 
-function Group({ title, edge, notes }: { title: string; edge: string; notes: readonly ReleaseNote[] }) {
+function Group({
+  title,
+  edge,
+  release,
+  notes,
+}: {
+  title: string;
+  edge: string;
+  release: Release;
+  notes: readonly ReleaseNote[];
+}) {
   if (!notes.length) return null;
   return (
     <Box sx={{ borderLeft: 3, borderColor: edge, pl: 1.5 }}>
@@ -313,14 +367,49 @@ function Group({ title, edge, notes }: { title: string; edge: string; notes: rea
           <Box component="li" key={n.title}>
             <Typography sx={{ fontWeight: 700, fontSize: "0.95rem" }}>
               {n.title}
-              {n.only && <Chip label={`${n.only} only`} size="small" sx={{ ml: 1, height: 20 }} />}
+              {n.only && <Chip component="span" label={`${n.only} only`} size="small" sx={{ ml: 1, height: 20 }} />}
             </Typography>
             <Typography variant="body2" color="textSecondary">
               {n.text}
             </Typography>
+            <NoteReactions note={noteKey(release, n)} title={n.title} />
           </Box>
         ))}
       </Stack>
     </Box>
+  );
+}
+
+/** Under each note: everyone's reactions, and (logged in) a button to add yours. */
+function NoteReactions({ note, title }: { note: string; title: string }) {
+  const { me } = useBeta();
+  const { reactions, react } = useContext(ReleaseContext);
+  const [picker, setPicker] = useState<HTMLElement | null>(null);
+  if (!me) return null;
+  const these = reactions[note];
+  return (
+    <Stack direction="row" sx={{ alignItems: "flex-end", flexWrap: "wrap", gap: 0.5 }}>
+      {/* Its chips sit in this row, beside the button. */}
+      <Box sx={{ display: "contents" }}>
+        <Reactions
+          reactions={these}
+          onToggle={(id) => react(note, id)}
+          picker={picker}
+          onClosePicker={() => setPicker(null)}
+          what={title}
+          opens="right"
+        />
+      </Box>
+      <Tooltip title="React">
+        <IconButton
+          size="small"
+          aria-label={`React to ${title}`}
+          onClick={(e) => setPicker(e.currentTarget)}
+          sx={{ mt: 0.5, ml: these && Object.keys(these).length ? 0 : -0.5, p: 0.5, color: "text.secondary" }}
+        >
+          <AddReactionOutlinedIcon sx={{ fontSize: 18 }} />
+        </IconButton>
+      </Tooltip>
+    </Stack>
   );
 }

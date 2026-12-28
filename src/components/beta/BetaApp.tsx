@@ -214,10 +214,10 @@ function playOnce({ scorer, points }: { scorer: string; points: number }, blunde
   celebrate(scorer, points, blunder);
 }
 
-/** "isaiah-vs-daniel" as its two names, or null. */
-const matchupOf = (anchor: string): [string, string] | null => {
-  const m = /^([a-z]+)-vs-([a-z]+)$/.exec(anchor);
-  return m && [m[1], m[2]];
+/** "isaiah-vs-daniel" as its two names, or null; "isaiah-vs-daniel/w15" is that week's (a week-end note's link). */
+const matchupOf = (anchor: string): { names: [string, string]; week: number | null } | null => {
+  const m = /^([a-z]+)-vs-([a-z]+)(?:\/w(\d+))?$/.exec(anchor);
+  return m && { names: [m[1], m[2]], week: m[3] ? Number(m[3]) : null };
 };
 
 type NavItem = { id: string; label: string; tabs: readonly TabId[] };
@@ -406,7 +406,7 @@ function Body({ header }: { header?: ReactNode }) {
   // Item to scroll to from a "#tab/item" link; `n` bumps so the same link scrolls again.
   const [target, setTarget] = useState<{ anchor: string; n: number } | null>(null);
   // A game to open from a link: two managers, in lower case.
-  const [linked, setLinked] = useState<{ names: [string, string]; n: number } | null>(null);
+  const [linked, setLinked] = useState<{ names: [string, string]; week: number | null; n: number } | null>(null);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
   const nav = state ? sectionsFor(commissioner && COMMISSIONER_TAB, second) : commissioner ? [COMMISH_NAV] : [];
@@ -449,7 +449,7 @@ function Body({ header }: { header?: ReactNode }) {
       // The league site's old links to one matchup: "#matchups/isaiah-vs-daniel".
       const game = found.tab === "matchups" && anchor ? matchupOf(anchor) : null;
       if (game) {
-        setLinked((g) => ({ names: game, n: (g?.n ?? 0) + 1 }));
+        setLinked((g) => ({ ...game, n: (g?.n ?? 0) + 1 }));
         return;
       }
       if (anchor) setTarget((t) => ({ anchor, n: (t?.n ?? 0) + 1 }));
@@ -470,7 +470,7 @@ function Body({ header }: { header?: ReactNode }) {
     if (!state || !linked || openedGame.current === linked.n) return;
     openedGame.current = linked.n;
     const [a, b] = linked.names.map((x) => Object.keys(state.teams).find((m) => m.toLowerCase() === x));
-    if (a && b) openMatchup(state.week, a, b);
+    if (a && b) openMatchup(linked.week ?? state.week, a, b);
   }, [state, linked, openMatchup]);
 
   useEffect(() => {

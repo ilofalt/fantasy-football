@@ -68,6 +68,10 @@ export interface AuthStore {
   putBallot(manager: string, picks: Picks): Promise<void>;
   getSuperlativesRevealed(): Promise<boolean>;
   setSuperlativesRevealed(revealed: boolean): Promise<void>;
+  /** Reactions to release notes, each manager's (manager → note → reaction), for one site's list. */
+  getReleaseReactions(site: "league" | "ss"): Promise<Record<string, Record<string, string>>>;
+  /** Saves one manager's reactions on that list, leaving everyone else's alone. */
+  putReleaseReactions(site: "league" | "ss", manager: string, notes: Record<string, string>): Promise<void>;
   /** The Yahoo-replacement beta's league state (its own item; Yahoo is never touched). */
   getBeta(): Promise<{ state: BetaState; version: number } | null>;
   /** Saves only if the stored version is still `expectedVersion` (0 = not created yet). False if someone saved first. */

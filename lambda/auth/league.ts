@@ -19,6 +19,9 @@ import {
   type Blunders,
   type Touchdowns,
 } from "../../src/lib/notify/alerts";
+import { decidedAlerts, longAlerts, longsIn, momentHash, type Longs } from "../../src/lib/notify/moments";
+import { momentRoast } from "../../src/lib/notify/moment-roasts";
+import { isOutStatus } from "../../src/lib/beta/engine";
 import { FUTURES_WEEK, isFuture, outcomeOf, race, winnerOf } from "../../src/lib/bets/kinds";
 import { type BetKind, kindOf } from "../../src/lib/bets/types";
 import { seedTeams } from "../../src/lib/playoffs/seed";
@@ -34,7 +37,7 @@ import {
 import { managerRecap } from "../../src/lib/weekly/recap";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
 import pool from "../../public/beta/players.json";
-import { cached } from "./beta-news";
+import { cached, loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
 import { broadcast } from "./beta-push";
 import { loadSeasonPoints } from "./beta-profile";
@@ -121,31 +124,115 @@ export async function leagueAlerts(store: AuthStore, now = Date.now()): Promise<
   if (!LEAGUE_ALERTS) return;
   const [results, live, { seen }] = await Promise.all([store.getResults(), getLive(now), store.getSockets()]);
   const bracket = fillBracket(toiletBowlBracket, seeded, results);
-  const recaps = await newRecap(store, bracket, seen);
+  const recaps = await newRecap(store, bracket, fillBracket(playoffBracket, seeded, results), seen);
   const touchdowns = await newTouchdowns(store, results, live, seen, now);
-  await deliver(store, [...recaps, ...touchdowns]);
+  const injuries = await newInjuries(store, live, seen);
+  await deliver(store, [...recaps, ...touchdowns, ...injuries]);
+}
+
+/**
+ * A starter newly listed as Out on ESPN's injury report, before his game, to his manager. Each once a week;
+ * the first look at a week only records who's already out.
+ */
+async function newInjuries(store: AuthStore, live: LivePoints | null, seen: Record<string, string>): Promise<Note[]> {
+  const week = currentMatchups;
+  if (week.status === "final") return [];
+  let injuries: Awaited<ReturnType<typeof loadInjuries>>;
+  try {
+    injuries = await loadInjuries();
+  } catch {
+    return [];
+  }
+  const key = `alert-out-${week.week}`;
+  const told = seen[key] ? new Set(JSON.parse(seen[key]) as string[]) : null;
+  const teams = [...week.matchups.flatMap((m) => m.teams), ...(week.byes ?? []).map((b) => b.team)];
+  const out = teams.flatMap((t) =>
+    t.players
+      .filter(
+        (p) =>
+          p.slot !== "BN" &&
+          p.slot !== "IR" &&
+          p.position !== "DEF" &&
+          (!live || live.week !== week.week || (live.games[p.nflTeam]?.state ?? "pre") === "pre") &&
+          isOutStatus(injuries[nameKey(p.name)]?.status),
+      )
+      .map((p) => ({ manager: t.manager, p, id: `${t.manager}|${nameKey(p.name)}` })),
+  );
+  const now = new Set([...(told ?? []), ...out.map((o) => o.id)]);
+  if (told && now.size === told.size) return [];
+  await store.setSeen(key, JSON.stringify([...now]));
+  if (!told) return [];
+  const game = (manager: string) => week.matchups.find((m) => m.teams.some((t) => t.manager === manager));
+  return out
+    .filter((o) => !told.has(o.id))
+    .map(({ manager, p, id }) => {
+      const m = game(manager);
+      const pair = m && ([manager, m.teams.find((t) => t.manager !== manager)!.manager] as [string, string]);
+      return {
+        to: manager,
+        title: `${p.name} is out`,
+        body: `He's in your starting lineup. ${momentRoast("out", manager, `${week.week}|${id}`)}`,
+        url: `/${momentHash(pair ?? null)}`,
+        sound: "out" as const,
+      };
+    });
 }
 
 /**
  * Everyone's result when a new week's recap goes live (RECAP_WEEK moves on). It opens the recap, and uses
  * the same scores. The site deploys before this does, so the recap is there by the time anyone taps.
  */
-async function newRecap(store: AuthStore, bracket: PostseasonBracket, seen: Record<string, string>): Promise<Note[]> {
+async function newRecap(
+  store: AuthStore,
+  bracket: PostseasonBracket,
+  playoffs: PostseasonBracket,
+  seen: Record<string, string>,
+): Promise<Note[]> {
   const week = weeklyData.find((w) => w.week === RECAP_WEEK);
   if (!week || seen[RECAP_SEEN] === String(RECAP_WEEK)) return [];
   await store.setSeen(RECAP_SEEN, String(RECAP_WEEK));
   // The first check ever only records the recap that was already up.
   if (seen[RECAP_SEEN] === undefined) return [];
-  const inToiletBowl = new Set(gamesIn(bracket, seeded, week.week).flatMap((g) => g.teams));
+  const toiletGames = gamesIn(bracket, seeded, week.week);
+  const inToiletBowl = new Set(toiletGames.flatMap((g) => g.teams));
+  // The title game and the Toilet Bowl: the last round of each bracket.
+  const finalOf = (b: PostseasonBracket, games: ReturnType<typeof gamesIn>) =>
+    b.rounds.at(-1)?.week === week.week ? new Set(games.flatMap((g) => g.teams)) : new Set<string>();
+  const titleGame = finalOf(playoffs, gamesIn(playoffs, seeded, week.week));
+  const toiletBowl = finalOf(bracket, toiletGames);
+  const top = Math.max(...week.teams.map((t) => t.points));
+  const bottom = Math.min(...week.teams.map((t) => t.points));
   return week.teams.map(({ manager, points }) => {
     const r = managerRecap(week, manager);
     const url = `/?recap=${week.week}`;
     if (!r?.opponent || r.opponentPoints === null)
       return { ...byeAlert(manager, points, r?.scoreRank ?? week.teams.length, week.teams.length, week.week), url };
     const safe = week.week > REGULAR_SEASON_WEEKS && !inToiletBowl.has(manager);
+    const won = r.points > r.opponentPoints;
+    const lost = r.points < r.opponentPoints;
+    const moment =
+      won && titleGame.has(manager)
+        ? "champ"
+        : lost && toiletBowl.has(manager)
+          ? "toilet"
+          : points === top
+            ? "high"
+            : points === bottom
+              ? "low"
+              : undefined;
     return {
-      ...resultAlert({ manager, points: r.points }, { manager: r.opponent, points: r.opponentPoints }, week.week, safe),
-      url,
+      ...resultAlert(
+        { manager, points: r.points },
+        { manager: r.opponent, points: r.opponentPoints },
+        week.week,
+        safe,
+        moment,
+      ),
+      // The week's best and worst scores take over his starters on that week's matchup (MatchupTakeover.tsx).
+      url:
+        moment === "high" || moment === "low"
+          ? `/#matchups/${[manager, r.opponent].join("-vs-").toLowerCase()}/w${week.week}`
+          : url,
     };
   });
 }
@@ -165,36 +252,57 @@ async function newTouchdowns(
     !Object.values(live.games).some((g) => g.state !== "pre")
   )
     return [];
-  // Touchdowns and mistakes (lost fumbles, interceptions, missed kicks), each saved under its own key.
+  // Touchdowns, mistakes (lost fumbles, interceptions, missed kicks), and long ones (50+ yard touchdowns and
+  // field goals, pick-sixes), each saved under its own key; and the games already decided.
   const tdKey = `alert-td-${live.week}`;
   const badKey = `alert-bad-${live.week}`;
+  const longKey = `alert-long-${live.week}`;
+  const doneKey = `alert-decided-${live.week}`;
   const tdBefore = seen[tdKey] ? (JSON.parse(seen[tdKey]) as Touchdowns) : null;
   const badBefore = seen[badKey] ? (JSON.parse(seen[badKey]) as Blunders) : null;
+  const longBefore = seen[longKey] ? (JSON.parse(seen[longKey]) as Longs) : null;
+  const decided = new Set(seen[doneKey] ? (JSON.parse(seen[doneKey]) as string[]) : []);
   const tdAfter = touchdownsIn(live, tdBefore ?? {});
   const badAfter = blundersIn(live, badBefore ?? {});
-  const [tdSaved, badSaved] = [JSON.stringify(tdAfter), JSON.stringify(badAfter)];
+  const longAfter = longsIn(live, longBefore ?? {});
+  const [tdSaved, badSaved, longSaved] = [JSON.stringify(tdAfter), JSON.stringify(badAfter), JSON.stringify(longAfter)];
   const tdNew = tdSaved !== seen[tdKey];
   const badNew = badSaved !== seen[badKey];
-  if (!tdNew && !badNew) return [];
+  const longNew = longSaved !== seen[longKey];
   if (tdNew) await store.setSeen(tdKey, tdSaved);
   if (badNew) await store.setSeen(badKey, badSaved);
+  if (longNew) await store.setSeen(longKey, longSaved);
   // The first look at a week only records what's already happened.
   const tellTd = tdNew && !!tdBefore;
   const tellBad = badNew && !!badBefore;
-  if (!tellTd && !tellBad) return [];
+  const tellLong = longNew && !!longBefore;
   const week = live.week === currentMatchups.week ? currentMatchups : await upcoming(results);
   if (week?.week !== live.week) return [];
   // Everyone hears about his own players' touchdowns, with the score when he has a game that week, and
-  // about his own starters' mistakes and his opponent's. Tapping one opens your matchup on the league site
-  // and plays it there.
+  // about his opponent's starters'; about his own starters' mistakes and his opponent's; his own long field
+  // goals; and his game once it's decided. Tapping one opens your matchup on the league site and plays it there.
   const scored = applyLivePoints(week, live);
+  const longs = longBefore ? { before: longBefore, after: longAfter } : undefined;
   const each = (a: Parameters<typeof touchdownAlerts>[0], b: Parameters<typeof touchdownAlerts>[1]) => [
-    ...(tellTd ? touchdownAlerts(a, b, tdBefore!, tdAfter, live, now) : []),
+    ...(tellTd ? touchdownAlerts(a, b, tdBefore!, tdAfter, live, now, longs) : []),
     ...(tellBad ? blunderAlerts(a, b, badBefore!, badAfter, live, now) : []),
+    ...(tellLong ? longAlerts(a, b, longBefore!, longAfter, tdBefore ?? {}, tdAfter, live, now) : []),
   ];
+  const done = scored.matchups.flatMap(({ teams: [a, b] }) => {
+    const d = decidedAlerts(a, b, live, now);
+    if (!d || decided.has(d.key)) return [];
+    decided.add(d.key);
+    return d.alerts;
+  });
+  if (done.length) {
+    await store.setSeen(doneKey, JSON.stringify([...decided]));
+    // The first look at a week only records the games already decided.
+    if (!seen[doneKey]) done.length = 0;
+  } else if (!seen[doneKey]) await store.setSeen(doneKey, "[]");
   return [
     ...scored.matchups.flatMap(({ teams: [a, b] }) => [...each(a, b), ...each(b, a)]),
     ...(scored.byes ?? []).flatMap((b) => each(b.team, null)),
+    ...done,
   ].map(({ hash, ...n }) => ({ ...n, url: `/${hash}` }));
 }
 

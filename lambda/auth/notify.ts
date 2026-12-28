@@ -14,7 +14,8 @@ import type { BetaState } from "../../src/lib/beta/types";
 import { runKey, runNote } from "../../src/lib/inbox";
 import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON } from "../../src/lib/notify/config";
 import { ssNotifying } from "./ss-gate";
-import type { Sound } from "../../src/lib/notify/sound";
+import { withFx, type Sound } from "../../src/lib/notify/sound";
+import { momentRoast } from "../../src/lib/notify/moment-roasts";
 import { loadInjuries, nameKey } from "./beta-news";
 import type { AuthResult, AuthStore, PushState } from "./core";
 
@@ -35,12 +36,14 @@ export interface Note {
 
 /**
  * Who should hear about what changed between two saved states: trade offers and counteroffers (to the teams
- * that have to answer), a trade turned down or vetoed (to the rest of its teams), and settled claims.
+ * that have to answer), a trade accepted by everyone (to the ones who'd said yes before), a trade turned down
+ * or vetoed (to the rest of its teams), and settled claims. A trade's note opens that trade.
  * `page` is the league's page (/beta.html or /ss.html), which the notes open.
  */
 export function notesFor(before: BetaState, after: BetaState, page = "/beta.html"): Note[] {
   const out: Note[] = [];
-  const trades = `${page}#trades`;
+  // The trade itself on the trades page (TradesPanel.tsx), where the whole story is.
+  const tradeUrl = (t: { id: string }) => `${page}#trades/offer-${t.id}`;
   const was = new Map(before.trades.map((t) => [t.id, t]));
   // A counteroffer turns the offer down; its own note says so.
   const countered = new Set(after.trades.flatMap((t) => (t.counterOf ? [t.counterOf] : [])));
@@ -52,12 +55,30 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
         out.push({
           to,
           title: t.counterOf ? `Counteroffer from ${t.from}` : `Trade offer from ${t.from}`,
-          body: t.note || "Open it to answer.",
-          url: trades,
+          body: `${t.note ? `"${t.note}" ` : ""}${momentRoast("tradeOffer", t.from, `${t.id}|${to}`)}`,
+          url: tradeUrl(t),
+          sound: "trade",
         });
       continue;
     }
     if (old.status === t.status) continue;
+    // Everyone's said yes: the ones who'd already accepted hear who said yes last.
+    if (old.status === "proposed" && (t.status === "review" || t.status === "completed")) {
+      const before = new Set([t.from, ...(old.accepted ?? [])]);
+      const last = partiesOf(t).filter((m) => !before.has(m));
+      const who = last.length ? last.join(" and ") : "They";
+      for (const to of partiesOf(t)) {
+        if (last.includes(to)) continue;
+        out.push({
+          to,
+          title: `${who} accepted ${to === t.from ? "your trade" : `${t.from}'s trade`}`,
+          body: `${t.status === "review" ? "It's in the commissioner's review." : "It went through."} ${momentRoast("tradeAccepted", last[0] ?? "_", `${t.id}|${to}`)}`,
+          url: tradeUrl(t),
+          sound: "tradeAccepted",
+        });
+      }
+      continue;
+    }
     if (t.status === "rejected" && !countered.has(t.id)) {
       const no = threadOf(t).findLast((m) => m.kind === "reject");
       const by = no?.manager ?? "They";
@@ -66,13 +87,20 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
         out.push({
           to,
           title: `${by} turned down ${to === t.from ? "your trade offer" : `${t.from}'s trade offer`}`,
-          body: no?.text ? `"${no.text}"` : "No reason given.",
-          url: trades,
+          body: `${no?.text ? `"${no.text}"` : "No reason given."} ${momentRoast("declined", t.from, `${t.id}|${to}`)}`,
+          url: tradeUrl(t),
+          sound: "declined",
         });
       }
     } else if (t.status === "vetoed") {
       for (const to of partiesOf(t))
-        out.push({ to, title: "The commissioner vetoed your trade", body: "It won't go through.", url: trades });
+        out.push({
+          to,
+          title: "The commissioner vetoed your trade",
+          body: `It won't go through. ${momentRoast("veto", to, `${t.id}|${to}`)}`,
+          url: tradeUrl(t),
+          sound: "veto",
+        });
     }
   }
   // Waiver runs: one note each (from the manager's own report).
@@ -81,7 +109,15 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
     for (const run of runs) {
       if (seen.has(`${run.at}|${run.results.length}`)) continue;
       // The players he got; a tap opens the bell at the full report (who he didn't get, and why).
-      out.push({ to: manager, ...runNote(run), url: `${page}#inbox/${runKey(run)}` });
+      const note = runNote(run);
+      const won = run.results.some((r) => r.outcome === "won");
+      out.push({
+        to: manager,
+        ...note,
+        body: `${note.body} ${momentRoast(won ? "waiverWon" : "waiverLost", manager, runKey(run))}`,
+        url: `${page}#inbox/${runKey(run)}`,
+        sound: won ? "waiverWon" : "waiverLost",
+      });
     }
   }
   // Claims settled before the reports existed (an old league): one note each.
@@ -101,8 +137,9 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
     out.push({
       to: c.manager,
       title: won ? `You got ${c.player.name}` : `You didn't get ${c.player.name}`,
-      body: won ? `Your $${c.bid} claim won.` : "Your waiver claim didn't go through.",
+      body: `${won ? `Your $${c.bid} claim won.` : "Your waiver claim didn't go through."} ${momentRoast(won ? "waiverWon" : "waiverLost", c.manager, c.id)}`,
       url: `${page}#waivers`,
+      sound: won ? "waiverWon" : "waiverLost",
     });
   }
   return out;
@@ -140,8 +177,9 @@ export async function notifyInjuries(store: AuthStore): Promise<void> {
         notes.push({
           to: t.manager,
           title: `${r.name} is out`,
-          body: "He's in your starting lineup.",
+          body: `He's in your starting lineup. ${momentRoast("out", t.manager, key)}`,
           url: "/beta.html#team",
+          sound: "out",
         });
     }
   if (now.length === told.size && now.every((k) => told.has(k))) return;
@@ -164,7 +202,7 @@ export async function deliver(store: AuthStore, notes: Note[]): Promise<void> {
             const status = await send(s, push.keys!, {
               title: n.title,
               body: n.body,
-              url: n.url,
+              url: withFx(n.url, n.sound),
               sound: n.sound,
             }).catch(() => 0);
             if (status === 404 || status === 410) gone.push(id);

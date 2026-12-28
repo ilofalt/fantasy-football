@@ -1,5 +1,5 @@
 import rules from "../../../rules/scoring.json";
-import { yahooTeam, type GameShape, type LiveEntry } from "./types";
+import { LONG_YARDS, yahooTeam, type GameShape, type LiveEntry } from "./types";
 
 // Turns one NFL game's ESPN data into fantasy points with the league's rules
 // (rules/scoring.json; rules/README.md explains how each stat is read).
@@ -293,7 +293,10 @@ function lostToPenalty(play: CorePlay, text: string): boolean {
  */
 function lostFumble(type: string, text: string, defense: string | undefined): boolean {
   if (/Fumble Recovery \(Opponent\)/i.test(type)) return true;
-  const last = text.split(/FUMBLES/i).slice(1).at(-1);
+  const last = text
+    .split(/FUMBLES/i)
+    .slice(1)
+    .at(-1);
   if (last === undefined) return false;
   if (/Touchback/i.test(last) && !/RECOVERED by/i.test(last)) return true;
   const by = /RECOVERED by ([A-Z]{2,3})-/i.exec(last)?.[1];
@@ -494,6 +497,12 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
   // Fumbles that went out of the end zone for a touchback: the offense lost the ball, but
   // nobody recovered it, so the defense gets no fumble recovery.
   const touchbackFumbles = new Map<string, number>(); // by defending team id
+  // The long ones the notifications call out (LiveEntry.long): touchdowns and made field goals of
+  // LONG_YARDS or more, by athlete id, and pick-sixes, by the intercepting team's id.
+  const longTDs = new Map<string, number[]>();
+  const longFGs = new Map<string, number[]>();
+  const pickSixes = new Map<string, number>();
+  const addLong = (to: Map<string, number[]>, id: string, yards: number) => to.set(id, [...(to.get(id) ?? []), yards]);
   const home = competitors.find((c) => c.homeAway === "home")?.team.id ?? "";
   const away = competitors.find((c) => c.homeAway === "away")?.team.id ?? "";
   let lastHome = 0;
@@ -579,8 +588,18 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
         const yards = Number(text.match(/(\d+)[ -]yard field goal/i)?.[1]) || (play.start?.yardsToEndzone ?? 0) + 17;
         if (type === "Field Goal Good") get(kicker).fgYds += yards;
         else get(kicker).fgMissed.push(yards);
+        if (type === "Field Goal Good" && yards >= LONG_YARDS) addLong(longFGs, kicker, yards);
       }
     }
+
+    // A long touchdown: the passer's and the scorer's. A pick-six: the defense's.
+    if (play.scoringPlay && /^(Passing|Rushing) Touchdown$/.test(type)) {
+      const yards = play.statYardage ?? gainOnPlay(play);
+      if (yards >= LONG_YARDS)
+        new Set([...who("passer"), ...who("rusher"), ...who("receiver")]).forEach((id) => addLong(longTDs, id, yards));
+    }
+    if (defense && play.scoringPlay && /^Interception Return Touchdown$/i.test(type))
+      pickSixes.set(defense, (pickSixes.get(defense) ?? 0) + 1);
 
     if (defense && /Safety/i.test(type)) safeties.set(defense, (safeties.get(defense) ?? 0) + 1);
     if (defense && (/^Blocked/i.test(type) || /extra point is blocked/i.test(text))) {
@@ -628,11 +647,13 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
       threeAndOuts: threeAndOuts.get(oppAbbr) ?? 0,
       xpReturns: xpReturns.get(id) ?? 0,
     };
+    const pick6 = pickSixes.get(id);
     return {
       name: c.team.abbreviation,
       team: yahooTeam(c.team.abbreviation),
       points: defensePoints(d),
       line: defenseLine(d),
+      ...(pick6 ? { long: { pick6 } } : {}),
     };
   });
 
@@ -652,6 +673,14 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
       points: playerPoints(s),
       line: playerLine(s),
       ...(glance ? { box: glance } : {}),
+      ...(longTDs.has(id) || longFGs.has(id)
+        ? {
+            long: {
+              ...(longTDs.has(id) ? { td: longTDs.get(id) } : {}),
+              ...(longFGs.has(id) ? { fg: longFGs.get(id) } : {}),
+            },
+          }
+        : {}),
     });
   }
 

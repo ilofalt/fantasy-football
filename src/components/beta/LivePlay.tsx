@@ -30,10 +30,11 @@ import {
   type Reading,
 } from "@/lib/live/play";
 import { blunderId, scorerKey, touchdownId } from "@/lib/permalink";
-import { blunderSound } from "@/lib/notify/sound";
+import { blunderSound, type Sound } from "@/lib/notify/sound";
 import { readyTouchdown, touchdownOpened, touchdownSeen } from "../NotificationSound";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useBeta } from "./BetaContext";
+import { AgainstBanner, LONG_MS, LongBanner } from "./MomentBanners";
 
 // Players in a game stand out in My Team and the matchup window: a glowing bar and a tint, a pulsing dot by the clock,
 // and points in green or red when they're ahead of or behind their projection. When a play moves someone's
@@ -127,10 +128,19 @@ const TOUCHDOWN_MS = 5000;
 const BIG_MS = 3400;
 const BAD_MS = 3600;
 const msOf = (kind: Play["kind"]) =>
-  kind === "td" ? TOUCHDOWN_MS : kind === "big" ? BIG_MS : kind === "bad" ? BAD_MS : FLASH_MS;
+  kind === "long"
+    ? LONG_MS
+    : kind === "td"
+      ? TOUCHDOWN_MS
+      : kind === "big"
+        ? BIG_MS
+        : kind === "bad"
+          ? BAD_MS
+          : FLASH_MS;
 
 /** `fromNote`: a touchdown from a notification, already in his points when the page opened. */
-const rank = (play: Play | null) => (play?.kind === "td" ? 2 : play?.kind === "big" || play?.kind === "bad" ? 1 : 0);
+const rank = (play: Play | null) =>
+  play?.kind === "long" ? 3 : play?.kind === "td" ? 2 : play?.kind === "big" || play?.kind === "bad" ? 1 : 0;
 
 type Shown = Play & { n: number; fromNote?: true; id?: string };
 
@@ -230,7 +240,7 @@ export function usePlay(p: BetaPlayer | null): Shown | null {
   const file = p && live && liveNow(state, live) ? live : null;
   const entry = file && p ? liveEntryOf(file, p) : undefined;
   const id = file && p ? `${p.id} ${file.season} ${file.seasonType} ${file.week}` : null;
-  const now: Reading = { points: entry?.points ?? 0, line: entry?.line, box: entry?.box };
+  const now: Reading = { points: entry?.points ?? 0, line: entry?.line, box: entry?.box, long: entry?.long };
   const [seen, setSeen] = useState<{
     id: string | null;
     was: Reading;
@@ -238,7 +248,13 @@ export function usePlay(p: BetaPlayer | null): Shown | null {
     n: number;
   }>({ id, was: now, play: null, n: 0 });
   const { was } = seen;
-  if (seen.id !== id || was.points !== now.points || was.line !== now.line || was.box !== now.box) {
+  if (
+    seen.id !== id ||
+    was.points !== now.points ||
+    was.line !== now.line ||
+    was.box !== now.box ||
+    JSON.stringify(was.long) !== JSON.stringify(now.long)
+  ) {
     const same = id !== null && seen.id === id;
     const play = same ? playBetween(was, now, p?.pos === "DEF") : null;
     // A banner stays up through whatever smaller change comes right behind it (his first down, say).
@@ -257,7 +273,12 @@ export function usePlay(p: BetaPlayer | null): Shown | null {
           : play && {
               ...play,
               n,
-              id: play.kind === "bad" && p ? blunderId(scorerKey(p), play.what, play.count) : touchdownOf(p, now.line),
+              id:
+                play.kind === "bad" && p
+                  ? blunderId(scorerKey(p), play.what, play.count)
+                  : play.kind === "long" && p
+                    ? `${scorerKey(p)}/long/${play.what}/${play.count}`
+                    : touchdownOf(p, now.line),
             },
     });
   }
@@ -347,7 +368,7 @@ export const PLAY_ROW = {
   position: "relative",
   isolation: "isolate",
   // Its confetti flies over the rows around it.
-  "&:has([data-play=td])": { zIndex: 2 },
+  "&:has([data-play=td]), &:has([data-play=long])": { zIndex: 2 },
 } as const;
 
 /**
@@ -368,26 +389,48 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
   // The sound that goes with the gold banner: only for your own starters, not your bench or the other team.
   const slot = me && p ? state?.teams[me]?.roster.find((r) => r.id === p.id)?.slot : undefined;
   const starter = !!slot && slot !== "BN" && slot !== "IR";
+  // A touchdown against you: one of this week's opponent's starters scoring. Its banner is dark, with its own sound.
+  const theirs = useMemo(() => {
+    if (!me || !state) return null;
+    const game = state.matchups?.[String(state.week)]?.find((g) => g[0] === me || g[1] === me);
+    return game ? state.teams[game[0] === me ? game[1] : game[0]] : null;
+  }, [me, state]);
+  const theirSlot = p ? theirs?.roster.find((r) => r.id === p.id)?.slot : undefined;
+  const scoresOnMe =
+    !!theirSlot &&
+    theirSlot !== "BN" &&
+    theirSlot !== "IR" &&
+    (play?.kind === "td" || (play?.kind === "long" && play.what !== "fg"));
   // A mistake's sound plays for anyone's, on either team.
-  const loudN = play?.kind === "td" || play?.kind === "bad" ? play.n : null;
+  const loudN = play?.kind === "td" || play?.kind === "bad" || play?.kind === "long" ? play.n : null;
   const id = play?.id;
   const points = play?.points ?? 0;
   const scorer = p ? scorerKey(p) : null;
   const blunder = play?.kind === "bad" ? play.what : null;
   const count = play?.kind === "bad" ? play.count : 0;
+  const long = play?.kind === "long" ? play.what : null;
   useEffect(() => {
     if (loudN === null || !scorer) return;
-    const sound = blunder ? blunderSound(blunder) : "touchdown";
+    const sound: Sound = blunder
+      ? blunderSound(blunder)
+      : scoresOnMe
+        ? "oppTd"
+        : long === "fg"
+          ? "longFg"
+          : long
+            ? "bigTd"
+            : "touchdown";
     // Opened from its notification: always the banner and the sound, whoever's player it is.
     if (fromNote)
       touchdownOpened(loudN, () => celebrate(scorer, points, blunder ? { what: blunder, count } : undefined), sound);
-    else if (id && (blunder || starter)) touchdownSeen(id, sound);
-  }, [loudN, fromNote, id, points, scorer, starter, blunder, count]);
+    else if (id && (blunder || starter || scoresOnMe)) touchdownSeen(id, sound);
+  }, [loudN, fromNote, id, points, scorer, starter, blunder, count, scoresOnMe, long]);
   if (!play) return null;
   const place = { position: "absolute", inset: 0, pointerEvents: "none", ...sx };
   const td = play.kind === "td";
   const big = play.kind === "big";
   const bad = play.kind === "bad";
+  const longPlay = play.kind === "long" ? play : null;
   return (
     <Fragment key={play.n}>
       <Box
@@ -396,17 +439,24 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
         data-play={play.kind}
         sx={{
           ...place,
-          zIndex: td || big || bad ? 1 : -1,
+          zIndex: td || big || bad || longPlay ? 1 : -1,
           overflow: "hidden",
           borderRadius: 1,
           ...(flash ? flashSx(play) : {}),
         }}
       >
-        {td && <Touchdown points={play.points} />}
+        {scoresOnMe ? (
+          <AgainstBanner points={play.points} long={longPlay} />
+        ) : (
+          <>
+            {td && <Touchdown points={play.points} />}
+            {longPlay && <LongBanner play={longPlay} />}
+          </>
+        )}
         {big && <Big play={play} />}
         {bad && <Bad play={play} />}
       </Box>
-      {td && (
+      {(td || (longPlay && longPlay.what !== "fg")) && !scoresOnMe && (
         <Box aria-hidden sx={{ ...place, zIndex: 3 }}>
           <Confetti />
         </Box>

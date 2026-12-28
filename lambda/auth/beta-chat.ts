@@ -110,7 +110,7 @@ export function chatNotes(message: ChatMessage, state: BetaState | null, site?: 
   for (const to of mentionsIn(message.text, MANAGERS)) {
     if (told.has(to)) continue;
     told.add(to);
-    notes.push({ to, title: `${from} mentioned you`, body: text, url, sound: "chat" });
+    notes.push({ to, title: `${from} mentioned you`, body: text, url, sound: "mention" });
   }
   return notes;
 }

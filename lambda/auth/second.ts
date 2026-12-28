@@ -12,6 +12,7 @@ import {
   touchdownsIn,
   type Touchdowns,
 } from "../../src/lib/notify/alerts";
+import { decidedAlerts, longAlerts, longsIn, type Longs } from "../../src/lib/notify/moments";
 import { getLive } from "./beta-live";
 import { addKickers, newSecondSeason, payAll, rollOver, type SecondSeed } from "../../src/lib/beta/second";
 import type { BetaState, Pos, RoundGames } from "../../src/lib/beta/types";
@@ -181,20 +182,26 @@ async function touchdowns(store: AuthStore, state: BetaState, now: number): Prom
   if (!live || !liveNow(state, live) || !Object.values(live.games).some((g) => g.state !== "pre")) return [];
   const key = `ss-td-${live.season}-${live.week}`;
   const badKey = `ss-bad-${live.season}-${live.week}`;
+  const longKey = `ss-long-${live.season}-${live.week}`;
+  const doneKey = `ss-decided-${live.season}-${live.week}`;
   const { seen } = await store.getSockets();
   const before = seen[key] ? (JSON.parse(seen[key]) as Touchdowns) : null;
   const badBefore = seen[badKey] ? (JSON.parse(seen[badKey]) as Blunders) : null;
+  const longBefore = seen[longKey] ? (JSON.parse(seen[longKey]) as Longs) : null;
+  const decided = new Set(seen[doneKey] ? (JSON.parse(seen[doneKey]) as string[]) : []);
   const after = touchdownsIn(live, before ?? {});
   const badAfter = blundersIn(live, badBefore ?? {});
-  const [saved, badSaved] = [JSON.stringify(after), JSON.stringify(badAfter)];
+  const longAfter = longsIn(live, longBefore ?? {});
+  const [saved, badSaved, longSaved] = [JSON.stringify(after), JSON.stringify(badAfter), JSON.stringify(longAfter)];
   const tdNew = saved !== seen[key];
   const badNew = badSaved !== seen[badKey];
-  if (!tdNew && !badNew) return [];
+  const longNew = longSaved !== seen[longKey];
   if (tdNew) await store.setSeen(key, saved);
   if (badNew) await store.setSeen(badKey, badSaved);
+  if (longNew) await store.setSeen(longKey, longSaved);
   const tellTd = tdNew && !!before;
   const tellBad = badNew && !!badBefore;
-  if (!tellTd && !tellBad) return [];
+  const tellLong = longNew && !!longBefore;
   const wk = String(state.week);
   // Starters' points: locked in as each game ends, live until then.
   const frozen = state.frozen?.[wk] ?? {};
@@ -213,16 +220,33 @@ async function touchdowns(store: AuthStore, state: BetaState, now: number): Prom
     const g = games.find(([a, b]) => a === m || b === m);
     return g ? scoring(g[0] === m ? g[1] : g[0]) : null;
   };
-  return Object.keys(state.teams).flatMap((m) =>
-    [
-      ...(tellTd ? touchdownAlerts(scoring(m)!, opponentOf(m), before!, after, live, now) : []),
+  const longs = longBefore ? { before: longBefore, after: longAfter } : undefined;
+  const done = games.flatMap(([a, b]) => {
+    const [ta, tb] = [scoring(a), scoring(b)];
+    const d = ta && tb ? decidedAlerts(ta, tb, live, now) : null;
+    if (!d || decided.has(d.key)) return [];
+    decided.add(d.key);
+    return d.alerts;
+  });
+  if (done.length || !seen[doneKey]) {
+    await store.setSeen(doneKey, JSON.stringify([...decided]));
+    // The first look at a round only records the games already decided.
+    if (!seen[doneKey]) done.length = 0;
+  }
+  return [
+    ...Object.keys(state.teams).flatMap((m) => [
+      ...(tellTd ? touchdownAlerts(scoring(m)!, opponentOf(m), before!, after, live, now, longs) : []),
       // Each team's own starters' mistakes: to him, and to his opponent.
       ...(tellBad ? blunderAlerts(scoring(m)!, opponentOf(m), badBefore!, badAfter, live, now) : []),
-    ].map(({ hash, ...n }) => ({
-      ...n,
-      url: `/ss.html${hash}`,
-    })),
-  );
+      ...(tellLong
+        ? longAlerts(scoring(m)!, opponentOf(m), longBefore!, longAfter, before ?? {}, after, live, now)
+        : []),
+    ]),
+    ...done,
+  ].map(({ hash, ...n }) => ({
+    ...n,
+    url: `/ss.html${hash}`,
+  }));
 }
 
 /** The keep-7 deadline's day, as "Tuesday, Jan 12" in Mountain time. */

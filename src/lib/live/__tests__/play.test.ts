@@ -184,3 +184,27 @@ describe("teamPaceOf", () => {
     expect(teamPaceOf(109.2, 110)).toBeNull();
   });
 });
+
+describe("a long one (LiveEntry.long)", () => {
+  it("shows over the touchdown it came with, and on its own when its distance comes in later", () => {
+    const was = { points: 4, line: "40 Rec Yds" };
+    const now = { points: 16.4, line: "104 Rec Yds, 1 Rec TD", long: { td: [64] } };
+    expect(playBetween(was, now, false)).toEqual({ kind: "long", what: "td", yards: 64, points: 6, count: 1 });
+    // The touchdown came first; then its distance, with nothing else new.
+    const later = { ...now, long: undefined };
+    expect(playBetween(later, now, false)).toEqual({ kind: "long", what: "td", yards: 64, points: 0, count: 1 });
+  });
+
+  it("a field goal's is what it moved his points, and a pick-six is the defense's", () => {
+    expect(playBetween({ points: 2 }, { points: 7.7, long: { fg: [57] } }, false)).toEqual({
+      kind: "long",
+      what: "fg",
+      yards: 57,
+      points: 5.7,
+      count: 1,
+    });
+    expect(
+      playBetween({ points: 4, line: "1 Int" }, { points: 12, line: "2 Int, 1 TD", long: { pick6: 1 } }, true),
+    ).toEqual({ kind: "long", what: "pick6", yards: null, points: 6, count: 1 });
+  });
+});

@@ -24,6 +24,8 @@ These rules are for every session, on any computer. The notes are in `src/conten
 
 **Entry:** a new release at the TOP of its list, with today's date (Mountain time). Never add to or renumber one that's already on `main`: whoever closed it wouldn't see the change. Fix a mistake in the wording freely.
 
+**One push, one release:** everything that goes to `main` in the same push shares one release per list. If the newest release on a list is committed but not on `origin/main` yet, add your notes to it instead of starting another.
+
 **Sections**, always in this order; leave one empty (`[]`) if there's nothing for it:
 
 1. `features` (New features): something the app couldn't do before. A major feature goes here once, in the release that introduces it.

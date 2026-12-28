@@ -56,6 +56,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   SUGGESTION#<id>   a suggestion-box entry (also few enough to scan)
 //   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
+//   RELEASES#REACTIONS#<league|ss>  reactions to release notes: `by_<manager>` = note → reaction, one attribute each
 //   BETA#STATE        the Yahoo-replacement beta's league state (JSON in `state`, without its box scores) and a `version`
 //                     for safe saves; `boxRevs` = week → fingerprint of that week's box scores item
 //   BETA#BOXES#<week> one finished week's box scores (JSON in `boxes`, and its `rev`), apart so the state stays small
@@ -245,6 +246,29 @@ export function createDynamoStore(
 
     async setSuperlativesRevealed(revealed) {
       await client.send(new PutCommand({ TableName: table, Item: { pk: "CONFIG#superlatives", revealed } }));
+    },
+
+    async getReleaseReactions(site) {
+      const { Item } = await client.send(
+        new GetCommand({ TableName: table, Key: { pk: `RELEASES#REACTIONS#${site}` } }),
+      );
+      const out: Record<string, Record<string, string>> = {};
+      for (const [k, v] of Object.entries(Item ?? {}))
+        if (k.startsWith("by_") && v && typeof v === "object") out[k.slice(3)] = v as Record<string, string>;
+      return out;
+    },
+
+    async putReleaseReactions(site, manager, notes) {
+      // His own attribute only, so someone else's reaction saved at the same moment stays.
+      await client.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: { pk: `RELEASES#REACTIONS#${site}` },
+          UpdateExpression: "SET #m = :n",
+          ExpressionAttributeNames: { "#m": `by_${manager}` },
+          ExpressionAttributeValues: { ":n": notes },
+        }),
+      );
     },
 
     getBeta: () => getLeague("BETA"),

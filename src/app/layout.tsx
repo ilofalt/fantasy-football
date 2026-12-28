@@ -5,6 +5,7 @@ import AuthProvider from "@/components/AuthProvider";
 import PrefsProvider from "@/components/PrefsProvider";
 import PasswordReset from "@/components/PasswordReset";
 import InstallPrompt from "@/components/InstallPrompt";
+import MomentFx from "@/components/MomentFx";
 import NotificationSound from "@/components/NotificationSound";
 import ThemeRegistry from "@/components/ThemeRegistry";
 import RecapProvider from "@/components/WeeklyRecap";
@@ -80,6 +81,7 @@ export default function RootLayout({
             <InstallPrompt />
             <PasswordReset />
             <NotificationSound />
+            <MomentFx />
           </AuthProvider>
         </ThemeRegistry>
       </body>

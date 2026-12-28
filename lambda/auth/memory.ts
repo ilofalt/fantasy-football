@@ -19,6 +19,7 @@ export interface MemoryData {
   suggestions: Record<string, Suggestion>;
   ballots: Record<string, Picks>;
   superlativesRevealed?: boolean;
+  releaseReactions?: Record<string, Record<string, Record<string, string>>>;
   beta?: { state: BetaState; version: number };
   second?: { state: BetaState; version: number };
   secondChat?: { messages: ChatMessage[]; version: number };
@@ -125,6 +126,13 @@ export function createMemoryStore(
     },
     async setSuperlativesRevealed(revealed) {
       data.superlativesRevealed = revealed;
+      changed();
+    },
+    async getReleaseReactions(site) {
+      return JSON.parse(JSON.stringify(data.releaseReactions?.[site] ?? {}));
+    },
+    async putReleaseReactions(site, manager, notes) {
+      ((data.releaseReactions ??= {})[site] ??= {})[manager] = { ...notes };
       changed();
     },
     async getBeta() {

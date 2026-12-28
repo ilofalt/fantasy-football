@@ -1,0 +1,529 @@
+import { hashOf } from "./roasts";
+
+// The roast at the end of the notifications that aren't touchdowns, mistakes or results (moments.ts): trades,
+// waivers, a starter ruled Out, a game decided early, the title game, the
+// Toilet Bowl, the week's best and worst scores, and a bye. Each line is about one manager, named below; "_"
+// is for anyone else. Same material as the other roasts, rotated (see the roast-material notes): no line
+// about anyone's race or ethnicity.
+
+export type Moment =
+  /** A trade offer came in: about the manager who sent it. */
+  | "tradeOffer"
+  /** A trade was accepted: about the manager who said yes. */
+  | "tradeAccepted"
+  /** His offer was turned down: about him. */
+  | "declined"
+  /** The commissioner vetoed his trade: about him. */
+  | "veto"
+  | "waiverWon"
+  | "waiverLost"
+  /** One of his starters was ruled Out. */
+  | "out"
+  /** His game is decided and he won it: about the manager he beat. */
+  | "clinched"
+  /** His game is decided and he lost it. */
+  | "dead"
+  | "champ"
+  | "toilet"
+  /** The week's top score. */
+  | "high"
+  /** The week's lowest score. */
+  | "low"
+  | "bye";
+
+type Lines = Record<string, string[]>;
+
+const LINES: Record<Moment, Lines> = {
+  tradeOffer: {
+    Matthew: [
+      "Matthew's offering. He's never committed to anything this fast.",
+      "Matthew wants to make a deal. Check what's thick about it.",
+    ],
+    Ethan: [
+      "Ethan sent an offer. Probably wants your chips too.",
+      "Ethan's offering. Underwhelming, like his last PR.",
+    ],
+    Andrew: [
+      "Andrew's offer. He's gambling, so you're the house.",
+      "Andrew's pushing chips across the table. Count them.",
+    ],
+    Nicholas: [
+      "It's from Nick, so it's probably atrocious.",
+      "Nick's offer. The chatbot wrote it and nobody proofread it.",
+      "Nick made an offer. Brace yourself.",
+    ],
+    Isaiah: [
+      "The commissioner's offering. He had time, he doesn't work.",
+      "Isaiah wants to deal. He built a whole site for this moment.",
+    ],
+    Raymond: ["Ray made an offer. Answer fast, he's leaving early.", "An offer from Ray. Paper tiger, paper deal."],
+    Noah: ["Noah's offering. Says it's for the dynasty.", "Noah wants to trade. Ask Zachary first, he knows."],
+    Zachary: [
+      "Officer Zachary's offering. Anything you say can be used against you.",
+      "Zachary wants to deal. Noah already said no.",
+    ],
+    Daniel: ["Danny's offering. Comes with a peptide, no extra charge.", "Danny's selling. Read the label."],
+    Chris: [
+      "The visionary GM has an offer. Brace for the complaining if you say no.",
+      "Chris is offering. Allegedly he's at work right now.",
+    ],
+    Jonathan: ["Jon's offering. All PPR, nothing else.", "Jon wants a deal. Hopefully he's dressed for it."],
+    lanny: ["lanny's offering. Check it's not a binder of Pokémon cards.", "lanny made an offer between vape hits."],
+    _: ["Read the fine print.", "Somebody wants a deal."],
+  },
+  tradeAccepted: {
+    Matthew: [
+      "Matthew said yes faster than he's said yes to anything. Except a thick one.",
+      "Matthew committed. To a trade. That's a first.",
+    ],
+    Ethan: ["Ethan accepted. He'll post it on IG like a 135 bench.", "Ethan took the deal. He'll want chips next."],
+    Andrew: ["Andrew accepted. He'd bet on anything, so this proves nothing.", "Andrew hit accept like a slot pull."],
+    Nicholas: [
+      "Nick accepted one for once. Usually he's the one sending the atrocious ones.",
+      "Nick said yes. The chatbot must have signed off.",
+    ],
+    Isaiah: ["Isaiah accepted. He's got all day to read trades: no job.", "Isaiah said yes between site updates."],
+    Raymond: ["Ray accepted and left early, as usual.", "Ray signed it and ran off. He runs now."],
+    Noah: ["Noah accepted. A dynasty move, he says.", "Noah said yes. Check he cleared it with Zach."],
+    Zachary: ["Officer Zachary approved it. No ticket this time.", "Zach accepted. Noah's hearing about this at dinner."],
+    Daniel: ["Danny accepted. Hope you didn't pay in peptides.", "Daniel said yes. Peptide-fueled decision making."],
+    lanny: ["lanny accepted between vape hits.", "lanny took it. Beats another Pokémon card."],
+    Chris: ["Chris accepted. He'll complain about it by Tuesday.", "The visionary GM has spoken: deal."],
+    Jonathan: ["Jon accepted. Hopefully he's fully dressed for the handshake.", "Jon said yes. Now go work on that bench."],
+    _: ["Deal done.", "Shake on it."],
+  },
+  declined: {
+    Matthew: [
+      "Rejected again, Matthew. You know the feeling.",
+      "Turned down. Get used to it, Matt.",
+      "No deal. Matthew strikes out again.",
+    ],
+    Ethan: [
+      "Turned down. Like the bar you failed to lock out.",
+      "Rejected, Ethan. Post it on IG, nobody will care there either.",
+      "No deal. Go ask someone for chips instead.",
+    ],
+    Andrew: ["The house said no, Andrew.", "Bad beat, Andrew.", "Rejected. Andrew's used to losing money and offers."],
+    Nicholas: [
+      "Shocking: nobody wanted Nick's offer.",
+      "Rejected. The chatbot is reconsidering its life.",
+      "No deal, Nick. Try making a good one some time.",
+    ],
+    Isaiah: [
+      "Rejected. The commissioner can't build his way out of that.",
+      "Turned down. More time to code, Isaiah, you've got plenty.",
+      "No deal. Unemployed and unwanted.",
+    ],
+    Raymond: [
+      "Rejected, Ray. Go for a run about it.",
+      "No deal. Fuck Ray.",
+      "Turned down. You were leaving early anyway.",
+    ],
+    Noah: [
+      "Rejected. The dynasty takes another hit.",
+      "No deal, Noah. Zachary's laughing.",
+      "Turned down. Rebuild continues.",
+    ],
+    Zachary: [
+      "Request denied, officer.",
+      "Rejected, Zachary. Noah heard about it already.",
+      "No deal. Go write somebody a ticket.",
+    ],
+    Daniel: [
+      "No sale, Danny.",
+      "Rejected. Nobody's buying today, Danny.",
+      "Turned down. Should've thrown in a free vial.",
+    ],
+    Chris: [
+      "Turned down. The complaining starts now.",
+      "Rejected, Chris. Too visionary for them.",
+      "No deal. Chris is drafting a strongly worded message.",
+    ],
+    Jonathan: [
+      "Rejected, Jon. Cover yourself.",
+      "No deal. Your bench stays as weak as your bench press.",
+      "Turned down. Too old for this, Jon.",
+    ],
+    lanny: [
+      "Rejected. Worth less than a common card.",
+      "No deal, lanny. Take a hit and move on.",
+      "Turned down. Go reorganize your binder.",
+    ],
+    _: ["Rejected.", "No deal."],
+  },
+  veto: {
+    Matthew: [
+      "The commissioner stepped in, Matthew. Not the first time someone's stopped you.",
+      "Vetoed. Matthew can't close anything.",
+    ],
+    Ethan: ["Vetoed. Spotter took the bar away, Ethan.", "Blocked. Your trade got as far as your squat."],
+    Andrew: ["The house cancelled your bet, Andrew.", "Vetoed. Andrew's been cut off."],
+    Nicholas: ["Vetoed. Even the commissioner can't watch Nick do this.", "Blocked. The chatbot needs a supervisor."],
+    Isaiah: [
+      "The commissioner vetoed the commissioner. Who's running this thing?",
+      "Vetoed. Isaiah has the time to appeal.",
+    ],
+    Raymond: ["Vetoed. Ray's already gone home anyway.", "Blocked. Fuck Ray, officially."],
+    Noah: ["Vetoed. The dynasty's under investigation.", "Blocked, Noah. Zachary's a cop, ask him how that works."],
+    Zachary: ["Vetoed. The cop just got arrested.", "Blocked, officer. Internal affairs is on it."],
+    Daniel: ["Vetoed. The FDA got involved, Danny.", "Blocked. Not approved for sale."],
+    Chris: [
+      "Vetoed. Go ahead, Chris, complain. You were going to anyway.",
+      "Blocked. A visionary, ahead of what the league allows.",
+    ],
+    Jonathan: ["Vetoed. That trade was indecent, Jon.", "Blocked. Too exposed, even for you."],
+    lanny: ["Vetoed. That card's a fake, lanny.", "Blocked. The trade got graded a 1."],
+    _: ["Vetoed.", "The commissioner said no."],
+  },
+  waiverWon: {
+    Matthew: [
+      "Matthew finally landed one.",
+      "Got him. Now commit, Matthew.",
+      "Matthew's going home with someone for once.",
+    ],
+    Ethan: [
+      "Paid with your own money for once, Ethan.",
+      "Got him. Post it on IG.",
+      "Ethan added weight. To the roster, not the bar.",
+    ],
+    Andrew: [
+      "Andrew hit. Don't put it all back on the table.",
+      "Got him. The house lost one.",
+      "Andrew won a bet. Mark the calendar.",
+    ],
+    Nicholas: [
+      "Got him, Nick. Didn't even have to trade for him.",
+      "The chatbot got one right.",
+      "Nick added a player. Still doesn't lift.",
+    ],
+    Isaiah: [
+      "Got him. Isaiah had all day to put in that claim.",
+      "The commissioner wins one. Suspicious.",
+      "Isaiah added a player. Still under 200 pounds.",
+    ],
+    Raymond: [
+      "Got him, Ray. Don't leave early with him.",
+      "Ray got one. Run a victory lap, you run now.",
+      "Ray added a player. He'll be gone by halftime.",
+    ],
+    Noah: ["Got him. Another long-term asset.", "Noah adds to the dynasty.", "Got him. Zachary wanted him, probably."],
+    Zachary: ["Got him. Taken into custody.", "Officer Zachary made an arrest.", "Got him, Zachary. Noah's jealous."],
+    Daniel: ["Got him. Results may vary.", "Danny closed a sale.", "Got him. Feed him the peptides."],
+    Chris: [
+      "Got him. Truly visionary, Chris.",
+      "Chris added a player. He'll complain about him by Sunday.",
+      "A masterstroke. Allegedly.",
+    ],
+    Jonathan: [
+      "Got him, Jon. Hopefully he catches passes.",
+      "Jon added depth. Unlike his bench press.",
+      "Got him. Now put some clothes on.",
+    ],
+    lanny: ["Pulled a rare one, lanny.", "Got him. Into the binder.", "lanny caught one."],
+    _: ["Got him.", "Claim won."],
+  },
+  waiverLost: {
+    Matthew: [
+      "Somebody else got him. Story of Matthew's life.",
+      "Didn't get him. Matthew stays single.",
+      "Outbid, Matthew. Again.",
+    ],
+    Ethan: [
+      "Didn't get him. Should've borrowed someone else's money.",
+      "Missed, Ethan. Failed the lift.",
+      "Outbid. Ethan's going to ask for a loan.",
+    ],
+    Andrew: ["Bad beat, Andrew.", "Didn't hit. The house always wins.", "Outbid. Andrew's used to losing."],
+    Nicholas: [
+      "Didn't get him. The chatbot bid wrong.",
+      "Outbid, Nick. Try a trade offer, those go great.",
+      "Missed. Nick's arms are too weak to reach.",
+    ],
+    Isaiah: [
+      "Didn't get him. All that free time, wasted.",
+      "Outbid, Isaiah. Go add a feature about it.",
+      "Missed. The commissioner can't fix this one.",
+    ],
+    Raymond: ["Didn't get him, Ray. Left early, probably.", "Outbid. Fuck Ray.", "Missed. Go for a run, Ray."],
+    Noah: ["Didn't get him. The dynasty waits.", "Outbid, Noah. Zachary noticed.", "Missed. Another rebuild year."],
+    Zachary: [
+      "The suspect got away, officer.",
+      "Didn't get him. Noah's laughing.",
+      "Outbid, Zachary. No warrant for that.",
+    ],
+    Daniel: ["No sale, Danny.", "Didn't get him. Nobody's buying.", "Outbid. Try a stronger peptide."],
+    Chris: [
+      "Didn't get him. Chris has a complaint ready.",
+      "Outbid, Chris. Too visionary for the waiver wire.",
+      "Missed. Allegedly you bid.",
+    ],
+    Jonathan: [
+      "Didn't get him, Jon. Too slow, too old.",
+      "Outbid. Like your bench, nothing there.",
+      "Missed. Pull your pants up and try again.",
+    ],
+    lanny: ["Didn't pull him, lanny.", "Outbid. Back to the vape.", "Missed. Bulk bin."],
+    _: ["Didn't get him.", "Claim lost."],
+  },
+  out: {
+    Matthew: [
+      "Matthew's guy can't go. Matthew's used to people leaving.",
+      "Out. Matthew needs a new one, he always does.",
+      "Out. Commitment issues all the way down.",
+    ],
+    Ethan: [
+      "Out. Pulled something trying Ethan's program.",
+      "He's out, Ethan. Probably tried to max out.",
+      "Out. Go find a sub, with your own money.",
+    ],
+    Andrew: [
+      "Out. Andrew had money on him, too.",
+      "He's out. Bad beat, Andrew.",
+      "Out. Autopilot didn't see that coming.",
+    ],
+    Nicholas: [
+      "He's out, Nick. The chatbot needs a new answer.",
+      "Out. Don't trade for his replacement, nobody will accept.",
+      "Out. Like Nick at the gym.",
+    ],
+    Isaiah: [
+      "He's out. Isaiah has all day to find a replacement.",
+      "Out. Go fix it, commissioner, you're not busy.",
+      "Out. Should've been setting lineups instead of building this.",
+    ],
+    Raymond: ["He's out. Even he left early, Ray.", "Out. Ray's guy took up running too.", "Out. Fuck Ray's luck."],
+    Noah: [
+      "He's out. Long-term thinking, Noah.",
+      "Out. The dynasty's in the trainer's room.",
+      "Out. Zachary is thrilled.",
+    ],
+    Zachary: ["He's out, officer. Call it in.", "Out. Noah's not sending flowers.", "Out. Man down, Zachary."],
+    Daniel: [
+      "He's out. Should've sold him the healing peptide, Danny.",
+      "Out. No supplement for that.",
+      "Out. Side effects include missing games.",
+    ],
+    Chris: [
+      "He's out. Chris will have plenty to complain about now.",
+      "Out. A visionary plan with one fewer player.",
+      "Out. Work through it, Chris. Allegedly you do that.",
+    ],
+    Jonathan: [
+      "He's out. Too old for flag football too, Jon?",
+      "Out. Ice it, Jon knows how.",
+      "Out. He'll be fine, he's not as old as Jon.",
+    ],
+    lanny: ["He's out. Card's damaged, lanny.", "Out. Pull another pack.", "Out. Vape through it, lanny."],
+    _: ["Find a replacement.", "Next man up."],
+  },
+  clinched: {
+    Matthew: ["Matthew's done. Couldn't finish, as usual.", "Matthew's out of players and out of chances."],
+    Ethan: ["Ethan's out of players. Rack the weights.", "Ethan failed the lift. Re-rack."],
+    Andrew: ["Andrew's out of chips.", "The house wins. Andrew lost."],
+    Nicholas: ["Nick's done. The chatbot's still calculating.", "Nick's out of players. Not out of bad offers."],
+    Isaiah: ["Isaiah's done. Back to coding.", "The commissioner's out of players."],
+    Raymond: ["Ray already left. His players did too.", "Fuck Ray. Game over."],
+    Noah: ["Noah's done. Wait till next year, dynasty guy.", "Noah's out of players. Zachary's laughing."],
+    Zachary: ["Case closed on Zachary.", "Zachary's done. Noah's thrilled."],
+    Daniel: ["Danny's out of players and out of product.", "Danny's done. No refunds."],
+    Chris: ["Chris is done. Here comes the complaining.", "Visionary. Finished."],
+    Jonathan: ["Jon's done. Get some ice.", "Jon's out of players. Hopefully not out of pants."],
+    lanny: ["lanny's done. Gotta lose 'em all.", "lanny's out of players. Card's worthless."],
+    _: ["They're out of players.", "They're done."],
+  },
+  dead: {
+    Matthew: [
+      "It's over, Matthew. Like every relationship.",
+      "Done. Matthew went home alone again.",
+      "Mathematically dead. Matthew's dating life too.",
+    ],
+    Ethan: [
+      "It's over, Ethan. Failed the rep.",
+      "Dead. Ask a friend for some points.",
+      "Over. Post it on IG, nobody will see.",
+    ],
+    Andrew: ["Busted, Andrew.", "It's over. Andrew's tapped out.", "Dead. The house wins."],
+    Nicholas: [
+      "It's over, Nick. Ask the chatbot why.",
+      "Dead. Send a trade offer to the scoreboard.",
+      "Over. Nobody's helping you, nobody even lifts with you.",
+    ],
+    Isaiah: [
+      "It's over. Go build something, Isaiah.",
+      "Dead. The commissioner's out of options and a job.",
+      "Over. Should've set a lineup.",
+    ],
+    Raymond: ["It's over. Ray was gone by halftime anyway.", "Dead. Go for a run.", "Over. Fuck Ray."],
+    Noah: [
+      "It's over. There's always next year, dynasty guy.",
+      "Dead. Zachary's going to bring it up at dinner.",
+      "Over. Rebuild starts now.",
+    ],
+    Zachary: ["It's over, officer. Hands where we can see them.", "Dead. Noah heard.", "Over. Case closed."],
+    Daniel: [
+      "It's over, Danny. No peptide for that.",
+      "Dead. Out of points, out of product.",
+      "Over. Results did vary.",
+    ],
+    Chris: ["It's over. Start writing the complaint, Chris.", "Dead. Truly visionary.", "Over. Allegedly you tried."],
+    Jonathan: ["It's over, Jon. Too old.", "Dead. Cover yourself.", "Over. Go deadlift about it."],
+    lanny: ["It's over, lanny. Team Rocket's blasting off again.", "Dead. Take a long hit.", "Over. Bulk bin."],
+    _: ["It's over.", "Nothing left to play for."],
+  },
+  champ: {
+    Matthew: [
+      "Matthew finally committed to something.",
+      "Matthew's champion. Maybe now someone settles down with him.",
+    ],
+    Ethan: [
+      "Ethan's champion. Biggest thing he's ever lifted.",
+      "Champion. Ethan's paying for chips with his own money tonight. Probably not.",
+    ],
+    Andrew: ["Andrew finally hit. Don't take it to the casino.", "Champion. The house finally lost."],
+    Nicholas: ["Nick's champion. Somebody check the chatbot's math.", "Champion, and he never made a good trade."],
+    Isaiah: ["The commissioner is champion. Totally fair.", "Champion. No job, but a trophy."],
+    Raymond: [
+      "Ray's champion. Stayed till the end for once.",
+      "Champion. Ray didn't leave early. Somebody write it down.",
+    ],
+    Noah: ["Noah's champion. The dynasty begins.", "Champion. Zachary's never hearing the end of it."],
+    Zachary: ["Zachary's champion. Officer of the year.", "Champion. Noah has to watch."],
+    Daniel: ["Danny's champion. Test him.", "Champion. The peptides worked."],
+    Chris: [
+      "Chris is champion. Truly visionary. Nothing to complain about.",
+      "Champion. He'll still find something to complain about.",
+    ],
+    Jonathan: ["Jon's champion. Still can't bench.", "Champion. Don't flash anyone at the parade."],
+    lanny: ["lanny's champion. Rarest card in the binder.", "Champion. Celebrate responsibly with the vape."],
+    _: ["Champion.", "Nobody did it better."],
+  },
+  toilet: {
+    Matthew: [
+      "Matthew's last. Like his place in line for a girlfriend.",
+      "Flushed. Matthew's the toilet bowl champion.",
+      "Last place. Matthew can't find a woman or a win.",
+    ],
+    Ethan: [
+      "Last place. Nobody's giving Ethan chips now.",
+      "Flushed. Ethan's weakest lift yet.",
+      "Ethan's last. Post that on IG.",
+    ],
+    Andrew: [
+      "Andrew's last. Bet it all and lost it all.",
+      "Flushed. The house took everything.",
+      "Last place. Andrew's broke.",
+    ],
+    Nicholas: [
+      "Nick's last. Not even the chatbot wanted this.",
+      "Flushed. Make a trade offer to get out of it.",
+      "Last place. Nick doesn't lift or win.",
+    ],
+    Isaiah: [
+      "The commissioner's last. Built a site, lost a league.",
+      "Flushed. Isaiah has plenty of time to think about it.",
+      "Last place. Under 200 pounds, under everyone.",
+    ],
+    Raymond: ["Ray's last. Left early all season.", "Flushed. Run home, Ray.", "Last place. Fuck Ray."],
+    Noah: [
+      "Noah's last. Some dynasty.",
+      "Flushed. Zachary's never letting it go.",
+      "Last place. Rebuild starts in the toilet.",
+    ],
+    Zachary: ["Zachary's last. Arrest yourself.", "Flushed. Noah's printing shirts.", "Last place, officer."],
+    Daniel: ["Danny's last. Product recall.", "Flushed. No peptide fixes this.", "Last place. Results varied."],
+    Chris: [
+      "Chris is last. Now he has a real reason to complain.",
+      "Flushed. Visionary, from the bottom.",
+      "Last place. Allegedly.",
+    ],
+    Jonathan: [
+      "Jon's last. Too old for this.",
+      "Flushed. Jon exposed, one more time.",
+      "Last place. All deadlift, no bench, no wins.",
+    ],
+    lanny: ["lanny's last. Worthless card.", "Flushed. Into the bulk bin.", "Last place. Vape it away, lanny."],
+    _: ["Flushed.", "Last place."],
+  },
+  high: {
+    Matthew: ["Top score of the week. Matthew went big.", "Nobody scored more. Matthew likes it big."],
+    Ethan: ["Top score. Heaviest thing Ethan's ever put up.", "Best of the week. Finally a PR worth posting."],
+    Andrew: ["Top score. Andrew hit the jackpot.", "Best of the week. Cash out, Andrew."],
+    Nicholas: ["Top score. The chatbot's taking credit.", "Best of the week. Don't trade anyone now, Nick."],
+    Isaiah: ["Top score. The commissioner's suspicious.", "Best of the week. Isaiah has time to check the math."],
+    Raymond: ["Top score. Ray stayed for the whole thing.", "Best of the week. Ray's taking a victory run."],
+    Noah: ["Top score. Dynasty mode.", "Best of the week. Zachary didn't."],
+    Zachary: ["Top score. Officer of the week.", "Best of the week. Noah didn't."],
+    Daniel: ["Top score. Test him, he's on something.", "Best of the week. Danny's selling whatever did that."],
+    Chris: ["Top score. Visionary, for real this time.", "Best of the week. Nothing to complain about, Chris. Try."],
+    Jonathan: ["Top score. PPR merchant strikes again.", "Best of the week. Jon showed everything."],
+    lanny: ["Top score. Holo rare, lanny.", "Best of the week. lanny pulled a chase card."],
+    _: ["Top score of the week.", "Nobody did better."],
+  },
+  low: {
+    Matthew: [
+      "Lowest score of the week, Matthew. Nobody wanted that either.",
+      "Worst of the week. Matthew went home alone.",
+      "Bottom of the week. Matthew's specialty.",
+    ],
+    Ethan: [
+      "Lowest score of the week. Lighter than Ethan's bench.",
+      "Worst of the week. Don't post that, Ethan.",
+      "Bottom. Ethan's begging for points now.",
+    ],
+    Andrew: [
+      "Lowest score. Andrew lost it all at the table.",
+      "Worst of the week. Bad beat.",
+      "Bottom. Autopilot crashed.",
+    ],
+    Nicholas: [
+      "Lowest score. The chatbot's resigning.",
+      "Worst of the week. Even Nick's trade offers score more.",
+      "Bottom. Nick didn't lift a finger.",
+    ],
+    Isaiah: [
+      "Lowest score. Isaiah was busy coding.",
+      "Worst of the week. The commissioner's under 200, and under 100.",
+      "Bottom. Get a job, or a lineup.",
+    ],
+    Raymond: ["Lowest score. Ray left early.", "Worst of the week. Fuck Ray.", "Bottom. Ray's lineup went for a run."],
+    Noah: ["Lowest score. Some dynasty.", "Worst of the week. Zachary's screenshotting it.", "Bottom. Rebuild, Noah."],
+    Zachary: [
+      "Lowest score. Officer down.",
+      "Worst of the week. Noah's screenshotting it.",
+      "Bottom. Write yourself a ticket.",
+    ],
+    Daniel: ["Lowest score. Product failed, Danny.", "Worst of the week. No refunds.", "Bottom. Side effects."],
+    Chris: [
+      "Lowest score. Chris has complaints, for once with cause.",
+      "Worst of the week. Visionary.",
+      "Bottom. Allegedly, a lineup.",
+    ],
+    Jonathan: ["Lowest score. Too old, Jon.", "Worst of the week. Indecent.", "Bottom. Skipped bench and lineup day."],
+    lanny: ["Lowest score. Bulk bin, lanny.", "Worst of the week. Card's creased.", "Bottom. Take a hit."],
+    _: ["Lowest score of the week.", "Nobody did worse."],
+  },
+  bye: {
+    Matthew: ["A week off. Matthew still went home alone.", "No game, Matthew. Nobody to lose to."],
+    Ethan: ["A rest week. Ethan's posting it anyway.", "Deload week, Ethan."],
+    Andrew: ["Off week. Andrew went to the casino.", "No game. No bet, Andrew."],
+    Nicholas: ["Off week. The chatbot set the lineup anyway.", "No game, Nick. No offers either, please."],
+    Isaiah: ["Off week. Like every week for Isaiah.", "No game. Isaiah's used to days off."],
+    Raymond: ["Off week. Ray left before it started.", "No game. Ray went for a run."],
+    Noah: ["Off week. Dynasty building.", "No game, Noah. Zachary's jealous."],
+    Zachary: ["Off duty, officer.", "No game, Zachary. Noah's jealous."],
+    Daniel: ["Off week. Danny's restocking.", "No game. Danny's selling."],
+    Chris: ["Off week. Chris will complain about it.", "No game. Allegedly at work."],
+    Jonathan: ["Off week. Rest the knee, Jon.", "No game. Keep your clothes on."],
+    lanny: ["Off week. Sort the binder, lanny.", "No game. Vape break."],
+    _: ["Enjoy the week off.", "No game this week."],
+  },
+};
+
+/** One line about `manager` for `moment`, picked by `seed`, so the same moment always gets the same one. */
+export function momentRoast(moment: Moment, manager: string, seed: string): string {
+  const lines = LINES[moment][manager] ?? LINES[moment]._;
+  return lines[hashOf(`${moment}|${seed}`) % lines.length];
+}
+
+/** For the tests: every moment's lines. */
+export const MOMENT_ROASTS = { moments: LINES };

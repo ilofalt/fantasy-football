@@ -3,6 +3,7 @@ import type { ActionEntry } from "./actions";
 import type { ChatMessage, ChatTargetInput } from "./chat";
 import type { Highlight } from "./highlights";
 import type { WeatherFile } from "./weather";
+import type { ReleaseReactions } from "@/lib/releaseReactions";
 import type { BetaPlayer, BetaSeed, BetaView } from "./types";
 
 /** Which league: the beta's, or Second Season's own (/api/ss). Injuries, stats and news are shared. */
@@ -276,5 +277,36 @@ async function loadLog(api: Api, what: "actions" | "changes"): Promise<ActionEnt
     return res.ok ? ((await res.json()) as { entries: ActionEntry[] }).entries : null;
   } catch {
     return null;
+  }
+}
+
+/** Everyone's reactions to the release notes (note → manager → reaction), or null if they couldn't be loaded. */
+export async function loadReleaseReactions(api: Api = "beta"): Promise<ReleaseReactions | null> {
+  try {
+    const res = await fetch(`/api/${api}/releases/reactions`, { credentials: "same-origin", cache: "no-store" });
+    return res.ok ? ((await res.json()) as { reactions: ReleaseReactions }).reactions : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Adds yours to a note, swaps it, or takes it back. Everyone's after it, or what went wrong. */
+export async function reactToRelease(
+  note: string,
+  reaction: string,
+  api: Api = "beta",
+): Promise<{ reactions: ReleaseReactions; error?: undefined } | { reactions?: undefined; error: string }> {
+  try {
+    const res = await fetch(`/api/${api}/releases/react`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ note, reaction }),
+    });
+    const data = await res.json();
+    if (!res.ok) return { error: typeof data?.error === "string" ? data.error : "That didn't save. Try again." };
+    return { reactions: data.reactions as ReleaseReactions };
+  } catch {
+    return { error: "That didn't save. Try again." };
   }
 }
