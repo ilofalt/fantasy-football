@@ -11,7 +11,7 @@ export interface ReleaseNote {
 }
 
 export interface Release {
-  /** "1.0", "1.0.1", "1.1"… */
+  /** "1.0.0", "1.0.1", "1.1.0"… */
   version: string;
   /** The day it went live, YYYY-MM-DD. */
   date: string;
@@ -25,6 +25,18 @@ export interface Release {
 
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
+  {
+    version: "1.1.0",
+    date: "2026-12-28",
+    features: [],
+    changes: [
+      {
+        title: "Release notes pop-up",
+        text: "You can now click through every release you missed, one at a time. If you open the app from a notification, the pop-up stays out of your way and leaves a small note to tap.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.0.1",
     date: "2026-12-28",
@@ -44,7 +56,7 @@ export const leagueReleases: readonly Release[] = [
     ],
   },
   {
-    version: "1.0",
+    version: "1.0.0",
     date: "2026-12-28",
     features: [
       {
@@ -65,6 +77,18 @@ export const leagueReleases: readonly Release[] = [
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
   {
+    version: "1.1.0",
+    date: "2026-12-28",
+    features: [],
+    changes: [
+      {
+        title: "Release notes pop-up",
+        text: "You can now click through every release you missed, one at a time. If you open the app from a notification, the pop-up stays out of your way and leaves a small note to tap.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.0.1",
     date: "2026-12-28",
     features: [],
@@ -81,7 +105,7 @@ export const secondReleases: readonly Release[] = [
     ],
   },
   {
-    version: "1.0",
+    version: "1.0.0",
     date: "2026-12-28",
     features: [
       {

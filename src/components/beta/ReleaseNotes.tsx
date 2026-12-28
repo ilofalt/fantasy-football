@@ -1,13 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
+import Portal from "@mui/material/Portal";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
@@ -26,89 +29,219 @@ import { Section } from "./ui";
 
 const NONE: readonly Release[] = [];
 
-const ReleaseContext = createContext<{ unseen: readonly Release[]; waiting: boolean; close: () => void }>({
+interface ReleaseValue {
+  /** What he missed, newest first. */
+  unseen: readonly Release[];
+  /** The pop-up is up or on its way: whatever else opens by itself waits. */
+  waiting: boolean;
+  /** He came for something else, so there's a small note to tap instead of the pop-up. */
+  quiet: boolean;
+  /** The pop-up was opened from the note, over whatever he came for. */
+  over: boolean;
+  open: () => void;
+  close: () => void;
+  /** Puts the note away until his next visit. */
+  later: () => void;
+}
+const ReleaseContext = createContext<ReleaseValue>({
   unseen: NONE,
   waiting: false,
+  quiet: false,
+  over: false,
+  open: () => {},
   close: () => {},
+  later: () => {},
 });
 
 /** Whether something that opens by itself should wait: the pop-up is up or on its way. */
 export const useReleaseWaiting = () => useContext(ReleaseContext).waiting;
 
-/** Here from a link to one thing (a touchdown alert, a matchup, a recap): that comes first, the notes next visit. */
-const cameForSomething = () =>
-  typeof window !== "undefined" &&
-  (!!parseHash(window.location.hash).anchor || new URLSearchParams(window.location.search).has("recap"));
+const FROM = "from";
+/** Here from a notification (public/sw.js marks its links), or a link to one thing: a matchup, a story, a recap. */
+const cameForSomething = () => {
+  if (typeof window === "undefined") return false;
+  const search = new URLSearchParams(window.location.search);
+  return search.get(FROM) === "notification" || search.has("recap") || !!parseHash(window.location.hash).anchor;
+};
 
 export default function ReleaseNotesProvider({ children }: { children: ReactNode }) {
   const { me, second } = useBeta();
   const { prefs, loaded, save } = usePrefs();
-  const [skip] = useState(cameForSomething);
+  const [came] = useState(cameForSomething);
+  const [opened, setOpened] = useState(false);
+  const quiet = came && !opened;
   const [closed, setClosed] = useState(false);
   const releases = second ? secondReleases : leagueReleases;
   const site = second ? "ss" : "league";
   const seen = prefs.releaseSeen?.[site];
-  const greet = !!me && !skip && !closed;
+  const greet = !!me && !closed;
+
+  // The notification's mark has done its job: off the address, so a reload or a copied link doesn't carry it.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(FROM)) return;
+    url.searchParams.delete(FROM);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, []);
+
   const unseen = useMemo(
     () => (greet && loaded ? unseenReleases(releases, seen) : NONE),
     [greet, loaded, releases, seen],
   );
+  const later = useCallback(() => setClosed(true), []);
+  const open = useCallback(() => setOpened(true), []);
   const close = useCallback(() => {
     setClosed(true);
     save({ releaseSeen: { [site]: versionNumber(releases[0].version) } });
   }, [save, site, releases]);
   const value = useMemo(
-    () => ({ unseen, waiting: greet && (!loaded || unseen.length > 0), close }),
-    [unseen, greet, loaded, close],
+    () => ({
+      unseen,
+      quiet,
+      over: opened,
+      waiting: greet && !quiet && (!loaded || unseen.length > 0),
+      open,
+      close,
+      later,
+    }),
+    [unseen, quiet, opened, greet, loaded, open, close, later],
   );
   return <ReleaseContext.Provider value={value}>{children}</ReleaseContext.Provider>;
 }
 
-/** The pop-up. It waits for the weekly recap to be closed; `children` (the next thing that asks) wait for it. */
+/** The note in the corner for someone who came for something else: tap it for the pop-up. */
+function QuietNote() {
+  const { unseen, open, later } = useContext(ReleaseContext);
+  const { second } = useBeta();
+  const { isOpen: recapOpen } = useRecap();
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    // Once what he came for is open: a window hides what was there before it from screen readers.
+    const timer = setTimeout(() => setDue(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!due || recapOpen) return null;
+  return (
+    <Portal>
+      <Paper
+        elevation={6}
+        role="region"
+        aria-label="Release notes"
+        sx={{
+          position: "fixed",
+          left: { xs: 12, sm: "auto" },
+          right: 12,
+          // Above the bottom tab bar on phones.
+          bottom: {
+            xs: "calc(72px + max(env(safe-area-inset-bottom), 10px))",
+            sm: "calc(12px + env(safe-area-inset-bottom))",
+          },
+          zIndex: (theme) => theme.zIndex.snackbar,
+          "[data-keyboard] &": { display: "none" },
+          display: "flex",
+          alignItems: "center",
+          borderRadius: 3,
+          borderLeft: 4,
+          borderColor: "primary.main",
+          overflow: "hidden",
+        }}
+      >
+        <ButtonBase onClick={open} sx={{ flex: 1, justifyContent: "flex-start", textAlign: "left", px: 2, py: 1.25 }}>
+          <span>
+            <Typography component="span" sx={{ display: "block", fontWeight: 700, fontSize: "0.95rem" }}>
+              See what&apos;s new
+            </Typography>
+            <Typography component="span" variant="body2" color="textSecondary">
+              {unseen.length > 1 ? `${unseen.length} releases you missed` : versionName(unseen[0], second)}
+            </Typography>
+          </span>
+        </ButtonBase>
+        <IconButton aria-label="Dismiss" size="small" onClick={later} sx={{ mx: 1 }}>
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </Paper>
+    </Portal>
+  );
+}
+
+/**
+ * The pop-up: what he missed, a release at a time, newest first. Closing it on any of them closes them all; they're
+ * still on the page. It waits for the weekly recap to be closed; `children` (the next thing that asks)
+ * wait for it.
+ */
 export function ReleaseNotesPopUp({ children }: { children?: ReactNode }) {
-  const { unseen, waiting, close } = useContext(ReleaseContext);
+  const { unseen, waiting, quiet, over, close } = useContext(ReleaseContext);
   const { second } = useBeta();
   const { isOpen: recapOpen } = useRecap();
   // Kept while it slides away, so it doesn't empty out on the way.
   const [last, setLast] = useState(unseen);
-  if (unseen.length && unseen !== last) setLast(unseen);
+  const [at, setAt] = useState(0);
+  if (unseen.length && unseen !== last) {
+    setLast(unseen);
+    setAt(0);
+  }
+  const top = useRef<HTMLHeadingElement>(null);
+  const go = (to: number) => {
+    setAt(to);
+    // A long one may have been scrolled down.
+    top.current?.scrollIntoView?.({ block: "end" });
+  };
+  const release = last[at];
+  const more = at < last.length - 1;
   return (
     <>
-      <ResponsiveDialog
-        open={unseen.length > 0 && !recapOpen}
-        onClose={close}
-        fullWidth
-        maxWidth="sm"
-        aria-labelledby="release-notes-title"
-      >
-        <DialogTitle id="release-notes-title" sx={{ pr: 7, pb: 1 }}>
-          {second ? "What's new in Second Season" : "What's new"}
-        </DialogTitle>
-        <IconButton aria-label="Close" onClick={close} sx={{ position: "absolute", top: 10, right: 10 }}>
-          <CloseIcon />
-        </IconButton>
-        <DialogContent>
-          <Stack spacing={2.5}>
-            {last.map((r) => (
-              <Box key={r.version}>
-                <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-                  <strong>{versionName(r, second)}</strong> · {day(r.date)}
-                </Typography>
-                <Notes release={r} />
-              </Box>
-            ))}
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button color="inherit" href="#releases" onClick={close}>
-            All release notes
-          </Button>
-          <Button variant="contained" onClick={close}>
-            Got it
-          </Button>
-        </DialogActions>
-      </ResponsiveDialog>
-      {!waiting && children}
+      {/* Not there at all until the note is tapped, so it opens on top of a window that opened first. */}
+      {!quiet && (
+        <ResponsiveDialog
+          open={unseen.length > 0 && !recapOpen}
+          onClose={close}
+          fullWidth
+          maxWidth="sm"
+          aria-labelledby="release-notes-title"
+        >
+          <DialogTitle ref={top} id="release-notes-title" sx={{ pr: 7, pb: 1 }}>
+            {second ? "What's new in Second Season" : "What's new"}
+          </DialogTitle>
+          <IconButton aria-label="Close" onClick={close} sx={{ position: "absolute", top: 10, right: 10 }}>
+            <CloseIcon />
+          </IconButton>
+          {/* Starts at its top for each release. */}
+          <DialogContent key={release?.version}>
+            {release && (
+              <>
+                <Stack direction="row" sx={{ justifyContent: "space-between", mb: 1 }}>
+                  <Typography variant="body2" color="textSecondary">
+                    <strong>{versionName(release, second)}</strong> · {day(release.date)}
+                  </Typography>
+                  {last.length > 1 && (
+                    <Typography variant="body2" color="textSecondary" role="status">
+                      {at + 1} of {last.length}
+                    </Typography>
+                  )}
+                </Stack>
+                <Notes release={release} />
+              </>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            {/* Not over a matchup or a player: the page would open underneath. */}
+            {!over && (
+              <Button color="inherit" href="#releases" onClick={close} sx={{ mr: "auto", ml: -1 }}>
+                See all
+              </Button>
+            )}
+            {at > 0 && (
+              <Button color="inherit" onClick={() => go(at - 1)}>
+                Back
+              </Button>
+            )}
+            <Button variant="contained" onClick={() => (more ? go(at + 1) : close())}>
+              {more ? "Next" : "Got it"}
+            </Button>
+          </DialogActions>
+        </ResponsiveDialog>
+      )}
+      {quiet && unseen.length > 0 ? <QuietNote /> : !waiting && children}
     </>
   );
 }

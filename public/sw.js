@@ -81,6 +81,13 @@ self.addEventListener("push", (event) => {
   );
 });
 
+/** The same link, saying it was opened from a notification, so nothing pops up over it (ReleaseNotes.tsx). */
+function fromNotification(url) {
+  const u = new URL(url, self.location.origin);
+  u.searchParams.set("from", "notification");
+  return u.pathname + u.search + u.hash;
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = event.notification.data.url;
@@ -89,11 +96,13 @@ self.addEventListener("notificationclick", (event) => {
       // Reuse the page if that site is already open (the league site and the beta are separate pages).
       const beta = (u) => new URL(u, self.location.origin).pathname.startsWith("/beta");
       const open = pages.find((p) => beta(p.url) === beta(url));
-      if (!open) return self.clients.openWindow(url);
+      if (!open) return self.clients.openWindow(fromNotification(url));
+      // Already on that page: only the part after the # changes, so it doesn't load again.
+      const page = (u) => new URL(u, self.location.origin).href.split("#")[0];
       return open
-        .navigate(url)
+        .navigate(page(open.url) === page(url) ? url : fromNotification(url))
         .then((p) => (p || open).focus())
-        .catch(() => self.clients.openWindow(url));
+        .catch(() => self.clients.openWindow(fromNotification(url)));
     }),
   );
 });

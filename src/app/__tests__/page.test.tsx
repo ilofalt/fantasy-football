@@ -1,6 +1,7 @@
-import { fireEvent, renderWithTheme, screen, waitForElementToBeRemoved } from "@/test-utils";
+import { fireEvent, renderWithTheme, screen, waitForElementToBeRemoved, within } from "@/test-utils";
 import { YAHOO_TIP } from "@/components/beta/YahooLock";
 import AuthProvider from "@/components/AuthProvider";
+import { leagueReleases } from "@/content/releaseNotes";
 import { standings } from "@/content/standings";
 import Home from "../page";
 
@@ -25,7 +26,7 @@ function open(hash = "", manager: string | null = null) {
 /** Closes the release notes that greet a manager. */
 async function closeNotes() {
   const notes = await screen.findByRole("dialog", { name: "What's new" });
-  fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  fireEvent.click(within(notes).getByRole("button", { name: "Close" }));
   await waitForElementToBeRemoved(notes);
 }
 
@@ -61,17 +62,44 @@ describe("the league site", () => {
     expect((global.fetch as jest.Mock).mock.calls.some(([url]) => url === "/api/beta/state")).toBe(false);
   });
 
+  it("clicks through every release you missed", async () => {
+    open("", "Isaiah");
+    const notes = await screen.findByRole("dialog", { name: "What's new" });
+    const click = (name: string) => fireEvent.click(within(notes).getByRole("button", { name }));
+    const count = leagueReleases.length;
+    leagueReleases.forEach((r, i) => {
+      expect(within(notes).getByText(`v${r.version}`)).toBeInTheDocument();
+      expect(within(notes).getByText(`${i + 1} of ${count}`)).toBeInTheDocument();
+      if (i < count - 1) click("Next");
+    });
+    click("Back");
+    expect(within(notes).getByText(`${count - 1} of ${count}`)).toBeInTheDocument();
+    click("Next");
+    click("Got it");
+    await waitForElementToBeRemoved(notes);
+  });
+
   it("goes straight to a linked matchup, without the release notes", async () => {
     open("#matchups/isaiah-vs-raymond", "Isaiah");
     expect((await screen.findAllByRole("dialog")).some((d) => /Raymond/.test(d.textContent ?? ""))).toBe(true);
     expect(screen.queryByRole("dialog", { name: "What's new" })).toBeNull();
   });
 
+  it("leaves a note to tap instead of the pop-up when a notification opened the app", async () => {
+    open("?from=notification#standings", "Isaiah");
+    const note = await screen.findByRole("region", { name: "Release notes" }, { timeout: 4000 });
+    expect(screen.queryByRole("dialog", { name: "What's new" })).toBeNull();
+    expect(window.location.search + window.location.hash).toBe("#standings");
+    fireEvent.click(within(note).getByRole("button", { name: /See what's new/ }));
+    expect(await screen.findByRole("dialog", { name: "What's new" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Release notes" })).toBeNull();
+  });
+
   it("keeps every release under League office", async () => {
     open("#league");
     fireEvent.click(await screen.findByRole("button", { name: /^Release Notes/ }));
     expect(await screen.findByRole("heading", { level: 2, name: "Release Notes" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "v1.0" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "v1.0.0" })).toBeInTheDocument();
   });
 
   it("keeps the old links to the brackets working", async () => {
