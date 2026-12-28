@@ -28,15 +28,14 @@ export const leagueReleases: readonly Release[] = [
   {
     version: "1.1",
     date: "2026-12-28",
-    features: [
-      {
-        title: "Action log: now complete",
-        text: "It now also has final scores and stat corrections, kickoff times on lineup changes, league-wide commissioner changes, refused side bets, and logins and password changes on your account.",
-        only: "Beta",
-      },
-    ],
+    features: [],
     changes: [],
     fixes: [
+      {
+        title: "Action log gaps",
+        text: "The action log was missing some things. It now has final scores and stat corrections, kickoff times on lineup changes, league-wide commissioner changes, refused side bets, and logins and password changes on your account.",
+        only: "Beta",
+      },
       {
         title: "Waiver record line",
         text: "The line in Transactions that proves each waiver run's record now goes at the top. It was being added at the very bottom.",
@@ -68,14 +67,13 @@ export const secondReleases: readonly Release[] = [
   {
     version: "1.1",
     date: "2026-12-28",
-    features: [
-      {
-        title: "Action log: now complete",
-        text: "It now also has final scores and stat corrections, kickoff times on lineup changes, league-wide commissioner changes, refused side bets, and logins and password changes on your account.",
-      },
-    ],
+    features: [],
     changes: [],
     fixes: [
+      {
+        title: "Action log gaps",
+        text: "The action log was missing some things. It now has final scores and stat corrections, kickoff times on lineup changes, league-wide commissioner changes, refused side bets, and logins and password changes on your account.",
+      },
       {
         title: "Waiver record line",
         text: "The line in Transactions that proves each waiver run's record now goes at the top. It was being added at the very bottom.",

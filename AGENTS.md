@@ -22,9 +22,9 @@ These rules are for every session, on any computer. The notes are in `src/conten
 
 **Sections**, always in this order; leave one empty (`[]`) if there's nothing for it:
 
-1. `features` (New features): something the app couldn't do before, or a big addition to a major feature (the action log, say). Judge by the feature, not by the size of each piece.
+1. `features` (New features): something the app couldn't do before. A major feature goes here once, in the release that introduces it.
 2. `changes` (Minor changes): something it already did works or looks different.
-3. `fixes` (Bug fixes): something was wrong and now isn't.
+3. `fixes` (Bug fixes): something was wrong and now isn't, including filling in what a feature should have had when it came out.
 
 **One note per change:** everything done to one feature in a release is a single note under a single heading, however many parts it has. Don't split it up or spread it across sections. If a feature is new, polishing it in the same release is part of that note.
 
