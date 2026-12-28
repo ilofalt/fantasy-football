@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { COMMISSIONER } from "../../src/content/managers";
 import { type ActionDraft, type ActionEntry, startingPoint } from "../../src/lib/beta/actions";
 import type { AuthResult, AuthStore } from "./core";
 import { putOnce } from "./waiver-record";
@@ -12,33 +13,112 @@ import { putOnce } from "./waiver-record";
 //  3. Only then are they filed under each manager for his page in the app. GET /api/beta/actions and
 //     /api/ss/actions give a logged-in manager his own, and nothing in the app gives anyone else's.
 
-/** Three logs: the beta's, Second Season's, and side bets, which both show. */
-export type ActionLog = "BETA" | "SS" | "BETS";
-const LOGS: readonly ActionLog[] = ["BETA", "SS", "BETS"];
+/** The beta's log, Second Season's, and side bets and account activity, which both show. */
+export type ActionLog = "BETA" | "SS" | "BETS" | "ACCOUNT";
+const LOGS: readonly ActionLog[] = ["BETA", "SS", "BETS", "ACCOUNT"];
 /** How many go in one file; the rest wait for the next minute. */
 const BATCH = 100;
 
 export const withIds = (drafts: ActionDraft[]): ActionEntry[] =>
   drafts.map((d) => ({ id: randomBytes(8).toString("hex"), ...d }));
 
-/** Something that didn't go through. It's not tied to a save, so a failure here never fails the request. */
-export async function logRefused(store: AuthStore, manager: string, tried: string, error: string, at: number) {
+/** Past this many waiting to be sealed, things that changed nothing (refusals, wrong passwords) are left out. */
+const ENOUGH = 300;
+
+/**
+ * Entries that aren't tied to a save: refusals and account activity. Failing to log one never fails the
+ * request, and `minor` ones stop when someone floods them, so they can't crowd out the rest.
+ */
+async function note(store: AuthStore, log: ActionLog, drafts: ActionDraft[], minor: boolean) {
   try {
-    await store.addActions(
-      store.site === "ss" ? "SS" : "BETA",
-      withIds([{ at, manager, by: manager, kind: "other", text: `Tried to ${tried}`, detail: error, refused: true }]),
-    );
+    if (minor && (await store.newActions(log)).length >= ENOUGH) return;
+    await store.addActions(log, withIds(drafts));
   } catch (err) {
-    console.error("couldn't log a refused move", err);
+    console.error("couldn't add to the action log", err);
   }
+}
+
+/** A move that didn't go through, and why. */
+export const logRefused = (store: AuthStore, manager: string, tried: string, error: string, at: number) =>
+  note(
+    store,
+    store.site === "ss" ? "SS" : "BETA",
+    [{ at, manager, by: manager, kind: "other", text: `Tried to ${tried}`, detail: error, refused: true }],
+    true,
+  );
+
+/** Passes a side bet's answer along, logging it first if it was refused. */
+export async function betAnswer(store: AuthStore, manager: string, tried: string, result: AuthResult) {
+  if (result.status >= 400)
+    await note(
+      store,
+      "BETS",
+      [
+        {
+          at: Date.now(),
+          manager,
+          by: manager,
+          kind: "bets",
+          text: `Tried to ${tried}`,
+          detail: String(result.body.error ?? ""),
+          refused: true,
+        },
+      ],
+      true,
+    );
+  return result;
+}
+
+/** What kind of device a request came from, in a word or two. Nothing finer, and no address, is kept. */
+export function deviceOf(agent: string | undefined): string {
+  const a = agent ?? "";
+  const known: [RegExp, string][] = [
+    [/iPhone/, "an iPhone"],
+    [/iPad/, "an iPad"],
+    [/Android/, "an Android device"],
+    [/Macintosh|Mac OS X/, "a Mac"],
+    [/Windows/, "a Windows computer"],
+    [/CrOS/, "a Chromebook"],
+    [/Linux/, "a Linux computer"],
+  ];
+  return known.find(([re]) => re.test(a))?.[1] ?? "an unknown device";
+}
+
+export type AccountEvent = "signup" | "signup-taken" | "login" | "wrong-password" | "logout" | "reset-link" | "reset";
+
+/** Sign-ups, logins and password changes on a manager's account. */
+export async function logAccount(store: AuthStore, manager: string, event: AccountEvent, agent?: string) {
+  const at = Date.now();
+  const from = `From ${deviceOf(agent)}`;
+  const entry = (text: string, by: string | null, detail: string | undefined = from, who = manager): ActionDraft => ({
+    at,
+    manager: who,
+    by,
+    kind: "account",
+    text,
+    ...(detail ? { detail } : {}),
+  });
+  const entries: Record<AccountEvent, ActionDraft[]> = {
+    signup: [entry("Created the account", manager)],
+    "signup-taken": [entry("Someone tried to sign up as you", null, `${from}. You already have an account.`)],
+    login: [entry("Logged in", manager)],
+    "wrong-password": [entry("Someone tried to log in to your account with the wrong password", null)],
+    logout: [entry("Logged out", manager)],
+    "reset-link": [
+      entry("The commissioner made a password reset link for you", COMMISSIONER, "It works once, for 2 days."),
+      ...(manager === COMMISSIONER
+        ? []
+        : [entry(`Commissioner: Made a password reset link for ${manager}`, COMMISSIONER, "", COMMISSIONER)]),
+    ],
+    reset: [entry("Set a new password with a reset link", manager, `${from}. Logged out everywhere else.`)],
+  };
+  await note(store, "ACCOUNT", entries[event], event === "wrong-password" || event === "signup-taken");
 }
 
 /** A manager's own log, newest first. */
 export async function getActions(store: AuthStore, manager: string): Promise<AuthResult> {
   const lists = await Promise.all(
-    [store.site === "ss" ? ("SS" as const) : ("BETA" as const), "BETS" as const].map((l) =>
-      store.getActions(l, manager),
-    ),
+    ([store.site === "ss" ? "SS" : "BETA", "BETS", "ACCOUNT"] as const).map((l) => store.getActions(l, manager)),
   );
   const entries = lists.flat().reverse();
   // Newest first; entries from the same moment stay in the reverse of the order they happened.
@@ -52,7 +132,7 @@ export async function sealActions(store: AuthStore, now = Date.now()): Promise<v
   for (const log of LOGS) {
     // The first time, where every team stands, so the log can be read from there on.
     const started = `actions-${log}`;
-    if (log !== "BETS" && !seen[started]) {
+    if ((log === "BETA" || log === "SS") && !seen[started]) {
       const league = await (log === "SS" ? store.getSecond() : store.getBeta());
       if (league) {
         // A league started just now already has it.

@@ -156,13 +156,14 @@ function withReceipt(before: BetaState, next: BetaState, sealed: Awaited<ReturnT
   if (!sealed || sealed === "off" || next === before) return next;
   return {
     ...next,
+    // Newest first, like the rest of the log.
     log: [
-      ...next.log,
       {
         at: now,
         kind: "commish" as const,
         text: `Before the waivers ran, every claim, the waiver order and each team's FAAB were saved where nobody can change them (SHA-256 ${sealed.sha256}).`,
       },
+      ...next.log,
     ],
   };
 }
@@ -225,6 +226,36 @@ export async function tick(store: AuthStore, now = Date.now()): Promise<void> {
 /** `started`: NFL teams whose game has kicked off this week; their players are locked. */
 type Handler = (state: BetaState, now: number, started: ReadonlySet<string>, input: AdvanceInput) => Result;
 
+/** Where an NFL team's game stood when a player was moved, by what the locks go by, for the action log. */
+function gameText(
+  s: BetaState,
+  team: string,
+  live: LivePoints | null,
+  started: ReadonlySet<string>,
+  now: number,
+): string {
+  const start = s.ss
+    ? s.ss.games?.[String(s.week)]?.[team]?.start
+    : ((live?.season === s.season && live.week === s.week ? live.games[team]?.start : null) ??
+      (nflSchedule.season === s.season
+        ? (nflSchedule.weeks as Record<string, Record<string, { start: string }>>)[String(s.week)]?.[team]?.start
+        : null));
+  if (!start) return started.has(team) ? "had started" : "has no game set";
+  const at = new Date(start);
+  const eastern = at.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false });
+  const when = at.toLocaleString("en-US", {
+    timeZone: "America/Denver",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    // ESPN lists a game at midnight Eastern until it has a time.
+    ...(/^(00|24):00/.test(eastern) ? {} : { hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
+  });
+  if (started.has(team)) return `had started (kickoff ${when})`;
+  // The locks go by ESPN. If it couldn't be reached, he wasn't locked though his game was on: say just that.
+  return at.getTime() <= now ? `wasn't locked, but kickoff was ${when}` : `hadn't started (kickoff ${when})`;
+}
+
 /** What the manager asked for, for the action log. */
 type Asked = { action: string; body: Body };
 
@@ -236,12 +267,19 @@ async function change(
   asked: Asked,
   now = Date.now(),
 ): Promise<AuthResult> {
+  /** Answers no, and logs what he tried and why not. */
+  const refuse = async (state: BetaState, status: number, error: string) => {
+    const tried = attempted(state, manager, asked);
+    if (tried) await logRefused(store, manager, tried, error, now);
+    return fail(status, error);
+  };
+  let last: BetaState | null = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     const stored = await store.getBeta();
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
     // Waivers that closed run before anything else, and only once their record is written.
     const sealed = await sealIfDue(store, stored.state, now);
-    if (sealed === null) return fail(503, "Waivers are being settled. Try again in a minute.");
+    if (sealed === null) return refuse(stored.state, 503, "Waivers are being settled. Try again in a minute.");
     const live = await getLive(now);
     const [espn, season, input] = await Promise.all([
       kickedOff(stored.state),
@@ -258,16 +296,15 @@ async function change(
     // If the week closed just now, last week's games don't lock anyone in the new one.
     const started: ReadonlySet<string> = current.week === stored.state.week ? locked : new Set();
     const result = run(current, now, started, input);
-    if (!result.ok) {
-      const tried = attempted(current, manager, asked);
-      if (tried) await logRefused(store, manager, tried, result.error, now);
-      return fail(400, result.error);
-    }
+    if (!result.ok) return refuse(current, 400, result.error);
+    last = current;
     if (result.state.ss) result.state = payMoves(result.state);
     // What came due on its own first, then what the manager did.
     const actions = [
       ...actionsBetween(stored.state, current, now, null),
-      ...actionsBetween(current, result.state, now, manager, asked.action, aboutOf(asked)),
+      ...actionsBetween(current, result.state, now, manager, asked.action, aboutOf(asked), (team) =>
+        gameText(current, team, live, started, now),
+      ),
     ];
     if (await store.putBeta(result.state, stored.version, withIds(actions))) {
       await announce(store, stored.version + 1, now);
@@ -275,7 +312,7 @@ async function change(
       return respond(manager, result.state, stored.version + 1);
     }
   }
-  return fail(409, "Lots of changes at once. Try again.");
+  return refuse(last!, 409, "Lots of changes at once. Try again.");
 }
 
 /**
@@ -463,7 +500,11 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
   }
 
   // Everything below is the commissioner's.
-  if (!isCommish) return fail(403, "Only the commissioner can do that.");
+  if (!isCommish) {
+    const error = "Only the commissioner can do that.";
+    await logRefused(store, manager, attempted(current.state, manager, { action, body }) ?? action, error, now);
+    return fail(403, error);
+  }
   switch (action) {
     case "trade-review": {
       const act = str(body.action);

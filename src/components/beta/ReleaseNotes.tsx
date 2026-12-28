@@ -140,11 +140,12 @@ const day = (date: string) =>
     year: "numeric",
   });
 
-/** A release's features, then its bug fixes. */
+/** A release's new features, then its minor changes, then its bug fixes. */
 function Notes({ release }: { release: Release }) {
   return (
     <Stack spacing={2}>
-      <Group title="Major features" edge="success.main" notes={release.features} />
+      <Group title="New features" edge="success.main" notes={release.features} />
+      <Group title="Minor changes" edge="info.main" notes={release.changes} />
       <Group title="Bug fixes" edge="warning.main" notes={release.fixes} />
     </Stack>
   );

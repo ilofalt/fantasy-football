@@ -1,7 +1,7 @@
 import { leagueReleases, secondReleases, type Release } from "@/content/releaseNotes";
 import { unseenReleases, versionNumber } from "../releases";
 
-const release = (version: string): Release => ({ version, date: "2027-01-01", features: [], fixes: [] });
+const release = (version: string): Release => ({ version, date: "2027-01-01", features: [], changes: [], fixes: [] });
 
 it("counts 1.10 as newer than 1.9, and 2.0 as newer than both", () => {
   const order = ["1.0", "1.9", "1.10", "2.0"].map(versionNumber);
@@ -25,6 +25,6 @@ it.each([
   for (const r of list) {
     expect(r.version).toMatch(/^\d+\.\d+$/);
     expect(r.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(r.features.length + r.fixes.length).toBeGreaterThan(0);
+    expect(r.features.length + r.changes.length + r.fixes.length).toBeGreaterThan(0);
   }
 });

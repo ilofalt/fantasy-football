@@ -8,6 +8,26 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Release notes
+# Versions and release notes
 
-Every push that changes how the app looks or works gets a release in `src/content/releaseNotes.ts`, in the same commit: features first, bug fixes last, each explained in a sentence or two. The league site and the beta share one list (mark a note `only` if it's on just one of them); Second Season has its own. Add 1 to the minor version each time (1.9 is followed by 1.10); the major only changes when Isaiah says so. Weekly updates (scores, recaps, news) don't get one.
+These rules are for every session, on any computer. The notes are in `src/content/releaseNotes.ts`; the app shows them under League → League office → Release Notes and in a pop-up when a manager opens it.
+
+**When:** every push to `main` that changes how the app looks or works gets a release, in the same push. Weekly updates (scores, recaps, news, trading cards) and changes nobody using the app would notice (tests, refactors, docs) don't.
+
+**Which list:** `leagueReleases` is the league site and the beta (shown as "v1.4"); `secondReleases` is Second Season (shown as "SS v1.4"). Each counts on its own. A change to both gets a release in both. On the shared list, mark a note `only: "Beta"` or `only: "League site"` if it's on just one of them.
+
+**Number:** major.minor. Fetch `origin/main` first, since another session may have released since, then add 1 to the minor of the newest release on that list (1.9 is followed by 1.10, not 2.0). There's no third number. The major only goes up when Isaiah says so.
+
+**Entry:** a new release at the TOP of its list, with today's date (Mountain time). Never add to or renumber one that's already on `main`: whoever closed it wouldn't see the change. Fix a mistake in the wording freely.
+
+**Sections**, always in this order; leave one empty (`[]`) if there's nothing for it:
+
+1. `features` (New features): something the app couldn't do before.
+2. `changes` (Minor changes): something it already did works or looks different.
+3. `fixes` (Bug fixes): something was wrong and now isn't.
+
+**Wording:** each note is a short title and a sentence or two saying what a manager will see and where to find it. No file names, code words or commit talk, and only what's really in the push.
+
+# Action log
+
+Anything new that saves the beta's or Second Season's league, or a side bet, has to pass its entries to the store with `actionsBetween` or `betActions` (`src/lib/beta/actions.ts`), so the log stays complete. A new commissioner tool also needs a name in `COMMISH` there, and a place in `LEAGUE_WIDE` if it affects everyone. Never write in the app that nobody but the manager can see his log.

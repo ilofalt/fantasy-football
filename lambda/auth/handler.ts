@@ -1,4 +1,4 @@
-import { getActions, sealActions } from "./actions";
+import { betAnswer, getActions, logAccount, sealActions } from "./actions";
 import { betaAction, getBeta, tick } from "./beta";
 import { getPrefs, savePrefs } from "./prefs";
 import { deleteChat, getChat, getChatArchive, postChat, reactChat } from "./beta-chat";
@@ -17,6 +17,7 @@ import {
   login,
   logout,
   me,
+  normalizeEmail,
   resetLink,
   resetPassword,
   signup,
@@ -185,29 +186,63 @@ export async function route(store: AuthStore, event: HttpEvent) {
     const body = parseBody(event);
     if (!body) return json(400, { error: "Invalid request." });
 
-    if (path === "/api/auth/signup") return respond(await signup(store, body));
-    if (path === "/api/auth/login") return respond(await login(store, body));
+    // Account activity goes in the action log, by who it happened to (never the password or the link).
+    const agent = event.headers?.["user-agent"];
+    const signedIn = (r: AuthResult) => (r.status === 200 ? (r.body.user as { manager: string }).manager : null);
+    if (path === "/api/auth/signup") {
+      const r = await signup(store, body);
+      const who = signedIn(r);
+      if (who) await logAccount(store, who, "signup", agent);
+      else if (r.status === 409 && typeof body.manager === "string" && (await store.emailOf(body.manager)))
+        await logAccount(store, body.manager, "signup-taken", agent);
+      return respond(r);
+    }
+    if (path === "/api/auth/login") {
+      const r = await login(store, body);
+      const who = signedIn(r);
+      const tried = who ? null : await store.getUser(normalizeEmail(body.email));
+      if (who) await logAccount(store, who, "login", agent);
+      else if (tried) await logAccount(store, tried.manager, "wrong-password", agent);
+      return respond(r);
+    }
     // Password reset links: the commissioner makes one; whoever has it can check it and set a new password.
     if (path === "/api/auth/reset/check") return respond(await checkReset(store, body.token));
-    if (path === "/api/auth/reset") return respond(await resetPassword(store, body));
+    if (path === "/api/auth/reset") {
+      const r = await resetPassword(store, body);
+      const who = signedIn(r);
+      if (who) await logAccount(store, who, "reset", agent);
+      return respond(r);
+    }
     if (path === "/api/auth/reset-link") {
       const user = await currentUser(store, token);
       if (!user) return json(401, { error: "Log in first." });
-      return respond(await resetLink(store, user.manager, body.manager));
+      const r = await resetLink(store, user.manager, body.manager);
+      if (r.status === 200) await logAccount(store, body.manager as string, "reset-link");
+      return respond(r);
     }
-    if (path === "/api/auth/logout") return respond(await logout(store, token));
+    if (path === "/api/auth/logout") {
+      const user = await currentUser(store, token);
+      const r = await logout(store, token);
+      if (user) await logAccount(store, user.manager, "logout", agent);
+      return respond(r);
+    }
     if (path === "/api/usage")
       return respond(await pingUsage(store, (await currentUser(store, token))?.manager ?? null, body));
 
     if (path.startsWith("/api/bets")) {
       const user = (await currentUser(store, token))!; // checked above
       const closed: ClosedCheck = (bet) => betProblem(store, bet);
-      if (path === "/api/bets") return respond(await placeBet(store, user.manager, body, closed));
+      const answer = async (tried: string, r: AuthResult) => respond(await betAnswer(store, user.manager, tried, r));
+      const dollars = typeof body.amount === "number" ? ` at $${body.amount}` : "";
+      if (path === "/api/bets")
+        return answer(`put up a side bet${dollars}`, await placeBet(store, user.manager, body, closed));
       const [, , , id, action] = path.split("/");
-      if (action === "accept") return respond(await acceptBet(store, user.manager, id, body.seen, closed));
-      if (action === "counter") return respond(await counterBet(store, user.manager, id, body, closed));
-      if (action === "cancel") return respond(await cancelBet(store, user.manager, id));
-      if (action === "settle") return respond(await settleBet(store, user.manager, id, body));
+      if (action === "accept")
+        return answer("take a side bet", await acceptBet(store, user.manager, id, body.seen, closed));
+      if (action === "counter")
+        return answer(`counter a side bet${dollars}`, await counterBet(store, user.manager, id, body, closed));
+      if (action === "cancel") return answer("cancel a side bet", await cancelBet(store, user.manager, id));
+      if (action === "settle") return answer("settle a side bet", await settleBet(store, user.manager, id, body));
     }
 
     if (path.startsWith("/api/beta/")) {

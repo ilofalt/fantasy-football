@@ -108,7 +108,7 @@ const TITLES = {
   rules: ["League Rules", "The beta follows the league's own settings."],
   actions: [
     "Action Log",
-    "Every lineup change, waiver claim, bid, trade and side bet of yours, with the time it went in. It's the permanent record for settling league disputes.",
+    "Every lineup change, waiver claim, bid, trade and side bet of yours, your final scores, and logins to your account, each with its time. It's the permanent record for settling league disputes.",
   ],
   releases: ["Release Notes", "What's new on the league site and the beta, newest first."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],

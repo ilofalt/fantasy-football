@@ -69,7 +69,7 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   PREFS#<manager>   settings that follow a manager between devices: one attribute per key in src/lib/prefs/types.ts
 //   RESET#<hash>      a one-time password reset link (email, manager, `ttl`)
 //   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
-//   ACTIONS#<log>#NEW  action log entries not sealed yet (JSON strings in `entries`); <log> is BETA, SS or BETS
+//   ACTIONS#<log>#NEW  action log entries not sealed yet (JSON strings in `entries`); <log> is BETA, SS, BETS or ACCOUNT
 //   ACTIONS#<log>#<season>#<manager>  his action log (gzipped JSON in `entries`) and a `version`
 //   BETA#SOCKETS      open pages: `sockets` = connection id → {manager ("" if not logged in), at}; `seen` = fingerprints
 //                     last sent (sockets.ts reads it for the scoreboard Lambda too)

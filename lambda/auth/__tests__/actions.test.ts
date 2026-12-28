@@ -5,12 +5,13 @@
  * and it's sealed before it's filed.
  */
 import seed from "../../../public/beta/seed.json";
-import type { ActionEntry } from "../../../src/lib/beta/actions";
+import { actionsBetween, type ActionEntry } from "../../../src/lib/beta/actions";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
-import { getActions, sealActions } from "../actions";
+import { betAnswer, getActions, sealActions } from "../actions";
 import { betaAction, settle } from "../beta";
 import { acceptBet, cancelBet, counterBet, placeBet } from "../bets";
 import type { AuthStore } from "../core";
+import { route } from "../handler";
 import { createMemoryStore } from "../memory";
 import { secondStore } from "../second";
 
@@ -57,6 +58,9 @@ test("lineup moves, drops and claims, with who, when and the lineup after", asyn
   expect(move).toMatchObject({ by: ME, kind: "lineup", text: `Lineup: ${wr.name} WR → BN` });
   expect(Math.abs(move.at - Date.now())).toBeLessThan(10_000);
   expect(move.detail).toContain(`BN ${wr.name}`);
+  expect(move.detail).toMatch(
+    new RegExp(`Games: ${wr.name} (hadn't started \\(kickoff |wasn't locked, but kickoff was |has no game set)`),
+  );
 
   const gone = (await state()).teams[OTHER].roster.find((r) => r.slot === "BN")!;
   await good(OTHER, "drop", { playerId: gone.id });
@@ -136,7 +140,7 @@ test("trade offers, answers and refusals are in both logs, without the messages"
   expect(await texts(OTHER)).toContain(`Accepted ${ME}'s trade offer`);
   expect(await texts(ME)).toContain(`${OTHER} accepted your trade offer`);
   expect(JSON.stringify([await logOf(ME), await logOf(OTHER)])).not.toContain("secret words");
-  expect((await texts("Raymond")).length).toBe(1); // only his starting point
+  expect((await logOf("Raymond")).filter((e) => e.kind === "trades")).toEqual([]);
 
   await act(OTHER, "trade-respond", { tradeId: id, action: "reject" });
   expect((await logOf(OTHER))[0]).toMatchObject({ refused: true, detail: "That trade isn't open anymore." });
@@ -150,6 +154,66 @@ test("the commissioner's changes are in his log and the team's", async () => {
     detail: "the commissioner's change",
   });
   expect((await logOf("Isaiah"))[0].text).toBe("Commissioner: Set a team's FAAB");
+  // The settings are everyone's business.
+  await good("Isaiah", "settings", { lineupsLocked: true });
+  expect((await logOf("Noah"))[0]).toMatchObject({
+    by: "Isaiah",
+    text: "The commissioner changed the settings",
+    detail: "Lineups were locked.",
+  });
+  // Someone else trying one of his tools.
+  await act(ME, "set-faab", { manager: ME, faab: 1000 });
+  expect((await logOf(ME))[0]).toMatchObject({ refused: true, text: 'Tried to use "set faab"' });
+});
+
+test("final scores with each starter's points, then corrections", async () => {
+  const s = await state();
+  const wk = String(s.week);
+  const starter = s.teams[ME].roster.find((r) => r.slot === "QB")!;
+  const them = s.matchups[wk].find((g) => g.slice(0, 2).includes(ME))!.find((m) => m !== ME) as string;
+  const done = structuredClone(s);
+  done.scores[wk] = Object.fromEntries(Object.keys(s.teams).map((m) => [m, m === ME ? 100.5 : 90]));
+  done.boxes = { [wk]: { [ME]: [{ ...starter, points: 20.1 }] } };
+  const [final] = actionsBetween(s, done, 1, null).filter((e) => e.manager === ME && e.kind === "scores");
+  expect(final).toMatchObject({
+    text: `Week ${wk} final: 100.50, beat ${them} (90.00)`,
+    detail: `QB ${starter.name} 20.10`,
+  });
+  const fixed = structuredClone(done);
+  fixed.scores[wk][ME] = 101.5;
+  fixed.boxes![wk][ME][0].points = 21.1;
+  expect(actionsBetween(done, fixed, 2, null)).toMatchObject([
+    {
+      manager: ME,
+      text: `Week ${wk} score corrected from 100.50 to 101.50`,
+      detail: `${starter.name} (QB) 20.10 → 21.10`,
+    },
+  ]);
+});
+
+test("account activity, through the site's own routes, with the device and never the password", async () => {
+  const post = (path: string, body: object, cookie?: string) =>
+    route(store, {
+      rawPath: `/api/auth/${path}`,
+      headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_4)", cookie },
+      body: JSON.stringify(body),
+      requestContext: { http: { method: "POST" } },
+    } as never);
+  const email = "j@example.com";
+  await post("signup", { email, password: "first-password", manager: ME });
+  await post("signup", { email: "other@example.com", password: "sneaky-password", manager: ME });
+  await post("login", { email, password: "wrong-password" });
+  await post("login", { email, password: "first-password" });
+  const mine = (await logOf(ME)).filter((e) => e.kind === "account").reverse();
+  expect(mine.map((e) => [e.text, e.by])).toEqual([
+    ["Created the account", ME],
+    ["Someone tried to sign up as you", null],
+    ["Someone tried to log in to your account with the wrong password", null],
+    ["Logged in", ME],
+  ]);
+  expect(mine[3].detail).toBe("From an iPhone");
+  expect(JSON.stringify(mine)).not.toMatch(/first-password|wrong-password|sneaky|example\.com/);
+  expect((await logOf(OTHER)).filter((e) => e.kind === "account")).toEqual([]);
 });
 
 test("side bets are in both sides' logs, in the beta and Second Season", async () => {
@@ -161,7 +225,8 @@ test("side bets are in both sides' logs, in the beta and Second Season", async (
   await acceptBet(store, ME, bet.id, 8);
   expect((await texts(OTHER)).slice(0, 2)).toEqual([`${ME} took the $8 bet`, "Countered at $8 (it was $5)"]);
   expect(((await getActions(secondStore(store), ME)).body.entries as ActionEntry[])[0].text).toBe("Took the $8 bet");
-  expect((await cancelBet(store, ME, bet.id)).status).toBe(403);
+  await betAnswer(store, ME, "cancel a side bet", await cancelBet(store, ME, bet.id));
+  expect((await logOf(ME))[0]).toMatchObject({ refused: true, kind: "bets", text: "Tried to cancel a side bet" });
 });
 
 test("seals entries before filing them, and holds them if it can't", async () => {

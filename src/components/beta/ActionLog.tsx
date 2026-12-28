@@ -23,6 +23,8 @@ const KINDS: readonly { id: ActionKind; label: string }[] = [
   { id: "trades", label: "Trades" },
   { id: "faab", label: "FAAB" },
   { id: "bets", label: "Bets" },
+  { id: "scores", label: "Scores" },
+  { id: "account", label: "Account" },
   { id: "other", label: "Other" },
 ];
 const LABEL = Object.fromEntries(KINDS.map((k) => [k.id, k.label])) as Record<ActionKind, string>;
@@ -103,7 +105,7 @@ function Entry({ entry: e, mine }: { entry: ActionEntry; mine: boolean }) {
     <Box component="li" sx={{ px: { xs: 1.5, sm: 2 }, py: 1, borderBottom: 1, borderColor: "divider" }}>
       <Typography sx={{ fontSize: "0.75rem" }} color="textSecondary">
         <time dateTime={new Date(e.at).toISOString()}>{timeOf(e.at)}</time> · {LABEL[e.kind]}
-        {!mine && ` · ${e.by ? `by ${e.by}` : "automatic"}`}
+        {!mine && (e.by ? ` · by ${e.by}` : e.kind === "account" ? "" : " · automatic")}
         {e.refused && (
           <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>
             {" "}
