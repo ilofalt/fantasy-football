@@ -26,6 +26,19 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.2.3",
+    date: "2026-12-28",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Missing notifications",
+        text: "You now get a push notification when someone writes on one of your trades, and when a stat correction hits a player in your matchup. Both are in the bell too, and tapping either one takes you to it.",
+        only: "Beta",
+      },
+    ],
+  },
+  {
     version: "1.2.2",
     date: "2026-12-28",
     features: [],
@@ -149,6 +162,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.2.3",
+    date: "2026-12-28",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Missing notifications",
+        text: "You now get a push notification when someone writes on one of your trades, and when a stat correction hits a player in your matchup. Both are in the bell too, and tapping either one takes you to it.",
+      },
+    ],
+  },
   {
     version: "1.2.2",
     date: "2026-12-28",

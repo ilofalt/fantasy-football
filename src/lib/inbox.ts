@@ -1,5 +1,5 @@
 import { partiesOf, threadOf, waitingOn } from "./beta/engine";
-import type { BetaState, BetaTrade, ClaimResult, WaiverRun } from "./beta/types";
+import type { BetaState, BetaTrade, ClaimResult, Notice, WaiverRun } from "./beta/types";
 import type { Release } from "@/content/releaseNotes";
 import type { ActionEntry } from "./beta/actions";
 import { sidesOf } from "./bets/kinds";
@@ -217,22 +217,30 @@ function betItems(bets: Bet[], me: string): InboxItem[] {
   return out;
 }
 
+/** What a stat correction notice means to a manager: his week, his opponent then, and the lines about the two of them. */
+export function correctionFor(state: BetaState, n: Notice, me: string) {
+  const week = Number(/^correction-(\d+)-/.exec(n.id)?.[1]) || undefined;
+  const game = week ? state.matchups[String(week)]?.find(([a, b]) => a === me || b === me) : undefined;
+  const rival = game && (game[0] === me ? game[1] : game[0]);
+  // "Bhayshul Tuten (Isaiah, bench): 14.40 → 14.50 (…)" and "Score: Isaiah 101.20 → 101.30".
+  const about = (m: string) => (line: string) =>
+    line.includes(`(${m})`) || line.includes(`(${m}, bench)`) || line.startsWith(`Score: ${m} `);
+  return { week, rival, lines: [...n.items.filter(about(me)), ...(rival ? n.items.filter(about(rival)) : [])] };
+}
+
+/** A notice's item in the bell, as the "#inbox/<id>" a push note links to. */
+export const noticeKey = (n: Notice) => `notice:${n.id}`;
+
 /** The NFL's stat corrections to a finished week: your players and your opponent's, then your matchup. */
 function correctionItems(state: BetaState, me: string): InboxItem[] {
   return (state.notices ?? []).map((n) => {
-    const week = Number(/^correction-(\d+)-/.exec(n.id)?.[1]) || undefined;
-    const game = week ? state.matchups[String(week)]?.find(([a, b]) => a === me || b === me) : undefined;
-    const rival = game && (game[0] === me ? game[1] : game[0]);
-    // "Bhayshul Tuten (Isaiah, bench): 14.40 → 14.50 (…)" and "Score: Isaiah 101.20 → 101.30".
-    const about = (m: string) => (line: string) =>
-      line.includes(`(${m})`) || line.includes(`(${m}, bench)`) || line.startsWith(`Score: ${m} `);
-    const lines = [...n.items.filter(about(me)), ...(rival ? n.items.filter(about(rival)) : [])];
+    const { week, rival, lines } = correctionFor(state, n, me);
     return {
-      key: `notice:${n.id}`,
+      key: noticeKey(n),
       at: n.at,
       kind: "correction" as const,
       tab: "matchups" as const,
-      ...(game ? { week } : {}),
+      ...(rival ? { week } : {}),
       text: lines.length ? `${n.title}.` : `${n.title}. None in your matchup.`,
       lines: lines.map((text) => ({ text })),
     };

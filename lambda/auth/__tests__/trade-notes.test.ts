@@ -6,7 +6,7 @@
  * trade. (Sent from Second Season; the beta's are switched off.)
  */
 import type { BetaState, BetaTrade } from "../../../src/lib/beta/types";
-import { notesFor } from "../notify";
+import { newsFor, notesFor } from "../notify";
 
 function trade(over: Partial<BetaTrade>): BetaTrade {
   return {
@@ -142,4 +142,55 @@ it("a waiver run is one note per manager: the players he got, and a tap opens th
       sound: "waiverLost",
     },
   ]);
+});
+
+it("a new message on a trade tells the rest of its teams, once, and never the one who wrote it", () => {
+  const parties = ["Isaiah", "Chris", "Daniel"];
+  const first = { at: 2, manager: "Isaiah", text: "Deal?" };
+  const offer = trade({ parties, messages: [first] });
+  const talked = trade({ parties, messages: [first, { at: 3, manager: "Chris", text: "Add a 3rd" }] });
+  const news = (a: BetaTrade[], b: BetaTrade[]) =>
+    newsFor(state(a), state(b)).map((n) => [n.to, n.title, n.body, n.url]);
+  expect(news([offer], [talked])).toEqual([
+    ["Isaiah", "Chris on your trade", "Add a 3rd", "/beta.html#trades/offer-t1"],
+    ["Daniel", "Chris on Isaiah's trade", "Add a 3rd", "/beta.html#trades/offer-t1"],
+  ]);
+  expect(news([talked], [talked])).toEqual([]);
+  // The offer's own message, and a "no" with its reason, are in those notes already.
+  expect(news([], [offer])).toEqual([]);
+  const no = trade({
+    parties,
+    status: "rejected",
+    messages: [first, { at: 4, manager: "Chris", text: "No", kind: "reject" }],
+  });
+  expect(news([offer], [no])).toEqual([]);
+});
+
+it("a stat correction tells both sides of the matchup it's in, score first, and nobody else", () => {
+  const notice = {
+    id: "correction-16-9",
+    at: 9,
+    title: "Stat corrections for Week 16",
+    items: ["A (Isaiah): 1.00 → 2.00", "Score: Isaiah 90.00 → 91.00"],
+  };
+  const league = (notices: object[]) =>
+    ({
+      trades: [],
+      claims: [],
+      log: [],
+      teams: { Isaiah: {}, Chris: {}, Noah: {}, Daniel: {} },
+      matchups: {
+        "16": [
+          ["Chris", "Isaiah"],
+          ["Noah", "Daniel"],
+        ],
+      },
+      notices,
+    }) as unknown as BetaState;
+  const body = "Score: Isaiah 90.00 → 91.00\nA (Isaiah): 1.00 → 2.00";
+  expect(newsFor(league([]), league([notice]), "/ss.html")).toEqual([
+    { to: "Isaiah", title: notice.title, body, url: "/ss.html#matchups/isaiah-vs-chris/w16" },
+    { to: "Chris", title: notice.title, body, url: "/ss.html#matchups/chris-vs-isaiah/w16" },
+  ]);
+  expect(newsFor(league([notice]), league([notice]))).toEqual([]);
 });

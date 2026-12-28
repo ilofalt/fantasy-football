@@ -11,7 +11,7 @@ import {
 } from "node:crypto";
 import { ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
 import type { BetaState } from "../../src/lib/beta/types";
-import { runKey, runNote } from "../../src/lib/inbox";
+import { correctionFor, noticeKey, runKey, runNote } from "../../src/lib/inbox";
 import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON } from "../../src/lib/notify/config";
 import { ssNotifying } from "./ss-gate";
 import { withFx, type Sound } from "../../src/lib/notify/sound";
@@ -145,11 +145,73 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
   return out;
 }
 
-/** Trade and waiver notes: Second Season's, and the beta's while BETA_NOTIFICATIONS is on. */
+/** How many lines of a stat correction fit in a note; the bell has them all. */
+const CORRECTION_LINES = 3;
+
+/**
+ * New messages on a trade, to the rest of its teams, and stat corrections, to the managers with a player in them
+ * on either side of their matchup. Each opens what it's about, and both are in the bell too. The beta sends
+ * these even while BETA_NOTIFICATIONS is off (Isaiah's call).
+ */
+export function newsFor(before: BetaState, after: BetaState, page = "/beta.html"): Note[] {
+  const out: Note[] = [];
+  const was = new Map(before.trades.map((t) => [t.id, t]));
+  for (const t of after.trades) {
+    const old = was.get(t.id);
+    // An offer's own message goes out with the offer, and a "no" with its reason (notesFor).
+    if (!old) continue;
+    const had = new Set(threadOf(old).map((m) => `${m.at}|${m.manager}`));
+    for (const m of threadOf(t)) {
+      if (m.kind || had.has(`${m.at}|${m.manager}`)) continue;
+      const text = m.text.length > 160 ? `${m.text.slice(0, 160).replace(/\s+\S*$/, "")}…` : m.text;
+      for (const to of partiesOf(t))
+        if (to !== m.manager)
+          out.push({
+            to,
+            title: `${m.manager} on ${to === t.from ? "your trade" : `${t.from}'s trade`}`,
+            body: text,
+            url: `${page}#trades/offer-${t.id}`,
+            sound: "chat",
+          });
+    }
+  }
+  const seen = new Set((before.notices ?? []).map((n) => n.id));
+  for (const n of after.notices ?? []) {
+    if (seen.has(n.id)) continue;
+    for (const to of Object.keys(after.teams)) {
+      const { week, rival, lines } = correctionFor(after, n, to);
+      if (!lines.length) continue;
+      // What it did to the scores first.
+      const sorted = [
+        ...lines.filter((l) => l.startsWith("Score: ")),
+        ...lines.filter((l) => !l.startsWith("Score: ")),
+      ];
+      const more = sorted.length - CORRECTION_LINES;
+      out.push({
+        to,
+        title: n.title,
+        body: [...sorted.slice(0, CORRECTION_LINES), ...(more > 0 ? [`${more} more in the bell.`] : [])].join("\n"),
+        url: rival
+          ? `${page}#matchups/${to}-vs-${rival}/w${week}`.replace(/#.*/, (h) => h.toLowerCase())
+          : `${page}#inbox/${encodeURIComponent(noticeKey(n))}`,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * What a save changed, to whoever it concerns: Second Season sends all of it, and the beta just newsFor's
+ * while BETA_NOTIFICATIONS is off.
+ */
 export async function notifyChanges(store: AuthStore, before: BetaState, after: BetaState): Promise<void> {
   const ss = store.site === "ss";
-  if (!(ss ? ssNotifying() : BETA_NOTIFICATIONS)) return;
-  await deliver(store, notesFor(before, after, ss ? "/ss.html" : "/beta.html"));
+  if (ss && !ssNotifying()) return;
+  const page = ss ? "/ss.html" : "/beta.html";
+  await deliver(store, [
+    ...(ss || BETA_NOTIFICATIONS ? notesFor(before, after, page) : []),
+    ...newsFor(before, after, page),
+  ]);
 }
 
 /** Tells a manager when one of his starters is newly listed as Out. */
