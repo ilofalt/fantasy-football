@@ -18,38 +18,46 @@ const sha256 = (body: string) => createHash("sha256").update(body).digest("hex")
 
 let s3: S3Client | null = null;
 
-/** Writes the file once. If it's already there (two requests at the same minute), that one stands. */
+/**
+ * Writes a file that can't be changed after, once. Returns what's in it: ours, or if it was already there (two
+ * requests at the same minute), the one that stands. Null if it can't be written; `what` starts the log line.
+ */
+export async function putOnce(bucket: string, key: string, body: string, what: string): Promise<string | null> {
+  s3 ??= new S3Client({});
+  try {
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: body,
+        ContentType: "application/json",
+        // Never over another one: S3 refuses with 412 if the key exists.
+        IfNoneMatch: "*",
+        ChecksumAlgorithm: "SHA256",
+      }),
+    );
+    return body;
+  } catch (e) {
+    const status = (e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    if (status !== 412 && status !== 409) {
+      console.error(`tick failed: ${what}, the file couldn't be written`, key, e);
+      return null;
+    }
+    try {
+      const got = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      return await got.Body!.transformToString();
+    } catch (err) {
+      console.error(`tick failed: ${what}, the file exists but can't be read`, key, err);
+      return null;
+    }
+  }
+}
+
 const s3Sealer =
   (bucket: string): Sealer =>
   async (key, body) => {
-    s3 ??= new S3Client({});
-    try {
-      await s3.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: key,
-          Body: body,
-          ContentType: "application/json",
-          // Never over another one: S3 refuses with 412 if the key exists.
-          IfNoneMatch: "*",
-          ChecksumAlgorithm: "SHA256",
-        }),
-      );
-      return { key, sha256: sha256(body) };
-    } catch (e) {
-      const status = (e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
-      if (status !== 412 && status !== 409) {
-        console.error("tick failed: waivers held, their record couldn't be written", key, e);
-        return null;
-      }
-      try {
-        const got = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-        return { key, sha256: sha256(await got.Body!.transformToString()) };
-      } catch (err) {
-        console.error("tick failed: waivers held, their record exists but can't be read", key, err);
-        return null;
-      }
-    }
+    const written = await putOnce(bucket, key, body, "waivers held");
+    return written === null ? null : { key, sha256: sha256(written) };
   };
 
 let override: Sealer | null | undefined;

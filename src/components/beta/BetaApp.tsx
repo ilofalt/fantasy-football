@@ -29,6 +29,7 @@ import NewspaperIcon from "@mui/icons-material/Newspaper";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import AccountMenu from "@/components/AccountMenu";
 import NotificationPrompt from "@/components/NotificationPrompt";
+import ActionLog from "./ActionLog";
 import RecapReactions from "./RecapReactions";
 import ReleaseNotesProvider, { ReleaseNotesPage, ReleaseNotesPopUp } from "./ReleaseNotes";
 import { useKeyboard } from "./useKeyboard";
@@ -105,6 +106,10 @@ const TITLES = {
     "Every add, drop, settled waiver (with everyone's bids), trade and lineup change in the beta. Claims stay private until they settle.",
   ],
   rules: ["League Rules", "The beta follows the league's own settings."],
+  actions: [
+    "Action Log",
+    "Every lineup change, waiver claim, bid, trade and side bet of yours, with the time it went in. It's the permanent record for settling league disputes.",
+  ],
   releases: ["Release Notes", "What's new on the league site and the beta, newest first."],
   commissioner: ["Commissioner", "Run the beta: waivers, weeks, points and settings."],
   league: ["League", "Everything else in the league: the clubhouse pages and the league office."],
@@ -153,7 +158,7 @@ const SECOND_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
   commissioner: ["Commissioner", "Run Second Season: rosters, waivers, points and settings."],
 };
 /** Pages about you (or that change nothing without you), which ask a visitor to log in. */
-const NEEDS_LOGIN: readonly TabId[] = ["team", "players", "waivers", "trades", "chat", "commissioner"];
+const NEEDS_LOGIN: readonly TabId[] = ["team", "players", "waivers", "trades", "chat", "actions", "commissioner"];
 
 // The league site's own pages (src/components), shown here as they are there. They read the same files
 // in src/content, so the weekly update (WEEKLY_UPDATE.md) fills in both sites at once. Each brings its
@@ -229,10 +234,14 @@ const CLUBHOUSE: readonly HubTile[] = [
 const RELEASES_TILE: HubTile = { id: "releases", label: "Release Notes", blurb: "What's new in the app" };
 const OFFICE: readonly HubTile[] = [
   { id: "rules", label: "League Rules", blurb: "The league's settings" },
+  { id: "actions", label: "Action Log", blurb: "Every move you've made" },
   RELEASES_TILE,
 ];
-const LEAGUE_OFFICE: readonly HubTile[] = OFFICE;
-const SECOND_OFFICE: readonly HubTile[] = [{ id: "rules", label: "Rules", blurb: "How it works" }, RELEASES_TILE];
+// The league site's moves are made on Yahoo, so there's no log of them.
+const LEAGUE_OFFICE: readonly HubTile[] = OFFICE.filter((t) => t.id !== "actions");
+const SECOND_OFFICE: readonly HubTile[] = OFFICE.map((t) =>
+  t.id === "rules" ? { id: "rules", label: "Rules", blurb: "How it works" } : t,
+);
 const LEAGUE_COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Usage and password resets" };
 const COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Run the beta" };
 
@@ -342,6 +351,8 @@ function Panel({
   if (tab === "releases") return <ReleaseNotesPage />;
   if (!state) return null;
   switch (tab) {
+    case "actions":
+      return <ActionLog />;
     case "team":
       return <TeamPanel />;
     case "players":
@@ -398,7 +409,13 @@ function Body({ header }: { header?: ReactNode }) {
   // Before the commissioner starts the beta, the only thing to open is the start button.
   const nav = state ? sectionsFor(commissioner && COMMISSIONER_TAB, second) : commissioner ? [COMMISH_NAV] : [];
   // A #commissioner link while the tab is off lands on My Team.
-  const current: TabId = state ? (tab === "commissioner" && !COMMISSIONER_TAB ? "team" : tab) : "commissioner";
+  const current: TabId = !state
+    ? "commissioner"
+    : tab === "commissioner" && !COMMISSIONER_TAB
+      ? "team"
+      : tab === "actions" && league
+        ? "league"
+        : tab;
   const navOf = (id: TabId) => nav.find((n) => n.tabs.includes(id));
   const section = navOf(current);
   // The strip of chips: a section's pages, or on a League page the way back to the tiles.

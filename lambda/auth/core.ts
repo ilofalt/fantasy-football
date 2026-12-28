@@ -3,6 +3,8 @@ import { promisify } from "node:util";
 import { COMMISSIONER, MANAGERS_BY_TEAM } from "../../src/content/managers";
 import type { Bet } from "../../src/lib/bets/types";
 import type { ChatMessage } from "../../src/lib/beta/chat";
+import type { ActionEntry } from "../../src/lib/beta/actions";
+import type { ActionLog } from "./actions";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Results } from "../../src/lib/season/auto";
@@ -45,12 +47,19 @@ export interface AuthStore {
   deleteSession(tokenHash: string): Promise<void>;
   listBets(): Promise<Bet[]>;
   getBet(id: string): Promise<Bet | null>;
-  createBet(bet: Bet): Promise<void>;
+  /** `actions` go in the action log in the same transaction, here and in the other saves that take them. */
+  createBet(bet: Bet, actions?: ActionEntry[]): Promise<void>;
   /**
    * Applies `patch` only if the bet is still in the `from` status (and, when
    * given, still at `expectAmount`). False if it already moved on.
    */
-  updateBet(id: string, from: Bet["status"], patch: Partial<Bet>, expectAmount?: number): Promise<boolean>;
+  updateBet(
+    id: string,
+    from: Bet["status"],
+    patch: Partial<Bet>,
+    expectAmount?: number,
+    actions?: ActionEntry[],
+  ): Promise<boolean>;
   listSuggestions(): Promise<Suggestion[]>;
   createSuggestion(suggestion: Suggestion): Promise<void>;
   deleteSuggestion(id: string): Promise<void>;
@@ -62,10 +71,16 @@ export interface AuthStore {
   /** The Yahoo-replacement beta's league state (its own item; Yahoo is never touched). */
   getBeta(): Promise<{ state: BetaState; version: number } | null>;
   /** Saves only if the stored version is still `expectedVersion` (0 = not created yet). False if someone saved first. */
-  putBeta(state: BetaState, expectedVersion: number): Promise<boolean>;
+  putBeta(state: BetaState, expectedVersion: number, actions?: ActionEntry[]): Promise<boolean>;
   /** Second Season's league and chat (lambda/auth/second.ts), apart from the beta's. */
   getSecond(): Promise<{ state: BetaState; version: number } | null>;
-  putSecond(state: BetaState, expectedVersion: number): Promise<boolean>;
+  putSecond(state: BetaState, expectedVersion: number, actions?: ActionEntry[]): Promise<boolean>;
+  /** The action log (lambda/auth/actions.ts): adds entries, reads one manager's, and the ones not sealed yet. */
+  addActions(log: ActionLog, entries: ActionEntry[]): Promise<void>;
+  getActions(log: ActionLog, manager: string): Promise<ActionEntry[]>;
+  newActions(log: ActionLog): Promise<ActionEntry[]>;
+  /** Moves entries that have been sealed (the oldest of the new ones) into their managers' logs. */
+  fileActions(log: ActionLog, sealed: ActionEntry[]): Promise<void>;
   getSecondChat(): Promise<StoredChat>;
   putSecondChat(messages: ChatMessage[], expectedVersion: number, archive?: ChatMessage[]): Promise<boolean>;
   getSecondChatArchive(season: number): Promise<ChatMessage[]>;

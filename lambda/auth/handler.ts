@@ -1,3 +1,4 @@
+import { getActions, sealActions } from "./actions";
 import { betaAction, getBeta, tick } from "./beta";
 import { getPrefs, savePrefs } from "./prefs";
 import { deleteChat, getChat, getChatArchive, postChat, reactChat } from "./beta-chat";
@@ -113,6 +114,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to use the beta." });
     if (method === "GET" && path === "/api/beta/state") return respond(await getBeta(store, user.manager));
+    // Only ever the log of whoever is asking.
+    if (method === "GET" && path === "/api/beta/actions") return respond(await getActions(store, user.manager));
     if (method === "GET" && path === "/api/beta/projections") return respond(await getProjections(store));
     if (method === "GET" && path === "/api/beta/chat") return respond(await getChat(store));
     if (method === "GET" && path.startsWith("/api/beta/chat/archive/"))
@@ -134,6 +137,8 @@ export async function route(store: AuthStore, event: HttpEvent) {
     const user = await currentUser(store, token);
     if (!user) return json(401, { error: "Log in to play Second Season." });
     if (method === "GET" && path === "/api/ss/state") return respond(await getSecond(store, user.manager));
+    if (method === "GET" && path === "/api/ss/actions")
+      return respond(await getActions(secondStore(store), user.manager));
     if (method === "GET" && path === "/api/ss/projections") return respond(await getSecondProjections(store));
     if (method === "GET" && path === "/api/ss/chat") return respond(await getChat(secondStore(store)));
     if (method === "GET" && path.startsWith("/api/ss/chat/archive/"))
@@ -300,15 +305,20 @@ export const handler = (event: HttpEvent | SocketEvent | TickEvent | WarmEvent) 
   // Each part runs even if another fails.
   if ("beta" in event) {
     const s = store;
-    return Promise.allSettled([
-      tick(s),
-      leagueTick(s),
-      leagueAlerts(s),
-      secondTick(s),
-      watchLive(),
-      highlightsTick(s),
-      weatherTick(s),
-    ]).then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)));
+    return (
+      Promise.allSettled([
+        tick(s),
+        leagueTick(s),
+        leagueAlerts(s),
+        secondTick(s),
+        watchLive(),
+        highlightsTick(s),
+        weatherTick(s),
+      ])
+        // Last, so this minute's moves are sealed this minute.
+        .then(async (done) => [...done, ...(await Promise.allSettled([sealActions(s)]))])
+        .then((done) => done.forEach((d) => d.status === "rejected" && console.error("tick failed", d.reason)))
+    );
   }
   if ("eventType" in event.requestContext) return socket(store, event as SocketEvent);
   return route(store, event as HttpEvent);

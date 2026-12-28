@@ -45,6 +45,8 @@ import { playoffField, playoffGames } from "./second";
 import { loadInjuries, nameKey } from "./beta-news";
 import { getLive } from "./beta-live";
 import { loadSeasonPoints } from "./beta-profile";
+import { actionsBetween } from "../../src/lib/beta/actions";
+import { logRefused, withIds } from "./actions";
 import { sealWaivers } from "./waiver-record";
 import { type AuthResult, type AuthStore, MANAGER_NAMES } from "./core";
 
@@ -189,7 +191,7 @@ export async function settle(store: AuthStore, now: number) {
     now,
   );
   if (next === stored.state) return { state: next, version: stored.version };
-  const saved = await store.putBeta(next, stored.version);
+  const saved = await store.putBeta(next, stored.version, withIds(actionsBetween(stored.state, next, now, null)));
   if (saved) {
     await announce(store, stored.version + 1, now);
     await notifyChanges(store, stored.state, next);
@@ -223,8 +225,17 @@ export async function tick(store: AuthStore, now = Date.now()): Promise<void> {
 /** `started`: NFL teams whose game has kicked off this week; their players are locked. */
 type Handler = (state: BetaState, now: number, started: ReadonlySet<string>, input: AdvanceInput) => Result;
 
+/** What the manager asked for, for the action log. */
+type Asked = { action: string; body: Body };
+
 /** Reads the state, runs one change, and saves it, retrying if another request got in first. */
-async function change(store: AuthStore, manager: string, run: Handler, now = Date.now()): Promise<AuthResult> {
+async function change(
+  store: AuthStore,
+  manager: string,
+  run: Handler,
+  asked: Asked,
+  now = Date.now(),
+): Promise<AuthResult> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const stored = await store.getBeta();
     if (!stored) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
@@ -247,9 +258,18 @@ async function change(store: AuthStore, manager: string, run: Handler, now = Dat
     // If the week closed just now, last week's games don't lock anyone in the new one.
     const started: ReadonlySet<string> = current.week === stored.state.week ? locked : new Set();
     const result = run(current, now, started, input);
-    if (!result.ok) return fail(400, result.error);
+    if (!result.ok) {
+      const tried = attempted(current, manager, asked);
+      if (tried) await logRefused(store, manager, tried, result.error, now);
+      return fail(400, result.error);
+    }
     if (result.state.ss) result.state = payMoves(result.state);
-    if (await store.putBeta(result.state, stored.version)) {
+    // What came due on its own first, then what the manager did.
+    const actions = [
+      ...actionsBetween(stored.state, current, now, null),
+      ...actionsBetween(current, result.state, now, manager, asked.action, aboutOf(asked)),
+    ];
+    if (await store.putBeta(result.state, stored.version, withIds(actions))) {
       await announce(store, stored.version + 1, now);
       await notifyChanges(store, stored.state, result.state);
       return respond(manager, result.state, stored.version + 1);
@@ -284,6 +304,48 @@ type Body = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : NaN);
 
+/** The rest of a request, for the action log (a roster seed is too long to be worth it). */
+function aboutOf({ body }: Asked): string {
+  const rest = JSON.stringify({ ...body, seed: undefined });
+  return rest === "{}" ? "" : rest.slice(0, 1500);
+}
+
+/** A move that was refused, in words, or null for what the action log leaves out (trade messages). */
+function attempted(s: BetaState, manager: string, { action, body }: Asked): string | null {
+  const nameOf = (id: string) =>
+    Object.values(s.teams)
+      .flatMap((t) => t.roster)
+      .find((r) => r.id === id)?.name ?? id.slice(0, 80);
+  const trade = s.trades.find((t) => t.id === str(body.tradeId));
+  switch (action) {
+    case "lineup": {
+      const was = s.teams[manager]?.roster ?? [];
+      const moves = (Array.isArray(body.slots) ? (body.slots as { id?: unknown; slot?: unknown }[]) : []).flatMap(
+        (x) => {
+          const r = was.find((y) => y.id === x?.id);
+          return r && r.slot !== x.slot ? [`${r.name} ${r.slot} → ${str(x.slot).slice(0, 10)}`] : [];
+        },
+      );
+      return `set the lineup${moves.length ? `: ${moves.join(", ")}` : ""}`;
+    }
+    case "add": {
+      const name = str((body.player as { name?: unknown } | undefined)?.name).slice(0, 80) || "a player";
+      const drop = str(body.dropId);
+      return `add or claim ${name}${num(body.bid) ? ` for $${body.bid}` : ""}${drop ? `, dropping ${nameOf(drop)}` : ""}`;
+    }
+    case "drop":
+      return `drop ${nameOf(str(body.playerId))}`;
+    case "trade":
+      return "send a trade offer";
+    case "trade-respond":
+      return `${str(body.action)} ${trade ? `${trade.from}'s` : "a"} trade offer`;
+    case "trade-message":
+      return null;
+    default:
+      return `use "${action.replaceAll("-", " ")}"`;
+  }
+}
+
 export async function betaAction(store: AuthStore, manager: string, action: string, body: Body): Promise<AuthResult> {
   const isCommish = manager === COMMISSIONER;
   const now = Date.now();
@@ -299,7 +361,8 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       now,
     );
     if (typeof made === "string") return fail(400, made);
-    if (!(await store.putBeta(made, existing?.version ?? 0))) return fail(409, "Try again.");
+    const actions = actionsBetween(null, made, now, manager, "init");
+    if (!(await store.putBeta(made, existing?.version ?? 0, withIds(actions)))) return fail(409, "Try again.");
     await broadcast(store, { type: "beta", version: (existing?.version ?? 0) + 1 }, now);
     return respond(manager, made, (existing?.version ?? 0) + 1);
   }
@@ -307,12 +370,13 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
   const current = await store.getBeta();
   if (!current) return fail(400, "The beta hasn't been started yet. The commissioner has to start it.");
 
+  const apply = (run: Handler) => change(store, manager, run, { action, body });
   // Every change gets `started` (whose games have kicked off) from change(): those players are locked.
 
   switch (action) {
     case "lineup": {
       const { isOut, down } = await outChecker();
-      return change(store, manager, (s, t, started) =>
+      return apply((s, t, started) =>
         irDown(
           setLineup(
             s,
@@ -328,7 +392,7 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     }
     case "add": {
       const { isOut, down } = body.toIr === true ? await outChecker() : { isOut: undefined, down: false };
-      return change(store, manager, (s, t, started, input) =>
+      return apply((s, t, started, input) =>
         irDown(
           addPlayer(
             s,
@@ -350,17 +414,17 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
       );
     }
     case "drop":
-      return change(store, manager, (s, t, started) => dropPlayer(s, manager, str(body.playerId), t, started));
+      return apply((s, t, started) => dropPlayer(s, manager, str(body.playerId), t, started));
     case "keepers":
-      return change(store, manager, (s) => setKeepers(s, manager, body.ids));
+      return apply((s) => setKeepers(s, manager, body.ids));
     case "trade-block":
-      return change(store, manager, (s) => setTradeBlock(s, manager, body.ids));
+      return apply((s) => setTradeBlock(s, manager, body.ids));
     case "reorder-claims":
-      return change(store, manager, (s) => reorderClaims(s, manager, body.ids));
+      return apply((s) => reorderClaims(s, manager, body.ids));
     case "cancel-claim":
-      return change(store, manager, (s) => cancelClaim(s, manager, str(body.claimId)));
+      return apply((s) => cancelClaim(s, manager, str(body.claimId)));
     case "trade":
-      return change(store, manager, (s, t) =>
+      return apply((s, t) =>
         proposeTrade(
           s,
           manager,
@@ -381,7 +445,7 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     case "trade-respond": {
       const act = str(body.action);
       if (act !== "accept" && act !== "reject" && act !== "cancel") return fail(400, "Unknown answer.");
-      return change(store, manager, (s, t, started) =>
+      return apply((s, t, started) =>
         respondTrade(
           s,
           manager,
@@ -395,7 +459,7 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     }
     case "trade-message":
       // A note in a trade's private thread, seen only by the teams in it.
-      return change(store, manager, (s, t) => tradeMessage(s, manager, str(body.tradeId), body.text, t));
+      return apply((s, t) => tradeMessage(s, manager, str(body.tradeId), body.text, t));
   }
 
   // Everything below is the commissioner's.
@@ -404,30 +468,28 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
     case "trade-review": {
       const act = str(body.action);
       if (act !== "approve" && act !== "veto") return fail(400, "Approve or veto.");
-      return change(store, manager, (s, t, started) => reviewTrade(s, str(body.tradeId), act, t, started));
+      return apply((s, t, started) => reviewTrade(s, str(body.tradeId), act, t, started));
     }
     case "reset-rosters":
-      return change(store, manager, (s, t) => resetRosters(s, body.seed as BetaSeed, t));
+      return apply((s, t) => resetRosters(s, body.seed as BetaSeed, t));
     case "edit-roster":
-      return change(store, manager, (s, t) => editRoster(s, str(body.manager), body.roster, t));
+      return apply((s, t) => editRoster(s, str(body.manager), body.roster, t));
     case "undo":
-      return change(store, manager, (s, t, started) => undoMove(s, num(body.at), str(body.text), t, started));
+      return apply((s, t, started) => undoMove(s, num(body.at), str(body.text), t, started));
     case "keeper-rules":
-      return change(store, manager, (s, t) => setKeeperRules(s, body.open === true, num(body.limit), t));
+      return apply((s, t) => setKeeperRules(s, body.open === true, num(body.limit), t));
     case "next-season":
-      return change(store, manager, (s, t) => startNextSeason(s, t));
+      return apply((s, t) => startNextSeason(s, t));
     case "finalize-week":
-      return change(store, manager, (s, t) =>
+      return apply((s, t) =>
         (s.ss ? finalizeRound : finalizeWeek)(s, Number(body.week), (body.scores ?? {}) as Record<string, number>, t),
       );
     case "set-matchups":
-      return change(store, manager, (s, t) => setMatchups(s, Number(body.week), body.games, t));
+      return apply((s, t) => setMatchups(s, Number(body.week), body.games, t));
     case "generate-schedule":
-      return change(store, manager, (s, t) =>
-        generateSchedule(s, shuffled(Object.keys(s.teams)), body.replace === true, t),
-      );
+      return apply((s, t) => generateSchedule(s, shuffled(Object.keys(s.teams)), body.replace === true, t));
     case "adjust-points":
-      return change(store, manager, (s, t) => {
+      return apply((s, t) => {
         // Second Season's finished rounds have already knocked their losers out.
         const closed = s.ss ? roundClosed(s, Number(body.week)) : null;
         if (closed) return { ok: false, error: closed };
@@ -438,7 +500,7 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
         );
       });
     case "settings":
-      return change(store, manager, (s) => {
+      return apply((s) => {
         const next = JSON.parse(JSON.stringify(s)) as BetaState;
         if (typeof body.lineupsLocked === "boolean") next.settings.lineupsLocked = body.lineupsLocked;
         if (
@@ -453,7 +515,7 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
         return { ok: true, state: next };
       });
     case "set-faab":
-      return change(store, manager, (s) => {
+      return apply((s) => {
         const next = JSON.parse(JSON.stringify(s)) as BetaState;
         const team = next.teams[str(body.manager)];
         const faab = num(body.faab);

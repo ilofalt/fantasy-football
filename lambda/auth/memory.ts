@@ -6,6 +6,8 @@ import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
 import { seasonOf } from "../../src/lib/season/config";
 import type { Prefs } from "../../src/lib/prefs/types";
+import type { ActionEntry } from "../../src/lib/beta/actions";
+import type { ActionLog } from "./actions";
 import type { AuthStore, PushState, Reset, Session, Socket, UsageDay, User } from "./core";
 import type { SavedClip } from "./highlights";
 import type { WeatherFile } from "../../src/lib/beta/weather";
@@ -32,6 +34,8 @@ export interface MemoryData {
   chatArchive?: Record<string, Record<string, ChatMessage[]>>;
   resets?: Record<string, Reset>;
   prefs?: Record<string, Prefs>;
+  /** The action log: entries not sealed yet, and each manager's. */
+  actions?: Partial<Record<ActionLog, { fresh: ActionEntry[]; filed: ActionEntry[] }>>;
 }
 
 /**
@@ -48,6 +52,8 @@ export function createMemoryStore(
   data.suggestions ??= {};
   data.ballots ??= {};
   const changed = () => onChange(data);
+  const actionsOf = (log: ActionLog) => ((data.actions ??= {})[log] ??= { fresh: [], filed: [] });
+  const record = (log: ActionLog, entries: ActionEntry[] = []) => void actionsOf(log).fresh.push(...clone(entries));
   return {
     async createUser(user) {
       if (data.users[user.email]) return "email-taken";
@@ -79,15 +85,17 @@ export function createMemoryStore(
     async getBet(id) {
       return data.bets[id] ? { ...data.bets[id] } : null;
     },
-    async createBet(bet) {
+    async createBet(bet, actions) {
       data.bets[bet.id] = { ...bet };
+      record("BETS", actions);
       changed();
     },
-    async updateBet(id, from, patch, expectAmount) {
+    async updateBet(id, from, patch, expectAmount, actions) {
       const bet = data.bets[id];
       if (!bet || bet.status !== from) return false;
       if (expectAmount !== undefined && bet.amount !== expectAmount) return false;
       Object.assign(bet, patch);
+      record("BETS", actions);
       changed();
       return true;
     },
@@ -122,20 +130,39 @@ export function createMemoryStore(
     async getBeta() {
       return data.beta ? JSON.parse(JSON.stringify(data.beta)) : null;
     },
-    async putBeta(state, expectedVersion) {
+    async putBeta(state, expectedVersion, actions) {
       if ((data.beta?.version ?? 0) !== expectedVersion) return false;
       data.beta = { state: JSON.parse(JSON.stringify(state)), version: expectedVersion + 1 };
+      record("BETA", actions);
       changed();
       return true;
     },
     async getSecond() {
       return data.second ? JSON.parse(JSON.stringify(data.second)) : null;
     },
-    async putSecond(state, expectedVersion) {
+    async putSecond(state, expectedVersion, actions) {
       if ((data.second?.version ?? 0) !== expectedVersion) return false;
       data.second = { state: JSON.parse(JSON.stringify(state)), version: expectedVersion + 1 };
+      record("SS", actions);
       changed();
       return true;
+    },
+    async addActions(log, entries) {
+      record(log, entries);
+      changed();
+    },
+    async getActions(log, manager) {
+      const { filed, fresh } = actionsOf(log);
+      return clone([...filed, ...fresh].filter((e) => e.manager === manager));
+    },
+    async newActions(log) {
+      return clone(actionsOf(log).fresh);
+    },
+    async fileActions(log, sealed) {
+      const a = actionsOf(log);
+      a.filed.push(...clone(sealed));
+      a.fresh = a.fresh.slice(sealed.length);
+      changed();
     },
     async getResults() {
       return JSON.parse(JSON.stringify(data.results ?? {}));

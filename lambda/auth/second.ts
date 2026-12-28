@@ -20,6 +20,8 @@ import { nameKey, playerKey, yahooTeam } from "../../src/lib/live/types";
 import { ssNotifying, yahooDone } from "./ss-gate";
 import { teamsOf } from "../../src/lib/season/auto";
 import { SEASON, SECOND_SEASON } from "../../src/lib/season/config";
+import { actionsBetween } from "../../src/lib/beta/actions";
+import { withIds } from "./actions";
 import { betaAction, getBeta, settle } from "./beta";
 import { cached, getJson, type Loose } from "./beta-news";
 import { loadSeasonPoints } from "./beta-profile";
@@ -83,9 +85,8 @@ export async function secondAction(
   if (old && body.confirmReset !== true)
     return { status: 400, body: { error: "Second Season is already on. Confirm to start it over." } };
   const version = old?.version ?? 0;
-  if (
-    !(await ss.putBeta(newSecondSeason(seed(), SEASON, now, yahooDone(now), null, await loadSeasonPoints()), version))
-  )
+  const made = newSecondSeason(seed(), SEASON, now, yahooDone(now), null, await loadSeasonPoints());
+  if (!(await ss.putBeta(made, version, withIds(actionsBetween(null, made, now, manager, "init")))))
     return { status: 409, body: { error: "Try again." } };
   await broadcast(ss, { type: "ss", version: version + 1 }, now);
   return getBeta(ss, manager);
@@ -99,7 +100,7 @@ export async function reward(store: AuthStore, manager: string, id: BonusId): Pr
       if (!cur) return;
       const next = payAll(cur.state, [[manager, id]]);
       if (next === cur.state) return;
-      if (await store.putSecond(next, cur.version))
+      if (await store.putSecond(next, cur.version, withIds(actionsBetween(cur.state, next, Date.now(), null))))
         return await broadcast(store, { type: "ss", version: cur.version + 1 });
     }
   } catch (err) {
@@ -123,7 +124,8 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
       ? rollOver(stored.state, seed(), points, now)
       : newSecondSeason(seed(), SEASON, now, true, null, points);
     const version = stored?.version ?? 0;
-    if (!(await ss.putBeta(state, version))) return;
+    const actions = actionsBetween(stored?.state ?? null, state, now, null);
+    if (!(await ss.putBeta(state, version, withIds(actions)))) return;
     await broadcast(ss, { type: "ss", version: version + 1 }, now);
     if (ssNotifying(now))
       await deliver(
@@ -140,7 +142,8 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   if (!stored) return;
   const filled = addKickers(stored.state, seed(), now);
   if (filled !== stored.state) {
-    if (await ss.putBeta(filled, stored.version)) await broadcast(ss, { type: "ss", version: stored.version + 1 }, now);
+    if (await ss.putBeta(filled, stored.version, withIds(actionsBetween(stored.state, filled, now, null))))
+      await broadcast(ss, { type: "ss", version: stored.version + 1 }, now);
     return;
   }
   const cur = await settle(ss, now);
@@ -159,7 +162,8 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   if (notes) next = { ...next, ss: { ...next.ss!, nudged: next.week } };
   const waivers = waiverNotes(next, now);
   if (waivers) next = { ...next, ss: { ...next.ss!, waiverNotes: waivers.sent } };
-  if (next === cur.state || !(await ss.putBeta(next, cur.version))) return;
+  if (next === cur.state) return;
+  if (!(await ss.putBeta(next, cur.version, withIds(actionsBetween(cur.state, next, now, null))))) return;
   await broadcast(ss, { type: "ss", version: cur.version + 1 }, now);
   if (notes && ssNotifying(now)) await deliver(store, notes);
   if (waivers && ssNotifying(now)) await deliver(store, waivers.notes);

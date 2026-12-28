@@ -31,6 +31,11 @@ export const leagueReleases: readonly Release[] = [
     date: "2026-12-28",
     features: [
       {
+        title: "Action log",
+        text: "A complete, timestamped record of everything you do: lineup changes, adds and drops, waiver claims and bids, trade offers and answers, FAAB and side bets. It's kept to settle league disputes. Find it on the League tab, under League office.",
+        only: "Beta",
+      },
+      {
         title: "Release notes",
         text: "New features and bug fixes now pop up here when you open the app. Every past release is on the League tab, under Release Notes.",
       },
@@ -45,6 +50,10 @@ export const secondReleases: readonly Release[] = [
     version: "1.0",
     date: "2026-12-28",
     features: [
+      {
+        title: "Action log",
+        text: "A complete, timestamped record of everything you do: lineup changes, adds and drops, waiver claims and bids, trade offers and answers, FAAB and side bets. It's kept to settle league disputes. Find it on the League tab, under League office.",
+      },
       {
         title: "Release notes",
         text: "New features and bug fixes for Second Season now pop up here when you open it. Every past release is on the League tab, under Release Notes.",

@@ -1,3 +1,5 @@
+import { betActions } from "../../src/lib/beta/actions";
+import { withIds } from "./actions";
 import { randomBytes } from "node:crypto";
 import { COMMISSIONER } from "../../src/content/managers";
 import {
@@ -121,7 +123,7 @@ export async function placeBet(
     winner: null,
     createdAt: Date.now(),
   };
-  await store.createBet(bet);
+  await store.createBet(bet, withIds(betActions(null, bet, bet.createdAt, manager)));
   // Into the league chat, where anyone can take it. A chat that won't save doesn't undo the bet.
   try {
     await postBet(store, bet);
@@ -134,6 +136,10 @@ export async function placeBet(
 /** Says why a bet is closed, or null while it's open. The handler passes the real check. */
 export type ClosedCheck = (bet: Pick<Bet, "week" | "teams" | "pick" | "kind" | "side">) => Promise<string | null>;
 const alwaysOpen: ClosedCheck = async () => null;
+
+/** The action log's entries for a change to a bet. */
+const logOf = (bet: Bet, patch: Partial<Bet> & { changedAt: number }, by: string) =>
+  withIds(betActions(bet, { ...bet, ...patch }, patch.changedAt, by));
 
 const CHANGED = "That bet just changed. Refresh and try again.";
 
@@ -172,7 +178,8 @@ export async function acceptBet(
     bet.status === "open"
       ? { status: "matched" as const, taker: manager, changedAt: Date.now() }
       : { status: "matched" as const, changedAt: Date.now() };
-  if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
+  if (!(await store.updateBet(id, bet.status, patch, bet.amount, logOf(bet, patch, manager))))
+    return fail(409, CHANGED);
   return changed(store);
 }
 
@@ -207,7 +214,8 @@ export async function counterBet(
     taker: bet.taker ?? manager,
     changedAt: Date.now(),
   };
-  if (!(await store.updateBet(id, bet.status, patch, bet.amount))) return fail(409, CHANGED);
+  if (!(await store.updateBet(id, bet.status, patch, bet.amount, logOf(bet, patch, manager))))
+    return fail(409, CHANGED);
   return changed(store);
 }
 
@@ -225,8 +233,8 @@ export async function cancelBet(store: AuthStore, manager: string, id: string): 
   if ((bet.status === "open" || bet.status === "countered") && !inBet && !isCommissioner) {
     return fail(403, "That isn't your bet.");
   }
-  if (!(await store.updateBet(id, bet.status, { status: "cancelled", changedAt: Date.now() })))
-    return fail(409, CHANGED);
+  const patch = { status: "cancelled" as const, changedAt: Date.now() };
+  if (!(await store.updateBet(id, bet.status, patch, undefined, logOf(bet, patch, manager)))) return fail(409, CHANGED);
   return changed(store);
 }
 
@@ -250,6 +258,7 @@ export async function settleBet(
     outcome = body.winner === bet.pick ? "bettor" : "taker";
   if (!outcome) return fail(400, "Pick who won the bet.");
   const patch = { status: "settled" as const, winner: winnerOf(bet, outcome), changedAt: Date.now() };
-  if (!(await store.updateBet(id, "matched", patch))) return fail(409, "That bet just changed. Refresh and try again.");
+  if (!(await store.updateBet(id, "matched", patch, undefined, logOf(bet, patch, manager))))
+    return fail(409, "That bet just changed. Refresh and try again.");
   return changed(store);
 }

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DeleteCommand,
@@ -7,9 +8,12 @@ import {
   PutCommand,
   ScanCommand,
   TransactWriteCommand,
+  type TransactWriteCommandInput,
   UpdateCommand,
+  type UpdateCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import type { Bet } from "../../src/lib/bets/types";
+import type { ActionEntry } from "../../src/lib/beta/actions";
 import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { BetaState } from "../../src/lib/beta/types";
 import type { Results } from "../../src/lib/season/auto";
@@ -17,10 +21,18 @@ import { seasonOf } from "../../src/lib/season/config";
 import { PREF_KEYS, type Prefs } from "../../src/lib/prefs/types";
 import type { Suggestion } from "../../src/lib/suggestions/types";
 import type { Picks } from "../../src/lib/superlatives/types";
+import type { ActionLog } from "./actions";
 import type { AuthStore, PushState, Session, StoredChat, UsageDay, User } from "./core";
 import type { SavedClip } from "./highlights";
 import type { WeatherFile } from "../../src/lib/beta/weather";
 import { SOCKETS, socketStore } from "./sockets";
+
+/** The season the action log began, and how many of a manager's entries a season keeps in the app (S3 has them all). */
+const ACTIONS_SINCE = 2026;
+const MAX_ACTIONS = 3000;
+
+const newKey = (log: ActionLog) => `ACTIONS#${log}#NEW`;
+const actionPage = (log: ActionLog, manager: string, season: number) => `ACTIONS#${log}#${season}#${manager}`;
 
 /** A stored bet item back to a Bet (drops the key). */
 function toBet(item: Record<string, unknown>): Bet {
@@ -57,6 +69,8 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   PREFS#<manager>   settings that follow a manager between devices: one attribute per key in src/lib/prefs/types.ts
 //   RESET#<hash>      a one-time password reset link (email, manager, `ttl`)
 //   USAGE#<day>#<site>#<manager>  page loads (`visits`) and minutes in view (`minutes`) that day ("" manager = not logged in)
+//   ACTIONS#<log>#NEW  action log entries not sealed yet (JSON strings in `entries`); <log> is BETA, SS or BETS
+//   ACTIONS#<log>#<season>#<manager>  his action log (gzipped JSON in `entries`) and a `version`
 //   BETA#SOCKETS      open pages: `sockets` = connection id → {manager ("" if not logged in), at}; `seen` = fingerprints
 //                     last sent (sockets.ts reads it for the scoreboard Lambda too)
 export function createDynamoStore(
@@ -161,37 +175,37 @@ export function createDynamoStore(
       return Item ? toBet(Item) : null;
     },
 
-    async createBet(bet) {
-      await client.send(new PutCommand({ TableName: table, Item: { pk: `BET#${bet.id}`, ...bet } }));
+    async createBet(bet, actions = []) {
+      await commit([{ Put: { TableName: table, Item: { pk: `BET#${bet.id}`, ...bet } } }], "BETS", actions);
     },
 
-    async updateBet(id, from, patch, expectAmount) {
+    async updateBet(id, from, patch, expectAmount, actions = []) {
       const keys = Object.keys(patch);
-      try {
-        await client.send(
-          new UpdateCommand({
-            TableName: table,
-            Key: { pk: `BET#${id}` },
-            UpdateExpression: `SET ${keys.map((k, i) => `#k${i} = :v${i}`).join(", ")}`,
-            ConditionExpression:
-              expectAmount === undefined ? "#status = :from" : "#status = :from AND #amount = :expected",
-            ExpressionAttributeNames: {
-              "#status": "status",
-              ...(expectAmount === undefined ? {} : { "#amount": "amount" }),
-              ...Object.fromEntries(keys.map((k, i) => [`#k${i}`, k])),
+      return commit(
+        [
+          {
+            Update: {
+              TableName: table,
+              Key: { pk: `BET#${id}` },
+              UpdateExpression: `SET ${keys.map((k, i) => `#k${i} = :v${i}`).join(", ")}`,
+              ConditionExpression:
+                expectAmount === undefined ? "#status = :from" : "#status = :from AND #amount = :expected",
+              ExpressionAttributeNames: {
+                "#status": "status",
+                ...(expectAmount === undefined ? {} : { "#amount": "amount" }),
+                ...Object.fromEntries(keys.map((k, i) => [`#k${i}`, k])),
+              },
+              ExpressionAttributeValues: {
+                ":from": from,
+                ...(expectAmount === undefined ? {} : { ":expected": expectAmount }),
+                ...Object.fromEntries(keys.map((k, i) => [`:v${i}`, (patch as Record<string, unknown>)[k]])),
+              },
             },
-            ExpressionAttributeValues: {
-              ":from": from,
-              ...(expectAmount === undefined ? {} : { ":expected": expectAmount }),
-              ...Object.fromEntries(keys.map((k, i) => [`:v${i}`, (patch as Record<string, unknown>)[k]])),
-            },
-          }),
-        );
-        return true;
-      } catch (err) {
-        if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
-        throw err;
-      }
+          },
+        ],
+        "BETS",
+        actions,
+      );
     },
 
     async listSuggestions() {
@@ -234,9 +248,67 @@ export function createDynamoStore(
     },
 
     getBeta: () => getLeague("BETA"),
-    putBeta: (state, expectedVersion) => putLeague("BETA", state, expectedVersion),
+    putBeta: (state, expectedVersion, actions) => putLeague("BETA", state, expectedVersion, actions),
     getSecond: () => getLeague("SS"),
-    putSecond: (state, expectedVersion) => putLeague("SS", state, expectedVersion),
+    putSecond: (state, expectedVersion, actions) => putLeague("SS", state, expectedVersion, actions),
+
+    async addActions(log, entries) {
+      if (entries.length) await commit([], log, entries);
+    },
+    async getActions(log, manager) {
+      // The new ones first: if they're filed in between, they're in both, not in neither.
+      const fresh = (await newActions(log)).filter((e) => e.manager === manager);
+      const seasons = [];
+      for (let y = ACTIONS_SINCE; y <= seasonOf(Date.now()); y++) seasons.push(y);
+      const filed = (await Promise.all(seasons.map((y) => getActionPage(log, manager, y)))).flatMap((p) => p.entries);
+      const have = new Set(filed.map((e) => e.id));
+      return [...filed, ...fresh.filter((e) => !have.has(e.id))];
+    },
+    newActions,
+    async fileActions(log, sealed) {
+      const pages = new Map<string, { manager: string; season: number; entries: ActionEntry[] }>();
+      for (const e of sealed) {
+        const season = seasonOf(e.at);
+        const key = `${e.manager}#${season}`;
+        if (!pages.has(key)) pages.set(key, { manager: e.manager, season, entries: [] });
+        pages.get(key)!.entries.push(e);
+      }
+      const puts = await Promise.all(
+        [...pages.values()].map(async ({ manager, season, entries }) => {
+          const was = await getActionPage(log, manager, season);
+          return {
+            Put: {
+              TableName: table,
+              Item: {
+                pk: actionPage(log, manager, season),
+                version: was.version + 1,
+                entries: gzipSync(JSON.stringify([...was.entries, ...entries].slice(-MAX_ACTIONS))).toString("base64"),
+              },
+              ConditionExpression: was.version === 0 ? "attribute_not_exists(pk)" : "version = :v",
+              ...(was.version === 0 ? {} : { ExpressionAttributeValues: { ":v": was.version } }),
+            },
+          };
+        }),
+      );
+      // Off the new list in the same transaction, and only if they're still the first on it.
+      // If one of these isn't so anymore, nothing moves and the next minute tries again.
+      await commit(
+        [
+          ...puts,
+          {
+            Update: {
+              TableName: table,
+              Key: { pk: newKey(log) },
+              UpdateExpression: `REMOVE ${sealed.map((_, i) => `entries[${i}]`).join(", ")}`,
+              ConditionExpression: "entries[0] = :first",
+              ExpressionAttributeValues: { ":first": JSON.stringify(sealed[0]) },
+            },
+          },
+        ],
+        log,
+        [],
+      );
+    },
 
     async getResults() {
       const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "LEAGUE#RESULTS" } }));
@@ -266,7 +338,9 @@ export function createDynamoStore(
     },
 
     async putWeather(weather) {
-      await client.send(new PutCommand({ TableName: table, Item: { pk: "WEATHER", weather: JSON.stringify(weather) } }));
+      await client.send(
+        new PutCommand({ TableName: table, Item: { pk: "WEATHER", weather: JSON.stringify(weather) } }),
+      );
     },
 
     async getPush() {
@@ -456,7 +530,70 @@ export function createDynamoStore(
     throw new Error(`${prefix}: the box scores kept changing while they were read`);
   }
 
-  async function putLeague(prefix: string, state: BetaState, expectedVersion: number): Promise<boolean> {
+  // --- The action log (lambda/auth/actions.ts) -------------------------------------------------------
+  // New entries wait in one item per log, as JSON strings, until they're sealed and filed.
+
+  function appendActions(log: ActionLog, entries: ActionEntry[]) {
+    return {
+      TableName: table,
+      Key: { pk: newKey(log) },
+      UpdateExpression: "SET entries = list_append(if_not_exists(entries, :none), :new)",
+      ExpressionAttributeValues: { ":none": [], ":new": entries.map((e) => JSON.stringify(e)) },
+    };
+  }
+
+  async function newActions(log: ActionLog): Promise<ActionEntry[]> {
+    const { Item } = await client.send(
+      new GetCommand({ TableName: table, Key: { pk: newKey(log) }, ConsistentRead: true }),
+    );
+    return ((Item?.entries ?? []) as string[]).map((e) => JSON.parse(e) as ActionEntry);
+  }
+
+  async function getActionPage(log: ActionLog, manager: string, season: number) {
+    const { Item } = await client.send(
+      new GetCommand({ TableName: table, Key: { pk: actionPage(log, manager, season) }, ConsistentRead: true }),
+    );
+    return {
+      version: (Item?.version as number | undefined) ?? 0,
+      entries: Item
+        ? (JSON.parse(gunzipSync(Buffer.from(Item.entries as string, "base64")).toString()) as ActionEntry[])
+        : [],
+    };
+  }
+
+  type Write = NonNullable<TransactWriteCommandInput["TransactItems"]>[number];
+
+  /**
+   * Makes the writes and logs their actions, all or nothing. False if a condition failed (someone saved
+   * first). Two saves at the same instant can collide on the log's item: that's tried again.
+   */
+  async function commit(writes: Write[], log: ActionLog, actions: ActionEntry[]): Promise<boolean> {
+    let items: Write[] = actions.length ? [...writes, { Update: appendActions(log, actions) }] : writes;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        if (items.length > 1) await client.send(new TransactWriteCommand({ TransactItems: items }));
+        else if (items[0].Put) await client.send(new PutCommand(items[0].Put));
+        else await client.send(new UpdateCommand(items[0].Update as UpdateCommandInput));
+        return true;
+      } catch (err) {
+        if (conditionFailed(err)) return false;
+        if (items !== writes && logFull(err)) {
+          // Nothing's been sealed for a long time and the item is full. The league goes on; the entries are here.
+          console.error("tick failed: the action log is full", JSON.stringify(actions));
+          items = writes;
+        } else if (attempt < 5 && conflicted(err))
+          await new Promise((r) => setTimeout(r, 20 * 2 ** attempt * (0.5 + Math.random())));
+        else throw err;
+      }
+    }
+  }
+
+  async function putLeague(
+    prefix: "BETA" | "SS",
+    state: BetaState,
+    expectedVersion: number,
+    actions: ActionEntry[] = [],
+  ): Promise<boolean> {
     const { boxes = {}, ...rest } = state;
     const read = lastRead.get(prefix);
     // What's stored now, if this Lambda read this very version; otherwise every week is written.
@@ -475,24 +612,18 @@ export function createDynamoStore(
       ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
       ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
     };
-    try {
-      if (!changed.length && !removed.length) await client.send(new PutCommand(put));
-      else
-        await client.send(
-          new TransactWriteCommand({
-            TransactItems: [
-              { Put: put },
-              ...changed.map((week) => ({
-                Put: { TableName: table, Item: { pk: `${prefix}#BOXES#${week}`, rev: revs[week], boxes: json[week] } },
-              })),
-              ...removed.map((week) => ({ Delete: { TableName: table, Key: { pk: `${prefix}#BOXES#${week}` } } })),
-            ],
-          }),
-        );
-    } catch (err) {
-      if (conditionFailed(err)) return false;
-      throw err;
-    }
+    const saved = await commit(
+      [
+        { Put: put },
+        ...changed.map((week) => ({
+          Put: { TableName: table, Item: { pk: `${prefix}#BOXES#${week}`, rev: revs[week], boxes: json[week] } },
+        })),
+        ...removed.map((week) => ({ Delete: { TableName: table, Key: { pk: `${prefix}#BOXES#${week}` } } })),
+      ],
+      prefix,
+      actions,
+    );
+    if (!saved) return false;
     lastRead.set(prefix, { version: expectedVersion + 1, revs });
     for (const week of Object.keys(revs)) boxCache.set(`${prefix}#${week}`, { rev: revs[week], json: json[week] });
     return true;
@@ -612,3 +743,11 @@ function conditionFailed(err: unknown): boolean {
     !!e.CancellationReasons?.some((r) => r.Code === "ConditionalCheckFailed")
   );
 }
+
+const reasonsOf = (err: unknown) =>
+  (err as { CancellationReasons?: { Code?: string }[] }).CancellationReasons?.map((r) => r.Code) ?? [];
+/** Two writes to the same item at the same instant. */
+const conflicted = (err: unknown) =>
+  (err as { name?: string }).name === "TransactionConflictException" || reasonsOf(err).includes("TransactionConflict");
+/** The log's own write was turned down: it's the last one in the transaction. */
+const logFull = (err: unknown) => reasonsOf(err).at(-1) === "ValidationError";

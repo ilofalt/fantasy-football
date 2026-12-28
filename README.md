@@ -61,6 +61,8 @@ The league site (`/`) and the beta (`/beta.html`) are one app, [`src/components/
 
 - **Release notes:** [`src/content/releaseNotes.ts`](src/content/releaseNotes.ts) lists what changed in each release, one list for the league site and the beta and one for Second Season. They're on the League tab under League office, and a pop-up shows each logged-in manager the ones since he last closed it ([`ReleaseNotes.tsx`](src/components/beta/ReleaseNotes.tsx)). Every push that changes the app adds a release; the rules are at the top of the file.
 
+- **Action log** (the beta and Second Season, League → League office): every move a manager makes and everything that happens to his team, worked out by comparing the league before and after each save ([`src/lib/beta/actions.ts`](src/lib/beta/actions.ts)). Entries are saved in the same transaction as the move, and within a minute they're also in the waiver records' bucket under `actions/`, where nobody can change or delete them for a year ([`lambda/auth/actions.ts`](lambda/auth/actions.ts)). Any new save of the league or a bet has to pass its entries along.
+
 - **Second Season (SS Beta):** the same app again at `/ss.html`, over its own league and chat (see Second Season).
 
 ## League data

@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/live/types";
+import type { ActionEntry } from "./actions";
 import type { ChatMessage, ChatTargetInput } from "./chat";
 import type { Highlight } from "./highlights";
 import type { WeatherFile } from "./weather";
@@ -263,3 +264,13 @@ export async function loadChatArchive(season: number, api: Api = "beta"): Promis
 }
 export const removeChat = (id: string, api: Api = "beta") =>
   chatRequest(api, "chat/delete", { method: "POST", body: JSON.stringify({ id }) });
+
+/** Your own action log, newest first, or null if it couldn't be loaded. */
+export async function loadActions(api: Api = "beta"): Promise<ActionEntry[] | null> {
+  try {
+    const res = await fetch(`/api/${api}/actions`, { credentials: "same-origin", cache: "no-store" });
+    return res.ok ? ((await res.json()) as { entries: ActionEntry[] }).entries : null;
+  } catch {
+    return null;
+  }
+}

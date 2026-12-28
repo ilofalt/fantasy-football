@@ -4,6 +4,7 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import type { ChatMessage } from "../../../src/lib/beta/chat";
 import type { BetaState, BoxEntry } from "../../../src/lib/beta/types";
+import type { ActionEntry } from "../../../src/lib/beta/actions";
 import { createDynamoStore } from "../dynamo";
 
 // The DynamoDB store against a stand-in for DynamoDB that understands the few calls and conditions the
@@ -17,21 +18,37 @@ type Input = {
   ExpressionAttributeValues?: Record<string, unknown>;
   UpdateExpression?: string;
   ExpressionAttributeNames?: Record<string, string>;
-  TransactItems?: { Put?: Input; Delete?: Input }[];
+  TransactItems?: { Put?: Input; Delete?: Input; Update?: Input }[];
 };
 
 class FakeDynamo {
   items = new Map<string, Item>();
   writes: string[] = [];
+  /** Reasons to turn down the last write of the next transactions. */
+  trouble: string[] = [];
 
   private passes(input: Input): boolean {
     const cur = this.items.get((input.Item ?? input.Key)!.pk as string);
     if (input.ConditionExpression === "attribute_not_exists(pk)") return !cur;
     if (input.ConditionExpression === "version = :v") return cur?.version === input.ExpressionAttributeValues![":v"];
+    if (input.ConditionExpression === "entries[0] = :first")
+      return (cur?.entries as string[] | undefined)?.[0] === input.ExpressionAttributeValues![":first"];
     return true;
   }
 
-  private apply(kind: "Put" | "Delete", input: Input) {
+  private apply(kind: "Put" | "Delete" | "Update", input: Input) {
+    if (kind === "Update") {
+      // The two the action log makes: adding to a list, and taking the first few off it.
+      const cur = this.items.get(input.Key!.pk) ?? { pk: input.Key!.pk };
+      const list = (cur.entries as string[] | undefined) ?? [];
+      const off = input.UpdateExpression!.startsWith("REMOVE ") ? input.UpdateExpression!.split(",").length : 0;
+      this.items.set(input.Key!.pk, {
+        ...cur,
+        entries: off ? list.slice(off) : [...list, ...(input.ExpressionAttributeValues![":new"] as string[])],
+      });
+      this.writes.push(`Update ${input.Key!.pk}`);
+      return;
+    }
     if (kind === "Put") this.items.set(input.Item!.pk as string, JSON.parse(JSON.stringify(input.Item)));
     else this.items.delete(input.Key!.pk);
     this.writes.push(`${kind} ${(input.Item ?? input.Key)!.pk}`);
@@ -52,17 +69,22 @@ class FakeDynamo {
       case "DeleteCommand":
         this.apply("Delete", input);
         return {};
+      case "UpdateCommand":
+        this.apply("Update", input);
+        return {};
       case "TransactWriteCommand": {
         const ops = input.TransactItems!;
         const reasons = ops.map((op) => ({
-          Code: this.passes((op.Put ?? op.Delete)!) ? "None" : "ConditionalCheckFailed",
+          Code: this.passes((op.Put ?? op.Delete ?? op.Update)!) ? "None" : "ConditionalCheckFailed",
         }));
+        if (this.trouble.length) reasons.at(-1)!.Code = this.trouble.shift()!;
         if (reasons.some((r) => r.Code !== "None"))
           throw Object.assign(new Error("cancelled"), {
             name: "TransactionCanceledException",
             CancellationReasons: reasons,
           });
-        for (const op of ops) this.apply(op.Put ? "Put" : "Delete", (op.Put ?? op.Delete)!);
+        for (const op of ops)
+          this.apply(op.Put ? "Put" : op.Delete ? "Delete" : "Update", (op.Put ?? op.Delete ?? op.Update)!);
         return {};
       }
     }
@@ -236,5 +258,53 @@ describe("chat archive", () => {
     await store.putSecondChat([], 0, [msg(1, DEC_2026)]);
     expect(await store.getChatArchive(2026)).toEqual([]);
     expect(await store.getSecondChatArchive(2026)).toEqual([msg(1, DEC_2026)]);
+  });
+});
+
+describe("the action log", () => {
+  const entry = (id: string, manager = "Isaiah"): ActionEntry => ({
+    id,
+    at: Date.UTC(2026, 11, 28),
+    manager,
+    by: manager,
+    kind: "lineup",
+    text: `move ${id}`,
+  });
+  const ids = async (db: FakeDynamo, manager = "Isaiah") =>
+    (await storeOn(db).getActions("BETA", manager)).map((e) => e.id);
+
+  it("saves entries with the move or not at all", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    expect(await store.putBeta(state(undefined), 0, [entry("a"), entry("b", "Raymond")])).toBe(true);
+    expect(await store.putBeta(state(undefined), 0, [entry("lost")])).toBe(false);
+    expect(await ids(db)).toEqual(["a"]);
+    expect(await ids(db, "Raymond")).toEqual(["b"]);
+  });
+
+  it("files sealed entries once, keeping any that came in since", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    await store.addActions("BETA", [entry("a"), entry("b", "Raymond")]);
+    const batch = await store.newActions("BETA");
+    await store.addActions("BETA", [entry("c")]);
+    await store.fileActions("BETA", batch);
+    await store.fileActions("BETA", batch); // a second run of the same minute
+    expect((await store.newActions("BETA")).map((e) => e.id)).toEqual(["c"]);
+    expect(await ids(db)).toEqual(["a", "c"]);
+    expect(await ids(db, "Raymond")).toEqual(["b"]);
+  });
+
+  it("tries again after a collision, and never holds the league up when it's full", async () => {
+    const db = new FakeDynamo();
+    const store = storeOn(db);
+    db.trouble = ["TransactionConflict"];
+    expect(await store.putBeta(state(undefined), 0, [entry("a")])).toBe(true);
+    expect(await ids(db)).toEqual(["a"]);
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    db.trouble = ["ValidationError"];
+    expect(await store.putBeta(state(undefined), 1, [entry("b")])).toBe(true);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("full"), expect.stringContaining("move b"));
+    error.mockRestore();
   });
 });

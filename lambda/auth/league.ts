@@ -39,6 +39,8 @@ import { getLive } from "./beta-live";
 import { broadcast } from "./beta-push";
 import { loadSeasonPoints } from "./beta-profile";
 import { loadProjections } from "./beta-projections";
+import { betActions } from "../../src/lib/beta/actions";
+import { withIds } from "./actions";
 import type { AuthResult, AuthStore } from "./core";
 import { deliver, type Note } from "./notify";
 
@@ -103,7 +105,8 @@ async function settleFinished(store: AuthStore, results: Results): Promise<void>
       auto: true as const,
       changedAt: Date.now(),
     };
-    if (await store.updateBet(bet.id, "matched", patch)) settled = true;
+    const actions = withIds(betActions(bet, { ...bet, ...patch }, patch.changedAt, null));
+    if (await store.updateBet(bet.id, "matched", patch, undefined, actions)) settled = true;
   }
   if (settled) await broadcast(store, { type: "bets" });
 }
