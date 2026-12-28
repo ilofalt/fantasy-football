@@ -27,7 +27,8 @@ async function signUp(store: Store, manager: string) {
   return res.cookies![0].split(";")[0];
 }
 
-const firstNote = (list: typeof leagueReleases) => noteKey(list[0], list[0].features[0] ?? list[0].changes[0]);
+const firstNote = (list: typeof leagueReleases) =>
+  noteKey(list[0], [...list[0].features, ...list[0].changes, ...list[0].fixes][0]);
 const LEAGUE = firstNote(leagueReleases);
 const SS = firstNote(secondReleases);
 const reactionsOf = (res: { body: string }) => JSON.parse(res.body).reactions;

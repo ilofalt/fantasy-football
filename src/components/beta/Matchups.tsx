@@ -59,7 +59,7 @@ import { InjuryTag } from "./PlayerNews";
 import { ReactButton } from "./Chat";
 import WinBar from "@/components/WinBar";
 import { useRecap } from "@/components/WeeklyRecap";
-import { useReleaseWaiting } from "./ReleaseNotes";
+import { useReleases, useReleaseWaiting } from "./ReleaseNotes";
 import { parseHash } from "@/lib/permalink";
 import { NeedBox, shortName } from "@/components/MatchupDetail";
 import { seriesText } from "@/lib/history/stats";
@@ -1023,6 +1023,14 @@ function PlayerCell({
 // --- The Matchups tab: one week's games ------------------------------------------------
 
 /** `landing`: this is the page the site opened on, not one the manager went to. */
+/** Where a game goes in the week's list: playoff games, Toilet Bowl games, then the rest (yours first in each). */
+const gameRank = (g: ScheduleGame, me: string | null | undefined) =>
+  (g.place ? 2 : g.bracket === "playoffs" ? 0 : g.bracket === "toiletbowl" ? 1 : 2) * 2 +
+  (g.sides.some((s) => s.manager === me) ? 0 : 1);
+
+/** Your own game has opened by itself this visit (BetaMatchups): it doesn't again until the app is reopened. */
+let openedThisVisit = false;
+
 export function BetaMatchups({ landing = false }: { landing?: boolean }) {
   const { state, me, league } = useBeta();
   const schedule = useSchedule();
@@ -1033,11 +1041,13 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
   const strip = useRef<HTMLDivElement>(null);
   const ready = !!state && !!sw;
 
-  // Phones open straight to your own game this week; swipe the sheet down to see the rest of the league.
-  // The league site does that on every screen when you first open it, once the weekly recap
-  // and the release notes are closed and unless the link was to another matchup.
+  // Your own game this week opens by itself once a visit: when the app first opens on Matchups (on a phone, or
+  // any screen on the league site), once the weekly recap and the release notes are closed. Not when you come
+  // back to Matchups later, and not when a notification or a link opened the app (one about your game opens it
+  // itself; the others go straight to what they're about). Swipe the sheet down to see the rest of the league.
   const { isOpen: recapOpen } = useRecap();
   const releaseWaiting = useReleaseWaiting();
+  const { came } = useReleases();
   const openMatchup = useOpenMatchup();
   const opened = useRef(false);
   const thisWeek = state ? schedule.find((w) => w.week === state.week) : undefined;
@@ -1046,10 +1056,10 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
   useEffect(() => {
     if (opened.current || !state || !me || !opponent || (league && recapOpen) || releaseWaiting) return;
     opened.current = true;
-    if (league && parseHash(window.location.hash).anchor) return;
-    if ((league && landing) || window.matchMedia("(max-width: 599.95px)").matches)
-      openMatchup(state.week, me, opponent);
-  }, [state, me, opponent, openMatchup, league, landing, recapOpen, releaseWaiting]);
+    if (openedThisVisit || !landing || came || parseHash(window.location.hash).anchor) return;
+    openedThisVisit = true;
+    if (league || window.matchMedia("(max-width: 599.95px)").matches) openMatchup(state.week, me, opponent);
+  }, [state, me, opponent, openMatchup, league, landing, recapOpen, releaseWaiting, came]);
 
   useEffect(() => {
     if (!ready) return;
@@ -1065,10 +1075,8 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
     return () => window.clearTimeout(t);
   }, [week, ready]);
   if (!state || !sw) return null;
-  // Your own game first.
-  const games = [...sw.games].sort(
-    (x, y) => Number(y.sides.some((s) => s.manager === me)) - Number(x.sides.some((s) => s.manager === me)),
-  );
+  // The playoffs, then the Toilet Bowl, then the placement games; your own game first among its kind.
+  const games = [...sw.games].sort((x, y) => gameRank(x, me) - gameRank(y, me));
   return (
     // On a phone the games come right under the weeks, small enough that all six fit on the first
     // screen; the notes go below them.

@@ -26,6 +26,27 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.2.2",
+    date: "2026-12-28",
+    features: [],
+    changes: [
+      {
+        title: "Matchups in the playoffs",
+        text: "During the playoffs, the Matchups button opens the Playoffs bracket. In each week's list of games, the playoff games come first, then the Toilet Bowl, then the rest.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Your matchup popping up",
+        text: "Your game now opens by itself only when you first open the app, or when you tap a notification about your matchup. It no longer pops up every time you go back to Matchups, or after a notification about something else.",
+      },
+      {
+        title: "Week on Release Notes",
+        text: "The Release Notes page no longer shows this week's name at the top.",
+      },
+    ],
+  },
+  {
     version: "1.2.1",
     date: "2026-12-28",
     features: [],
@@ -128,6 +149,22 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.2.2",
+    date: "2026-12-28",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Your matchup popping up",
+        text: "Your game now opens by itself only when you first open the app, or when you tap a notification about your matchup. It no longer pops up every time you go back to Matchups, or after a notification about something else.",
+      },
+      {
+        title: "Week on Release Notes",
+        text: "The Release Notes page no longer shows the round's name at the top.",
+      },
+    ],
+  },
   {
     version: "1.2.1",
     date: "2026-12-28",

@@ -667,6 +667,71 @@ async function main() {
           throw e;
         }
         continue;
+      } else if (tab === "matchups-open") {
+        // Your game opens by itself on the app's first screen only; Matchups opens on Playoffs in the playoffs,
+        // with the playoff and Toilet Bowl games first; Release Notes has no week.
+        const check = (ok, what) => results.push({ ok, what: `matchups-open · ${device}: ${what}` });
+        const dialogUp = () =>
+          page
+            .getByRole("dialog")
+            .first()
+            .waitFor({ timeout: 8_000 })
+            .then(() => true)
+            .catch(() => false);
+        await page.goto(`${WEB}/`, { timeout: 180_000 });
+        await page.locator("header").first().waitFor({ timeout: 120_000 });
+        check(await dialogUp(), "opening the app: your game opens");
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(800);
+        // Somewhere else, then back to the games: it stays shut.
+        await page.evaluate(() => (location.hash = "team"));
+        await page.waitForTimeout(1200);
+        await page.evaluate(() => (location.hash = "matchups"));
+        check(!(await dialogUp()), "coming back to Matchups: it doesn't open again");
+        // The app opened from a trade's link, then Matchups: it doesn't open.
+        await page.goto(`${WEB}/?from=notification#trades`, { timeout: 180_000 });
+        await page.locator("header").first().waitFor({ timeout: 120_000 });
+        await page.waitForTimeout(1500);
+        await page.evaluate(() => (location.hash = "matchups"));
+        check(!(await dialogUp()), "opened from another notification, then Matchups: it doesn't open");
+        // The section's button: the Playoffs page.
+        await page.goto(`${WEB}/#team`, { timeout: 180_000 });
+        await page.locator("header").first().waitFor({ timeout: 120_000 });
+        await page.waitForTimeout(1500);
+        const sections = page.getByRole(device === "phone" ? "navigation" : "tablist", { name: "League sections" });
+        await sections.getByRole(device === "phone" ? "button" : "tab", { name: /^Matchups/ }).click();
+        await page.waitForTimeout(1200);
+        const hash = await page.evaluate(() => location.hash);
+        check(hash === "#bracket", `the Matchups button opens the Playoffs page (${hash})`);
+        // The week's games: playoffs, then the Toilet Bowl, then the rest.
+        await page.evaluate(() => (location.hash = "matchups"));
+        await page.waitForTimeout(1500);
+        await page.keyboard.press("Escape");
+        const order = await page.evaluate(() =>
+          [...document.querySelectorAll("main *")]
+            .filter((el) => el.childElementCount === 0)
+            .map((el) => el.textContent.trim())
+            .filter((t) => /^(Playoffs|Toilet Bowl|\d+(st|nd|rd|th) place)$/.test(t)),
+        );
+        const rank = (t) => (t === "Playoffs" ? 0 : t === "Toilet Bowl" ? 1 : 2);
+        check(
+          order.length > 0 && order.every((t, i) => i === 0 || rank(order[i - 1]) <= rank(t)),
+          `playoff games, then the Toilet Bowl, then the rest (${order.join(", ")})`,
+        );
+        let path = `${OUT}/matchups-order-${device}.png`;
+        await page.screenshot({ path });
+        shots.push(path);
+        // Release Notes: no week in its heading.
+        await page.evaluate(() => (location.hash = "releases"));
+        await page.waitForTimeout(1500);
+        const heading = await page.evaluate(
+          () => document.querySelector("h2")?.parentElement?.parentElement?.textContent,
+        );
+        check(!/Week \d|Wild Card/.test(heading ?? ""), `Release Notes' heading has no week (${heading})`);
+        path = `${OUT}/releases-heading-${device}.png`;
+        await page.screenshot({ path });
+        shots.push(path);
+        continue;
       } else if (tab === "title") {
         // The league's name in the header goes to My Team, from another tab.
         await page.goto(`${WEB}/#standings`, { timeout: 180_000 });

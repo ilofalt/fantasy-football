@@ -220,7 +220,8 @@ const matchupOf = (anchor: string): { names: [string, string]; week: number | nu
   return m && { names: [m[1], m[2]], week: m[3] ? Number(m[3]) : null };
 };
 
-type NavItem = { id: string; label: string; tabs: readonly TabId[] };
+/** `start`: the page its button opens to, when it isn't the first. */
+type NavItem = { id: string; label: string; tabs: readonly TabId[]; start?: TabId };
 
 // The League page's tiles, in order. Commissioner shows for the commissioner only.
 const CLUBHOUSE: readonly HubTile[] = [
@@ -247,7 +248,8 @@ const SECOND_OFFICE: readonly HubTile[] = OFFICE.map((t) =>
 const LEAGUE_COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Usage and password resets" };
 const COMMISH_TILE: HubTile = { id: "commissioner", label: "Commissioner", blurb: "Run the beta" };
 
-const sectionsFor = (commish: boolean, second: boolean): readonly NavItem[] => [
+/** `playoffs`: this week's games are playoff games, so Matchups opens on the Playoffs page (not Second Season's). */
+const sectionsFor = (commish: boolean, second: boolean, playoffs = false): readonly NavItem[] => [
   { id: "team", label: "My Team", tabs: ["team"] },
   // Every move you can make (adds, waiver claims and trades), and every one that's been made.
   { id: "players", label: "Players", tabs: ["players", "waivers", "trades", "activity"] },
@@ -255,6 +257,7 @@ const sectionsFor = (commish: boolean, second: boolean): readonly NavItem[] => [
     id: "matchups",
     label: "Matchups",
     tabs: second ? ["matchups", "bracket", "schedule", "standings"] : ["matchups", "schedule", "standings", "bracket"],
+    ...(playoffs && !second ? { start: "bracket" as const } : {}),
   },
   // The league site's writing: the stories, the weekly report, and the write-ups on Yahoo's trades and pickups.
   { id: "news", label: "News", tabs: ["news", "report", "tradetracker", "waiverwire", "superlatives"] },
@@ -409,7 +412,12 @@ function Body({ header }: { header?: ReactNode }) {
   const [linked, setLinked] = useState<{ names: [string, string]; week: number | null; n: number } | null>(null);
 
   // Before the commissioner starts the beta, the only thing to open is the start button.
-  const nav = state ? sectionsFor(commissioner && COMMISSIONER_TAB, second) : commissioner ? [COMMISH_NAV] : [];
+  const playoffs = !!state?.matchups[String(state.week)]?.some((g) => g[2]);
+  const nav = state
+    ? sectionsFor(commissioner && COMMISSIONER_TAB, second, playoffs)
+    : commissioner
+      ? [COMMISH_NAV]
+      : [];
   // A #commissioner link while the tab is off lands on My Team.
   const current: TabId = !state
     ? "commissioner"
@@ -565,7 +573,8 @@ function Body({ header }: { header?: ReactNode }) {
     const n = nav.find((x) => x.id === id);
     if (!n) return;
     const inIt = section?.id === id;
-    select(inIt ? n.tabs[0] : (lastIn.current[id] ?? n.tabs[0]));
+    const first = n.start ?? n.tabs[0];
+    select(inIt ? first : (lastIn.current[id] ?? first));
   }
 
   return (
@@ -809,7 +818,8 @@ function Body({ header }: { header?: ReactNode }) {
                       <InfoOutlinedIcon sx={{ fontSize: 18 }} />
                     </IconButton>
                   </Stack>
-                  {state && (
+                  {/* This week (or round), except on Release Notes, which isn't about any week. */}
+                  {state && current !== "releases" && (
                     <Typography variant="body2" color="textSecondary">
                       {weekName(state, state.week)}
                     </Typography>

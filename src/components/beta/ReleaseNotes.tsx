@@ -46,6 +46,8 @@ interface ReleaseValue {
   waiting: boolean;
   /** He came for something else, so there's a small note to tap instead of the pop-up. */
   quiet: boolean;
+  /** The app was opened from a notification or a link to one thing (a matchup, a trade, a recap). */
+  came: boolean;
   /** The pop-up was opened from the note, over whatever he came for. */
   over: boolean;
   open: () => void;
@@ -64,6 +66,7 @@ const ReleaseContext = createContext<ReleaseValue>({
   unseen: NONE,
   waiting: false,
   quiet: false,
+  came: false,
   over: false,
   open: () => {},
   close: () => {},
@@ -154,6 +157,7 @@ export default function ReleaseNotesProvider({ children }: { children: ReactNode
       prefix: second ? "SS " : "",
       unseen,
       quiet,
+      came,
       over: opened,
       waiting: greet && !quiet && (!loaded || unseen.length > 0),
       open,
@@ -162,7 +166,7 @@ export default function ReleaseNotesProvider({ children }: { children: ReactNode
       reactions,
       react,
     }),
-    [releases, missed, second, unseen, quiet, opened, greet, loaded, open, close, later, reactions, react],
+    [releases, missed, second, unseen, quiet, came, opened, greet, loaded, open, close, later, reactions, react],
   );
   return <ReleaseContext.Provider value={value}>{children}</ReleaseContext.Provider>;
 }
