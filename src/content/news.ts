@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 16 in progress, after the Saturday games (Dec 26, 2026).
+// Last updated: Week 16 in progress, after the Sunday games (Dec 27, 2026).
 
 export type NewsCategory =
   "Recap" | "Preview" | "Matchup of the Week" | "Awards" | "Waiver Wire" | "Power Rankings" | "Feature";
@@ -28,6 +28,23 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-16-sunday",
+    category: "Recap",
+    title: "Week 16, Sunday: Chris loses by 0.14 on a field goal off the upright, and Matthew needs 11.89 from Jahmyr Gibbs",
+    dek: "Nicholas finished at 88.04, lanny took 5th place from last year's champion, the Browns defense scored 22.00, and Isaiah left Braelon Allen's 22.50 on his bench.",
+    date: "2026-12-27",
+    paragraphs: [
+      "In the semifinals, Nicholas is done at 88.04, and Matthew has 76.16 with Jahmyr Gibbs on Monday night. Gibbs needs 11.89, and Yahoo projects him for 26.11. Nicholas was projected for 119.18 this morning. Then Brock Purdy threw two interceptions and lost a fumble in Kansas City (4.64), Christian McCaffrey had 47 yards (5.20), and Brian Robinson Jr., the flex Nick picked over Quinshon Judkins on Thursday, ran for 29 yards (3.70). Garrett Wilson (21.10: 126 yards and a touchdown) and Brock Bowers (12.50) were good. Nick has spent all season offering people trades nobody would take, and on Monday he'd trade his whole roster for one Gibbs fumble. Matthew got 22.00 from the Browns defense (seven sacks, an interception, and a touchdown, in a loss) and 17.60 from Kenneth Walker III, who caught a 3-yard touchdown with four minutes left. Matthew likes them thick, and he's asking Gibbs for a thick one.",
+      "Ethan leads Zachary 108.86 to 95.94, with Sam LaPorta left against Malik Nabers. Nabers has to outscore LaPorta by 12.93. Chuba Hubbard ran for 124 yards and a touchdown and fumbled twice (18.70), and Chase McLaughlin kicked 161 yards of field goals (18.10). Cam Ward threw an interception and scored 10.00, and Tre Tucker, who Ethan started over Anthony Gould, caught one pass for 8 yards (1.30). Ethan will post Hubbard's two fumbles to Instagram as a new PR. For Zachary, Tony Pollard took a direct snap in for a touchdown (18.00), and the 49ers defense had 7.00. Officer Zachary started Fernando Mendoza (11.74) with Patrick Mahomes (14.84) on his bench, and Jakobi Meyers caught a touchdown on the bench too (13.10). His brother survived the Toilet Bowl by 0.14 tonight. Zachary needs a lot more than that, and Monday night he'll be on a stakeout of LaPorta.",
+      "lanny won 5th place, 114.20 to 103.18, with Jameson Williams still to play. That's last season's championship game, with the result reversed. Sean Tucker ran for 125 yards and a touchdown (20.40), Justice Hill, who replaced Bijan Robinson on Christmas, ran for 102 and a score (19.30), and Cam Little made field goals from 55, 50, and 54 (18.90). lanny is getting this one graded. Jonathan named his team \"Need a rhamondre miracle,\" and Rhamondre Stevenson scored 5.90. Derrick Henry ran for 24 yards and lost a fumble (0.90). The Panthers defense he picked up Saturday had five interceptions (19.00), and Baker Mayfield scored 14.58 on his bench. Jonathan got hurt playing flag football because he's too old for it, and Derrick Henry looked like he'd been out there with him.",
+      "In the Toilet Bowl, where the loser moves on, Noah beat Chris 92.14 to 92.00. Matt Gay hit the left upright from 41 yards in the 1st quarter, and in this league a miss costs a point. Chris lost by 0.14. Parker Washington caught one pass for 4 yards (0.40), and Trevor Lawrence's interception was thrown to him. Keenan Allen (9.90) and Josh Downs (6.20) were on Chris's bench, and either one wins it. The Saints defense had three interceptions (17.50) and Ollie Gordon II scored (13.80). Chris allegedly has a job, and in Week 17 he allegedly has the last-place game. For once he has something real to complain about, and he's going to complain about it until the combine. Noah got 23.70 from Ashton Jeanty and 10.50 from the Jaguars defense, which picked off Dak Prescott twice. Justin Herbert (20.42) and Emeka Egbuka (17.90) were on his bench. The dynasty guy plays for the long term, and tonight he won by 0.14. Yahoo can still correct stats through Thursday.",
+      "Daniel leads Andrew 103.68 to 101.26, and Andrew is done. Daniel still has Jake Bates on Monday night, so Andrew needs Bates to score -2.43 or worse. Daniel finally started Dak Prescott, and Dak threw three touchdowns and two interceptions (21.88). George Pickens caught two of the touchdowns (24.30), and Tyler Allgeier scored (15.50). Danny says Dak's been on his peptide stack since Christmas, and he can get you a month of it for $200. Andrew got 180 yards from Caleb Douglas (21.50), the receiver he picked up on Christmas, and then Denzel Boston (15.90), Jeremiyah Love (12.80), and Jordyn Tyson (11.10) all outscored Jaylen Warren (4.10) and CeeDee Lamb (8.20) from his bench. DK Metcalf, his $5 claim, scored 6.20 on the bench. Andrew set his lineup on autopilot, and the autopilot drove him into the last-place game.",
+      "For 7th place, Isaiah finished at 98.14, and Raymond has 93.94 with Cam Skattebo and Isaiah Likely on Monday night. Ray needs 4.21 points from them, and they're projected for 21.01. Trevor Lawrence threw two touchdowns and an interception (15.14), Bhayshul Tuten ran in an 18-yarder on the first drive (13.00), and Tetairoa McMillan caught 117 yards (14.70). On Isaiah's bench, Braelon Allen ran for 105 yards and a touchdown (22.50). Isaiah built this entire website and couldn't figure out how to start Braelon Allen. Ray got two touchdowns from Audric Estime (24.20) and one from Chris Olave (14.90), and the Jets shut out the Patriots (9.00). Ray, the paper tiger, is about to beat Isaiah with two Giants. Fuck Ray.",
+    ],
+    outro:
+      "Monday night: Giants-Lions at 6:15 PM (Mountain). Jahmyr Gibbs (Matthew), Sam LaPorta (Ethan), Malik Nabers (Zachary), Jameson Williams (lanny), Jake Bates (Daniel), and Cam Skattebo and Isaiah Likely (Ray) all play. If it holds, the Week 17 last-place game is Chris vs. Andrew, and the loser does the drunk NFL combine.",
+  },
   {
     id: "week-16-saturday",
     category: "Recap",
