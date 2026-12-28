@@ -8,7 +8,7 @@ import seed from "../../../public/beta/seed.json";
 import type { ActionEntry } from "../../../src/lib/beta/actions";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
 import { getActions, sealActions } from "../actions";
-import { betaAction } from "../beta";
+import { betaAction, settle } from "../beta";
 import { acceptBet, cancelBet, counterBet, placeBet } from "../bets";
 import type { AuthStore } from "../core";
 import { createMemoryStore } from "../memory";
@@ -27,7 +27,10 @@ const [ME, OTHER] = ["Jonathan", "Chris"];
 let store: AuthStore;
 const act = async (manager: string, action: string, body: Record<string, unknown> = {}) =>
   betaAction(store, manager, action, body);
-const good = async (...args: Parameters<typeof act>) => expect((await act(...args)).status).toBe(200);
+const good = async (...args: Parameters<typeof act>) => {
+  const r = await act(...args);
+  expect([r.status, r.status === 200 ? "" : r.body.error]).toEqual([200, ""]);
+};
 const state = async (): Promise<BetaState> => (await store.getBeta())!.state;
 const logOf = async (m: string) => (await getActions(store, m)).body.entries as ActionEntry[];
 const texts = async (m: string) => (await logOf(m)).map((e) => e.text);
@@ -69,6 +72,48 @@ test("lineup moves, drops and claims, with who, when and the lineup after", asyn
   expect(JSON.stringify(await logOf(OTHER))).not.toContain("$3");
   await good(ME, "cancel-claim", { claimId: (await state()).claims[0].id });
   expect((await texts(ME))[0]).toMatch(/^Cancelled the waiver claim on /);
+});
+
+test("how each waiver claim settled: won, lost and failed, with why", async () => {
+  // Only the pickup under test: plenty of FAAB, and open bench spots.
+  const cur = (await store.getBeta())!;
+  for (const m of [ME, OTHER, "Raymond"]) {
+    const t = cur.state.teams[m];
+    t.faab = 50;
+    t.roster = t.roster.filter((r) => r.slot !== "IR");
+    t.roster.splice(
+      t.roster.findIndex((r) => r.slot === "BN"),
+      2,
+    );
+  }
+  await store.putBeta(cur.state, cur.version);
+  const [first, second] = (await state()).teams.Noah.roster.filter((r) => r.slot === "BN");
+  for (const p of [first, second]) await good("Noah", "drop", { playerId: p.id });
+  const claim = (p: typeof first, bid: number) => ({
+    player: { id: p.id, name: p.name, pos: p.pos, team: p.team },
+    bid,
+  });
+  await good(ME, "add", claim(first, 12));
+  await good(OTHER, "add", claim(first, 7));
+  await good(ME, "add", claim(second, 45)); // more than he has left once he wins the first
+  const clears = Math.max(...Object.values((await state()).onWaivers).map((w) => w.until)) + 1;
+  await settle(store, clears);
+
+  const waivers = async (m: string) => (await logOf(m)).filter((e) => e.at === clears && e.kind === "waivers");
+  const who = (p: typeof first) => `${p.name} (${p.pos}, ${p.team})`;
+  expect(await waivers(ME)).toMatchObject([
+    {
+      by: null,
+      text: `Waiver claim failed: ${who(second)} for $45`,
+      detail: expect.stringContaining("not enough FAAB"),
+    },
+    { by: null, text: `Waiver claim won: ${who(first)} for $12` },
+  ]);
+  expect((await logOf(ME))[0]).toMatchObject({ text: "FAAB went from $50 to $38", detail: `$12 on ${first.name}` });
+  expect(await waivers(OTHER)).toMatchObject([
+    { text: `Waiver claim lost: ${who(first)} for $7`, detail: `${ME} got him for $12` },
+  ]);
+  expect(await waivers("Raymond")).toEqual([]);
 });
 
 test("trade offers, answers and refusals are in both logs, without the messages", async () => {
