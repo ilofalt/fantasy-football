@@ -13,7 +13,8 @@ jest.mock("../PrefsProvider", () => ({
 }));
 jest.mock("../WeeklyRecap", () => ({ useRecap: () => ({ isOpen: false }) }));
 
-const release = leagueReleases[0];
+// The newest release with a new feature in it.
+const release = leagueReleases.find((r) => r.features.length)!;
 const note = release.features[0];
 const KEY = noteKey(release, note);
 
@@ -49,7 +50,7 @@ describe("reacting to release notes", () => {
     expect(await screen.findByRole("button", { name: /^Clown: Daniel/ })).toBeInTheDocument();
     expect(calls).toContain("GET /api/beta/releases/reactions");
 
-    fireEvent.click(screen.getByRole("button", { name: `React to ${note.title}` }));
+    fireEvent.click(screen.getAllByRole("button", { name: `React to ${note.title}` })[0]);
     fireEvent.click(await screen.findByRole("button", { name: "Fire" }));
     const mine = await screen.findByRole("button", { name: /^Fire: Isaiah/ });
     expect(mine).toHaveAttribute("aria-pressed", "true");

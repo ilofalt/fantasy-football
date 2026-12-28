@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.2.1",
+    date: "2026-12-28",
+    features: [],
+    changes: [
+      {
+        title: "League name goes to My Team",
+        text: "Tap “Live Defined = Live Racist” in the top left, from any page, to go straight to My Team.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-28",
     features: [
@@ -116,6 +128,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.2.1",
+    date: "2026-12-28",
+    features: [],
+    changes: [
+      {
+        title: "League name goes to My Team",
+        text: "Tap “Live Defined = Live Racist” in the top left, from any page, to go straight to My Team.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.2.0",
     date: "2026-12-28",

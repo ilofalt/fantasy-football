@@ -667,6 +667,26 @@ async function main() {
           throw e;
         }
         continue;
+      } else if (tab === "title") {
+        // The league's name in the header goes to My Team, from another tab.
+        await page.goto(`${WEB}/#standings`, { timeout: 180_000 });
+        await page.locator("header").first().waitFor({ timeout: 120_000 });
+        await page.waitForTimeout(2000);
+        await page.keyboard.press("Escape");
+        await page.getByRole("link", { name: /Live Defined = Live Racist/ }).click();
+        await page.waitForTimeout(1000);
+        const on = await page.evaluate(() => ({
+          hash: location.hash,
+          tab: document.querySelector("[aria-current=page], [aria-selected=true]")?.textContent ?? "",
+        }));
+        results.push({
+          ok: on.hash === "#team" && /My Team/.test(on.tab),
+          what: `title · ${device}: tapping the league's name opens My Team (${JSON.stringify(on)})`,
+        });
+        const path = `${OUT}/title-${device}.png`;
+        await page.screenshot({ path });
+        shots.push(path);
+        continue;
       } else if (tab === "releases") {
         // Release Notes: react to the newest note, see it saved after a reload, then take it back.
         const check = (ok, what) => results.push({ ok, what: `releases · ${device}: ${what}` });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from "react";
 import dynamic from "next/dynamic";
 import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
@@ -900,20 +900,45 @@ function Header() {
           }}
         >
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0, flex: "1 1 11rem" }}>
-            <FootballIcon size={26} sx={{ flexShrink: 0 }} />
-            <Typography
-              component="h1"
+            {/* The league's name goes to My Team, from anywhere. */}
+            <Box
+              component="a"
+              href="#team"
+              aria-label="Live Defined = Live Racist: My Team"
+              onClick={(e: MouseEvent) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                // The page follows the address (Body); said again if it already says so.
+                if (window.location.hash === "#team") window.dispatchEvent(new HashChangeEvent("hashchange"));
+                else window.location.hash = "team";
+                window.scrollTo({ top: 0 });
+              }}
               sx={{
-                fontWeight: 700,
-                fontFamily: "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif",
-                fontSize: { xs: "0.95rem", sm: "1.2rem" },
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-                lineHeight: 1.15,
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                minWidth: 0,
+                color: "inherit",
+                textDecoration: "none",
+                borderRadius: 1,
+                "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 },
               }}
             >
-              <LeagueName />
-            </Typography>
+              <FootballIcon size={26} sx={{ flexShrink: 0 }} />
+              <Typography
+                component="h1"
+                sx={{
+                  fontWeight: 700,
+                  fontFamily: "var(--font-display), 'Oswald', 'Arial Narrow', Impact, sans-serif",
+                  fontSize: { xs: "0.95rem", sm: "1.2rem" },
+                  letterSpacing: "0.04em",
+                  textTransform: "uppercase",
+                  lineHeight: 1.15,
+                }}
+              >
+                <LeagueName />
+              </Typography>
+            </Box>
             {!league && (
               <Tooltip
                 title={

@@ -74,9 +74,10 @@ describe("release-note reactions", () => {
     expect((await post("/api/beta/releases/react", { note: "9.9.9/Nope", reaction: "fire" })).statusCode).toBe(400);
     expect((await post("/api/beta/releases/react", { note: LEAGUE, reaction: "heart" })).statusCode).toBe(400);
     // A Second Season-only note, on the league site's list.
+    const v120 = secondReleases.find((r) => r.version === "1.2.0")!;
     const ssOnly = noteKey(
-      secondReleases[0],
-      secondReleases[0].features.find((n) => n.title === "Trade accepted")!,
+      v120,
+      v120.features.find((n) => n.title === "Trade accepted")!,
     );
     expect((await post("/api/beta/releases/react", { note: ssOnly, reaction: "fire" })).statusCode).toBe(400);
     expect(reactionsOf(await call(store, "GET", "/api/beta/releases/reactions", undefined, isaiah))).toEqual({});

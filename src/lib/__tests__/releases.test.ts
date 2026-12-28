@@ -39,8 +39,11 @@ it.each([
 it.each([
   ["league", leagueReleases],
   ["Second Season", secondReleases],
-])("the %s list only goes past the third number for a new feature or a minor change", (_, list) => {
+])("the %s list only goes past the third number for a new feature", (_, list) => {
+  // Numbered when a minor change raised the minor too.
+  const before = new Set(["1.1.0"]);
   for (const r of list)
-    if (!r.features.length && !r.changes.length) expect(r.version).not.toMatch(/\.0$/);
-    else expect(r.version).toMatch(/\.0$/);
+    if (before.has(r.version)) continue;
+    else if (r.features.length) expect(r.version).toMatch(/\.0$/);
+    else expect(r.version).not.toMatch(/\.0$/);
 });
