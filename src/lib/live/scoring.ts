@@ -548,7 +548,12 @@ export function scoreGame(summary: EspnSummary, plays: CorePlay[]): GameResult {
     // One he fumbles away doesn't count, as on Yahoo (Omarion Hampton's 4-yard 3rd-and-2, Week 15).
     const down = play.start?.down ?? 0;
     if (down > 0 && (RUSH_TYPES.test(type) || CATCH_TYPES.test(type) || FUMBLE_TYPES.test(type))) {
-      const isTD = /Touchdown/.test(type);
+      // A score: ESPN's touchdown play types, and a carry or catch he fumbled into the end zone and his
+      // own team recovered for the touchdown, which ESPN files as a fumble recovery (Jonathan Taylor's
+      // 8-yard run on 1st-and-goal, Week 16).
+      const isTD =
+        /Touchdown/.test(type) ||
+        (/Fumble Recovery \(Own\)/i.test(type) && !!play.scoringPlay && /TOUCHDOWN/.test(text));
       const firstDown =
         (isTD || gainOnPlay(play) >= (play.start?.distance ?? Infinity)) &&
         !lostToPenalty(play, text) &&

@@ -30,7 +30,7 @@ const summary = {
           {
             name: "rushing",
             keys: ["rushingAttempts", "rushingYards", "rushingTouchdowns"],
-            athletes: [{ athlete: { id: "2", displayName: "James Cook III" }, stats: ["2", "16", "0"] }],
+            athletes: [{ athlete: { id: "2", displayName: "James Cook III" }, stats: ["3", "24", "1"] }],
           },
           {
             name: "receiving",
@@ -99,6 +99,19 @@ const plays: CorePlay[] = [
     "rusher",
     "2",
   ),
+  // Fumbled into the end zone and recovered by himself for the touchdown: ESPN files it as a fumble
+  // recovery, but it's a score, so a first down (Jonathan Taylor's 8-yard run on 1st-and-goal, Week 16).
+  {
+    ...play(
+      "Fumble Recovery (Own)",
+      "J.Cook left guard to DEN 1 for 7 yards (B.Cook). FUMBLES (B.Cook), and recovers at DEN 0. TOUCHDOWN.",
+      1,
+      8,
+      "rusher",
+      "2",
+    ),
+    scoringPlay: true,
+  },
   // A lost fumble ESPN still files as a run.
   play(
     "Rush",
@@ -119,7 +132,7 @@ describe("a first down that's fumbled away", () => {
     expect(of("DJ Moore").points).toBe(12);
   });
 
-  it("counts when his own team gets it back", () => {
-    expect(of("James Cook III").line).toContain("1 Rush 1st Downs");
+  it("counts when his own team gets it back, a touchdown he recovered himself included", () => {
+    expect(of("James Cook III").line).toContain("2 Rush 1st Downs");
   });
 });
