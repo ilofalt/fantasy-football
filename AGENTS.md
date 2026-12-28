@@ -26,6 +26,8 @@ These rules are for every session, on any computer. The notes are in `src/conten
 2. `changes` (Minor changes): something it already did works or looks different.
 3. `fixes` (Bug fixes): something was wrong and now isn't.
 
+**One note per change:** everything done to one feature in a release is a single note under a single heading, however many parts it has. Don't split it up or spread it across sections. If a feature is new, polishing it in the same release is part of that note.
+
 **Wording:** each note is a short title and a sentence or two saying what a manager will see and where to find it. No file names, code words or commit talk, and only what's really in the push.
 
 # Action log
