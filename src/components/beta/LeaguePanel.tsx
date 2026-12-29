@@ -15,6 +15,7 @@ import Typography from "@mui/material/Typography";
 import { standings, weekScore } from "@/lib/beta/engine";
 import { teamPaceOf, type Pace } from "@/lib/live/play";
 import type { BetaState, LogEntry } from "@/lib/beta/types";
+import Permalink from "../Permalink";
 import { useBeta } from "./BetaContext";
 import { LinkedText } from "./PlayerCard";
 import { ReactButton } from "./Chat";
@@ -86,7 +87,7 @@ export function useTeamProjection() {
 }
 
 export function BetaStandings({ state }: { state: BetaState }) {
-  const { me, second } = useBeta();
+  const { me, league, second } = useBeta();
   const score = useTeamScore();
   const rows = standings(state);
   // The week in progress counts as it goes, like the league site's race.
@@ -106,7 +107,13 @@ export function BetaStandings({ state }: { state: BetaState }) {
         alignItems: "start",
       }}
     >
-      <Section title="Standings" meta={state.week > 1 ? `PF through Week ${Math.min(state.week - 1, 17)}` : undefined}>
+      {/* The share pages open the league site, so the beta's links are to its own page. */}
+      <Section
+        id="standings"
+        title="Standings"
+        meta={state.week > 1 ? `PF through Week ${Math.min(state.week - 1, 17)}` : undefined}
+        action={<Permalink tab="standings" anchor="standings" label="the standings" share={!!league} />}
+      >
         <DenseTable>
           <TableHead>
             <TableRow>
@@ -149,7 +156,12 @@ export function BetaStandings({ state }: { state: BetaState }) {
           those weeks break ties.
         </Note>
       </Section>
-      <Section title="Most Points race" meta="Weeks 1–17, byes included">
+      <Section
+        id="points-race"
+        title="Most Points race"
+        meta="Weeks 1–17"
+        action={<Permalink tab="standings" anchor="points-race" label="the Most Points race" share={!!league} />}
+      >
         <DenseTable>
           <TableHead>
             <TableRow>
@@ -169,8 +181,8 @@ export function BetaStandings({ state }: { state: BetaState }) {
           </TableBody>
         </DenseTable>
         <Note>
-          Every week counts, Weeks 1–14 from Yahoo included{liveWeek ? `, plus Week ${state.week} so far` : ""}. The
-          winner gets their dues back.
+          Every week counts, byes and Weeks 1–14 from Yahoo included{liveWeek ? `, plus Week ${state.week} so far` : ""}
+          . The winner gets their dues back.
         </Note>
       </Section>
     </Box>

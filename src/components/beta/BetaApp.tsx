@@ -193,7 +193,9 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
   if (!tab) return null;
   // The league site's old page names, for links shared before it took the beta's look (Dec 2026).
   if (tab === "playoffs" || tab === "toiletbowl")
-    return { tab: anchor === "points-race" || anchor === "standings" ? "standings" : "bracket", anchor: null };
+    return anchor === "points-race" || anchor === "standings"
+      ? { tab: "standings", anchor }
+      : { tab: "bracket", anchor: null };
   // One of the beta's own trades, from the bell.
   if (anchor?.startsWith("offer-") && tab === "trades") return { tab: "trades", anchor };
   if (anchor && tab === "trades") return { tab: "tradetracker", anchor };

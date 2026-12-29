@@ -107,6 +107,17 @@ describe("the league site", () => {
     expect(await screen.findByRole("region", { name: "Toilet Bowl bracket" })).toBeInTheDocument();
   });
 
+  it("has copy links for the standings and the Most Points race", async () => {
+    open("#standings/points-race");
+    const race = await screen.findByRole("link", { name: "Copy link to the Most Points race" });
+    expect(race).toHaveAttribute("href", "/s/standings/points-race.html");
+    expect(document.getElementById("points-race")).toContainElement(race);
+    expect(screen.getByRole("link", { name: "Copy link to the standings" })).toHaveAttribute(
+      "href",
+      "/s/standings/standings.html",
+    );
+  });
+
   it("shows Yahoo's standings", async () => {
     open("#standings");
     fireEvent.click(await screen.findByRole("tab", { name: "Standings" }));

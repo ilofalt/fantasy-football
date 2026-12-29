@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.2.6",
+    date: "2026-12-29",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Links to the standings",
+        text: "The Standings and the Most Points race were missing the copy link button other sections have. Tap it at the top right of either one, and the link opens the app right there.",
+      },
+    ],
+  },
+  {
     version: "1.2.5",
     date: "2026-12-28",
     features: [],

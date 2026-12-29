@@ -56,12 +56,15 @@ export function SectionTitle({ title, meta, action }: { title: string; meta?: Re
  * `action` is a button there. Put a DenseTable, a list of rows, or a SectionBody inside.
  */
 export function Section({
+  id,
   title,
   meta,
   action,
   children,
   sx,
 }: {
+  /** What a "#tab/item" link scrolls to. */
+  id?: string;
   title: string;
   meta?: ReactNode;
   action?: ReactNode;
@@ -71,6 +74,7 @@ export function Section({
   return (
     <Box
       component="section"
+      id={id}
       sx={[
         {
           border: 1,

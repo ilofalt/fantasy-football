@@ -67,6 +67,26 @@ function newsItems(): ShareItem[] {
   return news.map((a) => article("news", `${a.category} · ${dateText(a.date)}`)(a));
 }
 
+// No leader or numbers here: scores move during games, after this is built.
+function standingsItems(): ShareItem[] {
+  return [
+    {
+      tab: "standings",
+      anchor: "standings",
+      kicker: "Standings",
+      title: `${SEASON} standings`,
+      description: "Every team's record and points, and who made the playoffs or the Toilet Bowl.",
+    },
+    {
+      tab: "standings",
+      anchor: "points-race",
+      kicker: "Standings",
+      title: "Most Points race",
+      description: "Total points from Week 1 through Week 17, byes included. The winner gets their dues back.",
+    },
+  ];
+}
+
 function historyItems(): ShareItem[] {
   return [
     {
@@ -332,6 +352,7 @@ let cache: ShareItem[] | null = null;
 export function shareItems(): ShareItem[] {
   cache ??= [
     ...newsItems(),
+    ...standingsItems(),
     ...historyItems(),
     ...reportItems(),
     ...tradeItems(),
