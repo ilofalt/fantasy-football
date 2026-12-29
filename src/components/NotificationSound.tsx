@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Button from "@mui/material/Button";
 import Portal from "@mui/material/Portal";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
@@ -13,43 +13,8 @@ import { playTakeover } from "./beta/MatchupTakeover";
 // (public/sw.js) asks the page to play it and shows the notification silently once it has. With the site
 // closed it's the phone's own sound: a website can't give a notification one of its own. Most are recorded
 // soundbites (public/sounds); the tunes made here play when one can't be loaded in time. An iPhone only lets a page make a sound after a tap, and keeps
-// it quiet while the ring switch is on silent.
-
-const OFF_KEY = "ff-sounds-off";
-const CHANGED = "ff-sounds-changed";
-
-const read = () => {
-  try {
-    return localStorage.getItem(OFF_KEY) !== "1";
-  } catch {
-    return true;
-  }
-};
-const listen = (changed: () => void) => {
-  window.addEventListener(CHANGED, changed);
-  window.addEventListener("storage", changed);
-  return () => {
-    window.removeEventListener(CHANGED, changed);
-    window.removeEventListener("storage", changed);
-  };
-};
-
-/** Whether this browser plays the sounds (on unless turned off in the account menu), and a way to switch them. */
-export function useSounds() {
-  const on = useSyncExternalStore(listen, read, () => true);
-  const set = (next: boolean) => {
-    try {
-      if (next) localStorage.removeItem(OFF_KEY);
-      else localStorage.setItem(OFF_KEY, "1");
-    } catch {
-      // ignore
-    }
-    window.dispatchEvent(new Event(CHANGED));
-    // Turned on with a tap, so it can be heard straight away.
-    if (next) void play("ding");
-  };
-  return { on, set };
-}
+// it quiet while the ring switch is on silent. The sounds are on for everyone: there's no switch for them
+// (one left over in a browser from when there was is ignored), and notifications don't have to be on.
 
 // --- Making the sounds ---------------------------------------------------------
 
@@ -186,12 +151,6 @@ function context(): AudioContext | null {
   return ctx;
 }
 
-/**
- * Nobody's turned the sounds off in this browser. Notifications don't have to be on: the banners' sounds are
- * for everyone (a notification's only comes with one anyway).
- */
-const wanted = () => read();
-
 // --- Recorded soundbites (public/sounds) -----------------------------------------
 
 /** Each played from `from` to `to` seconds (the whole file by default, at most MAX_S). Without one, the tune. */
@@ -271,7 +230,7 @@ let clipOn: AudioBufferSourceNode | null = null;
 
 /** Plays one if it can be heard now. True once it's playing. */
 async function play(sound: Sound | undefined, loadWait = LOAD_WAIT_MS): Promise<boolean> {
-  if (!wanted() || document.visibilityState !== "visible") return false;
+  if (document.visibilityState !== "visible") return false;
   const c = context();
   if (!c) return false;
   if (c.state !== "running") await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 300))]).catch(() => {});
@@ -314,14 +273,14 @@ let offer: (replay: () => void, sound: Sound) => void = () => {};
 
 /** Gets the clip ready ahead of a banner that's about to play. */
 export function readyTouchdown(sound: Sound = "touchdown") {
-  const c = wanted() ? context() : null;
+  const c = context();
   const clip = CLIPS[sound];
   if (c && clip) void load(c, clip.src);
 }
 
 /** A touchdown's banner came up by itself. */
 export function touchdownSeen(id: string, sound: Sound = "touchdown") {
-  if (!wanted() || played.has(id)) return;
+  if (played.has(id)) return;
   played.add(id);
   // Two at once: one clip is enough.
   if (clipOn) return;
@@ -335,7 +294,7 @@ let openedLast: number | null = null;
 /** A touchdown's banner came up because its notification was tapped. `n` is that tap; `replay` plays both again. */
 export function touchdownOpened(n: number, replay: () => void, sound: Sound = "touchdown") {
   // A row can be on the page twice (its phone and computer layouts).
-  if (!wanted() || openedLast === n) return;
+  if (openedLast === n) return;
   openedLast = n;
   // Still playing from when the notification came in: start over with the banner.
   clipOn?.stop();
@@ -364,7 +323,6 @@ export default function NotificationSound() {
   useEffect(() => {
     // A phone only lets a page start making sound from a tap.
     const tapped = () => {
-      if (!wanted()) return;
       const c = context();
       if (!c) return;
       // The soundbites load once, so one is ready when a banner or a notification comes in.

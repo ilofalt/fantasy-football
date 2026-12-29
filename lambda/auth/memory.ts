@@ -35,6 +35,8 @@ export interface MemoryData {
   chatArchive?: Record<string, Record<string, ChatMessage[]>>;
   resets?: Record<string, Reset>;
   prefs?: Record<string, Prefs>;
+  /** Profile pictures, by manager. */
+  photos?: Record<string, { image: string; version: number }>;
   /** The action log: entries not sealed yet, and each manager's. */
   actions?: Partial<Record<ActionLog, { fresh: ActionEntry[]; filed: ActionEntry[] }>>;
 }
@@ -254,6 +256,17 @@ export function createMemoryStore(
     },
     async deleteReset(hash) {
       delete data.resets?.[hash];
+      changed();
+    },
+    async getPhotos() {
+      return Object.fromEntries(Object.entries(data.photos ?? {}).map(([m, p]) => [m, p.version]));
+    },
+    async getPhoto(manager) {
+      return data.photos?.[manager] ? { ...data.photos[manager] } : null;
+    },
+    async putPhoto(manager, photo) {
+      if (photo) (data.photos ??= {})[manager] = { ...photo };
+      else delete data.photos?.[manager];
       changed();
     },
     async getPrefs(manager) {

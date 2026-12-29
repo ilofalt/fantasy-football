@@ -21,7 +21,8 @@ import Tooltip from "@mui/material/Tooltip";
 import ManagerAvatar from "./ManagerAvatar";
 import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useAuth } from "./AuthProvider";
-import NotificationSwitch, { NotificationMenuItem } from "./NotificationSwitch";
+import NotificationSwitch from "./NotificationSwitch";
+import EditProfile from "./EditProfile";
 import { useRecap } from "./WeeklyRecap";
 
 type Mode = "login" | "signup";
@@ -29,7 +30,8 @@ type Mode = "login" | "signup";
 /**
  * `compact`: everything folds into one round account button (your picture) with a menu, so the header
  * stays one tidy line on every screen. `links` are extra pages listed in that menu (e.g. back to the
- * league site). `notifications` shows the switch for them.
+ * league site). Its Edit profile has your picture, notifications, colors, password and Log out.
+ * Not compact, `notifications` shows the switch for them.
  */
 export default function AccountMenu({
   compact = false,
@@ -49,6 +51,7 @@ export default function AccountMenu({
   const [busy, setBusy] = useState(false);
   const recap = useRecap();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   if (!ready) return null;
 
@@ -100,6 +103,14 @@ export default function AccountMenu({
               <ListItemText primary={`Hi, ${user.manager}`} slotProps={{ primary: { sx: { fontWeight: 700 } } }} />
             </MenuItem>
             <Divider />
+            <MenuItem
+              onClick={() => {
+                close();
+                setProfileOpen(true);
+              }}
+            >
+              Edit profile
+            </MenuItem>
             {links.map((l) => (
               <MenuItem key={l.href} component="a" href={l.href} onClick={close}>
                 {l.label}
@@ -115,16 +126,8 @@ export default function AccountMenu({
                 Weekly recap
               </MenuItem>
             )}
-            {notifications && <NotificationMenuItem />}
-            <MenuItem
-              onClick={() => {
-                close();
-                logout();
-              }}
-            >
-              Log out
-            </MenuItem>
           </Menu>
+          <EditProfile open={profileOpen} onClose={() => setProfileOpen(false)} />
         </Box>
       </>
     );

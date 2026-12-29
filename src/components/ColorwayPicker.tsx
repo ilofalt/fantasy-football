@@ -5,6 +5,8 @@ import { useColorScheme } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import ListSubheader from "@mui/material/ListSubheader";
@@ -49,11 +51,10 @@ const swatchOf = (c: Colorway) => (
   <Swatch background={c.palette.background.default} dots={[c.palette.primary.main, c.palette.secondary.main]} />
 );
 
-/** The palette button in the header: pick a colorway, or follow the phone's light or dark setting. */
-export default function ColorwayPicker() {
+/** The colorway picked ("auto" while following the phone), and a way to pick one. Null until the page knows. */
+function useColorway() {
   const { mode, lightColorScheme, darkColorScheme, setMode, setColorScheme } = useColorScheme();
   const [mounted, setMounted] = useState(false);
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     // Deliberately setting state on mount: this is the standard pattern for
@@ -63,28 +64,9 @@ export default function ColorwayPicker() {
     setMounted(true);
   }, []);
 
-  const current = mode === "system" ? AUTO : mode === "dark" ? darkColorScheme : lightColorScheme;
-
-  // The phone's status bar takes the picked colorway's color; "Match my phone" keeps the page's own.
-  useEffect(() => {
-    if (!mounted) return;
-    const bar = COLORWAYS.find((c) => c.id === current)?.bar;
-    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
-      m.dataset.original ??= m.content;
-      m.content = bar ?? m.dataset.original;
-    });
-  }, [mounted, current]);
-
-  if (!mounted) {
-    return (
-      <IconButton aria-label="Colors" sx={{ visibility: "hidden" }}>
-        <PaletteOutlinedIcon />
-      </IconButton>
-    );
-  }
+  const current = !mounted ? null : mode === "system" ? AUTO : mode === "dark" ? darkColorScheme : lightColorScheme;
 
   const pick = (id: string) => {
-    setAnchor(null);
     if (id === AUTO) {
       setColorScheme({ light: "light", dark: "dark" });
       setMode("system");
@@ -96,10 +78,95 @@ export default function ColorwayPicker() {
     setMode(c.mode);
   };
 
-  const item = (id: string, name: string, blurb: string, swatch: React.ReactNode) => {
+  return { current, pick };
+}
+
+/** The phone's status bar takes the picked colorway's color; "Match my phone" keeps the page's own. Always in the header. */
+export function ColorwayStatusBar() {
+  const { current } = useColorway();
+  useEffect(() => {
+    if (!current) return;
+    const bar = COLORWAYS.find((c) => c.id === current)?.bar;
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+      m.dataset.original ??= m.content;
+      m.content = bar ?? m.dataset.original;
+    });
+  }, [current]);
+  return null;
+}
+
+/** Every choice, "Match my phone" first: [id, name, blurb, swatch]. */
+const CHOICES: [string, string, string, React.ReactNode][] = [
+  [
+    AUTO,
+    "Match my phone",
+    "Daylight or Night game",
+    <Swatch
+      key="auto"
+      background={`linear-gradient(135deg, ${DAYLIGHT.palette.background.default} 50%, ${NIGHT.palette.background.default} 50%)`}
+      dots={[DAYLIGHT.palette.primary.main, NIGHT.palette.primary.main]}
+    />,
+  ],
+  ...COLORWAYS.map((c): [string, string, string, React.ReactNode] => [c.id, c.name, c.blurb, swatchOf(c)]),
+];
+
+/** The colorways as a list on a page (Edit profile): light and dark mode and the league's colorways. */
+export function ColorwayOptions() {
+  const { current, pick } = useColorway();
+  return (
+    <List dense disablePadding aria-label="Colors" role="radiogroup">
+      {CHOICES.map(([id, name, blurb, swatch], i) => {
+        const on = current === id;
+        return (
+          <Box key={id}>
+            {i === 1 && <Divider component="div" sx={{ my: 0.5 }} />}
+            <ListItemButton
+              role="radio"
+              aria-checked={on}
+              selected={on}
+              onClick={() => pick(id)}
+              sx={{ borderRadius: 1 }}
+            >
+              <ListItemIcon sx={{ mr: 1.5 }}>{swatch}</ListItemIcon>
+              <ListItemText primary={name} secondary={blurb} />
+              <CheckIcon
+                fontSize="small"
+                sx={{ ml: 2, color: "primary.main", visibility: on ? "visible" : "hidden" }}
+              />
+            </ListItemButton>
+          </Box>
+        );
+      })}
+    </List>
+  );
+}
+
+/** The palette button in the header (for visitors who aren't logged in; managers pick in Edit profile). */
+export default function ColorwayPicker() {
+  const { current, pick } = useColorway();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+
+  if (!current) {
+    return (
+      <IconButton aria-label="Colors" sx={{ visibility: "hidden" }}>
+        <PaletteOutlinedIcon />
+      </IconButton>
+    );
+  }
+
+  const item = ([id, name, blurb, swatch]: (typeof CHOICES)[number]) => {
     const on = current === id;
     return (
-      <MenuItem key={id} role="menuitemradio" aria-checked={on} selected={on} onClick={() => pick(id)}>
+      <MenuItem
+        key={id}
+        role="menuitemradio"
+        aria-checked={on}
+        selected={on}
+        onClick={() => {
+          setAnchor(null);
+          pick(id);
+        }}
+      >
         <ListItemIcon sx={{ mr: 1.5 }}>{swatch}</ListItemIcon>
         <ListItemText primary={name} secondary={blurb} />
         <CheckIcon fontSize="small" sx={{ ml: 2, color: "primary.main", visibility: on ? "visible" : "hidden" }} />
@@ -131,17 +198,9 @@ export default function ColorwayPicker() {
         <ListSubheader role="presentation" sx={{ lineHeight: 2.5, bgcolor: "transparent" }}>
           Colors
         </ListSubheader>
-        {item(
-          AUTO,
-          "Match my phone",
-          "Daylight or Night game",
-          <Swatch
-            background={`linear-gradient(135deg, ${DAYLIGHT.palette.background.default} 50%, ${NIGHT.palette.background.default} 50%)`}
-            dots={[DAYLIGHT.palette.primary.main, NIGHT.palette.primary.main]}
-          />,
-        )}
+        {item(CHOICES[0])}
         <Divider />
-        {COLORWAYS.map((c) => item(c.id, c.name, c.blurb, swatchOf(c)))}
+        {CHOICES.slice(1).map(item)}
       </Menu>
     </>
   );

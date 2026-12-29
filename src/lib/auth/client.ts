@@ -52,3 +52,6 @@ export const checkResetLink = (token: string) => call<{ manager: string }>("rese
 /** Commissioner: a one-time link for a manager to set a new password. */
 export const makeResetLink = (manager: string) =>
   call<{ manager: string; path: string; expiresAt: number }>("reset-link", { manager });
+/** A logged-in manager's new password, with their current one. Logs them out everywhere else. */
+export const changePassword = (current: string, password: string) =>
+  call<{ user: AuthUser }>("password", { current, password });

@@ -85,7 +85,7 @@ export function deviceOf(agent: string | undefined): string {
   return known.find(([re]) => re.test(a))?.[1] ?? "an unknown device";
 }
 
-export type AccountEvent = "signup" | "signup-taken" | "login" | "wrong-password" | "logout" | "reset-link" | "reset";
+export type AccountEvent = "signup" | "signup-taken" | "login" | "wrong-password" | "logout" | "reset-link" | "reset" | "password" | "photo" | "photo-removed";
 
 /** Sign-ups, logins and password changes on a manager's account. */
 export async function logAccount(store: AuthStore, manager: string, event: AccountEvent, agent?: string) {
@@ -115,6 +115,9 @@ export async function logAccount(store: AuthStore, manager: string, event: Accou
         : [entry(`Commissioner: Made a password reset link for ${manager}`, COMMISSIONER, "", COMMISSIONER)]),
     ],
     reset: [entry("Set a new password with a reset link", manager, `${from}. Logged out everywhere else.`)],
+    password: [entry("Changed the password in Edit profile", manager, `${from}. Logged out everywhere else.`)],
+    photo: [entry("Put up a new profile picture", manager)],
+    "photo-removed": [entry("Took down the profile picture", manager)],
   };
   await note(store, "ACCOUNT", entries[event], event === "wrong-password" || event === "signup-taken");
 }

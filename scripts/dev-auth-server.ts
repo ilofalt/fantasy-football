@@ -38,5 +38,5 @@ createServer(async (req, res) => {
     // Plain http://localhost: drop `Secure` so every browser keeps the cookie.
     ...(result.cookies ? { "set-cookie": result.cookies.map((c) => c.replace("; Secure", "")) } : {}),
   });
-  res.end(result.body);
+  res.end(result.isBase64Encoded ? Buffer.from(result.body, "base64") : result.body);
 }).listen(PORT, () => console.log(`Dev auth server on http://localhost:${PORT}`));

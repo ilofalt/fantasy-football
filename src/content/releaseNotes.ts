@@ -26,6 +26,28 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-29",
+    features: [
+      {
+        title: "Edit profile",
+        text: "Tap your picture at the top right and pick Edit profile. Upload a picture of yourself, which then shows next to your name all over the site, and turn notifications on or off or send a test. You can also pick light or dark mode or another colorway, reset your password with your current one, and log out. Those settings moved there from the menu and the Colors button.",
+      },
+    ],
+    changes: [
+      {
+        title: "Sounds",
+        text: "The switch for the site's sounds is gone from the menu. The soundbites for touchdowns, wins, trades and the rest always play while the site is open.",
+      },
+      {
+        title: "isaiahofalt.com link",
+        text: "The link to isaiahofalt.com is gone from the menu, the top of the page and the bottom of the page.",
+        only: "League site",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.2.6",
     date: "2026-12-29",
     features: [],
@@ -215,6 +237,23 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.0",
+    date: "2026-12-29",
+    features: [
+      {
+        title: "Edit profile",
+        text: "Tap your picture at the top right and pick Edit profile. Upload a picture of yourself, which then shows next to your name all over the site, and turn notifications on or off or send a test. You can also pick light or dark mode or another colorway, reset your password with your current one, and log out. Those settings moved there from the menu and the Colors button.",
+      },
+    ],
+    changes: [
+      {
+        title: "Sounds",
+        text: "The switch for the site's sounds is gone from the menu. The soundbites for touchdowns, wins, trades and the rest always play while the site is open.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.2.4",
     date: "2026-12-28",

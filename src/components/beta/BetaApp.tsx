@@ -38,7 +38,7 @@ import { clearAt, waitingOn } from "@/lib/beta/engine";
 import { useAuth } from "@/components/AuthProvider";
 import BottomNav from "@/components/BottomNav";
 import Notices from "./Notices";
-import ColorwayPicker from "@/components/ColorwayPicker";
+import ColorwayPicker, { ColorwayStatusBar } from "@/components/ColorwayPicker";
 import FootballIcon from "@/components/FootballIcon";
 import LeagueName from "@/components/LeagueName";
 import { parseHash, splitTouchdown } from "@/lib/permalink";
@@ -969,30 +969,18 @@ function Header() {
           </Stack>
           <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>
             {league ? (
-              <>
-                {/* Wide screens only: an open player card takes the room on a laptop. It's in the footer too. */}
-                <Link
-                  href="https://isaiahofalt.com"
-                  underline="hover"
-                  color="textSecondary"
-                  variant="body2"
-                  sx={{ display: { xs: "none", xl: "inline" }, "&:hover": { color: "text.primary" } }}
-                >
-                  isaiahofalt.com
-                </Link>
-                {/* Switch to the Yahoo-replacement beta. It's for logged-in managers only, so the button is too. */}
-                {user && (
-                  // Stacked on phones, where the league name already takes two lines and needs the width.
-                  <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: { xs: 0.375, sm: 1 } }}>
-                    <SiteButton href="/beta.html" label="Beta" about="Try the Yahoo replacement beta" />
-                    <SiteButton
-                      href="/ss.html"
-                      label="SS Beta"
-                      about="Second Season beta: the league's game over the NFL playoffs"
-                    />
-                  </Stack>
-                )}
-              </>
+              // Switch to the Yahoo-replacement beta. It's for logged-in managers only, so the button is too.
+              user && (
+                // Stacked on phones, where the league name already takes two lines and needs the width.
+                <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: { xs: 0.375, sm: 1 } }}>
+                  <SiteButton href="/beta.html" label="Beta" about="Try the Yahoo replacement beta" />
+                  <SiteButton
+                    href="/ss.html"
+                    label="SS Beta"
+                    about="Second Season beta: the league's game over the NFL playoffs"
+                  />
+                </Stack>
+              )
             ) : (
               <Link
                 href="/"
@@ -1025,16 +1013,10 @@ function Header() {
                 </IconButton>
               </Tooltip>
             )}
-            <AccountMenu
-              compact
-              notifications
-              links={[
-                league
-                  ? { label: "isaiahofalt.com", href: "https://isaiahofalt.com" }
-                  : { label: "← League site", href: "/" },
-              ]}
-            />
-            <ColorwayPicker />
+            <AccountMenu compact links={league ? [] : [{ label: "← League site", href: "/" }]} />
+            {/* Managers pick colors in Edit profile; the button is for visitors who aren't logged in. */}
+            {!user && <ColorwayPicker />}
+            <ColorwayStatusBar />
           </Stack>
         </Toolbar>
       </Container>

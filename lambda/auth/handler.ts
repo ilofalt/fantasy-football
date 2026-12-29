@@ -13,6 +13,7 @@ import {
   type AuthResult,
   type AuthStore,
   SESSION_SECONDS,
+  changePassword,
   checkReset,
   currentUser,
   login,
@@ -33,6 +34,7 @@ import { getUsage, pingUsage } from "./usage";
 import { getHighlights, highlightsTick } from "./highlights";
 import { getWeather, weatherTick } from "./weather";
 import { watchLive } from "./watch";
+import { listPhotos, photoResponse, removePhoto, savePhoto } from "./photos";
 import { MAX_AGE_MS, MAX_GUESTS } from "./beta-push";
 
 // Lambda Function URL handler (payload format v2) behind CloudFront at /api/auth/*.
@@ -49,7 +51,17 @@ export interface HttpEvent {
   requestContext: { http: { method: string } };
 }
 
-const json = (status: number, body: unknown, cookies?: string[]) => ({
+/** What a request gets back (a Function URL response). */
+export interface HttpResponse {
+  statusCode: number;
+  headers: Record<string, string>;
+  cookies?: string[];
+  body: string;
+  /** The body is base64 bytes (a picture). */
+  isBase64Encoded?: boolean;
+}
+
+const json = (status: number, body: unknown, cookies?: string[]): HttpResponse => ({
   statusCode: status,
   headers: { "content-type": "application/json", "cache-control": "no-store" },
   ...(cookies ? { cookies } : {}),
@@ -84,13 +96,18 @@ function parseBody(event: HttpEvent): Record<string, unknown> | null {
   }
 }
 
-export async function route(store: AuthStore, event: HttpEvent) {
+export async function route(store: AuthStore, event: HttpEvent): Promise<HttpResponse> {
   const method = event.requestContext.http.method;
   const path = event.rawPath.replace(/\/+$/, "");
   const token = tokenFrom(event);
   const respond = (r: AuthResult) => json(r.status, r.body, sessionCookie(r.token));
 
   if (method === "GET" && path === "/api/auth/me") return respond(await me(store, token));
+
+  // Managers' own profile pictures: anyone can see them, like the league's photos of them.
+  if (method === "GET" && path === "/api/photos") return respond(await listPhotos(store));
+  if (method === "GET" && path.startsWith("/api/photos/"))
+    return (await photoResponse(store, path)) ?? json(404, { error: "No such picture." });
 
   // A player's bio, stats, game log and news from ESPN, for the league site's player card. Public
   // ESPN data, nothing from the league, so it needs no login (the beta's own routes below do).
@@ -225,6 +242,21 @@ export async function route(store: AuthStore, event: HttpEvent) {
       if (!user) return json(401, { error: "Log in first." });
       const r = await resetLink(store, user.manager, body.manager);
       if (r.status === 200) await logAccount(store, body.manager as string, "reset-link");
+      return respond(r);
+    }
+    // A logged-in manager's new password, with their current one.
+    if (path === "/api/auth/password") {
+      const user = await currentUser(store, token);
+      if (!user) return json(401, { error: "Log in first." });
+      const r = await changePassword(store, user, body);
+      if (r.status === 200) await logAccount(store, user.manager, "password", agent);
+      return respond(r);
+    }
+    if (path === "/api/photos" || path === "/api/photos/remove") {
+      const user = await currentUser(store, token);
+      if (!user) return json(401, { error: "Log in to change your picture." });
+      const r = path === "/api/photos" ? await savePhoto(store, user.manager, body.image) : await removePhoto(store, user.manager);
+      if (r.status === 200) await logAccount(store, user.manager, path === "/api/photos" ? "photo" : "photo-removed", agent);
       return respond(r);
     }
     if (path === "/api/auth/logout") {

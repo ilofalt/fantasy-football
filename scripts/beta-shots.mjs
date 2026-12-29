@@ -18,7 +18,7 @@
 //                                           # also a video of each link's banner playing (link:beta… opens it on the beta)
 //   npm run beta:shots -- team --weather    # a sample week's game-day weather (snow, rain, wind, freezing, sun,
 //                                           # a dome) on My Team, and a sticker's hourly forecast opened
-//   npm run beta:shots -- team --colorway=turf   # in that colorway from the header's Colors menu (pictures in
+//   npm run beta:shots -- team --colorway=turf   # in that colorway from Edit profile's Colors (pictures in
 //                                                # test-results/beta-shots/turf; --out=name picks another folder)
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
@@ -45,7 +45,7 @@ const AUTH = `http://localhost:${AUTH_PORT}`;
 const WEB = `http://localhost:${WEB_PORT}`;
 const DATA_FILE = "node_modules/.cache/beta-shots-auth.json";
 const DARK = process.argv.includes("--dark");
-// --colorway=id: as if that colorway were picked from the Colors menu (an id from COLORWAYS in src/theme.ts).
+// --colorway=id: as if that colorway were picked in Edit profile (an id from COLORWAYS in src/theme.ts).
 const COLORWAY = process.argv.find((a) => a.startsWith("--colorway="))?.slice(11);
 const DARK_COLORWAYS = ["dark", "turf", "blackout"];
 // --out=name: pictures in test-results/beta-shots/<name>, so runs side by side don't overwrite each other.
@@ -1168,20 +1168,45 @@ async function main() {
         await page.keyboard.press("Escape");
         await page.waitForTimeout(300);
       }
-      // The header's Colors menu: every colorway, one of them checked, and the page in the one picked.
-      if (tab === "team") {
+      // Edit profile, from the account menu: every colorway with one checked, the page in the one picked,
+      // and a picture put up that then shows as the account button. Logged in, there's no Colors button.
+      if (tab === "team" || tab === "site:team") {
         const scheme = await page.evaluate(() => document.documentElement.getAttribute("data-mui-color-scheme"));
         const want = COLORWAY ?? (DARK ? "dark" : "light");
         check(scheme === want, `the page is in the "${scheme}" colors${scheme === want ? "" : ` (wanted "${want}")`}`);
-        await page.getByRole("button", { name: "Colors" }).click();
-        const menu = page.getByRole("menu", { name: "Colors" });
+        check((await page.getByRole("button", { name: "Colors" }).count()) === 0, "no Colors button in the header");
+        check((await page.getByText("isaiahofalt.com").count()) === 0, "no isaiahofalt.com link");
+        await page.getByRole("button", { name: `Account menu for ${AS}` }).click();
+        const menu = page.getByRole("menu");
         await menu.waitFor({ timeout: 5000 }).catch(() => {});
-        const choices = await menu.getByRole("menuitemradio").count();
-        const picked = await menu.locator('[aria-checked="true"]').count();
-        check(choices === 7 && picked === 1, `the Colors menu has ${choices} choices, ${picked} checked`);
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${OUT}/colors-${device}.png` });
-        shots.push(`${OUT}/colors-${device}.png`);
+        const items = (await menu.getByRole("menuitem").allTextContents()).join(" | ");
+        check(!/Log out|sounds|isaiahofalt/i.test(items), `the account menu: ${items}`);
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${OUT}/menu-${tab.replace(":", "-")}-${device}.png` });
+        shots.push(`${OUT}/menu-${tab.replace(":", "-")}-${device}.png`);
+        await menu.getByRole("menuitem", { name: "Edit profile" }).click();
+        const dialog = page.getByRole("dialog", { name: "Edit profile" });
+        await dialog.waitFor({ timeout: 5000 }).catch(() => {});
+        const colors = dialog.getByRole("radiogroup", { name: "Colors" });
+        const choices = await colors.getByRole("radio").count();
+        const picked = await colors.locator('[aria-checked="true"]').count();
+        check(choices === 7 && picked === 1, `Edit profile's Colors has ${choices} choices, ${picked} checked`);
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `${OUT}/profile-${tab.replace(":", "-")}-${device}.png` });
+        shots.push(`${OUT}/profile-${tab.replace(":", "-")}-${device}.png`);
+        await dialog.locator('input[type="file"]').setInputFiles("public/og-image.png");
+        const mine = page.locator(`button[aria-label="Account menu for ${AS}"] img[src*="/api/photos/"]`);
+        const shows = await mine
+          .waitFor({ timeout: 15_000 })
+          .then(() => true)
+          .catch(() => false);
+        check(shows, shows ? "an uploaded picture shows as the account button" : "the uploaded picture didn't show");
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: `${OUT}/profile-picture-${tab.replace(":", "-")}-${device}.png` });
+        shots.push(`${OUT}/profile-picture-${tab.replace(":", "-")}-${device}.png`);
+        // Back to no picture, so the other pictures look as before.
+        await dialog.getByRole("button", { name: "Remove" }).click();
+        await page.waitForTimeout(800);
         await page.keyboard.press("Escape");
         await page.waitForTimeout(400);
       }

@@ -12,14 +12,16 @@ import { weeklyData } from "@/content/weekly";
 import { buildReport, logoLookup, managerLines, type ReportCard } from "@/lib/weekly/report";
 import type { WeeklyPlayer } from "@/lib/weekly/types";
 import { teamImage } from "@/content/teamImages";
+import { usePhoto } from "@/lib/photos/client";
 import Permalink from "./Permalink";
 
 // Images are hotlinked from Yahoo. If one fails to load, Avatar falls back to
 // the initial, so a missing photo never breaks a card.
 function TeamLogo({ manager, logoUrl, size = 32 }: { manager: string; logoUrl: string | null; size?: number }) {
+  const own = usePhoto(manager);
   return (
     <Avatar
-      src={teamImage(manager, logoUrl) ?? undefined}
+      src={own ?? teamImage(manager, logoUrl) ?? undefined}
       alt={manager}
       sx={{ width: size, height: size, fontSize: size * 0.42, bgcolor: "primary.main" }}
     >

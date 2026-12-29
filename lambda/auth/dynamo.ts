@@ -475,6 +475,41 @@ export function createDynamoStore(
       await client.send(new DeleteCommand({ TableName: table, Key: { pk: `RESET#${tokenHash}` } }));
     },
 
+    // Each picture has an item of its own (PHOTO#manager); PHOTOS lists their versions, one attribute
+    // per manager, so the page can ask for everyone's in one small read.
+    async getPhotos() {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: "PHOTOS" } }));
+      const versions: Record<string, number> = {};
+      for (const [k, v] of Object.entries(Item ?? {})) if (k !== "pk") versions[k] = Number(v);
+      return versions;
+    },
+
+    async getPhoto(manager) {
+      const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `PHOTO#${manager}` } }));
+      return Item ? { image: Item.image as string, version: Number(Item.version) } : null;
+    },
+
+    async putPhoto(manager, photo) {
+      const key = { pk: `PHOTO#${manager}` };
+      const list = { TableName: table, Key: { pk: "PHOTOS" }, ExpressionAttributeNames: { "#m": manager } };
+      await client.send(
+        new TransactWriteCommand({
+          TransactItems: photo
+            ? [
+                { Put: { TableName: table, Item: { ...key, ...photo } } },
+                {
+                  Update: {
+                    ...list,
+                    UpdateExpression: "SET #m = :v",
+                    ExpressionAttributeValues: { ":v": photo.version },
+                  },
+                },
+              ]
+            : [{ Delete: { TableName: table, Key: key } }, { Update: { ...list, UpdateExpression: "REMOVE #m" } }],
+        }),
+      );
+    },
+
     async getPrefs(manager) {
       const { Item } = await client.send(new GetCommand({ TableName: table, Key: { pk: `PREFS#${manager}` } }));
       const prefs: Prefs = {};

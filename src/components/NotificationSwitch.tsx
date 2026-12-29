@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Button from "@mui/material/Button";
-import ListItemText from "@mui/material/ListItemText";
-import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import { NOTIFICATIONS_ON } from "@/lib/notify/config";
-import { useSounds } from "./NotificationSound";
 
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
@@ -155,34 +154,27 @@ export default function NotificationSwitch() {
   );
 }
 
-/**
- * The same switch in the phone's account menu, with a test, and a switch for the sounds they make while the
- * site is open (NotificationSound.tsx). The menu stays open so the answer can be read.
- */
-export function NotificationMenuItem() {
+/** The same switch in Edit profile, with a test once they're on, and what happened as a line under them. */
+export function NotificationSettings() {
   const { on, busy, note, turnOn, turnOff } = useNotifications();
-  const sounds = useSounds();
   if (!NOTIFICATIONS_ON) return null;
-  const sx = { whiteSpace: "normal", maxWidth: 300 };
-  // A list, not a fragment: the menu moves the focus between its items.
-  return [
-    <MenuItem key="switch" onClick={on ? turnOff : turnOn} disabled={busy} sx={sx}>
-      <ListItemText
-        primary={on ? "Turn off notifications" : "Turn on notifications"}
-        secondary={on ? undefined : note}
-      />
-    </MenuItem>,
-    on && (
-      <MenuItem key="test" onClick={turnOn} disabled={busy} sx={sx}>
-        <ListItemText primary="Send a test notification" secondary={note} />
-      </MenuItem>
-    ),
-    // For everyone: the banners make sounds with notifications off too.
-    <MenuItem key="sounds" onClick={() => sounds.set(!sounds.on)} sx={sx}>
-      <ListItemText
-        primary={sounds.on ? "Turn off sounds" : "Turn on sounds"}
-        secondary={sounds.on ? "Soundbites for touchdowns, mistakes, wins and more, while the site is open" : undefined}
-      />
-    </MenuItem>,
-  ];
+  return (
+    <Stack spacing={1}>
+      <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap" }}>
+        <Button variant={on ? "outlined" : "contained"} onClick={on ? turnOff : turnOn} disabled={busy}>
+          {on ? "Turn off notifications" : "Turn on notifications"}
+        </Button>
+        {on && (
+          <Button variant="outlined" onClick={turnOn} disabled={busy}>
+            Send a test notification
+          </Button>
+        )}
+      </Stack>
+      {note && (
+        <Typography variant="body2" color="textSecondary" role="status">
+          {note}
+        </Typography>
+      )}
+    </Stack>
+  );
 }

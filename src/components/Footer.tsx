@@ -1,6 +1,5 @@
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
-import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import FootballIcon from "./FootballIcon";
@@ -32,10 +31,7 @@ export default function Footer() {
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <FootballIcon size={18} />
           <Typography variant="body2" color="textSecondary">
-            © {new Date().getFullYear()} Isaiah Ofalt. Built with Next.js and React.{" "}
-            <Link href="https://isaiahofalt.com" color="inherit">
-              isaiahofalt.com
-            </Link>
+            © {new Date().getFullYear()} Isaiah Ofalt. Built with Next.js and React.
           </Typography>
         </Stack>
       </Container>

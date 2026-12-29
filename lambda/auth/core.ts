@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { COMMISSIONER, MANAGERS_BY_TEAM } from "../../src/content/managers";
+import { MIN_PASSWORD_LENGTH } from "../../src/lib/auth/rules";
 import type { Bet } from "../../src/lib/bets/types";
 import type { ChatMessage } from "../../src/lib/beta/chat";
 import type { ActionEntry } from "../../src/lib/beta/actions";
@@ -21,7 +22,7 @@ import type { WeatherFile } from "../../src/lib/beta/weather";
 const scryptAsync = promisify(scrypt);
 
 export const SESSION_SECONDS = 365 * 24 * 60 * 60;
-export const MIN_PASSWORD_LENGTH = 4;
+export { MIN_PASSWORD_LENGTH };
 export const MANAGER_NAMES = Object.values(MANAGERS_BY_TEAM);
 
 export interface User {
@@ -136,6 +137,12 @@ export interface AuthStore {
   getPrefs(manager: string): Promise<Prefs>;
   /** Replaces the given top-level settings, leaving the rest. */
   putPrefs(manager: string, patch: Prefs): Promise<void>;
+  /** Each manager's own profile picture, by the time it was saved (its version). */
+  getPhotos(): Promise<Record<string, number>>;
+  /** A manager's profile picture (a JPEG, base64) and its version, or null if they haven't put one up. */
+  getPhoto(manager: string): Promise<{ image: string; version: number } | null>;
+  /** Saves a manager's picture, or with null takes it down. */
+  putPhoto(manager: string, photo: { image: string; version: number } | null): Promise<void>;
 }
 
 export interface StoredChat {
@@ -257,6 +264,27 @@ export async function currentUser(store: AuthStore, token: string | undefined) {
   const session = token ? await store.getSession(hashToken(token)) : null;
   if (!session || session.expiresAt <= Date.now() / 1000) return null;
   return { email: session.email, manager: session.manager };
+}
+
+/**
+ * A logged-in manager sets a new password, with their current one. That logs them out everywhere else
+ * and starts a new session here.
+ */
+export async function changePassword(
+  store: AuthStore,
+  who: { email: string; manager: string },
+  input: { current?: unknown; password?: unknown },
+): Promise<AuthResult> {
+  const user = await store.getUser(who.email);
+  if (!user) return fail(404, "Your account wasn't found. Log out and back in.");
+  if (typeof input.current !== "string" || !(await verifyPassword(input.current, user.passwordHash)))
+    return fail(403, "Your current password isn't right.");
+  const { password } = input;
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH)
+    return fail(400, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+  await store.setPassword(user.email, await hashPassword(password));
+  await store.deleteSessionsFor(user.email);
+  return startSession(store, user);
 }
 
 // --- Password reset links ---------------------------------------------------------
