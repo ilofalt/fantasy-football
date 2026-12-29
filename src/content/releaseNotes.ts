@@ -26,15 +26,15 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
-    version: "1.3.0",
+    version: "1.2.4",
     date: "2026-12-28",
-    features: [
+    features: [],
+    changes: [
       {
         title: "Commissioner announcements",
         text: "The commissioner can now message the whole league. An announcement shows at the top of every page until you close it, stays in the bell and League Chat, and sends a push notification if you have them on.",
       },
     ],
-    changes: [],
     fixes: [
       {
         title: "Updates load by themselves",
@@ -180,15 +180,15 @@ export const leagueReleases: readonly Release[] = [
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
   {
-    version: "1.3.0",
+    version: "1.2.4",
     date: "2026-12-28",
-    features: [
+    features: [],
+    changes: [
       {
         title: "Commissioner announcements",
         text: "The commissioner can now message the whole league. An announcement shows at the top of every page until you close it, stays in the bell and League Chat, and sends a push notification if you have them on.",
       },
     ],
-    changes: [],
     fixes: [
       {
         title: "Updates load by themselves",
