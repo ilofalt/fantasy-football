@@ -1069,7 +1069,13 @@ export default function TeamPanel() {
         </Snackbar>
       )}
       {mine && (
-        <Stack direction="row" spacing={1} sx={{ display: { xs: dirty ? "flex" : "none", md: "flex" } }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          // An app update waits for moves that aren't saved (AppUpdate.tsx).
+          data-unsaved={dirty || undefined}
+          sx={{ display: { xs: dirty ? "flex" : "none", md: "flex" } }}
+        >
           <YahooLock>
             <Button
               size={chip}

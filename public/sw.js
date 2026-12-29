@@ -20,6 +20,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // Which version is live (AppUpdate.tsx): never an old answer.
+  if (url.pathname === "/version.json") return;
 
   event.respondWith(
     // A page is always checked with the server: an old copy would ask for code files that are gone.

@@ -12,6 +12,11 @@ const nextConfig = isDev
         return [{ source: "/api/:path*", destination: `http://localhost:${process.env.AUTH_PORT ?? 8787}/api/:path*` }];
       },
     }
-  : { output: "export" };
+  : {
+      output: "export",
+      // Which build this is, in the page and in /version.json: an open page that sees another one updates itself
+      // (AppUpdate.tsx). Empty outside the deploy, which turns that off.
+      env: { NEXT_PUBLIC_BUILD: process.env.GITHUB_SHA ?? "" },
+    };
 
 export default nextConfig;

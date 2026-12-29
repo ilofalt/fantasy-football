@@ -72,7 +72,7 @@ export function RosterEditor() {
       </TextField>
       {team && (
         <>
-          <Stack spacing={0.75} sx={{ width: "100%", maxWidth: 520 }}>
+          <Stack data-unsaved={!!draft || undefined} spacing={0.75} sx={{ width: "100%", maxWidth: 520 }}>
             {[...roster]
               .sort((a, b) => slotOrder.indexOf(a.slot) - slotOrder.indexOf(b.slot))
               .map((r) => (
@@ -282,6 +282,7 @@ export function KeeperPicks() {
     <Section title="Keepers for next season" meta={`${ids.length} of ${limit}`}>
       <SectionBody>
         <Box
+          data-unsaved={!!draft || undefined}
           sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" }, width: "100%" }}
         >
           {team.roster.map((r) => (

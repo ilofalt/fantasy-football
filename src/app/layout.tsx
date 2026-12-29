@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Oswald, Roboto } from "next/font/google";
 import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
+import AppUpdate from "@/components/AppUpdate";
 import AuthProvider from "@/components/AuthProvider";
 import PrefsProvider from "@/components/PrefsProvider";
 import PasswordReset from "@/components/PasswordReset";
@@ -82,6 +83,7 @@ export default function RootLayout({
             <PasswordReset />
             <NotificationSound />
             <MomentFx />
+            <AppUpdate />
           </AuthProvider>
         </ThemeRegistry>
       </body>

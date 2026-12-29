@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.2.4",
+    date: "2026-12-28",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Updates load by themselves",
+        text: "You no longer have to close the app to get the newest version. It updates when you come back to it. If you're in the middle of something, it leaves an “Update ready” note to tap instead.",
+      },
+    ],
+  },
+  {
     version: "1.2.3",
     date: "2026-12-28",
     features: [],
@@ -162,6 +174,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.2.4",
+    date: "2026-12-28",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Updates load by themselves",
+        text: "You no longer have to close the app to get the newest version. It updates when you come back to it. If you're in the middle of something, it leaves an “Update ready” note to tap instead.",
+      },
+    ],
+  },
   {
     version: "1.2.3",
     date: "2026-12-28",
