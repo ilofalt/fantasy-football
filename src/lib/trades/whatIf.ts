@@ -14,7 +14,7 @@ import type { Trade, TradedPlayer } from "./types";
 //    it, from the players he gave up and his bench;
 //  - a player he gave up also starts over one of his other starters when Yahoo projected him higher.
 // Yahoo's projections pick the lineup (what a manager could see), the real points score it. Weeks
-// count from the first lineups on file (Week 6) until he traded one of the players on, since the next
+// count from the first lineups on file (Week 1) until he traded one of the players on, since the next
 // trade takes it from there. Each trade is judged on its own: every other trade still happens.
 
 export type Result = "W" | "L" | "T";

@@ -3281,14 +3281,14 @@
       "a": "Noah",
       "aScore": 116.92,
       "b": "Daniel",
-      "bScore": 64.68,
+      "bScore": 65.68,
       "type": "regular"
     },
     {
       "year": 2026,
       "week": 1,
       "a": "lanny",
-      "aScore": 113.3,
+      "aScore": 114.3,
       "b": "Jonathan",
       "bScore": 102.86,
       "type": "regular"
@@ -3317,7 +3317,7 @@
       "a": "Isaiah",
       "aScore": 80.96,
       "b": "Raymond",
-      "bScore": 71.32,
+      "bScore": 72.32,
       "type": "regular"
     },
     {
@@ -3342,7 +3342,7 @@
       "year": 2026,
       "week": 2,
       "a": "lanny",
-      "aScore": 105,
+      "aScore": 106,
       "b": "Matthew",
       "bScore": 132.06,
       "type": "regular"
@@ -3360,9 +3360,9 @@
       "year": 2026,
       "week": 2,
       "a": "Ethan",
-      "aScore": 145.5,
+      "aScore": 146.5,
       "b": "Chris",
-      "bScore": 115.76,
+      "bScore": 116.76,
       "type": "regular"
     },
     {
@@ -3380,7 +3380,7 @@
       "a": "Nicholas",
       "aScore": 125.28,
       "b": "Jonathan",
-      "bScore": 110.08,
+      "bScore": 111.08,
       "type": "regular"
     },
     {
@@ -3389,7 +3389,7 @@
       "a": "Andrew",
       "aScore": 102.84,
       "b": "Chris",
-      "bScore": 90.52,
+      "bScore": 91.52,
       "type": "regular"
     },
     {
@@ -3414,7 +3414,7 @@
       "year": 2026,
       "week": 3,
       "a": "Ethan",
-      "aScore": 144.8,
+      "aScore": 145.8,
       "b": "Raymond",
       "bScore": 114.2,
       "type": "regular"
@@ -3459,7 +3459,7 @@
       "year": 2026,
       "week": 4,
       "a": "Daniel",
-      "aScore": 81.1,
+      "aScore": 82.1,
       "b": "Matthew",
       "bScore": 140.62,
       "type": "regular"
@@ -3468,7 +3468,7 @@
       "year": 2026,
       "week": 4,
       "a": "Jonathan",
-      "aScore": 136.02,
+      "aScore": 138.02,
       "b": "Zachary",
       "bScore": 96.8,
       "type": "regular"
@@ -3488,7 +3488,7 @@
       "a": "Nicholas",
       "aScore": 114.76,
       "b": "Daniel",
-      "bScore": 82.08,
+      "bScore": 83.08,
       "type": "regular"
     },
     {
@@ -3522,7 +3522,7 @@
       "year": 2026,
       "week": 5,
       "a": "Chris",
-      "aScore": 110.22,
+      "aScore": 112.22,
       "b": "Jonathan",
       "bScore": 134.8,
       "type": "regular"

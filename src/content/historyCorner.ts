@@ -161,7 +161,7 @@ export const historyArticles: NewsArticle[] = [
       {
         label: "2026 · In progress",
         detail:
-          "Ethan leads the points race with 1,980.60 through Week 16, 102.10 ahead of Matthew, and they play each other for the title in Week 17: Matthew in his first playoffs ever, Ethan needing 114.32 to break Isaiah's 2024 record.",
+          "Ethan leads the points race with 1,982.60 through Week 16, 104.10 ahead of Matthew, and they play each other for the title in Week 17: Matthew in his first playoffs ever, Ethan needing 112.32 to break Isaiah's 2024 record.",
       },
     ],
   },

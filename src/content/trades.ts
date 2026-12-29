@@ -7,8 +7,8 @@ import type { Trade } from "@/lib/trades/types";
 // points in league scoring, per NFL week, counted from `fromWeek` (the first
 // week each player could score for his new team) through the newest weekly
 // file. They come from the weekly files by themselves (src/lib/trades/points.ts);
-// a player's `points` are only the weeks those can't give: before Week 6, or a
-// week he wasn't on anyone's roster.
+// a player's `points` are only the weeks those can't give: a week he wasn't
+// on anyone's roster.
 //
 // Last updated: Week 16 final, including Monday night (Dec 28, 2026).
 export const TRADES_UPDATED = "Week 16 final · Mon Dec 28, 2026";
@@ -156,15 +156,15 @@ export const tradeSources: TradeSource[] = [
       {
         manager: "Andrew",
         received: [
-          { name: "Mike Evans", position: "WR · SF", points: { 5: 22.3 }, note: "Scoreless in Weeks 9 and 10" },
-          { name: "Jeremiyah Love", position: "RB · ARI", points: { 5: 2.2 }, note: "On IR" },
+          { name: "Mike Evans", position: "WR · SF", note: "Scoreless in Weeks 9 and 10" },
+          { name: "Jeremiyah Love", position: "RB · ARI", note: "On IR" },
         ],
       },
       {
         manager: "Nicholas",
         received: [
-          { name: "Garrett Wilson", position: "WR · NYJ", points: { 5: 18.4 } },
-          { name: "Quinshon Judkins", position: "RB · CLE", points: { 5: 6 }, note: "Out in Weeks 14 and 15" },
+          { name: "Garrett Wilson", position: "WR · NYJ" },
+          { name: "Quinshon Judkins", position: "RB · CLE", note: "Out in Weeks 14 and 15" },
         ],
       },
     ],
@@ -185,7 +185,7 @@ export const tradeSources: TradeSource[] = [
       {
         manager: "Andrew",
         received: [
-          { name: "Denzel Boston", position: "WR · CLE", points: { 5: 12.12 } },
+          { name: "Denzel Boston", position: "WR · CLE" },
           {
             name: "Adonai Mitchell",
             position: "WR · NYJ",
@@ -197,7 +197,7 @@ export const tradeSources: TradeSource[] = [
       {
         manager: "Chris",
         received: [
-          { name: "Zach Charbonnet", position: "RB · SEA", points: { 5: 0 }, note: "Traded to Daniel on Nov 24" },
+          { name: "Zach Charbonnet", position: "RB · SEA", note: "Traded to Daniel on Nov 24" },
         ],
       },
     ],
@@ -221,13 +221,12 @@ export const tradeSources: TradeSource[] = [
           {
             name: "Ollie Gordon II",
             position: "RB · MIA",
-            points: { 4: 17.5, 5: 17.8 },
             note: "Traded to Chris on Nov 24",
           },
           {
             name: "Kenyon Sadiq",
             position: "TE · NYJ",
-            points: { 4: 0, 5: 0, 6: 1.7, 7: 0.6, 8: 2.7, 9: 5.9, 10: 0.3, 11: 4, 12: 0.9, 14: 2.4, 15: 12.3, 16: 4 },
+            points: { 6: 1.7, 7: 0.6, 8: 2.7, 9: 5.9, 10: 0.3, 11: 4, 12: 0.9, 14: 2.4, 15: 12.3, 16: 4 },
             note: "Since dropped",
           },
         ],
@@ -235,11 +234,11 @@ export const tradeSources: TradeSource[] = [
       {
         manager: "Nicholas",
         received: [
-          { name: "Stefon Diggs", position: "WR · WAS", points: { 4: 4, 5: 0 }, note: "Bye in Week 7" },
+          { name: "Stefon Diggs", position: "WR · WAS", note: "Bye in Week 7" },
           {
             name: "Noah Fant",
             position: "TE · NO",
-            points: { 4: 0, 5: 0.7, 6: 0, 7: 1.1, 9: 1.7, 10: 0, 11: 2.4, 12: 0.9, 13: 9, 14: 0, 15: 0.7, 16: 4.1 },
+            points: { 5: 0.7, 6: 0, 7: 1.1, 9: 1.7, 10: 0, 11: 2.4, 12: 0.9, 13: 9, 14: 0, 15: 0.7, 16: 4.1 },
             note: "Since dropped",
           },
         ],
@@ -250,8 +249,8 @@ export const tradeSources: TradeSource[] = [
     writeUp: [
       "The first trade of the year: Ray, fleecing a new guy, sent Stefon Diggs and Noah Fant to Nicholas for Ollie Gordon II and Kenyon Sadiq.",
       "Gordon became Miami's lead back almost immediately and carried Ray's side. Both tight ends were dropped within weeks. Ray traded Gordon to Chris on Nov 24, and it still counts here.",
-      "Ray leads 159.6 to 101.7. Gordon ran one in for Chris in Week 16 (13.8), and it still counts for Ray. Every trade Ray has won is now a trophy for a team that finished 7th, and he left the ceremony early.",
-      "If it never happened: not a single game changes for either team. Gordon outscored Diggs and Fant, but in Ray's lineup he mostly started over Cam Skattebo, who would have scored more, so through Week 11 the trade cost Ray 9.5 points. Ray won the trade and lost points on it, then left early.",
+      "Ray leads 157.9 to 101.7. Gordon ran one in for Chris in Week 16 (13.8), and it still counts for Ray. Every trade Ray has won is now a trophy for a team that finished 7th, and he left the ceremony early.",
+      "If it never happened: not a single game changes for either team. Gordon outscored Diggs and Fant, but in Ray's lineup he mostly started over Cam Skattebo, who would have scored more, so through Week 11 the trade cost Ray 7 points. Ray won the trade and lost points on it, then left early.",
     ],
   },
 ];

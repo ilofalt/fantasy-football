@@ -153,7 +153,7 @@ export default function WeeklyReport() {
             Week {week.week} Report
           </Typography>
           {weeklyData.length > 1 && (
-            <Stack direction="row" spacing={1} aria-label="Choose a week">
+            <Stack direction="row" spacing={1} useFlexGap aria-label="Choose a week" sx={{ flexWrap: "wrap" }}>
               {weeklyData.map((w, i) => (
                 <Chip
                   key={w.week}

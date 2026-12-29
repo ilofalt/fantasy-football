@@ -177,7 +177,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 10,
     method: "Waiver",
     fromWeek: 3,
-    earlier: { points: 36.6, weeks: 3 },
     blurb:
       "14.28 on lanny's bench in Week 16, in a perfect lineup, because Jordan Love scored more. The best pickup of the season, and he's spent half of it in the binder.",
   },
@@ -189,7 +188,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 0,
     method: "Free agent",
     fromWeek: 5,
-    earlier: { points: 22.44, weeks: 1 },
     blurb:
       "Two touchdowns (15.06) in Week 16, in a 7.12-point loss to Daniel. Still the best find by the manager who makes the fewest pickups.",
   },
@@ -201,7 +199,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 0,
     method: "Waiver",
     fromWeek: 1,
-    earlier: { points: 20.56, weeks: 5 },
     blurb: "6.42 on Matthew's bench in his semifinal win. A $0 claim from August, headed to the championship game.",
   },
   {
@@ -212,7 +209,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 41,
     method: "Waiver",
     fromWeek: 4,
-    earlier: { points: 28.8, weeks: 2 },
     blurb:
       "22.50 on Isaiah's bench in Week 16, in a loss to Ray he'd have won with him. Isaiah travels light, and so does his lineup.",
   },
@@ -224,7 +220,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 1,
     method: "Waiver",
     fromWeek: 1,
-    earlier: { points: 42.6, weeks: 5 },
     blurb:
       "7.50 in lanny's perfect lineup in Week 16, for 5th place. Claimed for a dollar, which is less than one booster pack.",
   },
@@ -236,7 +231,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 1,
     method: "Waiver",
     fromWeek: 1,
-    earlier: { points: 75.3, weeks: 5 },
     blurb: "6.50 in Zachary's semifinal loss. A $1 kicker in the semifinals.",
   },
   {
@@ -247,7 +241,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 1,
     method: "Waiver",
     fromWeek: 3,
-    earlier: { points: 49.5, weeks: 3 },
     blurb: "8.50, with a blocked kick, in Ethan's semifinal win. A $1 defense in the championship game.",
   },
   {
@@ -258,7 +251,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 23,
     method: "Waiver",
     fromWeek: 3,
-    earlier: { points: 0, weeks: 3 },
     blurb: "6.70 in Noah's 0.14-point win in Week 16. A rookie, so the dynasty team is thrilled.",
   },
   {
@@ -269,7 +261,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     cost: 0,
     method: "Free agent",
     fromWeek: 4,
-    earlier: { points: 32.5, weeks: 2 },
     blurb:
       "96 yards and a Monday night touchdown (17.10) in Ray's win over Isaiah for 7th place. Isaiah dropped him in September.",
   },
@@ -282,7 +273,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     method: "Free agent",
     fromWeek: 1,
     toWeek: 5,
-    earlier: { points: 93.16, weeks: 5 },
     status: "Dropped Oct 14",
     blurb: "Four 16-plus-point games for a free agent before Ray let him go. Still on the board.",
   },
@@ -295,7 +285,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     method: "Waiver",
     fromWeek: 4,
     toWeek: 11,
-    earlier: { points: 38.7, weeks: 2 },
     status: "Dropped Nov 25",
     blurb:
       "Nicholas dropped him for Jason Sanders on Nov 25. Chris claimed him in Week 14 and cut him for Matt Gay in Week 16.",
@@ -309,7 +298,6 @@ const seasonPickupSources: SeasonPickupSource[] = [
     method: "Waiver",
     fromWeek: 2,
     toWeek: 10,
-    earlier: { points: 36.98, weeks: 4 },
     status: "Dropped Nov 18",
     blurb:
       "The biggest FAAB bid of the season, cut in November. He scored 9.40 for Andrew in Week 16. Danny says he'll get it back on the peptides.",

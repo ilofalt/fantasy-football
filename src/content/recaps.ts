@@ -63,7 +63,7 @@ export const recapStories: Record<string, RecapStory> = {
     headline: "Into the championship game, by 11.32.",
     clip: "https://giphy.com/clips/uRwW9h4DymzESuHjRU",
     story:
-      "You beat Zachary 111.86 to 100.54. D'Andre Swift ran in two touchdowns (23.00), Jaxon Smith-Njigba caught 121 yards and one (21.70), and Chase McLaughlin kicked 161 yards of field goals (18.10). Chuba Hubbard lost two fumbles and still scored 18.20. Zachary needed Malik Nabers to beat Sam LaPorta by 12.43 on Monday night, and Nabers scored 4.60. Now it's Matthew for the title, and you need 114.32 for Isaiah's season points record of 2,094.91. Yahoo projects you for 115.67. Win it, and maybe buy your own chips for once.",
+      "You beat Zachary 111.86 to 100.54. D'Andre Swift ran in two touchdowns (23.00), Jaxon Smith-Njigba caught 121 yards and one (21.70), and Chase McLaughlin kicked 161 yards of field goals (18.10). Chuba Hubbard lost two fumbles and still scored 18.20. Zachary needed Malik Nabers to beat Sam LaPorta by 12.43 on Monday night, and Nabers scored 4.60. Now it's Matthew for the title, and you need 112.32 for Isaiah's season points record of 2,094.91. Yahoo projects you for 115.67. Win it, and maybe buy your own chips for once.",
     mistakes: [
       { kind: "Bench", text: "Shedeur Sanders scored 15.18 on your bench while Cam Ward started and scored 10.00." },
       {

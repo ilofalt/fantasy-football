@@ -8,7 +8,7 @@ import type { Trade, TradedPlayer, TradeSide } from "./types";
 
 export interface TradedPlayerSource extends Omit<TradedPlayer, "weeklyPointsSinceTrade"> {
   /**
-   * Points for weeks the weekly files can't give, by week: before the first file (Week 6), or a week he
+   * Points for weeks the weekly files can't give, by week: before the first file (Week 1), or a week he
    * wasn't on anyone's roster (dropped, on waivers). 0 if he didn't play. Every other week comes from the files.
    */
   points?: Record<number, number>;

@@ -26,6 +26,30 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.2.5",
+    date: "2026-12-28",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Weeks 1 to 5 lineups",
+        text: "The Weekly Report and Matchups now have Weeks 1 through 5 too: every team's starters, bench and IR, with each player's points and the stats behind them. Tap a Week 1 to 5 game in Matchups to see both lineups.",
+      },
+      {
+        title: "Week 1 to 5 scores",
+        text: "Thirteen Week 1 to 5 scores now match Yahoo's corrected ones, where a missed field goal from 50 yards or more costs 1 point instead of 2. Points for and the Most Points Race went up by 1 to 4 for Daniel, lanny, Raymond, Ethan, Chris and Jonathan. No game's winner changed.",
+      },
+      {
+        title: "Trade and pickup points",
+        text: "Track Trades and the Waiver Wire now count Weeks 1 to 5 from those lineups. Two numbers changed: Ray leads his trade with Nicholas 157.9 to 101.7 (Kenyon Sadiq's Week 5 fumble counts), and Will Reichard's points for Zachary are 1 lower.",
+      },
+      {
+        title: "Weekly Report weeks",
+        text: "The week buttons on the Weekly Report wrap onto more lines, so every week fits on a phone.",
+      },
+    ],
+  },
+  {
     version: "1.2.4",
     date: "2026-12-28",
     features: [],

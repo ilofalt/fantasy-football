@@ -40,7 +40,7 @@ export const news: NewsArticle[] = [
     paragraphs: [
       "The 1 seed against the 2 seed, and it's as close as a title game gets: Yahoo projects Matthew 116.62, Ethan 115.67. The model likes Ethan a little more, 57% to 43%, because he's averaged more points all season. All-time Ethan leads the series 2-1, and he won the only meeting this season, 137.20 to 87.52 in Week 5. Matthew won the one before that, 149.17 to 115.07 in Week 7 of 2025.",
       "Matthew has Jahmyr Gibbs (24.91) in Chicago, Kenneth Walker III (20.15) on Saturday night against the Chargers, and the Browns defense, which just scored 22.50 in a loss. He's starting Bo Nix (16.37) with J.J. McCarthy (18.93) on the bench, so the quarterback question is back for one more week. Nix won it for him in the semifinal. Matthew went 4-10 the last two years and never made the playoffs. This is his first final, and the longest he's ever committed to anything.",
-      "Ethan is starting Shedeur Sanders (18.69) over Cam Ward (17.13) after Ward's 10.00 in the semifinal, with Jaxon Smith-Njigba (18.91), Chuba Hubbard (16.65), and D'Andre Swift (14.17). Christian Watson (13.81) plays Monday night, so this one could come down to the last game of the season. Ethan also needs 114.32 this week to break Isaiah's season record of 2,094.91 points, and Yahoo projects him for 115.67, just enough. A title and a record in the same week, if he gets there, and you'll hear about both on Instagram, right after the deadlift.",
+      "Ethan is starting Shedeur Sanders (18.69) over Cam Ward (17.13) after Ward's 10.00 in the semifinal, with Jaxon Smith-Njigba (18.91), Chuba Hubbard (16.65), and D'Andre Swift (14.17). Christian Watson (13.81) plays Monday night, so this one could come down to the last game of the season. Ethan also needs 112.32 this week to break Isaiah's season record of 2,094.91 points, and Yahoo projects him for 115.67, just enough. A title and a record in the same week, if he gets there, and you'll hear about both on Instagram, right after the deadlift.",
       "Our pick: Ethan, by about a point, with the record on top. Matthew has the better running backs and Ethan has the better week of film. Whoever wins, the other one gets to say he lost to the only guy in the league who could look him in the eye.",
     ],
   },
@@ -52,7 +52,7 @@ export const news: NewsArticle[] = [
     date: "2026-12-28",
     gif: "https://giphy.com/gifs/c4t11obaChpu0",
     paragraphs: [
-      "This is the one that matters. The loser finishes 12th and does the drunk NFL combine: a beer, then every event, starting with the 40. Yahoo projects Chris 115.28, Andrew 99.12, and the model gives Andrew a 62% chance of doing it. Chris leads the series 5-3. He won Week 14 this season, 89.78 to 59.76, and Andrew won Week 3, 102.84 to 90.52.",
+      "This is the one that matters. The loser finishes 12th and does the drunk NFL combine: a beer, then every event, starting with the 40. Yahoo projects Chris 115.28, Andrew 99.12, and the model gives Andrew a 62% chance of doing it. Chris leads the series 5-3. He won Week 14 this season, 89.78 to 59.76, and Andrew won Week 3, 102.84 to 91.52.",
       "Chris has Caleb Williams (20.90) against the Lions, Blake Corum (17.84), Jonathan Taylor (14.07), Parker Washington (13.50), and Trey McBride (11.48), and he's starting Deebo Samuel Sr. (9.88) at flex. He got here by 0.14 points, on a missed 41-yard field goal and a receiver who caught one pass for 4 yards. He'll complain about both of them, at length, all week. If anyone in this league has the drive to turn a 0.14-point loss into a title run in the Toilet Bowl, it's Chris. Visionary stuff.",
       "Andrew has C.J. Stroud (16.59) on Monday night, CeeDee Lamb (16.67), Jaylen Warren (13.68), and Woody Marks (11.02), and Evan McPherson (9.69) on Thursday. Last week his bench outscored his lineup at three spots, and he still has Denzel Boston (9.13), Jeremiyah Love (9.77), and Mike Evans (11.26) sitting there. He's 62% to lose it, which, for a man who lives at the blackjack table, is a number he should understand. He has $70 of FAAB and nothing to spend it on but a kicker.",
       "Our pick: Chris. Andrew, the 40 is 40 yards. Start training, or at least start setting a lineup.",
@@ -74,7 +74,7 @@ export const news: NewsArticle[] = [
       "Raymond beat Isaiah 113.34 to 98.14 for 7th. Josh Allen threw three touchdowns (26.64), Audric Estime ran in two (24.20), and Isaiah Likely caught 96 yards and a touchdown on Monday night (17.10). Isaiah left Braelon Allen's 22.50 on his bench with Josh Jacobs (4.60) at flex. Allen for Jacobs wins it. Isaiah has no job and all day to set a lineup, and he still benched the guy. Ray finishes 7th, which for Ray is leaving early with something to show for it.",
     ],
     outro:
-      "Week 17: Matthew vs. Ethan for the title, Nicholas vs. Zachary for 3rd, Noah vs. Daniel for 9th, and Chris vs. Andrew in the Toilet Bowl, where the loser finishes last and does the drunk NFL combine. lanny (5th), Jonathan (6th), Raymond (7th), and Isaiah (8th) are done, but their scores still count in the Most Points Race: Ethan 1,980.60, Matthew 1,878.50, Raymond 1,803.16, Zachary 1,779.66, Jonathan 1,776.44, Isaiah 1,763.18. Your personal recap of Week 16 is waiting for you.",
+      "Week 17: Matthew vs. Ethan for the title, Nicholas vs. Zachary for 3rd, Noah vs. Daniel for 9th, and Chris vs. Andrew in the Toilet Bowl, where the loser finishes last and does the drunk NFL combine. lanny (5th), Jonathan (6th), Raymond (7th), and Isaiah (8th) are done, but their scores still count in the Most Points Race: Ethan 1,982.60, Matthew 1,878.50, Raymond 1,804.16, Zachary 1,779.66, Jonathan 1,779.44, Isaiah 1,763.18. Your personal recap of Week 16 is waiting for you.",
   },
   {
     id: "week-17-preview",
@@ -88,7 +88,7 @@ export const news: NewsArticle[] = [
     list: [
       {
         label: "Championship: 1 Matthew vs. 2 Ethan · Proj: Matthew 116.62, Ethan 115.67",
-        detail: "It has its own preview. Ethan also needs 114.32 for the season points record.",
+        detail: "It has its own preview. Ethan also needs 112.32 for the season points record.",
       },
       {
         label: "The Toilet Bowl: Chris vs. Andrew · Proj: Chris 115.28, Andrew 99.12",
@@ -110,9 +110,9 @@ export const news: NewsArticle[] = [
           "Their places are set, but every lineup still counts for the Most Points Race. Isaiah projects 111.67, Ray 109.47, Jonathan 106.77, lanny 97.49.",
       },
       {
-        label: "Most Points Race: Ethan 1,980.60, Matthew 1,878.50",
+        label: "Most Points Race: Ethan 1,982.60, Matthew 1,878.50",
         detail:
-          "Ethan leads by 102.10 with a week left, so Matthew needs to outscore him by more than that in the final to take it. Ray is 3rd at 1,803.16. The season record is Isaiah's 2,094.91 from 2024, and Ethan needs 114.32 to pass it.",
+          "Ethan leads by 104.10 with a week left, so Matthew needs to outscore him by more than that in the final to take it. Ray is 3rd at 1,804.16. The season record is Isaiah's 2,094.91 from 2024, and Ethan needs 112.32 to pass it.",
       },
     ],
     outro:
@@ -184,7 +184,7 @@ export const news: NewsArticle[] = [
       {
         label: "1. Ethan (9-5, all-play 123-52-1)",
         detail:
-          "In the final, title odds 57%, and 114.32 from the points record. The best team in the league all season. The head's still the shiniest thing in it.",
+          "In the final, title odds 57%, and 112.32 from the points record. The best team in the league all season. The head's still the shiniest thing in it.",
       },
       {
         label: "2. Matthew (12-2, all-play 119-57)",
@@ -280,12 +280,12 @@ export const news: NewsArticle[] = [
     id: "season-notes",
     category: "Feature",
     title: "Sixteen weeks in: the strangest, best, and worst of the 2026 season",
-    dek: "A broken record, one that's 114.32 points from falling, the unluckiest team in the league, and a Toilet Bowl decided by 0.14. We went through every game since 2022.",
+    dek: "A broken record, one that's 112.32 points from falling, the unluckiest team in the league, and a Toilet Bowl decided by 0.14. We went through every game since 2022.",
     date: "2026-12-28",
     paragraphs: [
       "This was the highest-scoring regular season in league history: 107.72 points per team per week, up from about 106 in each of the last three seasons. Somehow Noah still put up 52.30 in Week 10, the lowest score of the year.",
       "Matthew went 4-10 in each of the last two seasons and had never won more than six games. He finished 12-2, the most regular-season wins in league history, breaking the record of 11 set by Daniel's 2024 team. He also won eight straight, tying Daniel's 2024 streak record. A year ago, through 13 weeks, he had the worst record in the league. Now he's in the championship game, his first playoff run ever, against Ethan.",
-      "Ethan has 1,980.60 points through 16 weeks, 123.79 a week, still the best scoring rate in league history. The points record counts every week through Week 17, byes included, and Isaiah's 2024 team holds it at 2,094.91. Ethan needs 114.32 in the final, and Yahoo projects him for 115.67. If he gets it, it's his, and the IG post writes itself.",
+      "Ethan has 1,982.60 points through 16 weeks, 123.91 a week, still the best scoring rate in league history. The points record counts every week through Week 17, byes included, and Isaiah's 2024 team holds it at 2,094.91. Ethan needs 112.32 in the final, and Yahoo projects him for 115.67. If he gets it, it's his, and the IG post writes itself.",
       "Raymond is the unluckiest team in the league. His all-play record (114-61-1) is the 3rd-best in the league, and he went 5-9 and missed the playoffs. He's winning two of his three trades and losing the third to Chris by about 104. Then he beat Isaiah for 7th, 113.34 to 98.14, two weeks after posting the best score of Week 15 in the Toilet Bowl. Points, trades, everything but wins. It couldn't happen to a better guy. Fuck Ray.",
       "Isaiah knocked Ray out in Week 13, by 2.78, when Javonte Williams came up short on Monday night. Ray got him back in the 7th place game while Isaiah left Braelon Allen's 22.50 on his bench. Isaiah can't carry a grudge or a lineup.",
       "Nicholas is the luckiest: 8-6 and into the semifinals with the 8th-best all-play record. Then he scored 88.04 there, the lowest score of Week 16, with a lineup 0.80 from perfect. He's made 73 pickups, the most in the league, and the players he has dropped have scored more than 2,800 points for other teams. The AI manages a lot. It does not manage well.",

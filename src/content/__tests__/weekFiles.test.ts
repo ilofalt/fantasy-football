@@ -139,7 +139,7 @@ describe("ESPN's player list (public/beta/players.json)", () => {
 });
 
 describe("trades", () => {
-  // Weeks the weekly files can't give (before Week 6, or a week the player wasn't on anyone's roster)
+  // Weeks the weekly files can't give (a week the player wasn't on anyone's roster)
   // need his points written in trades.ts.
   it("have a number for every week they count", () => {
     expect(tradeSources.flatMap((t) => missingWeeks(t, weeklyData, isBye).map((m) => `${t.id}: ${m}`))).toEqual([]);

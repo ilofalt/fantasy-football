@@ -3,7 +3,7 @@ import type { WeekData } from "@/lib/weekly/types";
 
 // A season pickup's points for the team that added him, from the weekly files (Yahoo's final points for
 // every rostered player): every week in his stint that he's on that team's roster in the week's file.
-// Weeks before the first file (Week 6) are written by hand in `earlier`.
+// Weeks before the first file are written by hand in `earlier` (the 2026 files start at Week 1).
 
 export interface Stint {
   player: string;

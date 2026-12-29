@@ -1,0 +1,2009 @@
+{
+  "week": 3,
+  "updated": "2026-12-28",
+  "matchups": [
+    [
+      "Isaiah",
+      "Matthew"
+    ],
+    [
+      "Nicholas",
+      "Jonathan"
+    ],
+    [
+      "Andrew",
+      "Chris"
+    ],
+    [
+      "Noah",
+      "Zachary"
+    ],
+    [
+      "lanny",
+      "Daniel"
+    ],
+    [
+      "Ethan",
+      "Raymond"
+    ]
+  ],
+  "teams": [
+    {
+      "manager": "Isaiah",
+      "points": 105.98,
+      "projected": 93.87,
+      "logoUrl": "https://s.yimg.com/ep/cx/blendr/v2/image-football-trophy-png_1721174536245.png",
+      "players": [
+        {
+          "name": "Trevor Lawrence",
+          "position": "QB",
+          "nflTeam": "JAX",
+          "slot": "QB",
+          "points": 21.78,
+          "projected": 19.26,
+          "statLine": "3 Pass TD, 182 Pass Yds, 25 Rush Yds",
+          "line": "182 Pass Yds, 3 Pass TD, 1 Int, 25 Rush Yds, 2 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/rwUnBjPJUZ3SJvV9yXTxyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/33389.1.png"
+        },
+        {
+          "name": "De'Von Achane",
+          "position": "RB",
+          "nflTeam": "MIA",
+          "slot": "RB",
+          "points": 2.2,
+          "projected": 0,
+          "statLine": "17 Rush Yds, 1 Rush 1st Downs",
+          "line": "17 Rush Yds, 1 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/B8YPpiF7PLWZOu1JUaoRUw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40118.2.png"
+        },
+        {
+          "name": "Omarion Hampton",
+          "position": "RB",
+          "nflTeam": "LAC",
+          "slot": "RB",
+          "points": 6.6,
+          "projected": 13.9,
+          "statLine": "56 Rush Yds, 2 Rush 1st Downs",
+          "line": "56 Rush Yds, 2 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/l1DUNH.6zantjOg14jD34A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/41807.1.png"
+        },
+        {
+          "name": "Tetairoa McMillan",
+          "position": "WR",
+          "nflTeam": "CAR",
+          "slot": "WR",
+          "points": 2.2,
+          "projected": 11.42,
+          "statLine": "17 Rec Yds, 1 Rec 1st Downs",
+          "line": "17 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yQ5O8EHujdH9P6XnQSNkrg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/41793.1.png"
+        },
+        {
+          "name": "Matthew Golden",
+          "position": "WR",
+          "nflTeam": "GB",
+          "slot": "WR",
+          "points": 18,
+          "projected": 10.15,
+          "statLine": "100 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
+          "line": "100 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2C9lfpyx_3qIuPAXmjr77Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41808.1.png"
+        },
+        {
+          "name": "George Kittle",
+          "position": "TE",
+          "nflTeam": "SF",
+          "slot": "TE",
+          "points": 23.2,
+          "projected": 8.82,
+          "statLine": "2 Rec TD, 82 Rec Yds, 6 Rec 1st Downs",
+          "line": "82 Rec Yds, 2 Rec TD, 6 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tdF4SLdC1nQnH1VcBatMwA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/30259.1.png"
+        },
+        {
+          "name": "George Pickens",
+          "position": "WR",
+          "nflTeam": "DAL",
+          "slot": "W/R/T",
+          "points": 10.2,
+          "projected": 12.34,
+          "statLine": "82 Rec Yds, 4 Rec 1st Downs",
+          "line": "82 Rec Yds, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FF5wFq.eSYkme5nBU83GFw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072025/34007.png"
+        },
+        {
+          "name": "Evan McPherson",
+          "position": "K",
+          "nflTeam": "CIN",
+          "slot": "K",
+          "points": 11.8,
+          "projected": 8.47,
+          "statLine": "88 FG Yds, 3 PAT Made",
+          "line": "88 FG Yds, 3 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2Sjd767byrrbk9YiJJgnfA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33537.1.png"
+        },
+        {
+          "name": "Chiefs",
+          "position": "DEF",
+          "nflTeam": "KC",
+          "slot": "DEF",
+          "points": 10,
+          "projected": 9.51,
+          "statLine": "3 4 Dwn Stops, 1 Int, 1 Fum Rec",
+          "line": "1 Int, 1 Fum Rec, 3 4 Dwn Stops, 4 TFL, 10 Pts Allow, 329 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_KC_wbg.png"
+        },
+        {
+          "name": "Isaiah Likely",
+          "position": "TE",
+          "nflTeam": "NYG",
+          "slot": "BN",
+          "points": 1.8,
+          "projected": 6.71,
+          "statLine": "13 Rec Yds, 1 Rec 1st Downs",
+          "line": "13 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/QjSQUK1XUL6BclnhPMD5lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/34095.1.png"
+        },
+        {
+          "name": "RJ Harvey",
+          "position": "RB",
+          "nflTeam": "DEN",
+          "slot": "BN",
+          "points": 5.2,
+          "projected": 9.47,
+          "statLine": "41 Rec Yds, 6 Rush Yds, 1 Rec 1st Downs",
+          "line": "6 Rush Yds, 41 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XEJImYiyCkI.Kkn5HlaDOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/41845.1.png"
+        },
+        {
+          "name": "Kyle Monangai",
+          "position": "RB",
+          "nflTeam": "CHI",
+          "slot": "BN",
+          "points": 4.6,
+          "projected": 8.72,
+          "statLine": "31 Rush Yds, 3 Rush 1st Downs",
+          "line": "31 Rush Yds, 3 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Z9eUvNTkHmAe6.wGST2vqg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/42025.1.png"
+        },
+        {
+          "name": "J.K. Dobbins",
+          "position": "RB",
+          "nflTeam": "DEN",
+          "slot": "BN",
+          "points": 6.3,
+          "projected": 9.77,
+          "statLine": "49 Rush Yds, 2 Rush 1st Downs, 4 Rec Yds",
+          "line": "49 Rush Yds, 2 Rush 1st Downs, 4 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/d77St_n_vTyi_sehTmN_zQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32725.1.png"
+        },
+        {
+          "name": "Sam Darnold",
+          "position": "QB",
+          "nflTeam": "SEA",
+          "slot": "BN",
+          "points": 30.16,
+          "projected": 16.7,
+          "statLine": "4 Pass TD, 379 Pass Yds, 2 Int",
+          "line": "379 Pass Yds, 4 Pass TD, 2 Int, 5 Rush Yds, 1 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cLjlikN815.jgbgHSRky8w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/30973.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Matthew",
+      "points": 118.84,
+      "projected": 113.71,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/18d4a9b4cb747f0c07df01eea83f3057f6b21d00273f645c8eb8e45179904124.png",
+      "players": [
+        {
+          "name": "Jalen Hurts",
+          "position": "QB",
+          "nflTeam": "PHI",
+          "slot": "QB",
+          "points": 15.12,
+          "projected": 19.91,
+          "statLine": "153 Pass Yds, 1 Rush TD, 25 Rush Yds",
+          "line": "153 Pass Yds, 1 Int, 25 Rush Yds, 1 Rush TD, 3 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7zyYdgHQG4dJuanMyCyItg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/32723.1.png"
+        },
+        {
+          "name": "Jahmyr Gibbs",
+          "position": "RB",
+          "nflTeam": "DET",
+          "slot": "RB",
+          "points": 39.9,
+          "projected": 22.81,
+          "statLine": "2 Rush TD, 99 Rush Yds, 65 Rec Yds",
+          "line": "99 Rush Yds, 2 Rush TD, 7 Rush 1st Downs, 65 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/PCDSP.rBVSe7sLbUwrAf5w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40059.1.png"
+        },
+        {
+          "name": "Kenneth Walker III",
+          "position": "RB",
+          "nflTeam": "KC",
+          "slot": "RB",
+          "points": 21.8,
+          "projected": 18.59,
+          "statLine": "70 Rush Yds, 1 Rush TD, 1 Rec TD",
+          "line": "70 Rush Yds, 1 Rush TD, 4 Rush 1st Downs, 3 Rec Yds, 1 Rec TD, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1fM_9MdRInGpUJ7EhPkuvw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/33996.png"
+        },
+        {
+          "name": "DeVonta Smith",
+          "position": "WR",
+          "nflTeam": "PHI",
+          "slot": "WR",
+          "points": 7.5,
+          "projected": 11.64,
+          "statLine": "65 Rec Yds, 2 Rec 1st Downs",
+          "line": "65 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/VijS7gY7HFXT8GZWp.hjdQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33398.1.png"
+        },
+        {
+          "name": "Tre Tucker",
+          "position": "WR",
+          "nflTeam": "LV",
+          "slot": "WR",
+          "points": 5.3,
+          "projected": 7.38,
+          "statLine": "43 Rec Yds, 2 Rec 1st Downs",
+          "line": "43 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/U2ANwuYhC2PtJ3zhZcEkiw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40114.2.png"
+        },
+        {
+          "name": "Tucker Kraft",
+          "position": "TE",
+          "nflTeam": "GB",
+          "slot": "TE",
+          "points": 3.1,
+          "projected": 8.86,
+          "statLine": "26 Rec Yds, 1 Rec 1st Downs",
+          "line": "26 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/mv8EHXC1Y7DHqh0sS4ox6w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40102.3.png"
+        },
+        {
+          "name": "Rachaad White",
+          "position": "RB",
+          "nflTeam": "WAS",
+          "slot": "W/R/T",
+          "points": 12.62,
+          "projected": 6.49,
+          "statLine": "1 Rec TD, 35 Rush Yds, 38 Ret Yds",
+          "line": "35 Rush Yds, 1 Rush 1st Downs, 6 Rec Yds, 1 Rec TD, 1 Rec 1st Downs, 38 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/BQmlk6TqFc5joD6dYQtzcQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/34047.1.png"
+        },
+        {
+          "name": "Jake Bates",
+          "position": "K",
+          "nflTeam": "DET",
+          "slot": "K",
+          "points": 7,
+          "projected": 9.74,
+          "statLine": "4 PAT Made, 30 FG Yds",
+          "line": "30 FG Yds, 4 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qRpuRIUYodfJMji6U3QBnQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40835.1.png"
+        },
+        {
+          "name": "Panthers",
+          "position": "DEF",
+          "nflTeam": "CAR",
+          "slot": "DEF",
+          "points": 6.5,
+          "projected": 8.29,
+          "statLine": "Pts Allow 21-27, 2 Sack, 1 Fum Rec",
+          "line": "2 Sack, 1 Fum Rec, 1 4 Dwn Stops, 4 TFL, 3 3 and Outs, 21 Pts Allow, 259 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/panthers_wbg_70.png"
+        },
+        {
+          "name": "Nico Collins",
+          "position": "WR",
+          "nflTeam": "HOU",
+          "slot": "BN",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9m7QHlYUM8K3hdPH0uzFCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33477.2.png"
+        },
+        {
+          "name": "Carnell Tate",
+          "position": "WR",
+          "nflTeam": "TEN",
+          "slot": "BN",
+          "points": 7.3,
+          "projected": 6.73,
+          "statLine": "58 Rec Yds, 3 Rec 1st Downs",
+          "line": "58 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yKNAiDN2L6fdtmIo0b1txQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42626.1.png"
+        },
+        {
+          "name": "KC Concepcion Jr.",
+          "position": "WR",
+          "nflTeam": "CLE",
+          "slot": "BN",
+          "points": 1.44,
+          "projected": 8.73,
+          "statLine": "9 Rec Yds, 1 Rec 1st Downs, 1 Ret Yds",
+          "line": "9 Rec Yds, 1 Rec 1st Downs, 1 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/khWIRW3BZwuWXroFZeBQQw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42646.1.png"
+        },
+        {
+          "name": "Emmett Johnson",
+          "position": "RB",
+          "nflTeam": "KC",
+          "slot": "BN",
+          "points": 3.44,
+          "projected": 5.76,
+          "statLine": "17 Rush Yds, 31 Ret Yds, 1 Rush 1st Downs",
+          "line": "17 Rush Yds, 1 Rush 1st Downs, 31 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/dIPPSeIqRq5p3Dz180iuBw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/42796.png"
+        },
+        {
+          "name": "Jake Ferguson",
+          "position": "TE",
+          "nflTeam": "DAL",
+          "slot": "BN",
+          "points": 6.8,
+          "projected": 6.28,
+          "statLine": "1 Rec TD, 23 Rec Yds, 1 Fum Lost",
+          "line": "23 Rec Yds, 1 Rec TD, 1 Rec 1st Downs, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/QUjnuX5E0PjRiT4f7jutBg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/34085.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Nicholas",
+      "points": 125.28,
+      "projected": 104.26,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/31dde0cc550a581b65897270db107b4d812f5002ca3964ec895ddc3ed7a8af6d.png",
+      "players": [
+        {
+          "name": "Brock Purdy",
+          "position": "QB",
+          "nflTeam": "SF",
+          "slot": "QB",
+          "points": 31.78,
+          "projected": 21.07,
+          "statLine": "4 Pass TD, 297 Pass Yds, 34 Rush Yds",
+          "line": "297 Pass Yds, 4 Pass TD, 34 Rush Yds, 1 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UgaM0d2DetzWtw3AKBu2Kw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/34218.1.png"
+        },
+        {
+          "name": "Christian McCaffrey",
+          "position": "RB",
+          "nflTeam": "SF",
+          "slot": "RB",
+          "points": 21.1,
+          "projected": 19,
+          "statLine": "75 Rush Yds, 1 Rush TD, 41 Rec Yds",
+          "line": "75 Rush Yds, 1 Rush TD, 4 Rush 1st Downs, 41 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H6Xpn4cQmTQMbJAAHipg8g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/30121.1.png"
+        },
+        {
+          "name": "Jeremiyah Love",
+          "position": "RB",
+          "nflTeam": "ARI",
+          "slot": "RB",
+          "points": 19.4,
+          "projected": 12.54,
+          "statLine": "90 Rush Yds, 1 Rec TD, 19 Rec Yds",
+          "line": "90 Rush Yds, 3 Rush 1st Downs, 19 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/bQkFtmZRqeM_c_v2535pNw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/42625.1.png"
+        },
+        {
+          "name": "Xavier Worthy",
+          "position": "WR",
+          "nflTeam": "KC",
+          "slot": "WR",
+          "points": 2.5,
+          "projected": 8.57,
+          "statLine": "20 Rec Yds, 1 Rec 1st Downs",
+          "line": "20 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/rGqUJ3KJX7Gv7e6XkW7hXw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40877.png"
+        },
+        {
+          "name": "Zay Flowers",
+          "position": "WR",
+          "nflTeam": "BAL",
+          "slot": "WR",
+          "points": 13.4,
+          "projected": 10.28,
+          "statLine": "84 Rec Yds, 5 Rec 1st Downs, 20 Rush Yds",
+          "line": "20 Rush Yds, 1 Rush 1st Downs, 84 Rec Yds, 5 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/G0U7zJ8Dz6FfRe3901XdMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40039.1.png"
+        },
+        {
+          "name": "Dalton Schultz",
+          "position": "TE",
+          "nflTeam": "HOU",
+          "slot": "TE",
+          "points": 3.5,
+          "projected": 7.81,
+          "statLine": "30 Rec Yds, 1 Rec 1st Downs",
+          "line": "30 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/V_GO6YZpWP6pYzMDGg4yYw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31107.2.png"
+        },
+        {
+          "name": "Brock Bowers",
+          "position": "TE",
+          "nflTeam": "LV",
+          "slot": "W/R/T",
+          "points": 21.1,
+          "projected": 8.9,
+          "statLine": "116 Rec Yds, 1 Rec TD, 7 Rec 1st Downs",
+          "line": "116 Rec Yds, 1 Rec TD, 7 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ntwdmIlaVUkZo_6aKa4.ZQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40878.2.png"
+        },
+        {
+          "name": "Chase McLaughlin",
+          "position": "K",
+          "nflTeam": "TB",
+          "slot": "K",
+          "points": 13,
+          "projected": 8.47,
+          "statLine": "120 FG Yds, 1 PAT Made",
+          "line": "120 FG Yds, 1 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/NiHypl9YBsaKwDAI0fjY9g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/32417.1.png"
+        },
+        {
+          "name": "Bengals",
+          "position": "DEF",
+          "nflTeam": "CIN",
+          "slot": "DEF",
+          "points": -0.5,
+          "projected": 7.62,
+          "statLine": "Pts Allow 28-34, 1 Int, Yds Allow 400-499",
+          "line": "2 Sack, 1 Int, 3 TFL, 30 Pts Allow, 411 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_CIN_wbg.png"
+        },
+        {
+          "name": "Mike Evans",
+          "position": "WR",
+          "nflTeam": "SF",
+          "slot": "BN",
+          "points": 10.9,
+          "projected": 10.13,
+          "statLine": "1 Rec TD, 34 Rec Yds, 3 Rec 1st Downs",
+          "line": "34 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HXCRwTTk2E.5ZSQzXvxwrQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/27535.1.png"
+        },
+        {
+          "name": "Khalil Shakir",
+          "position": "WR",
+          "nflTeam": "BUF",
+          "slot": "BN",
+          "points": 1.1,
+          "projected": 7.42,
+          "statLine": "6 Rec Yds, 1 Rec 1st Downs",
+          "line": "6 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/KNvOJi8zA5YAA_IIadw0Ig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/34104.1.png"
+        },
+        {
+          "name": "Kaelon Black",
+          "position": "RB",
+          "nflTeam": "SF",
+          "slot": "BN",
+          "points": 2.2,
+          "projected": 5.59,
+          "statLine": "17 Rush Yds, 1 Rush 1st Downs",
+          "line": "17 Rush Yds, 1 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/fN7jF5prELm9l_PO0KhOAw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/42712.1.png"
+        },
+        {
+          "name": "Emanuel Wilson",
+          "position": "RB",
+          "nflTeam": "SEA",
+          "slot": "BN",
+          "points": 1.4,
+          "projected": 6.07,
+          "statLine": "14 Rush Yds",
+          "line": "14 Rush Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HY2Op8F_0Paf5syF8PjfvA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40707.1.png"
+        },
+        {
+          "name": "Malik Washington",
+          "position": "WR",
+          "nflTeam": "MIA",
+          "slot": "BN",
+          "points": 9.3,
+          "projected": 8.71,
+          "statLine": "56 Rec Yds, 55 Ret Yds, 2 Rec 1st Downs",
+          "line": "5 Rush Yds, 56 Rec Yds, 2 Rec 1st Downs, 55 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/MRuLk2qmdq00uZa1GXYbXw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41058.2.png"
+        },
+        {
+          "name": "Jordan Mason",
+          "position": "RB",
+          "nflTeam": "MIN",
+          "slot": "IR",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/20Hcid2aVdmrjmdG5ej7Lw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/34320.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Jonathan",
+      "points": 111.08,
+      "projected": 109.85,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/c9aaa908026580931b05c29720504d576ce54e21d71ed76d25c4956c573d4d57.jpg",
+      "players": [
+        {
+          "name": "Joe Burrow",
+          "position": "QB",
+          "nflTeam": "CIN",
+          "slot": "QB",
+          "points": 23.08,
+          "projected": 18.79,
+          "statLine": "3 Pass TD, 282 Pass Yds, 1 Fum Lost",
+          "line": "282 Pass Yds, 3 Pass TD, 13 Rush Yds, 1 Rush 1st Downs, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qtTPVzlY705viHHlJe5wyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32671.1.png"
+        },
+        {
+          "name": "Derrick Henry",
+          "position": "RB",
+          "nflTeam": "BAL",
+          "slot": "RB",
+          "points": 22.9,
+          "projected": 19.64,
+          "statLine": "2 Rush TD, 89 Rush Yds, 4 Rush 1st Downs",
+          "line": "89 Rush Yds, 2 Rush TD, 4 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sAYIRfQn53U_P1VcXpVacQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/29279.1.png"
+        },
+        {
+          "name": "Rhamondre Stevenson",
+          "position": "RB",
+          "nflTeam": "NE",
+          "slot": "RB",
+          "points": 5.3,
+          "projected": 9.78,
+          "statLine": "22 Rush Yds, 16 Rec Yds, 3 Rush 1st Downs",
+          "line": "22 Rush Yds, 3 Rush 1st Downs, 16 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jHh55_pKrHmVjTUF48On5A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/33508.1.png"
+        },
+        {
+          "name": "Tee Higgins",
+          "position": "WR",
+          "nflTeam": "CIN",
+          "slot": "WR",
+          "points": 17,
+          "projected": 11.47,
+          "statLine": "90 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
+          "line": "90 Rec Yds, 1 Rec TD, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ofGXHU_Cic05_a0NV4mZiQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32703.1.png"
+        },
+        {
+          "name": "Drake London",
+          "position": "WR",
+          "nflTeam": "ATL",
+          "slot": "WR",
+          "points": 21.9,
+          "projected": 10.99,
+          "statLine": "194 Rec Yds, 5 Rec 1st Downs",
+          "line": "194 Rec Yds, 5 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/OaHpVBJC8j5qItj1jR.Frg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/33963.1.png"
+        },
+        {
+          "name": "Dalton Kincaid",
+          "position": "TE",
+          "nflTeam": "BUF",
+          "slot": "TE",
+          "points": 2.3,
+          "projected": 9.56,
+          "statLine": "38 Rec Yds, 1 Fum Lost, 1 Rec 1st Downs",
+          "line": "38 Rec Yds, 1 Rec 1st Downs, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/CD3c6azq1OZSAVcdJR69NA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40048.1.png"
+        },
+        {
+          "name": "Aaron Jones Sr.",
+          "position": "RB",
+          "nflTeam": "MIN",
+          "slot": "W/R/T",
+          "points": 11.2,
+          "projected": 12.28,
+          "statLine": "58 Rush Yds, 34 Rec Yds, 3 Rush 1st Downs",
+          "line": "58 Rush Yds, 3 Rush 1st Downs, 34 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YHof7XUli5llgGtcyMvY0w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08152025/30295.png"
+        },
+        {
+          "name": "Brandon Aubrey",
+          "position": "K",
+          "nflTeam": "DAL",
+          "slot": "K",
+          "points": 9.9,
+          "projected": 9.34,
+          "statLine": "89 FG Yds, 2 PAT Made, 1 FGM 50+",
+          "line": "89 FG Yds, 1 FG Missed, 2 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IvpYgh5kW3ar7.d0LjEJYw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40819.1.png"
+        },
+        {
+          "name": "Packers",
+          "position": "DEF",
+          "nflTeam": "GB",
+          "slot": "DEF",
+          "points": -2.5,
+          "projected": 8,
+          "statLine": "Pts Allow 35+, 1 Int, Yds Allow 400-499",
+          "line": "1 Int, 5 TFL, 35 Pts Allow, 498 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_GB_wbg.png"
+        },
+        {
+          "name": "Puka Nacua",
+          "position": "WR",
+          "nflTeam": "LAR",
+          "slot": "BN",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7jLRKfsNcQR_7yniN3O3qA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40168.2.png"
+        },
+        {
+          "name": "Mark Andrews",
+          "position": "TE",
+          "nflTeam": "BAL",
+          "slot": "BN",
+          "points": 2.9,
+          "projected": 8.37,
+          "statLine": "24 Rec Yds, 1 Rec 1st Downs",
+          "line": "24 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/C8Uz9DcdtJJwGQKsCrP7hw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31056.1.png"
+        },
+        {
+          "name": "MarShawn Lloyd",
+          "position": "RB",
+          "nflTeam": "GB",
+          "slot": "BN",
+          "points": 2.3,
+          "projected": 8.41,
+          "statLine": "11 Rush Yds, 7 Rec Yds, 1 Rush 1st Downs",
+          "line": "11 Rush Yds, 1 Rush 1st Downs, 7 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/a_OjOjmuZ4eZf.pB1oUjXg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40971.3.png"
+        },
+        {
+          "name": "Matthew Stafford",
+          "position": "QB",
+          "nflTeam": "LAR",
+          "slot": "BN",
+          "points": 23.9,
+          "projected": 15.99,
+          "statLine": "390 Pass Yds, 2 Pass TD, 2 Int",
+          "line": "390 Pass Yds, 2 Pass TD, 2 Int, 13 Rush Yds, 2 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ikl7JSHSUNE_WRIe3s0BvQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/9265.2.png"
+        },
+        {
+          "name": "DeeJay Dallas",
+          "position": "RB",
+          "nflTeam": "MIN",
+          "slot": "BN",
+          "points": 0.2,
+          "projected": 2.66,
+          "statLine": "2 Rush Yds",
+          "line": "2 Rush Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/8.4kQDEmj8raj8JDh7NI1A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/32814.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Andrew",
+      "points": 102.84,
+      "projected": 109.81,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/c57317f8a95966835bbaa6a06724082b562c9f8881e8057888f2054246e2730c.jpg",
+      "players": [
+        {
+          "name": "Justin Herbert",
+          "position": "QB",
+          "nflTeam": "LAC",
+          "slot": "QB",
+          "points": 14.74,
+          "projected": 17.82,
+          "statLine": "226 Pass Yds, 1 Pass TD, 17 Rush Yds",
+          "line": "226 Pass Yds, 1 Pass TD, 1 Int, 17 Rush Yds, 2 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/byIGLt4z3h6EGzB.pMFzeA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/32676.1.png"
+        },
+        {
+          "name": "Breece Hall",
+          "position": "RB",
+          "nflTeam": "NYJ",
+          "slot": "RB",
+          "points": 8,
+          "projected": 15.21,
+          "statLine": "32 Rush Yds, 23 Rec Yds, 4 Rush 1st Downs",
+          "line": "32 Rush Yds, 4 Rush 1st Downs, 23 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/WbN1FS1ZAdXWIXo0oSFxZQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33991.1.png"
+        },
+        {
+          "name": "Jaylen Warren",
+          "position": "RB",
+          "nflTeam": "PIT",
+          "slot": "RB",
+          "points": 21.1,
+          "projected": 15.24,
+          "statLine": "127 Rush Yds, 49 Rec Yds, 5 Rush 1st Downs",
+          "line": "127 Rush Yds, 5 Rush 1st Downs, 49 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/J.Hyqa9biAW0Tt1RJj1NMg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/34447.1.png"
+        },
+        {
+          "name": "CeeDee Lamb",
+          "position": "WR",
+          "nflTeam": "DAL",
+          "slot": "WR",
+          "points": 15.7,
+          "projected": 14.25,
+          "statLine": "112 Rec Yds, 5 Rec 1st Downs, 1 2-PT",
+          "line": "112 Rec Yds, 5 Rec 1st Downs, 1 2-PT",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.hWXrlc.IjsX7QNBSsu6yg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/32687.1.png"
+        },
+        {
+          "name": "Garrett Wilson",
+          "position": "WR",
+          "nflTeam": "NYJ",
+          "slot": "WR",
+          "points": 19.7,
+          "projected": 12.42,
+          "statLine": "107 Rec Yds, 1 Rec TD, 6 Rec 1st Downs",
+          "line": "107 Rec Yds, 1 Rec TD, 6 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ce9.EUHemkt.Wc6WQoifKQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/33965.1.png"
+        },
+        {
+          "name": "Hunter Henry",
+          "position": "TE",
+          "nflTeam": "NE",
+          "slot": "TE",
+          "points": 0.5,
+          "projected": 8.05,
+          "statLine": "5 Rec Yds",
+          "line": "5 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/YpSRpmPpyON7nuUPbPdJtQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/29269.1.png"
+        },
+        {
+          "name": "Quinshon Judkins",
+          "position": "RB",
+          "nflTeam": "CLE",
+          "slot": "W/R/T",
+          "points": 8.9,
+          "projected": 12.46,
+          "statLine": "70 Rush Yds, 2 Rush 1st Downs, 9 Rec Yds",
+          "line": "70 Rush Yds, 2 Rush 1st Downs, 9 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/T8fDhyIbs2yPyWeteE8pMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08272025/41821.png"
+        },
+        {
+          "name": "Jason Myers",
+          "position": "K",
+          "nflTeam": "SEA",
+          "slot": "K",
+          "points": 9.7,
+          "projected": 9.25,
+          "statLine": "57 FG Yds, 4 PAT Made",
+          "line": "57 FG Yds, 4 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7ueYfFZqO7yAMbMYX8FB_A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/28378.1.png"
+        },
+        {
+          "name": "Ravens",
+          "position": "DEF",
+          "nflTeam": "BAL",
+          "slot": "DEF",
+          "points": 4.5,
+          "projected": 5.11,
+          "statLine": "Pts Allow 28-34, 1 Blk Kick, 6 TFL",
+          "line": "1 Sack, 1 Fum Rec, 1 Blk Kick, 1 4 Dwn Stops, 6 TFL, 1 3 and Outs, 31 Pts Allow, 415 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BAL_wbg.png"
+        },
+        {
+          "name": "Harold Fannin Jr.",
+          "position": "TE",
+          "nflTeam": "CLE",
+          "slot": "BN",
+          "points": 18.6,
+          "projected": 7.16,
+          "statLine": "2 Rec TD, 51 Rec Yds, 3 Rec 1st Downs",
+          "line": "51 Rec Yds, 2 Rec TD, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IAmZRHH4XdpLnT0lbZYrLw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062025/41877.png"
+        },
+        {
+          "name": "Brian Robinson Jr.",
+          "position": "RB",
+          "nflTeam": "ATL",
+          "slot": "BN",
+          "points": 15.16,
+          "projected": 5.62,
+          "statLine": "1 Rush TD, 50 Rush Yds, 54 Ret Yds",
+          "line": "50 Rush Yds, 1 Rush TD, 4 Rush 1st Downs, 54 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/TIIFYDHIAEKSmJIOuO.CPg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/34054.1.png"
+        },
+        {
+          "name": "Romeo Doubs",
+          "position": "WR",
+          "nflTeam": "NE",
+          "slot": "BN",
+          "points": 5.9,
+          "projected": 8.51,
+          "statLine": "49 Rec Yds, 2 Rec 1st Downs",
+          "line": "49 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/nrkfvwH2CdlEyjwRfpEOFw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/34088.1.png"
+        },
+        {
+          "name": "Zach Charbonnet",
+          "position": "RB",
+          "nflTeam": "SEA",
+          "slot": "BN",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FUzpWbCA9GufNY26pt995g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40075.1.png"
+        },
+        {
+          "name": "Jordyn Tyson",
+          "position": "WR",
+          "nflTeam": "NO",
+          "slot": "IR",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/NXB7Zsb4d4dMDPth5Wm0JA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/42630.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Chris",
+      "points": 91.52,
+      "projected": 116.13,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/946e6d12786b3be39a664fdac35f2db6b75f112c4c2e387b07d7bbb90e8c03a1.jpg",
+      "players": [
+        {
+          "name": "Josh Allen",
+          "position": "QB",
+          "nflTeam": "BUF",
+          "slot": "QB",
+          "points": 19.96,
+          "projected": 24.98,
+          "statLine": "2 Rush TD, 204 Pass Yds, 22 Rush Yds",
+          "line": "204 Pass Yds, 2 Int, 22 Rush Yds, 2 Rush TD, 3 Rush 1st Downs, 1 Rec Yds, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yJviiBf4TwVs43MdEBTaLg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30977.1.png"
+        },
+        {
+          "name": "Jonathan Taylor",
+          "position": "RB",
+          "nflTeam": "IND",
+          "slot": "RB",
+          "points": 8.7,
+          "projected": 18.59,
+          "statLine": "68 Rush Yds, 3 Rush 1st Downs, 4 Rec Yds",
+          "line": "68 Rush Yds, 3 Rush 1st Downs, 4 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/zuiKxPE8DUWpzg6AFg_LMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/32711.1.png"
+        },
+        {
+          "name": "David Montgomery",
+          "position": "RB",
+          "nflTeam": "HOU",
+          "slot": "RB",
+          "points": 5.8,
+          "projected": 13.04,
+          "statLine": "33 Rush Yds, 15 Rec Yds, 1 Rec 1st Downs",
+          "line": "33 Rush Yds, 1 Rush 1st Downs, 15 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7arJk2R0P6aMZZoTYHLBuQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31905.2.png"
+        },
+        {
+          "name": "Parker Washington",
+          "position": "WR",
+          "nflTeam": "JAX",
+          "slot": "WR",
+          "points": 11,
+          "projected": 12.83,
+          "statLine": "1 Rec TD, 40 Rec Yds, 2 Rec 1st Downs",
+          "line": "40 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t.q_GJqhGMTvqiGd.JSLsQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/40234.1.png"
+        },
+        {
+          "name": "Deebo Samuel Sr.",
+          "position": "WR",
+          "nflTeam": "SF",
+          "slot": "WR",
+          "points": 19.06,
+          "projected": 9.67,
+          "statLine": "80 Rec Yds, 1 Rec TD, 79 Ret Yds",
+          "line": "14 Rush Yds, 1 Rush 1st Downs, 80 Rec Yds, 1 Rec TD, 79 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UVIA8bxR9egkY7hiFc5wXQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/10062026/31868.1.png"
+        },
+        {
+          "name": "Trey McBride",
+          "position": "TE",
+          "nflTeam": "ARI",
+          "slot": "TE",
+          "points": 9,
+          "projected": 11.04,
+          "statLine": "75 Rec Yds, 3 Rec 1st Downs",
+          "line": "75 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/b_yclnF4onLBwlDxXZ6WTw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/34010.1.png"
+        },
+        {
+          "name": "Denzel Boston",
+          "position": "WR",
+          "nflTeam": "CLE",
+          "slot": "W/R/T",
+          "points": 7.1,
+          "projected": 8.06,
+          "statLine": "41 Rec Yds, 1 2-PT, 2 Rec 1st Downs",
+          "line": "41 Rec Yds, 2 Rec 1st Downs, 1 2-PT",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/lCctj7SK9d1BOKUPP8Fl1Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42661.1.png"
+        },
+        {
+          "name": "Harrison Butker",
+          "position": "K",
+          "nflTeam": "KC",
+          "slot": "K",
+          "points": 5.4,
+          "projected": 9.55,
+          "statLine": "34 FG Yds, 3 PAT Made, 1 FGM 50+",
+          "line": "34 FG Yds, 1 FG Missed, 3 PAT Made",
+          "imageUrl": null
+        },
+        {
+          "name": "Bills",
+          "position": "DEF",
+          "nflTeam": "BUF",
+          "slot": "DEF",
+          "points": 5.5,
+          "projected": 8.37,
+          "statLine": "1 Int, 2 Sack, Pts Allow 14-20",
+          "line": "2 Sack, 1 Int, 1 4 Dwn Stops, 4 TFL, 1 3 and Outs, 16 Pts Allow, 348 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BUF_wbg.png"
+        },
+        {
+          "name": "Josh Downs",
+          "position": "WR",
+          "nflTeam": "IND",
+          "slot": "BN",
+          "points": 9.7,
+          "projected": 8.95,
+          "statLine": "77 Rec Yds, 4 Rec 1st Downs",
+          "line": "77 Rec Yds, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UTjgrWo7g.i1QGYH.2_9Pw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/40126.1.png"
+        },
+        {
+          "name": "Colston Loveland",
+          "position": "TE",
+          "nflTeam": "CHI",
+          "slot": "BN",
+          "points": 4.6,
+          "projected": 6.85,
+          "statLine": "31 Rec Yds, 3 Rec 1st Downs",
+          "line": "31 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9dxFQ1IBJ4n7klzX2TdZzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41795.1.png"
+        },
+        {
+          "name": "Michael Wilson",
+          "position": "WR",
+          "nflTeam": "ARI",
+          "slot": "BN",
+          "points": 18.4,
+          "projected": 8.47,
+          "statLine": "89 Rec Yds, 1 Rec TD, 7 Rec 1st Downs",
+          "line": "89 Rec Yds, 1 Rec TD, 7 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9Shccm.Y2mwZDYUxkrXu5A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/40121.1.png"
+        },
+        {
+          "name": "Adonai Mitchell",
+          "position": "WR",
+          "nflTeam": "NYJ",
+          "slot": "IR",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/..7FeoNiaS_FAyjJ3mihKQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/11132025/40915.png"
+        }
+      ]
+    },
+    {
+      "manager": "Noah",
+      "points": 84.66,
+      "projected": 92.75,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/a10ad5ba8256675acd2b6907590e73a2f1f91128b0bc61fe6abbfeb7ca2be7be.jpg",
+      "players": [
+        {
+          "name": "Drake Maye",
+          "position": "QB",
+          "nflTeam": "NE",
+          "slot": "QB",
+          "points": 6.76,
+          "projected": 20.02,
+          "statLine": "199 Pass Yds, 2 Int, 1 Fum Lost",
+          "line": "199 Pass Yds, 2 Int, 18 Rush Yds, 2 Rush 1st Downs, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/3tnla_jUszzqjOx23fsaAA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40881.1.png"
+        },
+        {
+          "name": "Ashton Jeanty",
+          "position": "RB",
+          "nflTeam": "LV",
+          "slot": "RB",
+          "points": 10.8,
+          "projected": 14.43,
+          "statLine": "56 Rush Yds, 37 Rec Yds, 2 Rec 1st Downs",
+          "line": "56 Rush Yds, 1 Rush 1st Downs, 37 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1kcn3.j_B8pc3JXYP.3gig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07282025/41791.png"
+        },
+        {
+          "name": "Travis Etienne Jr.",
+          "position": "RB",
+          "nflTeam": "NO",
+          "slot": "RB",
+          "points": 9.5,
+          "projected": 0,
+          "statLine": "57 Rush Yds, 4 Rush 1st Downs, 13 Rec Yds",
+          "line": "57 Rush Yds, 4 Rush 1st Downs, 13 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/h64TG.MvQ.HoYMyqJXQuDA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/03102026/33413.2.png"
+        },
+        {
+          "name": "Justin Jefferson",
+          "position": "WR",
+          "nflTeam": "MIN",
+          "slot": "WR",
+          "points": 3.7,
+          "projected": 12.34,
+          "statLine": "32 Rec Yds, 1 Rec 1st Downs",
+          "line": "32 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/RvKt9sm6pclsE6CsXvq3UQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/32692.1.png"
+        },
+        {
+          "name": "Ladd McConkey",
+          "position": "WR",
+          "nflTeam": "LAC",
+          "slot": "WR",
+          "points": 8.1,
+          "projected": 9.69,
+          "statLine": "66 Rec Yds, 3 Rec 1st Downs",
+          "line": "66 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/SM7Fte17PHmcn_2La8fGZw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/40908.1.png"
+        },
+        {
+          "name": "Juwan Johnson",
+          "position": "TE",
+          "nflTeam": "NO",
+          "slot": "TE",
+          "points": 17.8,
+          "projected": 7.34,
+          "statLine": "2 Rec TD, 53 Rec Yds, 5 Rec 1st Downs",
+          "line": "53 Rec Yds, 2 Rec TD, 5 Rec 1st Downs, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Ce797xBVQUIqJHQcGDq9fA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/33113.1.png"
+        },
+        {
+          "name": "Jadarian Price",
+          "position": "RB",
+          "nflTeam": "SEA",
+          "slot": "W/R/T",
+          "points": 1.2,
+          "projected": 13.84,
+          "statLine": "1 Fum Lost, 15 Rush Yds, 2 Rush 1st Downs",
+          "line": "15 Rush Yds, 2 Rush 1st Downs, 7 Rec Yds, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1z3WDBZSVGbM0dCiIo5dsg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/42654.1.png"
+        },
+        {
+          "name": "Tyler Loop",
+          "position": "K",
+          "nflTeam": "BAL",
+          "slot": "K",
+          "points": 12.3,
+          "projected": 9.26,
+          "statLine": "83 FG Yds, 4 PAT Made",
+          "line": "83 FG Yds, 4 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/N.BNiLappJeC58GcM4zrVg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/41988.1.png"
+        },
+        {
+          "name": "Broncos",
+          "position": "DEF",
+          "nflTeam": "DEN",
+          "slot": "DEF",
+          "points": 14.5,
+          "projected": 5.83,
+          "statLine": "2 Int, 1 TD, 4 Sack",
+          "line": "4 Sack, 2 Int, 1 TD, 8 TFL, 1 3 and Outs, 26 Pts Allow, 482 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_DEN_wbg.png"
+        },
+        {
+          "name": "Emeka Egbuka",
+          "position": "WR",
+          "nflTeam": "TB",
+          "slot": "BN",
+          "points": 7.2,
+          "projected": 8.52,
+          "statLine": "62 Rec Yds, 2 Rec 1st Downs",
+          "line": "62 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/veQQ7_WdFWqfvXuAaG2bGg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/41804.1.png"
+        },
+        {
+          "name": "Brian Thomas Jr.",
+          "position": "WR",
+          "nflTeam": "JAX",
+          "slot": "BN",
+          "points": 0.8,
+          "projected": 7.21,
+          "statLine": "8 Rec Yds",
+          "line": "8 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/pN_SzEyNxRSbvQWTi2gc7Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202025/40883.png"
+        },
+        {
+          "name": "Kenny Gainwell",
+          "position": "RB",
+          "nflTeam": "TB",
+          "slot": "BN",
+          "points": 7.9,
+          "projected": 8.25,
+          "statLine": "160 Ret Yds, 14 Rec Yds, 1 Rec 1st Downs",
+          "line": "-4 Rush Yds, 14 Rec Yds, 1 Rec 1st Downs, 160 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/j1tImICwtK7ed_Jg69Ra7A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08262026/33538.1.png"
+        },
+        {
+          "name": "DK Metcalf",
+          "position": "WR",
+          "nflTeam": "PIT",
+          "slot": "BN",
+          "points": 10.6,
+          "projected": 9.38,
+          "statLine": "1 Rec TD, 31 Rec Yds, 3 Rec 1st Downs",
+          "line": "31 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/I57cfJ_nVj_LKsXp3mJsTQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/31896.1.png"
+        },
+        {
+          "name": "Courtland Sutton",
+          "position": "WR",
+          "nflTeam": "DEN",
+          "slot": "BN",
+          "points": 6.1,
+          "projected": 8.22,
+          "statLine": "46 Rec Yds, 3 Rec 1st Downs",
+          "line": "46 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/KZr55ZI_.Pgm.OwcAxb6bg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/31010.1.png"
+        },
+        {
+          "name": "Jonah Coleman",
+          "position": "RB",
+          "nflTeam": "DEN",
+          "slot": "IR",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LFVkSeb.TD0pK59U41FKTA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/42730.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Zachary",
+      "points": 95.04,
+      "projected": 100.76,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/b68609c56d6fb49357cb4b1ccce4ff0be9f3d483f3c0fcb88192902049ac413f.jpg",
+      "players": [
+        {
+          "name": "Patrick Mahomes",
+          "position": "QB",
+          "nflTeam": "KC",
+          "slot": "QB",
+          "points": 16.94,
+          "projected": 20.7,
+          "statLine": "246 Pass Yds, 2 Pass TD, 1 Int",
+          "line": "246 Pass Yds, 2 Pass TD, 1 Int, 1 Rush Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L.SVa9bFPxdb0Dc2Yfjnww--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/30123.png"
+        },
+        {
+          "name": "James Cook III",
+          "position": "RB",
+          "nflTeam": "BUF",
+          "slot": "RB",
+          "points": 23.4,
+          "projected": 16.84,
+          "statLine": "154 Rush Yds, 1 Rush TD, 8 Rush 1st Downs",
+          "line": "154 Rush Yds, 1 Rush TD, 8 Rush 1st Downs, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/xqy9bL.KU1oc7YK5TwzjYQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08282024/34019.png"
+        },
+        {
+          "name": "Bucky Irving",
+          "position": "RB",
+          "nflTeam": "TB",
+          "slot": "RB",
+          "points": 6.8,
+          "projected": 13.15,
+          "statLine": "46 Rush Yds, 12 Rec Yds, 1 Rec 1st Downs",
+          "line": "46 Rush Yds, 1 Rush 1st Downs, 12 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/t_fJrPw4deR2iWuJ3vEGEQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/40993.1.png"
+        },
+        {
+          "name": "Dontayvion Wicks",
+          "position": "WR",
+          "nflTeam": "PHI",
+          "slot": "WR",
+          "points": 4.2,
+          "projected": 7.08,
+          "statLine": "32 Rec Yds, 2 Rec 1st Downs",
+          "line": "32 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/yZ24M1AJk2wD.TfpBwSYVw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/40201.1.png"
+        },
+        {
+          "name": "Malik Nabers",
+          "position": "WR",
+          "nflTeam": "NYG",
+          "slot": "WR",
+          "points": 3.6,
+          "projected": 9.61,
+          "statLine": "26 Rec Yds, 2 Rec 1st Downs",
+          "line": "26 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Vep_T0Vpw0yjz1DcCOCEyw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092025/40899.png"
+        },
+        {
+          "name": "Tyler Warren",
+          "position": "TE",
+          "nflTeam": "IND",
+          "slot": "TE",
+          "points": 7.2,
+          "projected": 7.91,
+          "statLine": "55 Rec Yds, 2 Rec 1st Downs, 1 Rush 1st Downs",
+          "line": "2 Rush Yds, 1 Rush 1st Downs, 55 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/1Ni90v7bFbDSyuc6a_yiXQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41799.1.png"
+        },
+        {
+          "name": "Tony Pollard",
+          "position": "RB",
+          "nflTeam": "TEN",
+          "slot": "W/R/T",
+          "points": 11.6,
+          "projected": 11.19,
+          "statLine": "74 Rush Yds, 22 Rec Yds, 3 Rush 1st Downs",
+          "line": "74 Rush Yds, 3 Rush 1st Downs, 22 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sPyNiCy60p162yHvfCdTyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/31960.1.png"
+        },
+        {
+          "name": "Will Reichard",
+          "position": "K",
+          "nflTeam": "MIN",
+          "slot": "K",
+          "points": 17.3,
+          "projected": 8.73,
+          "statLine": "153 FG Yds, 2 PAT Made",
+          "line": "153 FG Yds, 2 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cEukM2PnqmY3YnOeBZxX8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41093.1.png"
+        },
+        {
+          "name": "Rams",
+          "position": "DEF",
+          "nflTeam": "LAR",
+          "slot": "DEF",
+          "points": 4,
+          "projected": 5.55,
+          "statLine": "Pts Allow 21-27, 1 Int, 4 3 and Outs",
+          "line": "1 Sack, 1 Int, 2 TFL, 4 3 and Outs, 23 Pts Allow, 257 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/20260413/70px/Rams_wbg.png"
+        },
+        {
+          "name": "Rashod Bateman",
+          "position": "WR",
+          "nflTeam": "BAL",
+          "slot": "BN",
+          "points": 4.2,
+          "projected": 7.79,
+          "statLine": "37 Rec Yds, 1 Rec 1st Downs",
+          "line": "37 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_bLFAnK31Me_fX5zjbOJHQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09042025/33415.png"
+        },
+        {
+          "name": "Quentin Johnston",
+          "position": "WR",
+          "nflTeam": "LAC",
+          "slot": "BN",
+          "points": 5,
+          "projected": 7.91,
+          "statLine": "40 Rec Yds, 2 Rec 1st Downs",
+          "line": "40 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/AQBcMcwyNaEzetE4UK_L5A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09092026/40051.1.png"
+        },
+        {
+          "name": "Jayden Daniels",
+          "position": "QB",
+          "nflTeam": "WAS",
+          "slot": "BN",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UL3KFqmRxR_bw9pSXo72tg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/40896.1.png"
+        },
+        {
+          "name": "Jakobi Meyers",
+          "position": "WR",
+          "nflTeam": "JAX",
+          "slot": "BN",
+          "points": 14.9,
+          "projected": 6.45,
+          "statLine": "64 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "line": "64 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/x0K._52GADNHz3AzpuaoRQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/32231.1.png"
+        },
+        {
+          "name": "Terry McLaurin",
+          "position": "WR",
+          "nflTeam": "WAS",
+          "slot": "BN",
+          "points": 16.2,
+          "projected": 7.8,
+          "statLine": "77 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "line": "77 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UiG6pWZf3EAogUXrKW7Aig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/31908.1.png"
+        },
+        {
+          "name": "A.J. Brown",
+          "position": "WR",
+          "nflTeam": "NE",
+          "slot": "IR",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/mzry_Xo0Hali27MSNBrA5g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/31883.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "lanny",
+      "points": 99.14,
+      "projected": 98.94,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/eac37b75f6b133b0b51749f0afa071c350003497e0a6c6a84bfd12ccdedca067.jpg",
+      "players": [
+        {
+          "name": "Bryce Young",
+          "position": "QB",
+          "nflTeam": "CAR",
+          "slot": "QB",
+          "points": 14.64,
+          "projected": 16.9,
+          "statLine": "291 Pass Yds, 1 Pass TD, 1 Int",
+          "line": "291 Pass Yds, 1 Pass TD, 1 Int",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Rh.LhUWOb8O1zHr1ruZGtQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/40029.1.png"
+        },
+        {
+          "name": "Javonte Williams",
+          "position": "RB",
+          "nflTeam": "DAL",
+          "slot": "RB",
+          "points": 20.3,
+          "projected": 14.4,
+          "statLine": "98 Rush Yds, 1 Rush TD, 7 Rush 1st Downs",
+          "line": "98 Rush Yds, 1 Rush TD, 7 Rush 1st Downs, 5 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/UDLXCkijWP5.D_I.S1_aXg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33423.1.png"
+        },
+        {
+          "name": "Kyren Williams",
+          "position": "RB",
+          "nflTeam": "LAR",
+          "slot": "RB",
+          "points": 19.8,
+          "projected": 13.28,
+          "statLine": "88 Rush Yds, 70 Rec Yds, 4 Rec 1st Downs",
+          "line": "88 Rush Yds, 4 Rush 1st Downs, 70 Rec Yds, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_efyERCaTk3wJ88993aVYg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/34120.png"
+        },
+        {
+          "name": "Amon-Ra St. Brown",
+          "position": "WR",
+          "nflTeam": "DET",
+          "slot": "WR",
+          "points": 8.9,
+          "projected": 15.54,
+          "statLine": "1 Rec TD, 19 Rec Yds, 2 Rec 1st Downs",
+          "line": "19 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/loXDliFxc63Kh71PKQ4wCA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07312025/33500.png"
+        },
+        {
+          "name": "Jaylen Waddle",
+          "position": "WR",
+          "nflTeam": "DEN",
+          "slot": "WR",
+          "points": 5.4,
+          "projected": 10.83,
+          "statLine": "1 2-PT, 14 Rush Yds, 10 Rec Yds",
+          "line": "14 Rush Yds, 1 Rush 1st Downs, 10 Rec Yds, 1 Rec 1st Downs, 1 2-PT",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uuM2cNmHUn9P3p9C2azJIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33394.1.png"
+        },
+        {
+          "name": "Travis Kelce",
+          "position": "TE",
+          "nflTeam": "KC",
+          "slot": "TE",
+          "points": 12.9,
+          "projected": 8.22,
+          "statLine": "1 Rec TD, 59 Rec Yds, 2 Rec 1st Downs",
+          "line": "59 Rec Yds, 1 Rec TD, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0b8UyhErqKde7JU9b1h3Ig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/26686.png"
+        },
+        {
+          "name": "TreVeyon Henderson",
+          "position": "RB",
+          "nflTeam": "NE",
+          "slot": "W/R/T",
+          "points": 2.9,
+          "projected": 11.29,
+          "statLine": "23 Rush Yds, 6 Rec Yds",
+          "line": "23 Rush Yds, 6 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/M7iXPff0H_kY0laKzK.Knw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41823.1.png"
+        },
+        {
+          "name": "Chris Boswell",
+          "position": "K",
+          "nflTeam": "PIT",
+          "slot": "K",
+          "points": 14.3,
+          "projected": 8.48,
+          "statLine": "113 FG Yds, 3 PAT Made",
+          "line": "113 FG Yds, 3 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/oATUzrRrziXHIcEWLVSyig--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09202024/28188.png"
+        },
+        {
+          "name": "Rashee Rice",
+          "position": "WR",
+          "nflTeam": "KC",
+          "slot": "BN",
+          "points": 9.8,
+          "projected": 10.3,
+          "statLine": "88 Rec Yds, 2 Rec 1st Downs",
+          "line": "88 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/nSsbtBoO7Jxecz.5jr6UBA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/40084.png"
+        },
+        {
+          "name": "Oronde Gadsden",
+          "position": "TE",
+          "nflTeam": "LAC",
+          "slot": "BN",
+          "points": 0,
+          "projected": 6.25,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/kA91hDZ6zB1n6XItrj3XkQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/07312025/41951.png"
+        },
+        {
+          "name": "Blake Corum",
+          "position": "RB",
+          "nflTeam": "LAR",
+          "slot": "BN",
+          "points": 1.5,
+          "projected": 10.04,
+          "statLine": "15 Rush Yds",
+          "line": "15 Rush Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/5a6hIg2qglHh1bWZFao1lQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/40962.png"
+        },
+        {
+          "name": "Jalen Coker",
+          "position": "WR",
+          "nflTeam": "CAR",
+          "slot": "BN",
+          "points": 2.3,
+          "projected": 10.03,
+          "statLine": "18 Rec Yds, 1 Rec 1st Downs",
+          "line": "18 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/No4DicRM_BAfE4b.dQJKRw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/41293.1.png"
+        },
+        {
+          "name": "Kyler Murray",
+          "position": "QB",
+          "nflTeam": "MIN",
+          "slot": "BN",
+          "points": 11.92,
+          "projected": 18.92,
+          "statLine": "168 Pass Yds, 1 Pass TD, 17 Rush Yds",
+          "line": "168 Pass Yds, 1 Pass TD, 1 Int, 17 Rush Yds, 1 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qtMbw17MPxDBNoBX.NhyBw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/31833.1.png"
+        },
+        {
+          "name": "Eagles",
+          "position": "DEF",
+          "nflTeam": "PHI",
+          "slot": "BN",
+          "points": 0,
+          "projected": 8.75,
+          "statLine": "Pts Allow 21-27, 5 TFL, 1 4 Dwn Stops",
+          "line": "1 4 Dwn Stops, 5 TFL, 1 3 and Outs, 27 Pts Allow, 375 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_PHI_wbg.png"
+        },
+        {
+          "name": "Jaxson Dart",
+          "position": "QB",
+          "nflTeam": "NYG",
+          "slot": "IR",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/xqeqD2vLqi3dCraqYGwN3w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41810.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Daniel",
+      "points": 93.22,
+      "projected": 107.02,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/3295eab9fe54fba048324e81262121028ea3f472e817db1818e36d927ce92f73.jpg",
+      "players": [
+        {
+          "name": "Dak Prescott",
+          "position": "QB",
+          "nflTeam": "DAL",
+          "slot": "QB",
+          "points": 19.44,
+          "projected": 20.53,
+          "statLine": "276 Pass Yds, 1 Pass TD, 1 2-PT",
+          "line": "276 Pass Yds, 1 Pass TD, 19 Rush Yds, 1 Rush 1st Downs, 1 2-PT",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/O_wS.yoM_0RXSSOR6YtkCg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/29369.1.png"
+        },
+        {
+          "name": "Bhayshul Tuten",
+          "position": "RB",
+          "nflTeam": "JAX",
+          "slot": "RB",
+          "points": 18,
+          "projected": 11.37,
+          "statLine": "73 Rush Yds, 1 Rush TD, 5 Rush 1st Downs",
+          "line": "73 Rush Yds, 1 Rush TD, 5 Rush 1st Downs, 17 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/r4ZkCUMVovtP2OvbqjUgvQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/41900.1.png"
+        },
+        {
+          "name": "Cam Skattebo",
+          "position": "RB",
+          "nflTeam": "NYG",
+          "slot": "RB",
+          "points": 12,
+          "projected": 14.85,
+          "statLine": "60 Rush Yds, 40 Rec Yds, 3 Rush 1st Downs",
+          "line": "60 Rush Yds, 3 Rush 1st Downs, 40 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/7Li6DZAU3kaYPAD7oMe.dw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41922.1.png"
+        },
+        {
+          "name": "Ja'Marr Chase",
+          "position": "WR",
+          "nflTeam": "CIN",
+          "slot": "WR",
+          "points": 18.8,
+          "projected": 14.04,
+          "statLine": "98 Rec Yds, 1 Rec TD, 6 Rec 1st Downs",
+          "line": "98 Rec Yds, 1 Rec TD, 6 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L2ywVadSCcTZDzIcAfP65A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33393.1.png"
+        },
+        {
+          "name": "DJ Moore",
+          "position": "WR",
+          "nflTeam": "BUF",
+          "slot": "WR",
+          "points": 8.7,
+          "projected": 9.7,
+          "statLine": "67 Rec Yds, 4 Rec 1st Downs",
+          "line": "67 Rec Yds, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/enBlc6ox7K_nhcQE8xcRag--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30994.1.png"
+        },
+        {
+          "name": "Kyle Pitts Sr.",
+          "position": "TE",
+          "nflTeam": "ATL",
+          "slot": "TE",
+          "points": 0.5,
+          "projected": 6.33,
+          "statLine": "5 Rec Yds",
+          "line": "5 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ed5fOChgitPsGRk_aAovZw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/33392.1.png"
+        },
+        {
+          "name": "Rashid Shaheed",
+          "position": "WR",
+          "nflTeam": "SEA",
+          "slot": "W/R/T",
+          "points": 5.08,
+          "projected": 9.53,
+          "statLine": "92 Ret Yds, 14 Rec Yds",
+          "line": "14 Rec Yds, 92 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/uWOYrxR8kCw.pZkeVLm.hQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/34659.1.png"
+        },
+        {
+          "name": "Eddy Pineiro",
+          "position": "K",
+          "nflTeam": "SF",
+          "slot": "K",
+          "points": 6.7,
+          "projected": 9.51,
+          "statLine": "57 FG Yds, 3 PAT Made, 2 PAT Miss",
+          "line": "57 FG Yds, 3 PAT Made, 2 PAT Miss",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tA62nkJNEOpjgz.4_iX2Qw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/31482.1.png"
+        },
+        {
+          "name": "Seahawks",
+          "position": "DEF",
+          "nflTeam": "SEA",
+          "slot": "DEF",
+          "points": 4,
+          "projected": 11.16,
+          "statLine": "Pts Allow 21-27, 5 TFL, 5 3 and Outs",
+          "line": "2 Sack, 5 TFL, 5 3 and Outs, 27 Pts Allow, 258 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SEA_wbg.png"
+        },
+        {
+          "name": "Luther Burden III",
+          "position": "WR",
+          "nflTeam": "CHI",
+          "slot": "BN",
+          "points": 14.3,
+          "projected": 8.43,
+          "statLine": "61 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
+          "line": "7 Rush Yds, 61 Rec Yds, 1 Rec TD, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/m3k9p9Bw6NeaHyvarZA6Mw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/41824.1.png"
+        },
+        {
+          "name": "Woody Marks",
+          "position": "RB",
+          "nflTeam": "HOU",
+          "slot": "BN",
+          "points": 11.18,
+          "projected": 7.92,
+          "statLine": "1 Rush TD, 52 Ret Yds, 15 Rush Yds",
+          "line": "15 Rush Yds, 1 Rush TD, 2 Rush 1st Downs, 6 Rec Yds, 52 Ret Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/0Jvq.WPJiyVPVCKZ5JuRhw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/41902.2.png"
+        },
+        {
+          "name": "Brenton Strange",
+          "position": "TE",
+          "nflTeam": "JAX",
+          "slot": "BN",
+          "points": 3.7,
+          "projected": 6.07,
+          "statLine": "32 Rec Yds, 1 Rec 1st Downs",
+          "line": "32 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/3hQjWltUGcHlcABctFPK_g--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/40078.1.png"
+        },
+        {
+          "name": "Josh Jacobs",
+          "position": "RB",
+          "nflTeam": "GB",
+          "slot": "BN",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/HuJ.GKzpejEagnN0Kwpvzg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/31856.3.png"
+        },
+        {
+          "name": "Joshua Palmer",
+          "position": "WR",
+          "nflTeam": "BUF",
+          "slot": "BN",
+          "points": 0,
+          "projected": 2.99,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/etBMH2dNFE.20MaaP51EDQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/33465.1.png"
+        }
+      ]
+    },
+    {
+      "manager": "Ethan",
+      "points": 145.8,
+      "projected": 121.21,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/abcd7db1e22ae893a80448e43bb2d4a76b8283edffff2f87a855f022d87137be.jpg",
+      "players": [
+        {
+          "name": "Lamar Jackson",
+          "position": "QB",
+          "nflTeam": "BAL",
+          "slot": "QB",
+          "points": 21.94,
+          "projected": 24.33,
+          "statLine": "2 Pass TD, 186 Pass Yds, 50 Rush Yds",
+          "line": "186 Pass Yds, 2 Pass TD, 50 Rush Yds, 3 Rush 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/P3gP9Qs8jUjmPlextXxE7Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31002.1.png"
+        },
+        {
+          "name": "Chuba Hubbard",
+          "position": "RB",
+          "nflTeam": "CAR",
+          "slot": "RB",
+          "points": 13,
+          "projected": 14.97,
+          "statLine": "82 Rush Yds, 28 Rec Yds, 3 Rush 1st Downs",
+          "line": "82 Rush Yds, 3 Rush 1st Downs, 28 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/XCiDXF9C1hqmXkx3gIR8hw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08062026/33514.1.png"
+        },
+        {
+          "name": "D'Andre Swift",
+          "position": "RB",
+          "nflTeam": "CHI",
+          "slot": "RB",
+          "points": 10.3,
+          "projected": 13.17,
+          "statLine": "84 Rush Yds, 2 Rush 1st Downs, 1 Rec 1st Downs",
+          "line": "84 Rush Yds, 2 Rush 1st Downs, 4 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/roGs_lQG5alSaP2SeMxywg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32705.1.png"
+        },
+        {
+          "name": "Jaxon Smith-Njigba",
+          "position": "WR",
+          "nflTeam": "SEA",
+          "slot": "WR",
+          "points": 29.86,
+          "projected": 16.56,
+          "statLine": "128 Rec Yds, 2 Rec TD, 9 Rec 1st Downs",
+          "line": "14 Pass Yds, 128 Rec Yds, 2 Rec TD, 9 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jA4nCo7I90gmoqIi3jgDIA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072026/40041.1.png"
+        },
+        {
+          "name": "Christian Watson",
+          "position": "WR",
+          "nflTeam": "GB",
+          "slot": "WR",
+          "points": 18.1,
+          "projected": 12.72,
+          "statLine": "96 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "line": "96 Rec Yds, 1 Rec TD, 5 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/cX9Ms5KjYLwfbDdWd9Py8Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08142026/33989.3.png"
+        },
+        {
+          "name": "Sam LaPorta",
+          "position": "TE",
+          "nflTeam": "DET",
+          "slot": "TE",
+          "points": 4.9,
+          "projected": 8.55,
+          "statLine": "44 Rec Yds, 1 Rec 1st Downs",
+          "line": "44 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/IP6ZeArKQmSV5.D0.xEc2A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40064.1.png"
+        },
+        {
+          "name": "Davante Adams",
+          "position": "WR",
+          "nflTeam": "LAR",
+          "slot": "W/R/T",
+          "points": 15.7,
+          "projected": 11.93,
+          "statLine": "137 Rec Yds, 4 Rec 1st Downs",
+          "line": "137 Rec Yds, 4 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wuwanyyS6mGdDgkKED_STA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252025/27581.png"
+        },
+        {
+          "name": "Cam Little",
+          "position": "K",
+          "nflTeam": "JAX",
+          "slot": "K",
+          "points": 4,
+          "projected": 9.36,
+          "statLine": "5 PAT Made, 1 FGM 50+",
+          "line": "1 FG Missed, 5 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/on6hKDsB153RTyIf_frwIg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08182026/41062.1.png"
+        },
+        {
+          "name": "Vikings",
+          "position": "DEF",
+          "nflTeam": "MIN",
+          "slot": "DEF",
+          "points": 28,
+          "projected": 9.62,
+          "statLine": "1 Ret TD, 6 Sack, 2 Int",
+          "line": "6 Sack, 2 Int, 1 Ret TD, 2 4 Dwn Stops, 6 TFL, 6 3 and Outs, 16 Pts Allow, 243 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_MIN_wbg.png"
+        },
+        {
+          "name": "Saquon Barkley",
+          "position": "RB",
+          "nflTeam": "PHI",
+          "slot": "BN",
+          "points": 10,
+          "projected": 14.95,
+          "statLine": "82 Rush Yds, 4 Rush 1st Downs, -2 Rec Yds",
+          "line": "82 Rush Yds, 4 Rush 1st Downs, -2 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/g2v5NPMO_Rkm65gtD3OwKA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/30972.1.png"
+        },
+        {
+          "name": "Tyler Allgeier",
+          "position": "RB",
+          "nflTeam": "ARI",
+          "slot": "BN",
+          "points": 1.4,
+          "projected": 6.87,
+          "statLine": "10 Rec Yds, 1 Rec 1st Downs, -1 Rush Yds",
+          "line": "-1 Rush Yds, 10 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/9loO0rf6.yNx1lR20M1xlQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08052026/34107.1.png"
+        },
+        {
+          "name": "Devaughn Vele",
+          "position": "WR",
+          "nflTeam": "NO",
+          "slot": "BN",
+          "points": 5.4,
+          "projected": 7.81,
+          "statLine": "39 Rec Yds, 3 Rec 1st Downs",
+          "line": "39 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/BN7J8mmc6f1l9ssGG_KHzQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41097.1.png"
+        },
+        {
+          "name": "Tank Bigsby",
+          "position": "RB",
+          "nflTeam": "PHI",
+          "slot": "BN",
+          "points": -1.5,
+          "projected": 5.01,
+          "statLine": "1 Fum Lost, 5 Rec Yds",
+          "line": "5 Rec Yds, 1 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Mit_mr89305eKbRDyY_PMQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08212026/40095.1.png"
+        },
+        {
+          "name": "Darren Waller",
+          "position": "TE",
+          "nflTeam": "CAR",
+          "slot": "BN",
+          "points": 6.6,
+          "projected": 5.17,
+          "statLine": "51 Rec Yds, 3 Rec 1st Downs",
+          "line": "51 Rec Yds, 3 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/H2vR8603.8S2exWyrUZ4tg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09112025/28592.png"
+        }
+      ]
+    },
+    {
+      "manager": "Raymond",
+      "points": 114.2,
+      "projected": 107.99,
+      "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/f5febe9c9870c42f87c486d4d421b9a9ee9fe08bd9e75347bab3ef109e13810c.jpg",
+      "players": [
+        {
+          "name": "Tyler Shough",
+          "position": "QB",
+          "nflTeam": "NO",
+          "slot": "QB",
+          "points": 25.3,
+          "projected": 19.9,
+          "statLine": "4 Pass TD, 255 Pass Yds, 2 Fum Lost",
+          "line": "255 Pass Yds, 4 Pass TD, 1 Int, 36 Rush Yds, 1 Rush 1st Downs, 2 Fum Lost",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tjJGlV8g_AZHq.3kQNm6JA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/41825.1.png"
+        },
+        {
+          "name": "Bijan Robinson",
+          "position": "RB",
+          "nflTeam": "ATL",
+          "slot": "RB",
+          "points": 39.3,
+          "projected": 18.6,
+          "statLine": "194 Rush Yds, 2 Rush TD, 11 Rush 1st Downs",
+          "line": "194 Rush Yds, 2 Rush TD, 11 Rush 1st Downs, 19 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/Fc4OwPfnrDgeS9dZuAbYOA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40055.1.png"
+        },
+        {
+          "name": "Chase Brown",
+          "position": "RB",
+          "nflTeam": "CIN",
+          "slot": "RB",
+          "points": 8.9,
+          "projected": 14.92,
+          "statLine": "61 Rush Yds, 3 Rush 1st Downs, 8 Rec Yds",
+          "line": "61 Rush Yds, 3 Rush 1st Downs, 8 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/i7nHIVJWMsuqdFJ6IrdPBg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40196.1.png"
+        },
+        {
+          "name": "Chris Olave",
+          "position": "WR",
+          "nflTeam": "NO",
+          "slot": "WR",
+          "points": 14.2,
+          "projected": 13.52,
+          "statLine": "107 Rec Yds, 7 Rec 1st Downs",
+          "line": "107 Rec Yds, 7 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/QaQZHH4HXF_OyDMZuMMUPw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08202026/33966.1.png"
+        },
+        {
+          "name": "Jameson Williams",
+          "position": "WR",
+          "nflTeam": "DET",
+          "slot": "WR",
+          "points": 5.9,
+          "projected": 10.59,
+          "statLine": "49 Rec Yds, 2 Rec 1st Downs",
+          "line": "49 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/aDKe_Tlsi1xjQ5edQbr_EQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/33967.1.png"
+        },
+        {
+          "name": "Terrance Ferguson",
+          "position": "TE",
+          "nflTeam": "LAR",
+          "slot": "TE",
+          "points": 1.4,
+          "projected": 7.15,
+          "statLine": "9 Rec Yds, 1 Rec 1st Downs",
+          "line": "9 Rec Yds, 1 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/GBnGykop7fNYvW91lpxNvg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192026/41831.2.png"
+        },
+        {
+          "name": "Stefon Diggs",
+          "position": "WR",
+          "nflTeam": "WAS",
+          "slot": "W/R/T",
+          "points": 4.3,
+          "projected": 6.61,
+          "statLine": "33 Rec Yds, 2 Rec 1st Downs",
+          "line": "33 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/wZwMl1abhoRkD_ur5r9SGg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/09022026/28534.2.png"
+        },
+        {
+          "name": "Ka'imi Fairbairn",
+          "position": "K",
+          "nflTeam": "HOU",
+          "slot": "K",
+          "points": 4.4,
+          "projected": 9.14,
+          "statLine": "24 FG Yds, 2 PAT Made",
+          "line": "24 FG Yds, 2 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/.zdwqRqqw89gaOLR.iJBUg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/29792.png"
+        },
+        {
+          "name": "Texans",
+          "position": "DEF",
+          "nflTeam": "HOU",
+          "slot": "DEF",
+          "points": 10.5,
+          "projected": 7.56,
+          "statLine": "4 Sack, 2 Fum Rec, 1 Int",
+          "line": "4 Sack, 1 Int, 2 Fum Rec, 6 TFL, 1 3 and Outs, 19 Pts Allow, 300 Yds Allow",
+          "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_HOU_wbg.png"
+        },
+        {
+          "name": "Jared Goff",
+          "position": "QB",
+          "nflTeam": "DET",
+          "slot": "BN",
+          "points": 19.36,
+          "projected": 19.95,
+          "statLine": "269 Pass Yds, 2 Pass TD, 6 Rush Yds",
+          "line": "269 Pass Yds, 2 Pass TD, 6 Rush Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/LjtqC324pOusqUWuIkssHQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/29235.1.png"
+        },
+        {
+          "name": "Caleb Williams",
+          "position": "QB",
+          "nflTeam": "CHI",
+          "slot": "BN",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/65gBgXYuk4saVTHN94CeyA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08012025/40900.png"
+        },
+        {
+          "name": "Rome Odunze",
+          "position": "WR",
+          "nflTeam": "CHI",
+          "slot": "BN",
+          "points": 5.4,
+          "projected": 6.96,
+          "statLine": "44 Rec Yds, 2 Rec 1st Downs",
+          "line": "44 Rec Yds, 2 Rec 1st Downs",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/jX2d8qjYhnL9CjToyPfDoA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40901.1.png"
+        },
+        {
+          "name": "Jacory Croskey-Merritt",
+          "position": "RB",
+          "nflTeam": "WAS",
+          "slot": "BN",
+          "points": 5.8,
+          "projected": 9.49,
+          "statLine": "36 Rush Yds, 3 Rush 1st Downs, 7 Rec Yds",
+          "line": "36 Rush Yds, 3 Rush 1st Downs, 7 Rec Yds",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/tQP_KAUCNQAYafyDOw_d9w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08252026/42010.1.png"
+        },
+        {
+          "name": "Rico Dowdle",
+          "position": "RB",
+          "nflTeam": "PIT",
+          "slot": "IR",
+          "points": 0,
+          "projected": 0,
+          "statLine": "",
+          "line": "",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/_avEFgL69wFWWAFFonuayw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08242026/33100.1.png"
+        }
+      ]
+    }
+  ]
+}
