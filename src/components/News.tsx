@@ -6,7 +6,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { news, type NewsArticle } from "@/content/news";
 import Permalink from "./Permalink";
-import { RecapLink } from "./WeeklyRecap";
+import { ReactionMedia, RecapLink } from "./WeeklyRecap";
 
 export function formatDate(iso: string): string {
   // Parse as a calendar date, not UTC midnight, so it never shifts a day.
@@ -46,6 +46,7 @@ export function ArticleCard({
           </Typography>
           {article.recapWeek !== undefined && <RecapLink week={article.recapWeek} />}
         </Box>
+        {article.gif && <ReactionMedia key={article.gif} link={article.gif} alt="" />}
         {article.paragraphs.map((p, i) => (
           <Typography key={i} sx={{ lineHeight: 1.7 }}>
             {p}

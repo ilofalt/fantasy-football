@@ -20,7 +20,7 @@ import { standings } from "@/content/standings";
 import { currentMatchups } from "@/content/matchups";
 import { weeklyData } from "@/content/weekly";
 import { managerRecap, ordinal, type ManagerRecap } from "@/lib/weekly/recap";
-import { recapGif } from "@/lib/weekly/gif";
+import { recapClip, recapGif } from "@/lib/weekly/gif";
 import { slug } from "@/lib/history/stats";
 import { recapPopUpEnds } from "@/lib/weekly/recapWindow";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
@@ -268,20 +268,32 @@ function ScoreSide({ manager, points, winner }: { manager: string; points: numbe
   );
 }
 
-/** The manager's GIF for the week. If it's been taken down, the recap just shows without one. */
-function StoryGif({ link }: { link: string }) {
+/**
+ * A reaction GIF, or a clip with sound, from GIPHY. If it's been taken down, it just
+ * doesn't show. A clip waits for a tap to play: phones won't start sound by themselves.
+ */
+export function ReactionMedia({ link, clip = false, alt }: { link: string; clip?: boolean; alt: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
-  const { src, page } = recapGif(link);
+  const { src, page } = clip ? recapClip(link) : recapGif(link);
+  const sx = { display: "block", mx: "auto", maxWidth: "100%", maxHeight: { xs: 240, sm: 300 }, borderRadius: 2 };
   return (
     <Box sx={{ textAlign: "center" }}>
-      <Box
-        component="img"
-        src={src}
-        alt="Reaction GIF"
-        onError={() => setFailed(true)}
-        sx={{ display: "block", mx: "auto", maxWidth: "100%", maxHeight: { xs: 240, sm: 300 }, borderRadius: 2 }}
-      />
+      {clip ? (
+        <Box
+          component="video"
+          // #t=0.1 makes phones show the first frame instead of a blank box.
+          src={`${src}#t=0.1`}
+          controls
+          playsInline
+          preload="metadata"
+          aria-label={alt}
+          onError={() => setFailed(true)}
+          sx={{ ...sx, bgcolor: "common.black" }}
+        />
+      ) : (
+        <Box component="img" src={src} alt={alt} onError={() => setFailed(true)} sx={sx} />
+      )}
       {page && (
         <Link
           href={page}
@@ -373,7 +385,11 @@ function RecapBody({
               <Typography variant="h5" component="p" sx={{ fontWeight: 700, lineHeight: 1.25 }}>
                 {story.headline}
               </Typography>
-              {story.gif && <StoryGif key={story.gif} link={story.gif} />}
+              {story.clip ? (
+                <ReactionMedia key={story.clip} link={story.clip} clip alt="Reaction clip" />
+              ) : (
+                story.gif && <ReactionMedia key={story.gif} link={story.gif} alt="Reaction GIF" />
+              )}
               <Typography sx={{ lineHeight: 1.7 }}>{story.story}</Typography>
             </>
           )}

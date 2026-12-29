@@ -185,7 +185,13 @@ test("a league started without kickers and defenses gets everyone's back from Ya
   let s = await ssState();
   for (const [m, t] of Object.entries(s.teams)) {
     const yahoo = cur.state.teams[m].roster;
-    expect(new Set(t.roster.map((r) => `${r.id} ${r.slot}`))).toEqual(new Set(yahoo.map((r) => `${r.id} ${r.slot}`)));
+    // Each comes back where Yahoo has him, except that one on the bench with his slot open goes into it.
+    const open = (pos: string) => !yahoo.some((r) => r.slot === pos);
+    const where = (r: (typeof yahoo)[number]) =>
+      (r.pos === "K" || r.pos === "DEF") && r.slot === "BN" && open(r.pos) && yahoo.find((y) => y.pos === r.pos) === r
+        ? r.pos
+        : r.slot;
+    expect(new Set(t.roster.map((r) => `${r.id} ${r.slot}`))).toEqual(new Set(yahoo.map((r) => `${r.id} ${where(r)}`)));
     expect(t.roster.slice(0, old.teams[m].roster.length)).toEqual(old.teams[m].roster);
   }
   expect(s.teams.Chris.faab).toBe(42);

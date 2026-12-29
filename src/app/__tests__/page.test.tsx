@@ -39,11 +39,11 @@ describe("the league site", () => {
   });
 
   it("greets you with the release notes, then opens on your own matchup", async () => {
-    open("", "Isaiah");
+    open("", "Chris");
     expect(await screen.findByRole("dialog", { name: "What's new" })).toBeInTheDocument();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     await closeNotes();
-    expect((await screen.findAllByRole("dialog")).some((d) => /Isaiah[\s\S]*Raymond/.test(d.textContent ?? ""))).toBe(
+    expect((await screen.findAllByRole("dialog")).some((d) => /Chris[\s\S]*Andrew/.test(d.textContent ?? ""))).toBe(
       true,
     );
   });

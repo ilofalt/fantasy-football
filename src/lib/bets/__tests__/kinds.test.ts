@@ -7,7 +7,6 @@ import { betHeading, outcomeOf, race, sidesOf, spreadText, validLine, winnerOf }
 import { type Bet, leaderboard, settledNet } from "../types";
 
 const seeded = seedTeams(standings);
-const seed = (n: number) => seeded.find((t) => t.seed === n)!.manager;
 
 const week = (w: number, scores: Record<string, number>, how: Partial<WeekResult> = {}): Results => ({
   [String(w)]: { week: w, scores, players: {}, official: false, corrected: true, ...how },
@@ -109,32 +108,33 @@ describe("how a bet settles", () => {
   });
 
   it("the title: a team that's out loses it right away, and the final decides the rest", () => {
-    const [s1, s2, s4, s6] = [seed(1), seed(2), seed(4), seed(6)];
-    expect([...race("champion", {}).alive].sort()).toEqual([s1, s2, s4, s6].sort());
-    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: seed(3), side: "yes" }), {})).toBe("taker");
-    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: s1, side: "yes" }), {})).toBeNull();
+    // The semifinals are in the bracket, so two teams are left.
+    const [a, b] = [...race("champion", {}).alive];
+    expect([a, b].every(Boolean)).toBe(true);
+    expect(race("champion", {}).alive.size).toBe(2);
+    const out = seeded.find((t) => t.seed <= 6 && t.manager !== a && t.manager !== b)!.manager;
+    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: out, side: "yes" }), {})).toBe("taker");
+    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: out, side: "no" }), {})).toBe("bettor");
+    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: a, side: "yes" }), {})).toBeNull();
 
-    const semis = week(16, { [s1]: 130, [s6]: 100, [s2]: 120, [s4]: 125 });
-    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: s6, side: "no" }), semis)).toBe("bettor");
-    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: s1, side: "yes" }), semis)).toBeNull();
-
-    const final = { ...semis, ...week(17, { [s1]: 99, [s4]: 101 }) };
-    expect(race("champion", final).decided).toBe(s4);
-    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: s4, side: "yes" }), final)).toBe("bettor");
-    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: s1, side: "yes" }), final)).toBe("taker");
+    const final = week(17, { [a]: 99, [b]: 101 });
+    expect(race("champion", final).decided).toBe(b);
+    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: b, side: "yes" }), final)).toBe("bettor");
+    expect(outcomeOf(bet({ kind: "champion", week: 17, pick: a, side: "yes" }), final)).toBe("taker");
   });
 
   it("the Toilet Bowl: winning a game gets you out of it; the final's loser finishes last", () => {
-    const [s7, s8, s10, s11, s12] = [seed(7), seed(8), seed(10), seed(11), seed(12)];
-    expect([...race("toilet", {}).alive].sort()).toEqual([s8, s10, s11, s12].sort());
-    expect(outcomeOf(bet({ kind: "toilet", week: 17, pick: s7, side: "yes" }), {})).toBe("taker");
+    // Round 2 is in the bracket: its two losers are left.
+    const [a, b] = [...race("toilet", {}).alive];
+    expect(race("toilet", {}).alive.size).toBe(2);
+    const out = seeded.find((t) => t.seed > 6 && t.manager !== a && t.manager !== b)!.manager;
+    expect(outcomeOf(bet({ kind: "toilet", week: 17, pick: out, side: "yes" }), {})).toBe("taker");
+    expect(outcomeOf(bet({ kind: "toilet", week: 17, pick: a, side: "yes" }), {})).toBeNull();
 
-    const round2 = week(16, { [s12]: 100, [s8]: 90, [s11]: 110, [s10]: 95 });
-    expect([...race("toilet", round2).alive].sort()).toEqual([s8, s10].sort());
-    const final = { ...round2, ...week(17, { [s8]: 80, [s10]: 85 }) };
-    expect(race("toilet", final).decided).toBe(s8);
-    expect(outcomeOf(bet({ kind: "toilet", week: 17, pick: s8, side: "yes" }), final)).toBe("bettor");
-    expect(outcomeOf(bet({ kind: "toilet", week: 17, pick: s10, side: "no" }), final)).toBe("bettor");
+    const final = week(17, { [a]: 80, [b]: 85 });
+    expect(race("toilet", final).decided).toBe(a);
+    expect(outcomeOf(bet({ kind: "toilet", week: 17, pick: a, side: "yes" }), final)).toBe("bettor");
+    expect(outcomeOf(bet({ kind: "toilet", week: 17, pick: b, side: "no" }), final)).toBe("bettor");
   });
 
   it("season points: only once every week through 17 is in", () => {

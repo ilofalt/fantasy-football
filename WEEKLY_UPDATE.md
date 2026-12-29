@@ -132,7 +132,7 @@ harmless.
 
 - **Isaiah:** under 200 lbs, "victim weight."
 - **Ethan:** bald.
-- **Chris:** no direct roasts. Be over-the-top nice and supportive instead, but laid on thick enough that it's obviously sarcastic (see his recap and trading card).
+- **Chris:** real roasts: he complains too much, and he allegedly has a job but barely seems to work ("allegedly" works). Mix them up, and every now and then go over-the-top nice and supportive instead, laid on thick enough that it's obviously sarcastic.
 - **Matthew:** first time ever making the playoffs.
 - **lanny:** buys Pokémon cards.
 - **Nicholas:** uses AI for every decision.

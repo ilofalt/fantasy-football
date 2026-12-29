@@ -84,8 +84,8 @@ export const playoffBracket: PostseasonBracket = {
       week: 16,
       name: "Semifinals",
       games: [
-        { slots: [{ seed: 1 }, from("Lowest remaining seed", 15, "winner", "lowest")] },
-        { slots: [{ seed: 2 }, from("Other Round 1 winner", 15, "winner", "highest")] },
+        { slots: [{ seed: 1 }, from("Lowest remaining seed", 15, "winner", "lowest")], scores: [100.56, 88.04] },
+        { slots: [{ seed: 2 }, from("Other Round 1 winner", 15, "winner", "highest")], scores: [111.86, 100.54] },
       ],
     },
     {
@@ -96,7 +96,12 @@ export const playoffBracket: PostseasonBracket = {
   ],
   placement: [
     { place: 3, week: 17, slots: [from("Semifinal loser", 16, "loser", 0), from("Semifinal loser", 16, "loser", 1)] },
-    { place: 5, week: 16, slots: [from("Round 1 loser", 15, "loser", 0), from("Round 1 loser", 15, "loser", 1)] },
+    {
+      place: 5,
+      week: 16,
+      slots: [from("Round 1 loser", 15, "loser", 0), from("Round 1 loser", 15, "loser", 1)],
+      scores: [103.18, 126.2],
+    },
   ],
 };
 
@@ -116,8 +121,8 @@ export const toiletBowlBracket: PostseasonBracket = {
       week: 16,
       name: "Round 2",
       games: [
-        { slots: [{ seed: 12 }, from("Higher-seeded Round 1 loser", 15, "loser", "highest")] },
-        { slots: [{ seed: 11 }, from("Other Round 1 loser", 15, "loser", "lowest")] },
+        { slots: [{ seed: 12 }, from("Higher-seeded Round 1 loser", 15, "loser", "highest")], scores: [92.14, 92] },
+        { slots: [{ seed: 11 }, from("Other Round 1 loser", 15, "loser", "lowest")], scores: [101.26, 108.38] },
       ],
     },
     {
@@ -127,7 +132,12 @@ export const toiletBowlBracket: PostseasonBracket = {
     },
   ],
   placement: [
-    { place: 7, week: 16, slots: [from("Round 1 winner", 15, "winner", 0), from("Round 1 winner", 15, "winner", 1)] },
+    {
+      place: 7,
+      week: 16,
+      slots: [from("Round 1 winner", 15, "winner", 0), from("Round 1 winner", 15, "winner", 1)],
+      scores: [98.14, 113.34],
+    },
     { place: 9, week: 17, slots: [from("Round 2 winner", 16, "winner", 0), from("Round 2 winner", 16, "winner", 1)] },
   ],
 };

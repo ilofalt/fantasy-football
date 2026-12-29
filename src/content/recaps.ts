@@ -19,6 +19,8 @@ export interface RecapStory {
   headline: string;
   /** GIF under the headline: a GIPHY link, or a direct link to an image. Leave it out for no GIF. */
   gif?: string;
+  /** A video with sound under the headline instead of the GIF: a GIPHY clip link (giphy.com/clips/...). */
+  clip?: string;
   story: string;
   /** The film room: lineup calls, trades, pickups, and drops that cost them. */
   mistakes: Mistake[];
@@ -26,181 +28,176 @@ export interface RecapStory {
   filmRoomTitle?: string;
 }
 
-export const RECAP_WEEK = 15;
+export const RECAP_WEEK = 16;
 
 export const recapStories: Record<string, RecapStory> = {
   Matthew: {
-    headline: "A bye week, a 93.12, and Bo Nix an hour late.",
-    gif: "https://giphy.com/gifs/2A1xYW4eKSBXdus1UL",
+    headline: "Gibbs came through. You're in the championship game.",
+    clip: "https://giphy.com/clips/Msp6zQdfIOVgO7yNik",
     story:
-      "Jahmyr Gibbs came back from IR and ran for 133 yards and two touchdowns (29.70), and Kenneth Walker III matched him on Monday night with 113 yards and two more (29.30). Almost nothing else did. J.J. McCarthy scored 8.52, Nico Collins 4.70, Carnell Tate 3.10, and KC Concepcion Jr. 4.60. You picked up Bo Nix at 12:07 on Sunday, an hour after McCarthy's game kicked off, and Nix threw three touchdowns (23.54) on your bench. It was a bye, so it only costs you in the Most Points Race, where you're 2nd at 1,776.94. Now the real thing: Nicholas in the semifinals, a team you beat 111.02 to 102.66 in Week 6. First playoff game of your life. Try to show up for this one on time.",
-    filmRoomTitle: "Film room: it was a bye, but still",
+      "You needed 11.39 from Jahmyr Gibbs on Monday night and he scored 23.90, with two touchdowns. You beat Nicholas 100.56 to 88.04. The Browns defense had seven sacks and a touchdown (22.50), Bo Nix threw for 311 yards (18.44), and Kenneth Walker III caught a touchdown late (17.60). Starting Nix over J.J. McCarthy (11.78) was worth 6.66 points. Two years ago you were 4-10. Now you're in the final, against Ethan, and Yahoo has it within a point. First playoff run of your life, and you're one win from a title. Don't get distracted if somebody thick shows up at the watch party.",
     mistakes: [
-      {
-        kind: "Waiver",
-        text: "Bo Nix, added an hour after J.J. McCarthy's game started, scored 23.54 on your bench. McCarthy scored 8.52.",
-      },
-      { kind: "Bench", text: "DeVonta Smith scored 17.40 on your bench while Carnell Tate started and scored 3.10." },
-      { kind: "Lineup", text: "Nico Collins scored 4.70 on an 11.39 projection." },
-    ],
-  },
-  Ethan: {
-    headline: "107.66 on a bye, and 0.90 from a perfect lineup.",
-    gif: "https://giphy.com/gifs/8VrtCswiLDNnO",
-    story:
-      "Chuba Hubbard ran for 100 yards and two touchdowns (25.00), Cam Ward added 19.26, and Jaxon Smith-Njigba (15.00), Christian Watson (14.10), and D'Andre Swift (14.50) all scored. You left 0.90 on your bench, the best-set lineup in the league. The Vikings defense scored 0.50 and Sam LaPorta 1.80, and that's the whole film room. You lead the Most Points Race at 1,867.74, 90.80 ahead of Matthew, and you need 227.17 over the last two weeks, about 113.6 a week, to pass Isaiah's 2024 record of 2,094.91. Zachary is next in the semifinals. You've beaten him twice this season by a combined 125.70. Post that one to Instagram. It's more impressive than the deadlift.",
-    mistakes: [
-      { kind: "Lineup", text: "The Vikings defense scored 0.50 on a 6.83 projection." },
-      { kind: "Lineup", text: "Sam LaPorta had 13 receiving yards (1.80)." },
-    ],
-  },
-  Jonathan: {
-    headline: "Drake London started and scored 0.00. Season over.",
-    gif: "https://giphy.com/gifs/t8QSeqwoy0Ol2",
-    story:
-      "Nicholas beat you 117.88 to 105.68. Drake London was questionable all week, you started him anyway, and he scored 0.00. Elic Ayomanor caught a touchdown (15.00) on your bench. Start him over London and you win by 2.80. Khalil Shakir (22.00), Tee Higgins (17.60), and the Commanders defense (17.50) did their jobs, and Joe Burrow added 17.18. You needed 27.10 from Rhamondre Stevenson on Monday night and got 14.90. That's three losses to Nicholas this season, and the end of the title defense. Like your flag football career, it ended with an injury everyone else saw coming. You play lanny for 5th place in Week 16.",
-    mistakes: [
-      {
-        kind: "Lineup",
-        text: "Drake London, questionable all week, started and scored 0.00. Elic Ayomanor scored 15.00 on your bench.",
-      },
-      { kind: "Lineup", text: "Dalton Kincaid scored 0.60 on a 7.82 projection." },
+      { kind: "Lineup", text: "Nico Collins scored 1.80 on a 10.39 projection." },
       {
         kind: "Bench",
-        text: "Brandon Aubrey kicked for 5.80 on your bench while Eddy Pineiro started and scored 4.50.",
+        text: "J.K. Dobbins scored 11.40 on your bench while KC Concepcion Jr. started at flex and scored 3.32.",
       },
+      { kind: "Lineup", text: "Cairo Santos made three extra points and nothing else (3.00)." },
     ],
   },
   Nicholas: {
-    headline: "3-0 against Jonathan, and into the semifinals.",
-    gif: "https://giphy.com/gifs/MsmG7WzA9K9tkFjUa0",
+    headline: "A lineup 0.80 from perfect, and the lowest score of the week.",
+    clip: "https://giphy.com/clips/lkibHaGO1xmJXapEdq",
     story:
-      "Christian McCaffrey caught 113 yards and a touchdown (24.20), Brock Purdy threw three touchdowns (24.08), and Garrett Wilson (15.20) and Raheim Sanders (12.70), a $0 waiver claim, both scored. You beat Jonathan 117.88 to 105.68, the third time this season, and the 6 seed is in the semifinals. You also left Konata Mumpfield (13.40) and Kaelon Black (10.60) on your bench, because the AI wanted to see more data. Next is Matthew, the 1 seed, who beat you 111.02 to 102.66 in Week 6. Beating Jonathan three times is the most reps you've done all year.",
+      "Matthew beat you 100.56 to 88.04. Brock Purdy threw two interceptions and lost a fumble (4.64), Christian McCaffrey had 47 yards (5.20), and Brian Robinson Jr. scored 3.70 at flex. Garrett Wilson caught 126 yards and a touchdown (21.10), Tank Bigsby, your Wednesday pickup, ran one in (13.20), and Brock Bowers scored 12.50. You set the best lineup you could, 0.80 points from perfect, and it was the lowest score in the league. The AI got every decision right. It just had nothing to decide between. You play Zachary for 3rd place. He's a cop who lifts. You're neither.",
     mistakes: [
-      { kind: "Bench", text: "Konata Mumpfield scored 13.40 on your bench while Zay Flowers started and scored 6.40." },
+      { kind: "Lineup", text: "Brock Purdy threw two interceptions and lost a fumble (4.64) on a 20.18 projection." },
+      { kind: "Lineup", text: "Christian McCaffrey scored 5.20 on an 18.37 projection." },
       {
         kind: "Bench",
-        text: "Kaelon Black scored 10.60 on your bench while Stefon Diggs started at flex and scored 8.90.",
+        text: "Quinshon Judkins scored 4.50 on your bench while Brian Robinson Jr. started at flex and scored 3.70.",
       },
-      { kind: "Lineup", text: "The Buccaneers defense scored 5.50 and gave up 32 to the Saints." },
+    ],
+  },
+  Ethan: {
+    headline: "Into the championship game, by 11.32.",
+    clip: "https://giphy.com/clips/uRwW9h4DymzESuHjRU",
+    story:
+      "You beat Zachary 111.86 to 100.54. D'Andre Swift ran in two touchdowns (23.00), Jaxon Smith-Njigba caught 121 yards and one (21.70), and Chase McLaughlin kicked 161 yards of field goals (18.10). Chuba Hubbard lost two fumbles and still scored 18.20. Zachary needed Malik Nabers to beat Sam LaPorta by 12.43 on Monday night, and Nabers scored 4.60. Now it's Matthew for the title, and you need 114.32 for Isaiah's season points record of 2,094.91. Yahoo projects you for 115.67. Win it, and maybe buy your own chips for once.",
+    mistakes: [
+      { kind: "Bench", text: "Shedeur Sanders scored 15.18 on your bench while Cam Ward started and scored 10.00." },
+      {
+        kind: "Bench",
+        text: "Anthony Gould scored 9.14 on your bench while Tre Tucker started at flex and scored 1.30.",
+      },
+      { kind: "Lineup", text: "Christian Watson scored 7.56 on a 14.23 projection." },
     ],
   },
   Zachary: {
-    headline: "Into the semifinals. Your brother outscored you, though.",
-    gif: "https://giphy.com/gifs/3ohjUUFfnbKV2rkSgU",
+    headline: "62.16 points on your bench, in a semifinal.",
+    clip: "https://giphy.com/clips/HqVPdyA4rpXz25WJzu",
     story:
-      "Tony Pollard ran for 143 yards (18.80), Malik Nabers (17.90) and Pat Bryant (15.90) caught touchdowns, and Tommy Tremble, picked up at 5 a.m. Saturday, caught one too (13.00). That's real police work. You beat lanny 121.98 to 114.70 and you're in the semifinals against Ethan. You're 2-2 against him all-time, but he beat you by 93.70 in Week 1 and by 32.00 in Week 12. Meanwhile Noah scored 122.78 in a game that didn't count, 0.80 more than you scored in one that did. Christmas is going to be tense.",
+      "Ethan beat you 111.86 to 100.54. Pat Bryant caught 131 yards and a touchdown (20.60), Tony Pollard ran one in (18.00), and Tyler Warren caught a touchdown (16.30). You needed Malik Nabers to beat Sam LaPorta by 12.43 on Monday night, and Nabers scored 4.60. The evidence was on your bench the whole time: Antonio Williams (17.80), Patrick Mahomes (14.84), Jayden Daniels (13.92), and Jakobi Meyers (13.10). Your best lineup scores 126.24 and wins by double digits. Officer Zachary, you had the suspect in custody and let him walk. You play Nicholas for 3rd.",
     mistakes: [
       {
         kind: "Bench",
-        text: "Antonio Williams caught a touchdown (12.10) on your bench while DK Metcalf started at flex and scored 8.20.",
+        text: "Patrick Mahomes (14.84) and Jayden Daniels (13.92) both outscored Fernando Mendoza (11.74), who started.",
       },
-      { kind: "Lineup", text: "James Cook III scored 13.50 on a 19.26 projection." },
-      { kind: "Lineup", text: "Jayden Daniels scored 15.78 on a 21.01 projection." },
+      {
+        kind: "Bench",
+        text: "Antonio Williams scored 17.80 on your bench while Jordan Addison started at flex and scored 3.70.",
+      },
+      { kind: "Lineup", text: "James Cook III scored 12.10 on a 17.65 projection." },
     ],
   },
   lanny: {
-    headline: "Bryce Young scored 31.00 on your bench. In the playoffs.",
-    gif: "https://giphy.com/gifs/u1edH5vUfg8xO",
+    headline: "A perfect lineup and the best score of the week. For 5th.",
+    clip: "https://giphy.com/clips/S7mcyhTKebXY0rSZvm",
     story:
-      "Jordan Love scored 29.30 and Sean Tucker, your $30 waiver claim, ran for two touchdowns (23.80). But Bryce Young threw four touchdowns (31.00) on your bench, Jalen Coker started and scored 2.30 while Jaylen Waddle caught a touchdown on the bench (8.40), and Kyren Williams (12.90) sat while Bijan Robinson scored 11.50. Your bench scored 61.50, the most in the league. You needed 14.98 from Travis Kelce on Monday night and got 7.70. Zachary won 121.98 to 114.70. You play Jonathan for 5th place. You pulled a full-art and left it in the binder.",
+      "You beat Jonathan 126.20 to 103.18, and nobody in the league scored more. You started your best possible lineup: Sean Tucker ran for 125 yards and a score (20.40), Justice Hill for 102 and a score (19.30), and Cam Little hit from 55, 50, and 54 (18.90). Jordan Love scored 17.70, more than Bryce Young on your bench this time. It's last season's championship game, reversed, and it's for 5th place. A perfect lineup in a game that doesn't matter is the most lanny thing that could happen. Take a long pull and enjoy it.",
+    filmRoomTitle: "Film room: perfect, so here's the nitpicking",
     mistakes: [
-      { kind: "Bench", text: "Bryce Young scored 31.00 on your bench while Jordan Love started and scored 29.30." },
-      { kind: "Bench", text: "Jaylen Waddle scored 8.40 on your bench while Jalen Coker started and scored 2.30." },
-      {
-        kind: "Bench",
-        text: "Kyren Williams scored 12.90 on your bench while Bijan Robinson started and scored 11.50.",
-      },
+      { kind: "Lineup", text: "Travis Kelce scored 7.50 on a 9.57 projection." },
+      { kind: "Lineup", text: "The Broncos defense gave up 24 points (6.50)." },
     ],
   },
-  Isaiah: {
-    headline: "You beat Daniel, and Daniel moves on in the Toilet Bowl.",
-    gif: "https://giphy.com/gifs/x0wfpJqZ1Qtbi",
+  Jonathan: {
+    headline: "Samaje Perine scored 33.10 on your bench. Best score in the league.",
+    clip: "https://giphy.com/clips/iVV8Quk754UE4aeQAJ",
     story:
-      "117.54 to 113.74. Tetairoa McMillan caught 171 yards and two touchdowns (31.60), Josh Jacobs scored 19.50, and Bhayshul Tuten 14.40. The game came down to two Sunday-morning moves: Geno Smith (13.34) at quarterback for Trevor Lawrence, who sat out, and Brandon McManus (4.90) for Chris Boswell, who also sat out. That's an 18.24-point swing in a 3.80-point game. Smart moves from a man with no Monday-morning meetings. Braelon Allen scored 19.60 on your bench and you won anyway. You play Ray for 7th place next week, and you lead that series 6-3.",
+      "lanny beat you 126.20 to 103.18 in last season's title game, rerun for 5th place. Joe Burrow threw four touchdowns on 117 yards (21.48), Khalil Shakir caught 103 and a touchdown (19.30), and the Panthers defense you picked up Saturday had five interceptions (19.00). Then there's Samaje Perine: 137 rushing yards and two touchdowns, 33.10, the best score of anyone this week, on your bench, while Derrick Henry ran for 24 yards and lost a fumble (0.90). Perine for Henry and you win by 9.18. You named your team \"Need a rhamondre miracle,\" and Rhamondre scored 5.90. The defending champion finishes 6th. In a PPR league, this went better.",
     mistakes: [
       {
         kind: "Bench",
-        text: "Braelon Allen scored 19.60 on your bench while Omarion Hampton started and scored 5.10.",
+        text: "Samaje Perine scored 33.10 on your bench while Derrick Henry started and scored 0.90.",
       },
-      { kind: "Lineup", text: "Matthew Golden scored 5.40 on a 16.52 projection." },
-      { kind: "Lineup", text: "Geno Smith lost two fumbles. He still beat 0.00." },
+      { kind: "Lineup", text: "Rhamondre Stevenson scored 5.90 on a 15.04 projection." },
+      { kind: "Lineup", text: "Tee Higgins caught one pass for 3 yards (6.80, thanks to the touchdown)." },
     ],
   },
-  Raymond: {
-    headline: "The best score of the week, in the Toilet Bowl.",
-    gif: "https://giphy.com/gifs/3ohzdQ5TdVqp7AbJoQ",
+  Noah: {
+    headline: "You survived the Toilet Bowl by 0.14.",
+    clip: "https://giphy.com/clips/qcVxKJtLF7jYCfJogM",
     story:
-      "Josh Allen threw four touchdowns (35.04), Cam Skattebo ran for 117 yards and a score (20.70), Chris Olave scored 17.90, and the Jets defense, your $0 claim, added 17.00. You beat Chris 125.94 to 116.34, and 125.94 was the best score in the league this week. Your all-play record for the week was 11-0. You also left Audric Estime's two touchdowns (20.80) on the bench, and the Lions defense you dropped for the Jets scored 22.00. You play Isaiah for 7th place. You always leave the function early, Ray, and this year you left before the playoffs started. Fuck Ray.",
+      "92.14 to 92.00. Ashton Jeanty went for 157 yards from scrimmage and a touchdown (23.70), Kirk Cousins ran one in (14.84), and the Jaguars defense had two interceptions (10.50). You left 57.72 on your bench: Justin Herbert (20.42), Emeka Egbuka (17.90), and the Texans (13.50). Chris lost because Matt Gay missed from 41. That's 0.14 points between you and the drunk NFL combine. You play Daniel for 9th place, and your brother lost his semifinal, so this week you're the brother who won.",
     mistakes: [
+      { kind: "Bench", text: "Justin Herbert scored 20.42 on your bench while Kirk Cousins started and scored 14.84." },
       {
         kind: "Bench",
-        text: "Audric Estime scored 20.80 on your bench while Javonte Williams started and scored 9.30.",
+        text: "Emeka Egbuka scored 17.90 on your bench while Travis Etienne Jr. started at flex and scored 7.20.",
       },
-      {
-        kind: "Drop",
-        text: "You dropped the Lions defense for the Jets. The Lions scored 22.00. The Jets scored 17.00.",
-      },
-      { kind: "Lineup", text: "Amon-Ra St. Brown scored 3.90 on a 14.06 projection." },
-    ],
-  },
-  Andrew: {
-    headline: "66.40 points, the lowest score of the week.",
-    gif: "https://giphy.com/gifs/853jNve3ljqrYrcSOK",
-    story:
-      "It was a bye, so it only counts in the Most Points Race, where you're last. Harold Fannin Jr. (13.40), Mike Evans (13.10), and the Ravens defense (13.00) did fine. CeeDee Lamb had 21 receiving yards (2.60), Jaylen Warren scored 3.90, Woody Marks 2.10, and Cameron Dicker missed a 50-yarder and finished with 0.00. You were the only team that lost to all 11 others this week. You play Daniel in Round 2 of the Toilet Bowl, where the loser moves on. Lose that and the final, and you're doing the drunk NFL combine: a beer, then every event. Your lineup has been set to let it ride since October. At the casino that works out sometimes. At the combine it won't, so start training.",
-    mistakes: [
-      { kind: "Lineup", text: "CeeDee Lamb scored 2.60 on a 15.85 projection." },
-      { kind: "Lineup", text: "Cameron Dicker scored 0.00 after missing from 50-plus." },
       {
         kind: "Bench",
-        text: "Jordyn Tyson scored 5.30 on your bench while Woody Marks started at flex and scored 2.10.",
+        text: "The Texans defense scored 13.50 on your bench while the Jaguars started and scored 10.50.",
       },
     ],
   },
   Chris: {
-    headline: "391 passing yards. A true leader. Now start training, champ.",
-    gif: "https://giphy.com/gifs/vQHr6bo7iQ5UY",
+    headline: "0.14 points. To the Toilet Bowl, champ. Start training.",
+    clip: "https://giphy.com/clips/DQNf6gSNMt0sQkaWWe",
     story:
-      "Caleb Williams threw for 391 yards and ran one in (33.54), Blake Corum ran for 149 yards (26.90), and DJ Moore caught two touchdowns (26.30). Then Jonathan Taylor scored 5.10, Jacory Croskey-Merritt 1.90 at flex, and the Chiefs defense 6.50 on Monday night, while Harrison Wallace III (15.90) and the Packers (8.50) sat on your bench. Ray won 125.94 to 116.34, so you move on in the Toilet Bowl, which is where you don't want to be. Lose to Noah next week (he beat you by 53.32 in Week 4), then lose the final, and you're doing the drunk NFL combine: a beer, then every event, starting with the 40. Start training. Honestly, Chris, nobody in this league works harder than you. That's what we hear, anyway. Nobody has actually seen it. This is your chance.",
+      "Noah beat you 92.14 to 92.00. Matt Gay missed from 41 yards, and in this league a miss costs a point. Parker Washington caught one pass for 4 yards (0.40). And on Christmas you dropped Jacory Croskey-Merritt for Keenan Allen: Croskey-Merritt ran for 128 yards and a touchdown (24.20) on waivers, and Allen scored 9.90 on your bench. Either one starts over Washington and you win. The Saints defense (17.50), Blake Corum (14.00), Jonathan Taylor (14.00), and Ollie Gordon II (13.80) did their part. Now it's Andrew in the Toilet Bowl, and the loser does the drunk NFL combine: a beer, then every event, starting with the 40. Nobody in this league works harder than you, Chris. Allegedly. Now's the time to prove it.",
     filmRoomTitle: "Film room: gold stars (all of them, obviously)",
     mistakes: [
       {
-        kind: "Bench",
-        text: "Harrison Wallace III caught a touchdown (15.90) on your bench while Jacory Croskey-Merritt started at flex and scored 1.90. Bold.",
+        kind: "Drop",
+        text: "You dropped Jacory Croskey-Merritt on Christmas for Keenan Allen. Croskey-Merritt scored 24.20 on waivers. Allen scored 9.90 on your bench. Bold.",
       },
       {
         kind: "Bench",
-        text: "The Packers defense scored 8.50 on your bench while the Chiefs started and scored 6.50. Then you dropped the Packers. Visionary.",
+        text: "Keenan Allen scored 9.90 on your bench while Parker Washington started and scored 0.40. Visionary.",
       },
-      { kind: "Lineup", text: "Jonathan Taylor scored 5.10 on a 16.32 projection. Not your fault. Nothing is." },
+      { kind: "Lineup", text: "Matt Gay missed from 41. Not your fault. Nothing is." },
     ],
   },
   Daniel: {
-    headline: "Dak ran for three touchdowns. On your bench. Start training.",
-    gif: "https://giphy.com/gifs/vQHr6bo7iQ5UY",
+    headline: "You finally started Dak, and you're out of the Toilet Bowl.",
+    clip: "https://giphy.com/clips/Y6Bk5ajLcBjFITkwmk",
     story:
-      "Isaiah beat you 117.54 to 113.74. Ja'Marr Chase (20.10), Luther Burden III (17.20), and Sam Darnold (16.74) all scored, and Jake Bates kicked for 11.90. But Dak Prescott ran for three touchdowns (31.04) on your bench. Dak instead of Darnold wins it by 10.50. Zach Charbonnet scored 8.20 and Tyler Allgeier 6.90 on top of that. The Toilet Bowl's loser moves on, so you're in Round 2 against Andrew. You've sold peptides to half the league, Danny. You couldn't sell yourself on Dak. Lose to Andrew and then the final, and you're the one at the drunk NFL combine: a beer, then every event. Start running 40s now. At least you know a guy for peptides.",
+      "You beat Andrew 108.38 to 101.26. Dak Prescott threw three touchdowns and two interceptions (21.88), George Pickens caught two of them (24.30), Tyler Allgeier ran one in (15.50), and Emanuel Wilson ran for 113 yards (15.40). You left 0.90 points on your bench, the best-set lineup you've had all year. You say Dak's been on your stack since Christmas, and for once the before-and-after photos are real. You play Noah for 9th. Your kicker spot is empty for Week 17, by the way. There isn't a peptide for that.",
     mistakes: [
-      { kind: "Bench", text: "Dak Prescott scored 31.04 on your bench while Sam Darnold started and scored 16.74." },
-      {
-        kind: "Bench",
-        text: "Emanuel Wilson scored 10.10 on your bench while Tyler Allgeier started and scored 6.90.",
-      },
-      { kind: "Lineup", text: "Zach Charbonnet scored 8.20 on a 16.41 projection." },
+      { kind: "Lineup", text: "Jake Bates missed a field goal on Monday night and scored 4.70." },
+      { kind: "Lineup", text: "Luther Burden III scored 3.20 on a 10.95 projection." },
+      { kind: "Lineup", text: "T.J. Hockenson lost a fumble (4.40)." },
     ],
   },
-  Noah: {
-    headline: "122.78 points, the 2nd-best score of the week, on a bye.",
-    gif: "https://giphy.com/gifs/zd8mnZChcYBgyJ5Cou",
+  Andrew: {
+    headline: "Your bench would have won it. To the Toilet Bowl. Start training.",
+    clip: "https://giphy.com/clips/3PsjFP7zNy2HLjIYcr",
     story:
-      "Ashton Jeanty scored 22.00, Kirk Cousins threw three touchdowns (21.28), the Jaguars defense had two interceptions (17.00), and Jonah Coleman added 16.70. You'd have beaten 10 of the other 11 teams. It didn't count, because it was a bye. Then there's the waiver move: you dropped Fernando Mendoza for Justin Herbert, Herbert scored 23.44 on your bench, and Mendoza scored 29.46 on waivers, the best score by anyone nobody had. You play Chris in Round 2 of the Toilet Bowl, where the loser moves on. Lose that and the final, and you're doing the drunk NFL combine: a beer, then every event. Maybe start training. Your brother Zachary is in the semifinals. You'll be telling him all about your dynasty team, between 40s.",
+      "Daniel beat you 108.38 to 101.26. Caleb Douglas, your Christmas pickup, caught 180 yards (21.50), C.J. Stroud threw two touchdowns (15.06), and Evan McPherson kicked 14.10. But Denzel Boston (15.90), Jeremiyah Love (12.80), and Jordyn Tyson (11.10) sat on your bench behind Jaylen Warren (4.10), CeeDee Lamb (8.20), and Breece Hall (9.00). Your best lineup scores 119.76. Now it's Chris in the Toilet Bowl, and the loser does the drunk NFL combine: a beer, then every event. Yahoo has you 62% to lose. Leave the car show early, set the lineup, then go run some 40s.",
+    mistakes: [
+      { kind: "Bench", text: "Denzel Boston scored 15.90 on your bench while Jaylen Warren started and scored 4.10." },
+      { kind: "Bench", text: "Jordyn Tyson scored 11.10 on your bench while CeeDee Lamb started and scored 8.20." },
+      { kind: "Waiver", text: "DK Metcalf, your $5 claim, scored 6.20 on your bench." },
+    ],
+  },
+  Raymond: {
+    headline: "7th place, with two Giants on Monday night.",
+    clip: "https://giphy.com/clips/om2w3fROxGe3hatNI0",
+    story:
+      "You beat Isaiah 113.34 to 98.14. Josh Allen threw three touchdowns (26.64), Audric Estime ran in two (24.20), and Chris Olave caught one (14.90). You needed 4.21 from Cam Skattebo and Isaiah Likely on Monday night, and Likely caught 96 yards and a touchdown (17.10). Ka'imi Fairbairn missed two field goals (4.20). You finish 7th with the 3rd-best all-play record in the league. You took up running this year, Ray, and you finally beat someone. Fuck Ray.",
+    mistakes: [
+      { kind: "Lineup", text: "Ka'imi Fairbairn missed two field goals (4.20)." },
+      { kind: "Lineup", text: "Javonte Williams scored 6.40 on a 13.85 projection." },
+      {
+        kind: "Bench",
+        text: "Amon-Ra St. Brown scored 12.90 on your bench on Monday night while Cam Skattebo started and scored 2.30.",
+      },
+    ],
+  },
+  Isaiah: {
+    headline: "Braelon Allen scored 22.50 on your bench.",
+    clip: "https://giphy.com/clips/kWslE0Fb2wRspJ3Esn",
+    story:
+      "Ray beat you 113.34 to 98.14 for 7th. Trevor Lawrence threw two touchdowns (15.14), Tetairoa McMillan caught 117 yards (14.70), and Matthew Golden caught a touchdown (14.50). Braelon Allen ran for 105 yards and a touchdown (22.50) on your bench, while Josh Jacobs scored 4.60 at flex. Allen for Jacobs and you win. You built this whole website, and you still couldn't find the button that starts Braelon Allen. You finish 8th. Ray finishes ahead of you. Sit with that.",
     mistakes: [
       {
-        kind: "Drop",
-        text: "You dropped Fernando Mendoza for Justin Herbert. Mendoza scored 29.46 on waivers. Herbert scored 23.44 on your bench.",
+        kind: "Bench",
+        text: "Braelon Allen scored 22.50 on your bench while Josh Jacobs started at flex and scored 4.60.",
       },
-      { kind: "Lineup", text: "Ladd McConkey scored 1.80 and lost a fumble." },
+      { kind: "Lineup", text: "George Kittle scored 3.20 on a 10.85 projection." },
+      { kind: "Bench", text: "RJ Harvey scored 10.20 on your bench." },
     ],
   },
 };

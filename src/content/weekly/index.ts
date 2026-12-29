@@ -1,4 +1,5 @@
 import type { WeekData } from "@/lib/weekly/types";
+import week16 from "./week-16.json";
 import week15 from "./week-15.json";
 import week14 from "./week-14.json";
 import week13 from "./week-13.json";
@@ -13,6 +14,7 @@ import week6 from "./week-6.json";
 // One file per week of lineups, newest first. To publish a new weekly report,
 // add week-N.json (same shape as week-14.json) and put it at the top of this list.
 export const weeklyData: WeekData[] = [
+  week16 as WeekData,
   week15 as WeekData,
   week14 as WeekData,
   week13 as WeekData,

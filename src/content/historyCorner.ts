@@ -6,8 +6,8 @@ import type { NewsArticle } from "./news";
 // (2026 is through Week 15, as each draft story says). Pickup and trade counts come from Yahoo's
 // league Managers page for each season.
 //
-// Last updated: Week 15 final, with Yahoo's Dec 24 rescoring of past weeks, and the draft stories and pickup
-// counts as of Dec 24, 2026 (before Week 16's first game).
+// Last updated: Week 16 final (Dec 28, 2026): the points race, the trade margins and the pickup counts. The draft
+// stories are still through Week 15.
 
 export const historyArticles: NewsArticle[] = [
   {
@@ -161,7 +161,7 @@ export const historyArticles: NewsArticle[] = [
       {
         label: "2026 · In progress",
         detail:
-          "Ethan leads the points race with 1,868.74 through Week 15, 90.80 ahead of Matthew. Both are in the semifinals: Matthew, the 1 seed in his first playoffs ever, plays Nicholas, and Ethan plays Zachary.",
+          "Ethan leads the points race with 1,980.60 through Week 16, 102.10 ahead of Matthew, and they play each other for the title in Week 17: Matthew in his first playoffs ever, Ethan needing 114.32 to break Isaiah's 2024 record.",
       },
     ],
   },
@@ -491,7 +491,7 @@ export const historyArticles: NewsArticle[] = [
     date: "2026-12-24",
     paragraphs: [
       "Matthew has made the most pickups in league history, 239 in five seasons, and Isaiah has made the most trades, 12. Nicholas has made 76 pickups this season, the most anyone has made in a single year, in his first season in the league. The AI does not sleep.",
-      "At the other end, Andrew has made 74 pickups in five seasons, two fewer than Nicholas has made this year alone, and Abiy made 23 in four. Varron, Noah, and (until this year) Andrew never made a trade at all. Andrew finally made two this season, and he's losing one of them.",
+      "At the other end, Andrew has made 77 pickups in five seasons, one more than Nicholas has made this year alone, three of them on Christmas weekend, and Abiy made 23 in four. Varron, Noah, and (until this year) Andrew never made a trade at all. Andrew finally made two this season, and he's losing one of them.",
     ],
     list: [
       {
@@ -499,17 +499,17 @@ export const historyArticles: NewsArticle[] = [
         detail: "47, 45, 53, 50, and 44. The waiver wire is basically his second home.",
       },
       { label: "2. Isaiah, 222", detail: "Also the commissioner, so he sees the wire first. Allegedly." },
-      { label: "3. Jonathan, 204", detail: "Including 54 in 2022, the most in the league that year." },
-      { label: "4. Zachary, 200", detail: "61 in 2025 was the single-season record until Nicholas came along." },
+      { label: "3. Jonathan, 205", detail: "Including 54 in 2022, the most in the league that year." },
+      { label: "4. Zachary, 201", detail: "61 in 2025 was the single-season record until Nicholas came along." },
       {
-        label: "5. Raymond, 191 · 6. Chris, 176 · 7. lanny, 128 · 8. Ethan, 123 (3 seasons)",
+        label: "5. Raymond, 191 · 6. Chris, 177 · 7. lanny, 128 · 8. Ethan, 123 (3 seasons)",
         detail:
-          "Daniel has 103 in three seasons, Nicholas 76 in one, Andrew 74 in five, Noah 55 in two, Varron 41, and Abiy 23.",
+          "Daniel has 103 in three seasons, Andrew 77 in five, Nicholas 76 in one, Noah 55 in two, Varron 41, and Abiy 23.",
       },
       {
         label: "Most in one season: Nicholas, 76 (2026)",
         detail:
-          "Zachary's 61 (2025) is 2nd. Nicholas's dropped players have scored over 2,400 points for other teams this season.",
+          "Zachary's 61 (2025) is 2nd. Nicholas's dropped players have scored over 2,800 points for other teams this season.",
       },
       {
         label: "Most trades: Isaiah, 12",
@@ -535,7 +535,7 @@ export const historyArticles: NewsArticle[] = [
     paragraphs: [
       "How we counted: for 2022 through 2025, each side gets the points its new players scored while on its roster, bench included, from the first week after the trade through Week 17. Vetoed trades don't count. Neither does the 2022 Isaiah–Jonathan Diontae Johnson-for-Dak Prescott deal: Diontae never showed up on Isaiah's roster, so there's nothing to score. lanny and Jonathan traded Jayden Daniels and Marvin Harrison Jr. for A.J. Brown and Khalil Shakir on Sep 15, 2024, then traded them right back the next day; only the second one stuck, so that's the one that counts.",
       "lanny's 2025 heist is the biggest fleece in league history by almost 300 points. He sent Lamar Jackson to Zachary for Drake Maye, Javonte Williams and Brock Bowers, and won it 620.89 to 149.28. Zachary is in four of the top eight, on the wrong end of three. Officer Zachary keeps getting robbed in broad daylight. Maybe file a report.",
-      "Across 24 trades from 2022 to 2025, Chris has the best net (+402.73 points, 5-1 in trades). What a generous, humble man, always willing to help a friend out of a good player. Zachary has the worst (−634.19, 3-6). Isaiah, the league's busiest trader, is −288.27 at 4-6, and lost two fleeces in the same September week of 2023. Not enough muscle to hold on to anything. No 2026 trade has cracked the list yet: Chris's 95-point win over Ray is the biggest so far, ahead of Ray's 88 over lanny, and those count players wherever they've been rostered, through Week 15.",
+      "Across 24 trades from 2022 to 2025, Chris has the best net (+402.73 points, 5-1 in trades). What a generous, humble man, always willing to help a friend out of a good player. Zachary has the worst (−634.19, 3-6). Isaiah, the league's busiest trader, is −288.27 at 4-6, and lost two fleeces in the same September week of 2023. Not enough muscle to hold on to anything. No 2026 trade has cracked the list yet: Ray's 109-point win over lanny is the biggest so far, just ahead of Chris's 104 over Ray, and those count players wherever they've been rostered, through Week 16.",
     ],
     list: [
       {

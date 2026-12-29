@@ -107,7 +107,7 @@ export const WAIVER_FLOPS: { id: string; manager: string; label: string }[] = [
     id: "raymond-audric-estime",
     manager: "Raymond",
     label:
-      "Raymond: Audric Estime for $24 after he was already eliminated. 24.12 points in two weeks, every one of them on the bench",
+      "Raymond: Audric Estime for $24 after he was already eliminated. 24.12 points in two weeks on the bench, then 24.20 in the game for 7th place",
   },
   {
     id: "jonathan-chiefs",
