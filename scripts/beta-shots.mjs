@@ -1207,8 +1207,58 @@ async function main() {
         // Back to no picture, so the other pictures look as before.
         await dialog.getByRole("button", { name: "Remove" }).click();
         await page.waitForTimeout(800);
-        await page.keyboard.press("Escape");
+        // NFL team colors: not in the page's download until "NFL teams" is tapped.
+        const teamsLoaded = () =>
+          page.evaluate(async () => {
+            const urls = performance
+              .getEntriesByType("resource")
+              .map((e) => e.name)
+              .filter((u) => /\.js(\?|$)/.test(u));
+            for (const u of urls) if ((await (await fetch(u)).text()).includes("Honolulu blue and silver")) return true;
+            return false;
+          });
+        check(!(await teamsLoaded()), "the NFL team colors aren't downloaded until asked for");
+        const saved = await page.evaluate(() => ({ ...localStorage }));
+        await dialog.getByRole("button", { name: "NFL teams" }).click();
+        const teams = dialog.getByRole("radiogroup", { name: "NFL team colors" });
+        await teams.waitFor({ timeout: 30_000 }).catch(() => {});
+        check((await teams.getByRole("radio").count()) === 32, "NFL teams opens with all 32 teams");
+        await teams.scrollIntoViewIfNeeded();
         await page.waitForTimeout(400);
+        await page.screenshot({ path: `${OUT}/teams-${tab.replace(":", "-")}-${device}.png` });
+        shots.push(`${OUT}/teams-${tab.replace(":", "-")}-${device}.png`);
+        const TEAM_SHOTS = [
+          ["Chiefs dark", "kc-dark"],
+          ["Packers light", "gb-light"],
+        ];
+        for (const [label, id] of TEAM_SHOTS) {
+          if (label.endsWith("light")) await dialog.getByRole("button", { name: "Light", exact: true }).click();
+          await teams.getByRole("radio", { name: label }).click();
+          await page.waitForTimeout(300);
+          await page.keyboard.press("Escape");
+          // A reload puts it back from the browser's copy, with no download.
+          await page.reload();
+          await page.waitForFunction((want) => document.documentElement.dataset.ffTeam === want, id, { timeout: 30_000 }).catch(() => {});
+          const on = await page.evaluate(() => document.documentElement.dataset.ffTeam);
+          check(on === id, `${label} is back after a reload (${on})`);
+          await page.waitForTimeout(1500);
+          await page.screenshot({ path: `${OUT}/team-${id}-${tab.replace(":", "-")}-${device}.png` });
+          shots.push(`${OUT}/team-${id}-${tab.replace(":", "-")}-${device}.png`);
+          if (label === TEAM_SHOTS.at(-1)[0]) break;
+          await page.getByRole("button", { name: `Account menu for ${AS}` }).click();
+          await page.getByRole("menuitem", { name: "Edit profile" }).click();
+          await dialog.waitFor({ timeout: 5000 });
+          await dialog.getByRole("button", { name: "NFL teams" }).click();
+          await teams.waitFor({ timeout: 30_000 });
+        }
+        // Back to the colors from before, for the pictures after this.
+        await page.evaluate((s) => {
+          localStorage.clear();
+          for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+        }, saved);
+        await page.reload();
+        await page.waitForLoadState("networkidle").catch(() => {});
+        await page.waitForTimeout(2500);
       }
       // My Team: the best projected lineup's preview, from "Best lineup" (or "Fix" when there are lineup problems).
       // (Not with --live: every game has started, so there's no lineup left to set.)
@@ -1308,6 +1358,20 @@ async function main() {
         shots.push(`${OUT}/compare-${device}.png`);
         await page.keyboard.press("Escape");
         await page.waitForTimeout(400);
+      }
+      // Suggestion Box: a suggestion typed in and the box clicked, so the text shows inside its outline.
+      if (tab === "site:suggestions" || tab === "suggestions") {
+        const box = page.locator("section#suggestions textarea:not([aria-hidden])").first();
+        await box.click();
+        await box.fill("Make the Toilet Bowl loser buy the whole league wings.\nAnd a second line, to see it wrap.");
+        await page.waitForTimeout(400);
+        await page
+          .locator("section#suggestions .MuiCard-root")
+          .first()
+          .screenshot({
+            path: `${OUT}/${tab.replace(":", "-")}-typed-${device}.png`,
+          });
+        shots.push(`${OUT}/${tab.replace(":", "-")}-typed-${device}.png`);
       }
       // Track Trades: every trade has "If this trade never happened", and its week list opens.
       if (tab === "site:tradetracker") {

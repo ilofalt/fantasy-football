@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useColorScheme } from "@mui/material/styles";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
@@ -13,9 +14,11 @@ import ListSubheader from "@mui/material/ListSubheader";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
 import CheckIcon from "@mui/icons-material/Check";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import { COLORWAYS, type Colorway } from "@/theme";
+import { restoreTeam, setTeam, type TeamPick, useTeam } from "@/lib/colorways/teamStore";
 
 /** "Match my phone": Daylight when the phone is light, Night game when it's dark. */
 const AUTO = "auto";
@@ -64,9 +67,19 @@ function useColorway() {
     setMounted(true);
   }, []);
 
-  const current = !mounted ? null : mode === "system" ? AUTO : mode === "dark" ? darkColorScheme : lightColorScheme;
+  const team = useTeam();
+  const current = !mounted
+    ? null
+    : team
+      ? team.id
+      : mode === "system"
+        ? AUTO
+        : mode === "dark"
+          ? darkColorScheme
+          : lightColorScheme;
 
   const pick = (id: string) => {
+    setTeam(null);
     if (id === AUTO) {
       setColorScheme({ light: "light", dark: "dark" });
       setMode("system");
@@ -78,20 +91,31 @@ function useColorway() {
     setMode(c.mode);
   };
 
-  return { current, pick };
+  /** An NFL team's colorway: its colors laid over Daylight or Night game. */
+  const pickTeam = (p: TeamPick) => {
+    setTeam(p);
+    setColorScheme(p.mode === "dark" ? { dark: "dark" } : { light: "light" });
+    setMode(p.mode);
+  };
+
+  return { current, team, pick, pickTeam };
 }
 
-/** The phone's status bar takes the picked colorway's color; "Match my phone" keeps the page's own. Always in the header. */
+/**
+ * Always in the header: puts back an NFL team colorway picked on an earlier visit, and gives the phone's
+ * status bar the picked colorway's color ("Match my phone" keeps the page's own).
+ */
 export function ColorwayStatusBar() {
-  const { current } = useColorway();
+  const { current, team } = useColorway();
+  useEffect(restoreTeam, []);
   useEffect(() => {
     if (!current) return;
-    const bar = COLORWAYS.find((c) => c.id === current)?.bar;
+    const bar = team?.bar ?? COLORWAYS.find((c) => c.id === current)?.bar;
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
       m.dataset.original ??= m.content;
       m.content = bar ?? m.dataset.original;
     });
-  }, [current]);
+  }, [current, team]);
   return null;
 }
 
@@ -110,9 +134,45 @@ const CHOICES: [string, string, string, React.ReactNode][] = [
   ...COLORWAYS.map((c): [string, string, string, React.ReactNode] => [c.id, c.name, c.blurb, swatchOf(c)]),
 ];
 
-/** The colorways as a list on a page (Edit profile): light and dark mode and the league's colorways. */
+/** Downloaded only when "NFL teams" is opened. */
+const TeamColorways = lazy(() => import("./TeamColorways"));
+
+/**
+ * The colorways as a list on a page (Edit profile): light and dark mode and the league's colorways, then
+ * a light and a dark one for every NFL team, behind a button so they're only downloaded when wanted.
+ */
 export function ColorwayOptions() {
-  const { current, pick } = useColorway();
+  const { current, team, pick, pickTeam } = useColorway();
+  const [teamsOpen, setTeamsOpen] = useState(false);
+  return (
+    <>
+      <LeagueColorways current={current} pick={pick} />
+      {team && !teamsOpen && (
+        <ListItemButton selected sx={{ borderRadius: 1, mt: 0.5 }} onClick={() => setTeamsOpen(true)}>
+          <ListItemText primary={team.name} secondary="NFL team colors" />
+          <CheckIcon fontSize="small" sx={{ ml: 2, color: "primary.main" }} />
+        </ListItemButton>
+      )}
+      {teamsOpen ? (
+        <Suspense
+          fallback={
+            <Typography variant="body2" color="textSecondary" sx={{ py: 2, px: 2 }}>
+              Loading the teams…
+            </Typography>
+          }
+        >
+          <TeamColorways current={team?.id ?? null} onPick={pickTeam} />
+        </Suspense>
+      ) : (
+        <Button variant="outlined" sx={{ mt: 1.5 }} onClick={() => setTeamsOpen(true)}>
+          NFL teams
+        </Button>
+      )}
+    </>
+  );
+}
+
+function LeagueColorways({ current, pick }: { current: string | null; pick: (id: string) => void }) {
   return (
     <List dense disablePadding aria-label="Colors" role="radiogroup">
       {CHOICES.map(([id, name, blurb, swatch], i) => {

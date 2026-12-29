@@ -33,6 +33,10 @@ export const leagueReleases: readonly Release[] = [
         title: "Edit profile",
         text: "Tap your picture at the top right and pick Edit profile. Upload a picture of yourself, which then shows next to your name all over the site, and turn notifications on or off or send a test. You can also pick light or dark mode or another colorway, reset your password with your current one, and log out. Those settings moved there from the menu and the Colors button.",
       },
+      {
+        title: "NFL team colors",
+        text: "Every NFL team now has a light and a dark colorway. In Edit profile, under Colors, tap NFL teams, pick Light or Dark, then your team.",
+      },
     ],
     changes: [
       {
@@ -45,7 +49,12 @@ export const leagueReleases: readonly Release[] = [
         only: "League site",
       },
     ],
-    fixes: [],
+    fixes: [
+      {
+        title: "Suggestion Box label",
+        text: "Typing in the Suggestion Box no longer pushes the “Your suggestion” label up into the box's border, where the line ran through it. The label now sits above the box.",
+      },
+    ],
   },
   {
     version: "1.2.6",
@@ -245,6 +254,10 @@ export const secondReleases: readonly Release[] = [
         title: "Edit profile",
         text: "Tap your picture at the top right and pick Edit profile. Upload a picture of yourself, which then shows next to your name all over the site, and turn notifications on or off or send a test. You can also pick light or dark mode or another colorway, reset your password with your current one, and log out. Those settings moved there from the menu and the Colors button.",
       },
+      {
+        title: "NFL team colors",
+        text: "Every NFL team now has a light and a dark colorway. In Edit profile, under Colors, tap NFL teams, pick Light or Dark, then your team.",
+      },
     ],
     changes: [
       {
@@ -252,7 +265,12 @@ export const secondReleases: readonly Release[] = [
         text: "The switch for the site's sounds is gone from the menu. The soundbites for touchdowns, wins, trades and the rest always play while the site is open.",
       },
     ],
-    fixes: [],
+    fixes: [
+      {
+        title: "Suggestion Box label",
+        text: "Typing in the Suggestion Box no longer pushes the “Your suggestion” label up into the box's border, where the line ran through it. The label now sits above the box.",
+      },
+    ],
   },
   {
     version: "1.2.4",

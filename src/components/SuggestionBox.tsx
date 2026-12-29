@@ -101,19 +101,32 @@ export default function SuggestionBox() {
       <Stack spacing={2.5}>
         <Card variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
           <Stack spacing={2}>
-            <TextField
-              label="Your suggestion"
-              multiline
-              minRows={4}
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                setStatus(null);
-              }}
-              slotProps={{ htmlInput: { maxLength: MAX_SUGGESTION_LENGTH } }}
-              helperText={`${text.length}/${MAX_SUGGESTION_LENGTH}`}
-              fullWidth
-            />
+            {/* The label sits above the box rather than floating into its outline: on some phones the
+                gap left in the outline came out narrower than the label, and the line ran through it. */}
+            <Box>
+              <Typography
+                component="label"
+                htmlFor="suggestion-text"
+                variant="body2"
+                sx={{ display: "block", fontWeight: 600, mb: 0.75 }}
+              >
+                Your suggestion
+              </Typography>
+              <TextField
+                id="suggestion-text"
+                placeholder="Rule change, site idea, complaint…"
+                multiline
+                minRows={4}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setStatus(null);
+                }}
+                slotProps={{ htmlInput: { maxLength: MAX_SUGGESTION_LENGTH } }}
+                helperText={`${text.length}/${MAX_SUGGESTION_LENGTH}`}
+                fullWidth
+              />
+            </Box>
             {status && <Alert severity={status.ok ? "success" : "error"}>{status.message}</Alert>}
             <Box>
               <Button variant="contained" disabled={!trimmed || busy} onClick={submit}>

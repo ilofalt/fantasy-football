@@ -83,6 +83,29 @@ describe("Edit profile", () => {
     expect(dialog.getByRole("radio", { name: /Turf/ })).toHaveAttribute("aria-checked", "true");
   });
 
+  it("downloads the NFL teams only when asked, and lays a team's colors over the page", async () => {
+    mockApi();
+    renderMenu();
+    let dialog = await openProfile();
+    expect(dialog.queryByRole("radiogroup", { name: "NFL team colors" })).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "NFL teams" }));
+    const teams = within(await dialog.findByRole("radiogroup", { name: "NFL team colors" }));
+    expect(teams.getAllByRole("radio")).toHaveLength(32);
+    fireEvent.click(teams.getByRole("radio", { name: "Chiefs dark" }));
+    await waitFor(() => expect(document.documentElement.dataset.ffTeam).toBe("kc-dark"));
+    expect(document.getElementById("ff-team-colors")?.textContent).toContain('html[data-ff-team="kc-dark"]');
+    expect(localStorage.getItem("mui-mode")).toBe("dark");
+    expect(teams.getByRole("radio", { name: "Chiefs dark" })).toHaveAttribute("aria-checked", "true");
+
+    // Back to one of the league's: the team's colors come off.
+    fireEvent.click(dialog.getByRole("radio", { name: /^Daylight/ }));
+    await waitFor(() => expect(document.documentElement.dataset.ffTeam).toBeUndefined());
+    expect(document.getElementById("ff-team-colors")).toBeNull();
+    expect(localStorage.getItem("ff-team-colorway")).toBeNull();
+    dialog = within(screen.getByRole("dialog", { name: "Edit profile" }));
+    expect(dialog.getByRole("radio", { name: /^Daylight/ })).toHaveAttribute("aria-checked", "true");
+  });
+
   it("changes the password with the current one", async () => {
     const calls = mockApi();
     renderMenu();
