@@ -38,8 +38,10 @@ import type { BetaTrade } from "@/lib/beta/types";
 import { seasonOf } from "@/lib/season/config";
 import {
   describeTarget,
+  EVERYONE,
   MAX_CHAT_TEXT,
   mentionParts,
+  namesFor,
   REACTIONS,
   reactionLine,
   reactionOf,
@@ -544,7 +546,7 @@ function Message({
               mt: m.target ? 0.5 : 0,
             }}
           >
-            <WithMentions text={m.text} me={me} />
+            <WithMentions text={m.text} from={m.manager} me={me} />
           </Typography>
         )}
         {sending && (
@@ -674,22 +676,23 @@ const GROUP_MS = 5 * 60_000;
 
 const MANAGERS = Object.values(MANAGERS_BY_TEAM);
 
-/** A message's text with each @-named manager picked out, and you in the league's accent color. */
-function WithMentions({ text, me }: { text: string; me: string | null }) {
+/** A message's text with each @-named manager picked out, and you (or everyone) in the league's accent color. */
+function WithMentions({ text, from, me }: { text: string; from: string; me: string | null }) {
   if (!text.includes("@")) return <>{text}</>;
   return (
     <>
-      {mentionParts(text, MANAGERS).map((part, i) => {
+      {mentionParts(text, namesFor(from, MANAGERS)).map((part, i) => {
         if (typeof part === "string") return <Fragment key={i}>{part}</Fragment>;
         const { who } = part;
+        const you = who === me || who === EVERYONE;
         return (
           <Box
             key={i}
             component="span"
             sx={{
               fontWeight: 700,
-              color: who === me ? "secondary.main" : "primary.main",
-              ...(who === me ? { bgcolor: "action.selected", borderRadius: 1, px: 0.25 } : {}),
+              color: you ? "secondary.main" : "primary.main",
+              ...(you ? { bgcolor: "action.selected", borderRadius: 1, px: 0.25 } : {}),
             }}
           >
             @{who}
@@ -810,7 +813,9 @@ export default function BetaChat() {
   const suggestions =
     typing === undefined
       ? []
-      : MANAGERS.filter((m) => m !== me && m.toLowerCase().startsWith(typing.toLowerCase())).slice(0, 6);
+      : namesFor(me, MANAGERS)
+          .filter((m) => m !== me && m.toLowerCase().startsWith(typing.toLowerCase()))
+          .slice(0, 6);
   function mention(name: string) {
     setText((t) => t.replace(/@[A-Za-z]*$/, `@${name} `));
     input.current?.focus();

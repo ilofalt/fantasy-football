@@ -26,9 +26,14 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
-    version: "1.2.4",
+    version: "1.3.0",
     date: "2026-12-28",
-    features: [],
+    features: [
+      {
+        title: "Messages to the whole league",
+        text: "The commissioner can now put @everyone in a League Chat message, and it notifies every manager who has notifications on. It only works for the commissioner.",
+      },
+    ],
     changes: [],
     fixes: [
       {
@@ -175,9 +180,14 @@ export const leagueReleases: readonly Release[] = [
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
   {
-    version: "1.2.4",
+    version: "1.3.0",
     date: "2026-12-28",
-    features: [],
+    features: [
+      {
+        title: "Messages to the whole league",
+        text: "The commissioner can now put @everyone in a League Chat message, and it notifies every manager who has notifications on. It only works for the commissioner.",
+      },
+    ],
     changes: [],
     fixes: [
       {

@@ -5,6 +5,7 @@
  * missed one can tell), a message keeps the id the page gave it, and anyone @-named, or whose lineup, move
  * or trade gets a reaction, gets a notification.
  */
+import { MANAGERS_BY_TEAM } from "../../../src/content/managers";
 import seed from "../../../public/beta/seed.json";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
 import {
@@ -170,5 +171,30 @@ describe("notifications", () => {
     expect(
       ownersOf(null, { kind: "recap", key: "recap:3:Ethan", label: "Ethan's Week 3 recap", manager: "Ethan" }),
     ).toEqual(["Ethan"]);
+  });
+});
+
+describe("@everyone", () => {
+  const by = (manager: string, text: string) => chatNotes({ id: "abc", at: 1, manager, text }, null);
+
+  it("from the commissioner, reaches every other manager once", () => {
+    const notes = by("Isaiah", "@everyone reopen the app, @Daniel too");
+    expect(notes.map((n) => n.to).sort()).toEqual(
+      Object.values(MANAGERS_BY_TEAM)
+        .filter((m) => m !== "Isaiah")
+        .sort(),
+    );
+    expect(notes[0]).toMatchObject({
+      title: "📣 Isaiah to the whole league",
+      body: "@everyone reopen the app, @Daniel too",
+      url: "/#chat",
+    });
+  });
+
+  it("from anyone else, is just words", () => {
+    expect(by("Daniel", "@everyone trade me")).toEqual([]);
+    expect(by("Daniel", "@Everyone and @Chris").map((n) => [n.to, n.title])).toEqual([
+      ["Chris", "Daniel mentioned you"],
+    ]);
   });
 });

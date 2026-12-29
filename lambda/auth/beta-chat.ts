@@ -3,9 +3,11 @@ import {
   ARCHIVE_BATCH,
   CHAT_ID,
   describeTarget,
+  EVERYONE,
   MAX_CHAT,
   MAX_CHAT_TEXT,
   mentionsIn,
+  namesFor,
   ownersOf,
   reactionOf,
   toggleReaction,
@@ -87,7 +89,10 @@ async function save(
 
 const MANAGERS = Object.values(MANAGERS_BY_TEAM);
 
-/** Who hears about a new message: anyone it @-names, and whoever's lineup, move or trade it reacts to. */
+/**
+ * Who hears about a new message: anyone it @-names, and whoever's lineup, move or trade it reacts to. The
+ * commissioner's "@everyone" is everyone; who wrote it comes from his login, so nobody else can send one.
+ */
 export function chatNotes(message: ChatMessage, state: BetaState | null, site?: "ss"): Note[] {
   const url = site === "ss" ? "/ss.html#chat" : "/#chat";
   const from = message.manager;
@@ -107,10 +112,18 @@ export function chatNotes(message: ChatMessage, state: BetaState | null, site?: 
         sound: "chat",
       });
     }
-  for (const to of mentionsIn(message.text, MANAGERS)) {
+  const named = mentionsIn(message.text, namesFor(from, MANAGERS));
+  const all = named.includes(EVERYONE);
+  for (const to of all ? MANAGERS : named) {
     if (told.has(to)) continue;
     told.add(to);
-    notes.push({ to, title: `${from} mentioned you`, body: text, url, sound: "mention" });
+    notes.push({
+      to,
+      title: all ? `📣 ${from} to the whole league` : `${from} mentioned you`,
+      body: text,
+      url,
+      sound: "mention",
+    });
   }
   return notes;
 }

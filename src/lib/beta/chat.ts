@@ -7,6 +7,7 @@
 // itself from the league state (and looks a story up in the news feed), so nobody can post a reaction to a move or
 // a story that didn't happen.
 
+import { COMMISSIONER } from "@/content/managers";
 import { partiesOf } from "./engine";
 import { weekName } from "./rules";
 import { STARTER_SLOTS, type BetaState, type BetaTrade, type LogEntry } from "./types";
@@ -208,6 +209,12 @@ export function mentionParts(text: string, managers: readonly string[]): (string
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
+
+/** "@everyone" reaches the whole league, from the commissioner only: from anyone else it's just words. */
+export const EVERYONE = "everyone";
+/** The names an @ works on in a message by `from`. */
+export const namesFor = (from: string | null, managers: readonly string[]): readonly string[] =>
+  from === COMMISSIONER ? [EVERYONE, ...managers] : managers;
 
 /** The managers a message names with an @, each once. */
 export const mentionsIn = (text: string, managers: readonly string[]): string[] => [
