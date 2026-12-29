@@ -483,6 +483,7 @@ function Message({
   const sending = !!m.pending;
   return (
     <Stack
+      id={`msg-${m.id}`}
       direction="row"
       spacing={1.25}
       sx={{

@@ -30,8 +30,8 @@ export const leagueReleases: readonly Release[] = [
     date: "2026-12-28",
     features: [
       {
-        title: "Messages to the whole league",
-        text: "The commissioner can now put @everyone in a League Chat message, and it notifies every manager who has notifications on. It only works for the commissioner.",
+        title: "Commissioner announcements",
+        text: "The commissioner can now message the whole league. An announcement shows at the top of every page until you close it, stays in the bell and League Chat, and sends a push notification if you have them on.",
       },
     ],
     changes: [],
@@ -184,8 +184,8 @@ export const secondReleases: readonly Release[] = [
     date: "2026-12-28",
     features: [
       {
-        title: "Messages to the whole league",
-        text: "The commissioner can now put @everyone in a League Chat message, and it notifies every manager who has notifications on. It only works for the commissioner.",
+        title: "Commissioner announcements",
+        text: "The commissioner can now message the whole league. An announcement shows at the top of every page until you close it, stays in the bell and League Chat, and sends a push notification if you have them on.",
       },
     ],
     changes: [],

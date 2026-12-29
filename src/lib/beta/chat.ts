@@ -222,6 +222,16 @@ export const mentionsIn = (text: string, managers: readonly string[]): string[] 
 ];
 
 /**
+ * An announcement: the commissioner's message to @everyone. Besides the chat, it's a push notification, a banner
+ * on every page until it's closed (Announcements.tsx), and an item in the bell that counts until then.
+ */
+export const isAnnouncement = (m: ChatMessage) =>
+  m.manager === COMMISSIONER && !m.pending && mentionsIn(m.text, [EVERYONE]).length > 0;
+
+/** What it says, without the "@everyone" it starts with. */
+export const announcementText = (m: ChatMessage) => m.text.replace(/^\s*@everyone\b[\s,:;.!-]*/i, "").trim() || m.text;
+
+/**
  * Whose a reaction is about, so they hear about it: the manager whose lineup, move or recap it is, or
  * everyone in the trade. Nobody for a news story.
  */

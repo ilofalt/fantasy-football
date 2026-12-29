@@ -203,3 +203,23 @@ describe("the rest of the bell", () => {
     expect(unreadOf(read, 0)).toBe(0);
   });
 });
+
+describe("announcements", () => {
+  const post = (id: string, manager: string, text: string) => ({ id, at: NOW - 1000, manager, text });
+  const messages = [
+    post("a", "Isaiah", "@everyone Reopen the app"),
+    post("b", "Chris", "@everyone lol"),
+    post("c", "Isaiah", "Hi"),
+  ];
+  const bell = (me: string, read: string[]) => inboxFor(me, { chat: { messages, read }, now: NOW });
+
+  it("are the commissioner's only, and count until they're read, not when the bell's opened", () => {
+    expect(bell("Chris", [])).toMatchObject([
+      { tab: "chat", item: "msg-a", text: "Isaiah to the whole league", lines: [{ text: "Reopen the app" }] },
+    ]);
+    expect(unreadOf(bell("Chris", []), NOW)).toBe(1);
+    expect(unreadOf(bell("Chris", ["a"]), 0)).toBe(0);
+    expect(bell("Chris", ["a"])).toHaveLength(1);
+    expect(bell("Isaiah", [])).toEqual([]);
+  });
+});

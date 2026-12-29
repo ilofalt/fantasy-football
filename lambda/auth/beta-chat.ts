@@ -2,12 +2,12 @@ import { randomBytes } from "node:crypto";
 import {
   ARCHIVE_BATCH,
   CHAT_ID,
+  announcementText,
   describeTarget,
-  EVERYONE,
   MAX_CHAT,
   MAX_CHAT_TEXT,
+  isAnnouncement,
   mentionsIn,
-  namesFor,
   ownersOf,
   reactionOf,
   toggleReaction,
@@ -98,7 +98,8 @@ export function chatNotes(message: ChatMessage, state: BetaState | null, site?: 
   const from = message.manager;
   const told = new Set([from]);
   const notes: Note[] = [];
-  const text = message.text.length > 160 ? `${message.text.slice(0, 160).replace(/\s+\S*$/, "")}…` : message.text;
+  const clip = (t: string) => (t.length > 160 ? `${t.slice(0, 160).replace(/\s+\S*$/, "")}…` : t);
+  const text = clip(message.text);
   const reaction = reactionOf(message.reaction);
   if (reaction && message.target)
     for (const to of ownersOf(state, message.target)) {
@@ -112,18 +113,21 @@ export function chatNotes(message: ChatMessage, state: BetaState | null, site?: 
         sound: "chat",
       });
     }
-  const named = mentionsIn(message.text, namesFor(from, MANAGERS));
-  const all = named.includes(EVERYONE);
-  for (const to of all ? MANAGERS : named) {
+  const all = isAnnouncement(message);
+  for (const to of all ? MANAGERS : mentionsIn(message.text, MANAGERS)) {
     if (told.has(to)) continue;
     told.add(to);
-    notes.push({
-      to,
-      title: all ? `📣 ${from} to the whole league` : `${from} mentioned you`,
-      body: text,
-      url,
-      sound: "mention",
-    });
+    notes.push(
+      all
+        ? {
+            to,
+            title: `📣 ${from} to the whole league`,
+            body: clip(announcementText(message)),
+            url: `${url}/msg-${message.id}`,
+            sound: "mention",
+          }
+        : { to, title: `${from} mentioned you`, body: text, url, sound: "mention" },
+    );
   }
   return notes;
 }

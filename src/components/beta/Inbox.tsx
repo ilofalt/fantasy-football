@@ -14,6 +14,7 @@ import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
+import CampaignOutlinedIcon from "@mui/icons-material/CampaignOutlined";
 import TuneIcon from "@mui/icons-material/Tune";
 import CasinoOutlinedIcon from "@mui/icons-material/CasinoOutlined";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -25,6 +26,7 @@ import type { ActionEntry } from "@/lib/beta/actions";
 import { loadChanges } from "@/lib/beta/client";
 import { inboxFor, INBOX_DAYS, isNew, unreadOf, type InboxItem } from "@/lib/inbox";
 import { useBeta } from "./BetaContext";
+import { useAnnouncementsRead } from "./Announcements";
 import { useOpenMatchup } from "./Matchups";
 import { useReleases } from "./ReleaseNotes";
 import { when } from "./TradeSummary";
@@ -40,6 +42,7 @@ const ICONS = {
   correction: TuneIcon,
   commish: AdminPanelSettingsOutlinedIcon,
   release: NewReleasesOutlinedIcon,
+  announcement: CampaignOutlinedIcon,
 };
 /** A waiver run's claims: won, lost to a better bid, or failed (and why). */
 const OUTCOME = {
@@ -51,7 +54,8 @@ const OUTCOME = {
 const NO_OUTCOME = { Icon: null, color: "", label: "" };
 
 export function useInbox() {
-  const { me, state, league, second, commissioner } = useBeta();
+  const { me, state, league, second, commissioner, chat } = useBeta();
+  const { read } = useAnnouncementsRead();
   // Kept up to date as they change (src/lib/bets/store.ts).
   const { bets } = useBets(!!me);
   const { all, missed, prefix } = useReleases();
@@ -79,10 +83,11 @@ export function useInbox() {
             bets,
             changes: looks ? changes : null,
             releases: { all, missed, prefix },
+            chat: { messages: chat, read },
             now,
           })
         : [],
-    [me, state, league, bets, looks, changes, all, missed, prefix, now],
+    [me, state, league, bets, looks, changes, all, missed, prefix, chat, read, now],
   );
   const markSeen = useCallback(() => {
     const t = Date.now();
@@ -109,11 +114,13 @@ export default function Inbox() {
   const { items, unread, seenAt, markSeen } = useInbox();
   const openMatchup = useOpenMatchup();
   const { open: openReleases } = useReleases();
+  const { markRead } = useAnnouncementsRead();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   /** Opens what an item is about: the releases you missed, your matchup that week, or its spot on a page. */
   const goTo = (i: InboxItem) => {
     setAnchor(null);
     if (i.missed) return openReleases();
+    if (i.message) markRead(i.message);
     const game = i.week && state?.matchups[String(i.week)]?.find(([a, b]) => a === me || b === me);
     if (game && me) return openMatchup(i.week!, me, game[0] === me ? game[1] : game[0]);
     const hash = `#${i.tab}${i.item ? `/${i.item}` : ""}`;

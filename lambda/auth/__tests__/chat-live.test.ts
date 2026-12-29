@@ -186,8 +186,8 @@ describe("@everyone", () => {
     );
     expect(notes[0]).toMatchObject({
       title: "📣 Isaiah to the whole league",
-      body: "@everyone reopen the app, @Daniel too",
-      url: "/#chat",
+      body: "reopen the app, @Daniel too",
+      url: "/#chat/msg-abc",
     });
   });
 

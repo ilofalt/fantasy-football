@@ -2,27 +2,30 @@ import { partiesOf, threadOf, waitingOn } from "./beta/engine";
 import type { BetaState, BetaTrade, ClaimResult, Notice, WaiverRun } from "./beta/types";
 import type { Release } from "@/content/releaseNotes";
 import type { ActionEntry } from "./beta/actions";
+import { announcementText, isAnnouncement, type ChatMessage } from "./beta/chat";
 import { sidesOf } from "./bets/kinds";
 import { isPush, responderOf, type Bet } from "./bets/types";
 
 // The inbox: everything that's happened to you in one list, under the bell in the header: trades (offers
 // waiting on you, answers, messages in their threads), waiver results, stat corrections, what the commissioner
-// changed, side bets and release notes. Items waiting on you always count; the rest count until you open it.
+// changed or announced, side bets and release notes. Items waiting on you always count; the rest count until you open it.
 // Read ones stay for INBOX_DAYS, and every one opens what it's about.
 
 export interface InboxItem {
   key: string;
   at: number;
-  kind: "trade" | "waiver" | "bet" | "correction" | "commish" | "release";
+  kind: "trade" | "waiver" | "bet" | "correction" | "commish" | "release" | "announcement";
   text: string;
   /** Waiting on you to answer (counts until it's answered, not just until the inbox is opened). */
   action?: boolean;
   /** The page it opens. */
-  tab: "trades" | "waivers" | "activity" | "sportsbook" | "team" | "matchups" | "actions" | "releases";
+  tab: "trades" | "waivers" | "activity" | "sportsbook" | "team" | "matchups" | "actions" | "releases" | "chat";
   /** The one thing on that page, as in "#<tab>/<item>". */
   item?: string;
   /** Opens your matchup that week. */
   week?: number;
+  /** An announcement's message: opening it counts as reading it. */
+  message?: string;
   /** The releases you missed: opens them to click through. */
   missed?: true;
   /** Whether it counts as new, when that isn't about when you last opened the bell (something you did yourself never is). */
@@ -307,7 +310,25 @@ function releaseItems(releases: readonly Release[], missed: readonly Release[], 
   return out;
 }
 
+/** The commissioner's announcements (@everyone in the chat): each counts until it's read or its banner is closed. */
+const announcementItems = (chat: readonly ChatMessage[], read: readonly string[], me: string): InboxItem[] =>
+  chat
+    .filter((m) => isAnnouncement(m) && m.manager !== me)
+    .map((m) => ({
+      key: `announcement:${m.id}`,
+      at: m.at,
+      kind: "announcement",
+      tab: "chat",
+      item: `msg-${m.id}`,
+      message: m.id,
+      unread: !read.includes(m.id),
+      text: `${m.manager} to the whole league`,
+      lines: [{ text: announcementText(m) }],
+    }));
+
 export interface InboxSources {
+  /** The chat, and the announcements in it he's read. */
+  chat?: { messages: readonly ChatMessage[]; read: readonly string[] };
   state?: BetaState | null;
   bets?: Bet[] | null;
   /** The commissioner's changes to you, from the action log. */
@@ -317,10 +338,11 @@ export interface InboxSources {
 }
 
 /** Your inbox, newest first: the last INBOX_DAYS days, with anything still waiting on you on top. */
-export function inboxFor(me: string, { state, bets, changes, releases, now }: InboxSources): InboxItem[] {
+export function inboxFor(me: string, { state, bets, changes, releases, chat, now }: InboxSources): InboxItem[] {
   const items = [
     ...(state ? [...tradeItems(state, me), ...waiverItems(state, me), ...correctionItems(state, me)] : []),
     ...(changes ? commishItems(changes) : []),
+    ...(chat ? announcementItems(chat.messages, chat.read, me) : []),
     ...(bets ? betItems(bets, me) : []),
     ...(releases ? releaseItems(releases.all, releases.missed, releases.prefix, now) : []),
   ];

@@ -30,6 +30,7 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined
 import AccountMenu from "@/components/AccountMenu";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import ActionLog from "./ActionLog";
+import Announcements from "./Announcements";
 import RecapReactions from "./RecapReactions";
 import ReleaseNotesProvider, { ReleaseNotesPage, ReleaseNotesPopUp } from "./ReleaseNotes";
 import { useKeyboard } from "./useKeyboard";
@@ -840,6 +841,7 @@ function Body({ header }: { header?: ReactNode }) {
                   </Typography>
                 )}
                 {busy && <LinearProgress sx={{ mb: 1 }} />}
+                <Announcements />
                 <Notices notices={state?.notices} me={me} />
                 {error && (
                   <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
