@@ -41,8 +41,12 @@ export interface RosterTeam {
   players: RosterPlayer[];
 }
 
-/** Which postseason bracket a game or bye belongs to. */
-export type Bracket = "playoffs" | "toiletbowl";
+/**
+ * Which postseason bracket a game or bye belongs to. "fun": two teams that already have their places,
+ * matched up so they still have a game; it counts for nothing (no record, no bracket), only its points do,
+ * toward the Most Points Race, like every team's.
+ */
+export type Bracket = "playoffs" | "toiletbowl" | "fun";
 
 export interface RosterMatchup {
   /** Stable id for deep links, e.g. "isaiah-vs-jonathan". */

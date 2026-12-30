@@ -20,7 +20,8 @@ export interface RosterEntry extends BetaPlayer {
   slot: string;
 }
 
-export type Bracket = "playoffs" | "toiletbowl";
+/** "fun": a postseason game between two teams that already have their places; it counts for nothing. */
+export type Bracket = "playoffs" | "toiletbowl" | "fun";
 /** Two managers, the postseason bracket, and for a placement game the place the winner takes. */
 export type Game = [string, string, Bracket?, number?];
 

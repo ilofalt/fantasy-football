@@ -1023,9 +1023,12 @@ function PlayerCell({
 // --- The Matchups tab: one week's games ------------------------------------------------
 
 /** `landing`: this is the page the site opened on, not one the manager went to. */
-/** Where a game goes in the week's list: playoff games, Toilet Bowl games, then the rest (yours first in each). */
+/**
+ * Where a game goes in the week's list: playoff games, Toilet Bowl games, then the rest, and games just for
+ * fun last (yours first in each).
+ */
 const gameRank = (g: ScheduleGame, me: string | null | undefined) =>
-  (g.place ? 2 : g.bracket === "playoffs" ? 0 : g.bracket === "toiletbowl" ? 1 : 2) * 2 +
+  (g.bracket === "fun" ? 3 : g.place ? 2 : g.bracket === "playoffs" ? 0 : g.bracket === "toiletbowl" ? 1 : 2) * 2 +
   (g.sides.some((s) => s.manager === me) ? 0 : 1);
 
 /** Your own game has opened by itself this visit (BetaMatchups): it doesn't again until the app is reopened. */
@@ -1120,7 +1123,9 @@ export function BetaMatchups({ landing = false }: { landing?: boolean }) {
             ? `Win and you're through. So are the ${losersThrough(state)} losers with the most points; the rest are out, and their teams go to waivers. `
             : "Lose and your whole team goes to waivers. "
           : sw.kind === "postseason"
-            ? "Playoffs and Toilet Bowl. "
+            ? sw.games.some((g) => g.bracket === "fun")
+              ? "Playoffs and Toilet Bowl, and games just for fun that don't count for records or the brackets. "
+              : "Playoffs and Toilet Bowl. "
             : "Regular season. "}
         {sw.games[0]?.source === "yahoo"
           ? league

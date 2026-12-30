@@ -10,9 +10,9 @@ import type { BetaState, Bracket, Game } from "./types";
 
 const slotSeed = (s: Slot) => ("seed" in s ? s.seed : Infinity);
 
-/** "Playoffs", "Toilet Bowl", or for a placement game its name, e.g. "3rd place game". */
+/** "Playoffs", "Toilet Bowl", "Just for fun", or for a placement game its name, e.g. "3rd place game". */
 export const gameLabel = (bracket: Bracket, place?: number) =>
-  place ? placeLabel(place) : bracket === "playoffs" ? "Playoffs" : "Toilet Bowl";
+  place ? placeLabel(place) : bracket === "playoffs" ? "Playoffs" : bracket === "fun" ? "Just for fun" : "Toilet Bowl";
 
 /**
  * One bracket as the beta has it. `done` is the scores of teams whose game this week is over (nobody left

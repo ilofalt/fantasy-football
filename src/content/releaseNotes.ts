@@ -26,6 +26,19 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.6",
+    date: "2026-12-30",
+    features: [
+      {
+        title: "Games just for fun",
+        text: "Jonathan, lanny, Isaiah and Raymond already have their final places, so instead of sitting out Week 17 they were drawn at random into two games: Isaiah vs Jonathan and Raymond vs lanny. They're in Matchups marked \"Just for fun\", with live scores, touchdown alerts and everything else a game gets, but they don't count for records or the brackets.",
+        only: "League site",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.3.5",
     date: "2026-12-30",
     features: [

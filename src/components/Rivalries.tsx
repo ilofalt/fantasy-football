@@ -351,7 +351,10 @@ export default function Rivalries() {
     (currentMatchups.status !== "final"
       ? {
           week: currentMatchups.week,
-          games: currentMatchups.matchups.map((m) => [m.teams[0].manager, m.teams[1].manager] as [string, string]),
+          // A game just for fun isn't part of the rivalry.
+          games: currentMatchups.matchups
+            .filter((m) => m.bracket !== "fun")
+            .map((m) => [m.teams[0].manager, m.teams[1].manager] as [string, string]),
         }
       : undefined);
 
