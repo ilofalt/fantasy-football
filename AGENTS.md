@@ -18,9 +18,8 @@ These rules are for every session, on any computer. The notes are in `src/conten
 
 **Number:** major.minor.fix, always all three. Fetch `origin/main` first, since another session may have released since, then go up from the newest release on that list:
 
-- **Anything under New features:** add 1 to the minor and set the third number to 0 (1.0.4 is followed by 1.1.0, and 1.9.0 by 1.10.0, not 2.0.0).
-- **Only minor changes and bug fixes:** add 1 to the third number (1.2.0 is followed by 1.2.1). They never raise the minor, however many there are.
-- **Major:** only when Isaiah says so.
+- **Every release, new features included:** add 1 to the third number (1.3.0 is followed by 1.3.1, then 1.3.2).
+- **Minor or major:** only when Isaiah says so. The third number then goes back to 0 (1.3.4 is followed by 1.4.0, and 1.9.2 by 1.10.0, not 2.0.0).
 
 **Entry:** a new release at the TOP of its list, with today's date (Mountain time). Never add to or renumber one that's already on `main`: whoever closed it wouldn't see the change. Fix a mistake in the wording freely.
 

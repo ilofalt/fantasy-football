@@ -39,11 +39,16 @@ it.each([
 it.each([
   ["league", leagueReleases],
   ["Second Season", secondReleases],
-])("the %s list only goes past the third number for a new feature", (_, list) => {
-  // Numbered when a minor change raised the minor too.
-  const before = new Set(["1.1.0"]);
-  for (const r of list)
-    if (before.has(r.version)) continue;
-    else if (r.features.length) expect(r.version).toMatch(/\.0$/);
-    else expect(r.version).not.toMatch(/\.0$/);
+])("the %s list goes up one at a time: the third number, or a new minor or major from 0", (_, list) => {
+  // Every release adds 1 to the third number, new features included. The minor and the major go up only when
+  // Isaiah says so, and the third number starts again at 0 (AGENTS.md, "Versions and release notes").
+  for (let i = 0; i + 1 < list.length; i++) {
+    const [major, minor, fix] = list[i].version.split(".").map(Number);
+    const [oldMajor, oldMinor, oldFix] = list[i + 1].version.split(".").map(Number);
+    if (major === oldMajor && minor === oldMinor)
+      expect(`${list[i].version} after ${list[i + 1].version}`).toBe(
+        `${major}.${minor}.${oldFix + 1} after ${list[i + 1].version}`,
+      );
+    else expect(fix).toBe(0);
+  }
 });
