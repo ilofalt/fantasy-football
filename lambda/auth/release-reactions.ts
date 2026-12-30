@@ -1,5 +1,6 @@
 import { reactionOf } from "../../src/lib/beta/chat";
 import { byNote, isNote, togglePick, type ReleaseSite } from "../../src/lib/releaseReactions";
+import { postReleaseReaction } from "./beta-chat";
 import type { AuthResult, AuthStore } from "./core";
 
 // Reactions to release notes (src/lib/releaseReactions.ts). The league site and the beta share one set (/api/beta);
@@ -26,5 +27,11 @@ export async function reactRelease(
   const all = await store.getReleaseReactions(site);
   const mine = togglePick(all[manager] ?? {}, body.note, r.id);
   await store.putReleaseReactions(site, manager, mine);
+  // Every reaction shows in the League Chat too. The reaction itself is saved either way.
+  try {
+    await postReleaseReaction(store, manager, body.note, mine[body.note] ?? null);
+  } catch (e) {
+    console.error("release reaction to chat", e);
+  }
   return { status: 200, body: { reactions: byNote({ ...all, [manager]: mine }) } };
 }

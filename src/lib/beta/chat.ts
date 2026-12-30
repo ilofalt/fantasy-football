@@ -8,6 +8,7 @@
 // a story that didn't happen.
 
 import { COMMISSIONER } from "@/content/managers";
+import { leagueReleases, secondReleases } from "@/content/releaseNotes";
 import { partiesOf } from "./engine";
 import { weekName } from "./rules";
 import { STARTER_SLOTS, type BetaState, type BetaTrade, type LogEntry } from "./types";
@@ -52,6 +53,11 @@ export type ChatTargetInput =
    * from the season's games, so a reaction can't claim a record that isn't real.
    */
   | { kind: "swap"; manager: string; schedule: string; record?: string }
+  /**
+   * A note in the Release Notes ("1.3.1/Schedule Swap"). Reacting there saves the reaction under the note and posts
+   * it here (lambda/auth/release-reactions.ts), one message per manager and note.
+   */
+  | { kind: "release"; note: string }
   /** A story in a player's news, by his ESPN id. The server posts its own copy of the story and his name. */
   | { kind: "news"; espn: string; name: string; story: NewsStory }
   /**
@@ -363,6 +369,15 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
           ? `${manager} going ${record} with ${schedule}'s schedule`
           : `${manager}'s record with ${schedule}'s schedule`;
     return { kind: "swap", key: `swap:${manager}:${schedule}`, label, manager, schedule };
+  }
+  if (t.kind === "release") {
+    const note = clean(t.note, 200);
+    const releases = state.ss ? secondReleases : leagueReleases;
+    for (const r of releases)
+      for (const n of [...r.features, ...r.changes, ...r.fixes])
+        if (`${r.version}/${n.title}` === note)
+          return { kind: "release", key: `release:${note}`, label: `the ${n.title} release note` };
+    return null;
   }
   if (t.kind === "news") {
     const espn = clean(t.espn, 10);

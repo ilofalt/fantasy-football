@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.2",
+    date: "2026-12-30",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Release note reactions in the chat",
+        text: "Reacting to a note here now posts it in the League Chat too, like every other reaction (“Isaiah loves the Schedule Swap release note”). Changing your reaction updates it there, and taking it back removes it.",
+      },
+    ],
+  },
+  {
     version: "1.3.1",
     date: "2026-12-30",
     features: [
@@ -258,6 +270,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.1",
+    date: "2026-12-30",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Release note reactions in the chat",
+        text: "Reacting to a note here now posts it in the League Chat too, like every other reaction (“Isaiah loves the Schedule Swap release note”). Changing your reaction updates it there, and taking it back removes it.",
+      },
+    ],
+  },
   {
     version: "1.3.0",
     date: "2026-12-29",

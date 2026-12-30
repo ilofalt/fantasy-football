@@ -8,7 +8,8 @@ import seed from "../../../public/beta/seed.json";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
 import { describeTarget, moveTarget, reactionLine } from "../../../src/lib/beta/chat";
 import { betaAction } from "../beta";
-import { deleteChat, getChat, getChatArchive, postChat } from "../beta-chat";
+import { deleteChat, getChat, getChatArchive, postChat, postReleaseReaction } from "../beta-chat";
+import { leagueReleases } from "../../../src/content/releaseNotes";
 import { ARCHIVE_BATCH, MAX_CHAT } from "../../../src/lib/beta/chat";
 import { setSender } from "../beta-push";
 import type { AuthStore } from "../core";
@@ -125,6 +126,26 @@ test("a reaction to a schedule swap carries the season's record, not the page's"
     (await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "swap", manager: "Nobody", schedule: "Nicholas" } }))
       .status,
   ).toBe(400);
+});
+
+test("a reaction to a release note goes in the chat, one message per manager and note", async () => {
+  const r = leagueReleases[0];
+  const n = [...r.features, ...r.changes, ...r.fixes][0];
+  const note = `${r.version}/${n.title}`;
+  const fromRelease = async () => (await messages()).filter((m) => m.target?.key === `release:${note}`);
+  await postReleaseReaction(store, "Isaiah", note, "fire");
+  expect(await fromRelease()).toMatchObject([{ manager: "Isaiah", reaction: "fire", text: "" }]);
+  const [m] = await fromRelease();
+  expect(reactionLine("Isaiah", m.reaction, m.target!.label)).toBe(`Isaiah loves the ${n.title} release note`);
+  // Another one swaps it; taking it back removes it. Someone else's stays.
+  await postReleaseReaction(store, "Isaiah", note, "laugh");
+  await postReleaseReaction(store, "Daniel", note, "clown");
+  expect((await fromRelease()).map((x) => `${x.manager} ${x.reaction}`)).toEqual(["Isaiah laugh", "Daniel clown"]);
+  await postReleaseReaction(store, "Isaiah", note, null);
+  expect((await fromRelease()).map((x) => `${x.manager} ${x.reaction}`)).toEqual(["Daniel clown"]);
+  // A note that isn't on the list posts nothing.
+  await postReleaseReaction(store, "Isaiah", "9.9.9/Nothing", "fire");
+  expect(await messages()).toHaveLength(1);
 });
 
 test("reactions need something real to point at", async () => {

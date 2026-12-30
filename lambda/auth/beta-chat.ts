@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   ARCHIVE_BATCH,
   CHAT_ID,
@@ -241,6 +241,34 @@ export async function postChat(
   if (posted && res.status === 200 && (store.site === "ss" ? ssNotifying() : LEAGUE_ALERTS))
     await deliver(store, chatNotes(message, state, store.site));
   return res;
+}
+
+/**
+ * A reaction to a release note, in the chat: "Isaiah loves the Schedule Swap release note". One message per manager
+ * and note, so changing the reaction moves it to the bottom with the new one, and taking it back removes it.
+ * `reaction` null is taken back.
+ */
+export async function postReleaseReaction(
+  store: AuthStore,
+  manager: string,
+  note: string,
+  reaction: string | null,
+  now = Date.now(),
+): Promise<void> {
+  const league = await store.getBeta();
+  const target = league ? describeTarget(league.state, { kind: "release", note }) : null;
+  const r = reactionOf(reaction ?? undefined)?.id;
+  if (!target) return;
+  const id = createHash("sha1").update(`release|${manager}|${note}`).digest("hex").slice(0, 12);
+  await save(
+    store,
+    (messages) => {
+      const rest = messages.filter((m) => m.id !== id);
+      if (!r) return rest.length === messages.length ? messages : rest;
+      return [...rest, { id, at: now, manager, text: "", reaction: r, target }];
+    },
+    now,
+  );
 }
 
 /** A quick reaction to a message (the emoji under it). The same one again takes it back; another swaps it. */

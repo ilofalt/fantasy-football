@@ -396,6 +396,12 @@ function TargetLink({ target, children }: { target: ChatTarget; children: ReactN
   }
   // A forecast is in the card under the reaction.
   if (target.kind === "weather") return <>{children}</>;
+  if (target.kind === "release")
+    return (
+      <Link href="#releases" color="inherit" underline="hover">
+        {children}
+      </Link>
+    );
   // A schedule swap opens on that pair (ScheduleSwap.tsx reads the link).
   if (target.kind === "swap" && target.manager && target.schedule)
     return (
