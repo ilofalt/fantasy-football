@@ -47,6 +47,11 @@ export type ChatTargetInput =
   | { kind: "trade"; id: string }
   | { kind: "move"; at: number; text: string }
   | { kind: "recap"; week: number; manager: string }
+  /**
+   * A manager's record with another's schedule (League → Schedule Swap). The server works out `record` itself
+   * from the season's games, so a reaction can't claim a record that isn't real.
+   */
+  | { kind: "swap"; manager: string; schedule: string; record?: string }
   /** A story in a player's news, by his ESPN id. The server posts its own copy of the story and his name. */
   | { kind: "news"; espn: string; name: string; story: NewsStory }
   /**
@@ -124,8 +129,10 @@ export interface ChatTarget {
   label: string;
   /** The week, for lineup and recap reactions (so the chat can open that matchup or recap). */
   week?: number;
-  /** The team, for lineup and recap reactions. */
+  /** The team, for lineup, recap and schedule swap reactions. */
   manager?: string;
+  /** Whose schedule, for a schedule swap reaction. */
+  schedule?: string;
   /** The story itself, for a news reaction, and whose news it is (his ESPN id). */
   news?: NewsStory & { espn: string };
   /** The forecast, for a weather reaction. */
@@ -237,7 +244,8 @@ export const announcementText = (m: ChatMessage) => m.text.replace(/^\s*@everyon
  */
 export function ownersOf(state: BetaState | null, target: ChatTarget | undefined): string[] {
   if (!target) return [];
-  if (target.kind === "lineup" || target.kind === "recap") return target.manager ? [target.manager] : [];
+  if (target.kind === "lineup" || target.kind === "recap" || target.kind === "swap")
+    return target.manager ? [target.manager] : [];
   if (target.kind === "trade") {
     const trade = state?.trades.find((t) => `trade:${t.id}` === target.key);
     return trade ? partiesOf(trade) : [];
@@ -341,6 +349,20 @@ export function describeTarget(state: BetaState, input: unknown): ChatTarget | n
     const manager = clean(t.manager, 40);
     if (!Number.isInteger(week) || week < 1 || week > state.week || !state.teams[manager]) return null;
     return { kind: "recap", key: `recap:${week}:${manager}`, label: `${manager}'s Week ${week} recap`, week, manager };
+  }
+  if (t.kind === "swap") {
+    const manager = clean(t.manager, 40);
+    const schedule = clean(t.schedule, 40);
+    const record = clean(t.record, 8);
+    if (!state.teams[manager] || !state.teams[schedule] || (record && !/^\d{1,2}-\d{1,2}(-\d{1,2})?$/.test(record)))
+      return null;
+    const label =
+      manager === schedule
+        ? `${manager}'s real ${record ? `${record} ` : ""}record`
+        : record
+          ? `${manager} going ${record} with ${schedule}'s schedule`
+          : `${manager}'s record with ${schedule}'s schedule`;
+    return { kind: "swap", key: `swap:${manager}:${schedule}`, label, manager, schedule };
   }
   if (t.kind === "news") {
     const espn = clean(t.espn, 10);

@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.1",
+    date: "2026-12-30",
+    features: [
+      {
+        title: "Schedule Swap",
+        text: "A new Schedule Swap page under League shows what any team's record would have been with someone else's schedule: their own score each week, against the other team's opponents. Pick a manager and a schedule to see the record and every week's game, or tap any record in the grid of every team against every schedule. React to a swap in the League Chat, or copy it with a link to paste anywhere.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.3.0",
     date: "2026-12-29",
     features: [

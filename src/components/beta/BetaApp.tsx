@@ -77,6 +77,7 @@ const HistoryCorner = dynamic(() => import("@/components/HistoryCorner"), { load
 const SuggestionBox = dynamic(() => import("@/components/SuggestionBox"), { loading });
 const Commissioner = dynamic(() => import("@/components/Commissioner"), { loading });
 const CommissionerPanel = dynamic(() => import("./CommissionerPanel"), { loading });
+const ScheduleSwap = dynamic(() => import("./ScheduleSwap"), { loading });
 
 // Five sections, the same on a desktop (tabs along the top) and a phone (the bottom bar, no More).
 // A section's own pages sit in a strip of chips under the header; phones swipe between them.
@@ -105,6 +106,10 @@ const TITLES = {
   activity: [
     "Transactions",
     "Every add, drop, settled waiver (with everyone's bids), trade and lineup change in the beta. Claims stay private until they settle.",
+  ],
+  swap: [
+    "Schedule Swap",
+    "What every team's record would have been with anyone else's schedule: their own scores each week, against the other team's opponents.",
   ],
   rules: ["League Rules", "The beta follows the league's own settings."],
   actions: [
@@ -232,10 +237,13 @@ const CLUBHOUSE: readonly HubTile[] = [
   { id: "sportsbook", label: "SportsBook", blurb: "Side bets, paid in FAAB" },
   { id: "managers", label: "Managers", blurb: "Every career since 2022" },
   { id: "rivalries", label: "Rivalries", blurb: "Who owns who" },
+  { id: "swap", label: "Schedule Swap", blurb: "Your record with their schedule" },
   { id: "cards", label: "Trading Cards", blurb: "The 2026 set" },
   { id: "history", label: "History Corner", blurb: "Every season, best and worst" },
   { id: "suggestions", label: "Suggestion Box", blurb: "Straight to the commissioner" },
 ];
+// Second Season is a knockout with no season schedule to swap.
+const SECOND_CLUBHOUSE: readonly HubTile[] = CLUBHOUSE.filter((t) => t.id !== "swap");
 // Transactions (every move) is under Players now, with Waivers and Trades.
 const RELEASES_TILE: HubTile = { id: "releases", label: "Release Notes", blurb: "What's new in the app" };
 const OFFICE: readonly HubTile[] = [
@@ -267,7 +275,7 @@ const sectionsFor = (commish: boolean, second: boolean, playoffs = false): reado
   {
     id: "league",
     label: "League",
-    tabs: ["league", ...[...CLUBHOUSE, ...OFFICE, ...(commish ? [COMMISH_TILE] : [])].map((t) => t.id as TabId)],
+    tabs: ["league", ...[...(second ? SECOND_CLUBHOUSE : CLUBHOUSE), ...OFFICE, ...(commish ? [COMMISH_TILE] : [])].map((t) => t.id as TabId)],
   },
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
@@ -347,7 +355,7 @@ function Panel({
     return (
       <LeagueHub
         groups={[
-          { title: "Clubhouse", tiles: CLUBHOUSE },
+          { title: "Clubhouse", tiles: second ? SECOND_CLUBHOUSE : CLUBHOUSE },
           { title: "League office", tiles: office },
         ]}
         onOpen={(id) => onOpen(id as TabId)}
@@ -389,6 +397,8 @@ function Panel({
       return <BetaActivity state={state} />;
     case "rules":
       return <BetaRules />;
+    case "swap":
+      return <ScheduleSwap />;
     case "chat":
       return <BetaChat />;
   }

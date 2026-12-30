@@ -10,6 +10,7 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined
 import CasinoOutlinedIcon from "@mui/icons-material/CasinoOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import SportsKabaddiIcon from "@mui/icons-material/SportsKabaddi";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import StyleOutlinedIcon from "@mui/icons-material/StyleOutlined";
 import HistoryEduOutlinedIcon from "@mui/icons-material/HistoryEduOutlined";
 import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
@@ -28,6 +29,7 @@ const ICONS: Record<string, ComponentType<SvgIconProps>> = {
   sportsbook: CasinoOutlinedIcon,
   managers: GroupsOutlinedIcon,
   rivalries: SportsKabaddiIcon,
+  swap: CompareArrowsIcon,
   cards: StyleOutlinedIcon,
   history: HistoryEduOutlinedIcon,
   suggestions: LightbulbOutlinedIcon,

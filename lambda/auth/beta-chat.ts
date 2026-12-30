@@ -20,7 +20,10 @@ import type { BetaState } from "../../src/lib/beta/types";
 import { MANAGERS_BY_TEAM } from "../../src/content/managers";
 import { LEAGUE_ALERTS } from "../../src/lib/notify/config";
 import { ssNotifying } from "./ss-gate";
-import { seasonOf } from "../../src/lib/season/config";
+import { REGULAR_SEASON_WEEKS, SEASON, seasonOf } from "../../src/lib/season/config";
+import { recordText, swapRecord, swapSeason } from "../../src/lib/history/scheduleSwap";
+import type { History } from "../../src/lib/history/types";
+import historyJson from "../../src/content/history/history.json";
 import pool from "../../public/beta/players.json";
 import { getPlayerNews } from "./beta-news";
 import { broadcast, fits } from "./beta-push";
@@ -173,6 +176,14 @@ export async function postBet(store: AuthStore, bet: Bet, now = Date.now()): Pro
   await save(store, (messages) => (messages.some((m) => m.id === message.id) ? messages : [...messages, message]), now);
 }
 
+/** `manager`'s record with `schedule`'s schedule this season ("8-6"), or nothing if either isn't in it. */
+function swapRecordText(manager: unknown, schedule: unknown): string | undefined {
+  const season = swapSeason((historyJson as History).games, SEASON, REGULAR_SEASON_WEEKS);
+  if (typeof manager !== "string" || typeof schedule !== "string") return undefined;
+  if (!season.managers.includes(manager) || !season.managers.includes(schedule)) return undefined;
+  return recordText(swapRecord(season, manager, schedule));
+}
+
 export async function postChat(
   store: AuthStore,
   manager: string,
@@ -198,6 +209,8 @@ export async function postChat(
       if (typeof found === "string") return fail(400, found);
       about = found;
     }
+    // A schedule swap's record is the season's, not whatever the page said.
+    if (about.kind === "swap") about = { ...about, record: swapRecordText(about.manager, about.schedule) };
     target = describeTarget(league.state, about) ?? undefined;
     if (!target) return fail(400, "Couldn't find that in the league anymore.");
   }

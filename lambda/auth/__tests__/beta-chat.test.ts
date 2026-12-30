@@ -101,6 +101,32 @@ test("a reaction to someone's weekly recap", async () => {
   ).toBe(400);
 });
 
+test("a reaction to a schedule swap carries the season's record, not the page's", async () => {
+  await postChat(store, "Isaiah", {
+    reaction: "laugh",
+    target: { kind: "swap", manager: "Raymond", schedule: "Nicholas", record: "14-0" },
+  });
+  const [m] = await messages();
+  expect(m.target).toMatchObject({
+    kind: "swap",
+    key: "swap:Raymond:Nicholas",
+    label: "Raymond going 8-6 with Nicholas's schedule",
+    manager: "Raymond",
+    schedule: "Nicholas",
+  });
+  expect(reactionLine("Isaiah", m.reaction, m.target!.label)).toBe(
+    "Isaiah laughed at Raymond going 8-6 with Nicholas's schedule",
+  );
+  await postChat(store, "Isaiah", { reaction: "fire", target: { kind: "swap", manager: "Matthew", schedule: "Matthew" } });
+  expect((await messages()).find((x) => x.target?.key === "swap:Matthew:Matthew")?.target?.label).toBe(
+    "Matthew's real 12-2 record",
+  );
+  expect(
+    (await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "swap", manager: "Nobody", schedule: "Nicholas" } }))
+      .status,
+  ).toBe(400);
+});
+
 test("reactions need something real to point at", async () => {
   expect((await postChat(store, "Daniel", { reaction: "laugh" })).status).toBe(400);
   expect((await postChat(store, "Daniel", { reaction: "laugh", target: { kind: "trade", id: "nope" } })).status).toBe(
