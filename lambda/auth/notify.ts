@@ -17,6 +17,7 @@ import { ssNotifying } from "./ss-gate";
 import { withFx, type Sound } from "../../src/lib/notify/sound";
 import { momentRoast } from "../../src/lib/notify/moment-roasts";
 import { loadInjuries, nameKey } from "./beta-news";
+import { injuryClass } from "../../src/lib/notify/injuryMoments";
 import type { AuthResult, AuthStore, PushState } from "./core";
 
 // Web push: subscribing, sending, and the trade and waiver notes the beta's code makes: Second Season's
@@ -214,7 +215,10 @@ export async function notifyChanges(store: AuthStore, before: BetaState, after: 
   ]);
 }
 
-/** Tells a manager when one of his starters is newly listed as Out. */
+/**
+ * Tells a manager when one of his starters is newly listed as Out, or was Questionable or Doubtful and is cleared,
+ * and when anyone on his roster comes off injured reserve. Off while BETA_NOTIFICATIONS is false.
+ */
 export async function notifyInjuries(store: AuthStore): Promise<void> {
   if (!BETA_NOTIFICATIONS) return;
   const beta = await store.getBeta();
@@ -227,12 +231,40 @@ export async function notifyInjuries(store: AuthStore): Promise<void> {
   }
   const push = await store.getPush();
   const told = new Set(push.out ?? []);
+  const wasQ = push.q ? new Set(push.q) : null;
+  const wasIr = push.ir ? new Set(push.ir) : null;
   const now: string[] = [];
+  const q: string[] = [];
+  const ir: string[] = [];
   const notes: Note[] = [];
+  const week = beta.state.week;
   for (const t of Object.values(beta.state.teams))
     for (const r of t.roster) {
-      if (r.slot === "BN" || r.slot === "IR" || !isOutStatus(injuries[nameKey(r.name)]?.status)) continue;
-      const key = `${beta.state.week}|${r.id}`;
+      if (r.pos === "DEF") continue;
+      const status = injuries[nameKey(r.name)]?.status;
+      const is = injuryClass(status);
+      const key = `${week}|${r.id}`;
+      const starter = r.slot !== "BN" && r.slot !== "IR";
+      if (is === "ir") ir.push(key);
+      if (wasIr?.has(key) && (is === "ok" || is === "q"))
+        notes.push({
+          to: t.manager,
+          title: `${r.name} is off IR`,
+          body: `${r.slot === "IR" ? "He's back, so he can't stay in your IR spot." : "He's back."} ${momentRoast("activated", t.manager, key)}`,
+          url: "/beta.html#team",
+          sound: "activated",
+        });
+      if (!starter) continue;
+      if (is === "q") q.push(key);
+      if (wasQ?.has(key) && is === "ok")
+        notes.push({
+          to: t.manager,
+          title: `${r.name} is good to go`,
+          body: `He's cleared to play, and he's in your starting lineup. ${momentRoast("cleared", t.manager, key)}`,
+          url: "/beta.html#team",
+          sound: "cleared",
+        });
+      if (!isOutStatus(status)) continue;
       now.push(key);
       // The first check after turning this on only records who's already out.
       if (push.out && !told.has(key))
@@ -244,9 +276,11 @@ export async function notifyInjuries(store: AuthStore): Promise<void> {
           sound: "out",
         });
     }
-  if (now.length === told.size && now.every((k) => told.has(k))) return;
-  await store.putPush({ ...push, out: now });
-  await deliver(store, notes);
+  const same = (a: string[], b: string[] | undefined) => !!b && a.length === b.length && a.every((k) => b.includes(k));
+  if (same(now, push.out) && same(q, push.q) && same(ir, push.ir)) return;
+  await store.putPush({ ...push, out: now, q, ir });
+  // More at once than this is the report being swapped out or coming back short, not news.
+  await deliver(store, notes.length > 12 ? notes.filter((n) => n.sound === "out") : notes);
 }
 
 /** Sends each note to every phone and browser its manager has turned notifications on in. Never throws. */

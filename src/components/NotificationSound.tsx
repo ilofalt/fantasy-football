@@ -170,6 +170,8 @@ const CLIPS: Partial<Record<Sound, { src: string; from?: number; to?: number }>>
   waiverWon: { src: "/sounds/waiver-won.mp3" },
   waiverLost: { src: "/sounds/waiver-lost.mp3" },
   out: { src: "/sounds/out.mp3" },
+  cleared: { src: "/sounds/cleared.mp3" },
+  activated: { src: "/sounds/activated.mp3" },
   mention: { src: "/sounds/mention.mp3" },
   oppTd: { src: "/sounds/opp-td.mp3" },
   bigTd: { src: "/sounds/big-td.mp3" },

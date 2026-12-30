@@ -12,9 +12,10 @@ export type Sound = "touchdown" | "win" | "loss" | "chat" | "ding" | BlunderSoun
 export type BlunderSound = "fumble" | "int" | "kick";
 
 /**
- * Everything else with its own soundbite (picked by Isaiah, Dec 2026): trades, waivers, a starter ruled Out,
- * an @-mention, the other team scoring (on the page only), a long touchdown or pick-six, a 50+ yard field goal, a game decided
- * before it's over, the title game, the Toilet Bowl, and the week's best and worst scores.
+ * Everything else with its own soundbite (picked by Isaiah, Dec 2026): trades, waivers, a starter ruled Out or
+ * cleared to play, a player off IR, an @-mention, the other team scoring (on the page only), a long touchdown or
+ * pick-six, a 50+ yard field goal, a game decided before it's over, the title game, the Toilet Bowl, and the week's
+ * best and worst scores.
  */
 export type MomentSound =
   | "trade"
@@ -24,6 +25,8 @@ export type MomentSound =
   | "waiverWon"
   | "waiverLost"
   | "out"
+  | "cleared"
+  | "activated"
   | "mention"
   | "oppTd"
   | "bigTd"

@@ -1,7 +1,7 @@
 import { hashOf, pickFitting } from "./roasts";
 
 // The roast at the end of the notifications that aren't touchdowns, mistakes or results (moments.ts): trades,
-// waivers, a starter ruled Out, a game decided early, the title game, the
+// waivers, a starter ruled Out or cleared to play, a player off IR, a game decided early, the title game, the
 // Toilet Bowl, the week's best and worst scores, and a bye. Each line is about one manager, named below; "_"
 // is for anyone else. Same material as the other roasts, rotated (see the roast-material notes): no line
 // about anyone's race or ethnicity.
@@ -19,6 +19,10 @@ export type Moment =
   | "waiverLost"
   /** One of his starters was ruled Out. */
   | "out"
+  /** One of his starters was Questionable or Doubtful and is cleared to play. */
+  | "cleared"
+  /** One of his players came off injured reserve. */
+  | "activated"
   /** His game is decided and he won it: about the manager he beat. */
   | "clinched"
   /** His game is decided and he lost it. */
@@ -85,11 +89,17 @@ const LINES: Record<Moment, Lines> = {
     Isaiah: ["Isaiah accepted. He's got all day to read trades: no job.", "Isaiah said yes between site updates."],
     Raymond: ["Ray accepted and left early, as usual.", "Ray signed it and ran off. He runs now."],
     Noah: ["Noah accepted. A dynasty move, he says.", "Noah said yes. Check he cleared it with Zach."],
-    Zachary: ["Officer Zachary approved it. No ticket this time.", "Zach accepted. Noah's hearing about this at dinner."],
+    Zachary: [
+      "Officer Zachary approved it. No ticket this time.",
+      "Zach accepted. Noah's hearing about this at dinner.",
+    ],
     Daniel: ["Danny accepted. Hope you didn't pay in peptides.", "Daniel said yes. Peptide-fueled decision making."],
     lanny: ["lanny accepted between vape hits.", "lanny took it. Beats another Pokémon card."],
     Chris: ["Chris accepted. He'll complain about it by Tuesday.", "The visionary GM has spoken: deal."],
-    Jonathan: ["Jon accepted. Hopefully he's fully dressed for the handshake.", "Jon said yes. Now go work on that bench."],
+    Jonathan: [
+      "Jon accepted. Hopefully he's fully dressed for the handshake.",
+      "Jon said yes. Now go work on that bench.",
+    ],
     _: ["Deal done.", "Shake on it."],
   },
   declined: {
@@ -315,6 +325,39 @@ const LINES: Record<Moment, Lines> = {
     ],
     lanny: ["He's out. Card's damaged, lanny.", "Out. Pull another pack.", "Out. Vape through it, lanny."],
     _: ["Find a replacement.", "Next man up."],
+  },
+  cleared: {
+    Matthew: ["He's playing. Finally, someone who shows up for Matthew.", "Good to go. Matthew's still single."],
+    Ethan: ["Cleared. He lifts more than Ethan posts.", "Good to go. Ethan's chip stack can't say the same."],
+    Andrew: ["Cleared. Let it ride, Andrew.", "He's playing. Andrew's already doubling down."],
+    Nicholas: ["Good to go. The chatbot will take credit.", "Cleared. Don't throw him into one of your offers, Nick."],
+    Isaiah: ["Cleared. The commissioner finally catches a break.", "He's playing. Now go find a job, Isaiah."],
+    Raymond: ["He's playing. He'll stay longer than Ray does.", "Cleared. He's not leaving early, Ray."],
+    Noah: ["Good to go. The dynasty lives.", "Cleared. Zachary's furious."],
+    Zachary: ["Cleared by the officer himself.", "Good to go. Noah's annoyed."],
+    Daniel: ["Cleared. Danny says it was the peptides.", "Good to go. Another peptide testimonial."],
+    Chris: ["Cleared. Chris will find something else to complain about.", "Good to go. Visionary, Chris."],
+    Jonathan: ["Good to go. Healed faster than Jon after flag football.", "Cleared. Jon's still icing."],
+    lanny: ["Good to go. Mint condition, lanny.", "Cleared. Celebrate with a vape hit."],
+    _: ["Good news for once.", "Start him."],
+  },
+  activated: {
+    Matthew: ["Off IR. Matthew takes back exes too.", "He's back. Matthew never lets go."],
+    Ethan: ["Off IR. Faster than Ethan's deload week.", "He's back. Spot him, Ethan."],
+    Andrew: ["Off IR. Andrew's putting him in a parlay.", "He's back. Like Andrew at the casino."],
+    Nicholas: ["Off IR. Still lifts more than Nick.", "He's back. Nobody's taking him in your trades either, Nick."],
+    Isaiah: [
+      "Off IR. Make room, commissioner, you've got time.",
+      "He's back. Isaiah's busy, so this could take a while.",
+    ],
+    Raymond: ["Off IR. He came back, Ray. Try it sometime.", "He's back. Unlike Ray after ten."],
+    Noah: ["Off IR. Long-term thinking pays, Noah.", "He's back. Dynasty move."],
+    Zachary: ["Off IR. Released on good behavior, officer.", "He's back. Case closed, Zachary."],
+    Daniel: ["Off IR. Danny's calling it a peptide miracle.", "He's back. Ask him what he's taking, Danny."],
+    Chris: ["Off IR. One less thing for Chris to complain about.", "He's back. Allegedly, like Chris at work."],
+    Jonathan: ["Off IR. More than Jon managed after flag football.", "He's back. Jon's still on the couch."],
+    lanny: ["Off IR. Pulled him back out of the binder.", "He's back, lanny. Better than a holo."],
+    _: ["Welcome back.", "Back off IR."],
   },
   clinched: {
     Matthew: ["Matthew's done. Couldn't finish, as usual.", "Matthew's out of players and out of chances."],

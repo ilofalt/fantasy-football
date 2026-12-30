@@ -306,6 +306,63 @@ describe("touchdown and recap alerts", () => {
     }
   });
 
+  it("tells a manager when a Questionable starter is cleared, and when a player comes off IR, once each", async () => {
+    const week = jest.requireMock("../../../src/content/matchups").currentMatchups;
+    week.status = "live";
+    const report = (geno: string, rj: string, sam: string) => ({
+      "geno smith": { status: geno, detail: "Knee", comment: "" },
+      "rj harvey": { status: rj, detail: "Ankle", comment: "" },
+      "sam darnold": { status: sam, detail: "Back", comment: "" },
+    });
+    try {
+      mockInjuries = report("Questionable", "Injured Reserve", "Doubtful");
+      await leagueAlerts(store, NOW); // the first look only records where everyone stands
+      expect(sent).toEqual([]);
+      // Geno's cleared (Active), RJ Harvey's off IR on Isaiah's bench (listed Questionable), and Darnold's off the
+      // report entirely.
+      mockInjuries = report("Active", "Questionable", "Active");
+      delete mockInjuries["sam darnold"];
+      await leagueAlerts(store, NOW);
+      expect(sent.map((s) => [s.to, s.title, s.url, s.sound])).toEqual([
+        ["Isaiah", "Geno Smith is good to go", "/#matchups/isaiah-vs-daniel", "cleared"],
+        ["Daniel", "Sam Darnold is good to go", "/#matchups/daniel-vs-isaiah", "cleared"],
+        ["Isaiah", "RJ Harvey is off IR", "/#matchups/isaiah-vs-daniel", "activated"],
+      ]);
+      expect(sent[0].body).toMatch(/^He's cleared to play, and he's in your starting lineup\. ./);
+      expect(MOMENT_ROASTS.moments.cleared.Isaiah.some((r) => sent[0].body.endsWith(r))).toBe(true);
+      expect(sent[2].body).toMatch(/^He's back\. ./);
+      expect(MOMENT_ROASTS.moments.activated.Isaiah.some((r) => sent[2].body.endsWith(r))).toBe(true);
+      sent = [];
+      await leagueAlerts(store, NOW);
+      expect(sent).toEqual([]);
+      // Questionable to Out is the Out alert, not a cleared one.
+      mockInjuries = report("Questionable", "Active", "Active");
+      await leagueAlerts(store, NOW);
+      mockInjuries = report("Out", "Active", "Active");
+      await leagueAlerts(store, NOW);
+      expect(sent.map((s) => [s.to, s.title, s.sound])).toEqual([["Isaiah", "Geno Smith is out", "out"]]);
+    } finally {
+      week.status = "final";
+      mockInjuries = {};
+    }
+  });
+
+  it("says nothing about a cleared starter once his game has started", async () => {
+    const week = jest.requireMock("../../../src/content/matchups").currentMatchups;
+    week.status = "live";
+    try {
+      mockInjuries = { "geno smith": { status: "Questionable", detail: "Knee", comment: "" } };
+      await leagueAlerts(store, NOW);
+      live = game({});
+      mockInjuries = {};
+      await leagueAlerts(store, NOW);
+      expect(sent.filter((s) => s.sound === "cleared")).toEqual([]);
+    } finally {
+      week.status = "final";
+      mockInjuries = {};
+    }
+  });
+
   it("sends everyone's result once, when a new recap goes live, and opens the recap (the top score: the matchup)", async () => {
     for (const m of ["Zachary", "Matthew"]) await join(m);
     sent = [];

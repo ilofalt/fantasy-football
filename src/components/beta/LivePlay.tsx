@@ -14,6 +14,7 @@ import Box from "@mui/material/Box";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";
+import { nameKey } from "@/lib/beta/client";
 import { liveEntryOf } from "@/lib/beta/engine";
 import { liveNow } from "@/lib/beta/rules";
 import type { BetaPlayer } from "@/lib/beta/types";
@@ -34,6 +35,7 @@ import { blunderSound, type Sound } from "@/lib/notify/sound";
 import { readyTouchdown, touchdownOpened, touchdownSeen } from "../NotificationSound";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useBeta } from "./BetaContext";
+import { InjuryBanner, useInjuryPlay } from "./InjuryFx";
 import { AgainstBanner, LONG_MS, LongBanner } from "./MomentBanners";
 
 // Players in a game stand out in My Team and the matchup window: a glowing bar and a tint, a pulsing dot by the clock,
@@ -363,6 +365,8 @@ export function PlayTableRow({ player, sx, ...rest }: ComponentProps<typeof Tabl
   );
 }
 
+const MARK_ROWS = process.env.NODE_ENV !== "production";
+
 /** For the row around a PlayOverlay: keeps the flash above the row's own color and behind its text. */
 export const PLAY_ROW = {
   position: "relative",
@@ -378,6 +382,8 @@ export const PLAY_ROW = {
 export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; flash?: boolean; sx?: object }) {
   const { state, me } = useBeta();
   const play = usePlay(p);
+  const injuryKey = p && p.pos !== "DEF" ? nameKey(p.name) : null;
+  const injury = useInjuryPlay(injuryKey);
   // Opened from a notification: he may be further down the lineup than fits on a phone.
   const box = useRef<HTMLDivElement>(null);
   const fromNote = !!play?.fromNote;
@@ -425,8 +431,18 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
       touchdownOpened(loudN, () => celebrate(scorer, points, blunder ? { what: blunder, count } : undefined), sound);
     else if (id && (blunder || starter || scoresOnMe)) touchdownSeen(id, sound);
   }, [loudN, fromNote, id, points, scorer, starter, blunder, count, scoresOnMe, long]);
-  if (!play) return null;
   const place = { position: "absolute", inset: 0, pointerEvents: "none", ...sx };
+  // Not a play: the injury report changing for him (ruled Out, or cleared to play), if it just did.
+  if (!play) {
+    if (injury)
+      return (
+        <Box sx={{ ...place, zIndex: 1, overflow: "hidden", borderRadius: 1 }}>
+          <InjuryBanner play={injury} />
+        </Box>
+      );
+    // Run locally, the rows mark themselves so window.ffInjury can play one on whatever's on screen.
+    return MARK_ROWS && injuryKey ? <Box data-inj={injuryKey} aria-hidden sx={{ ...place, visibility: "hidden" }} /> : null;
+  }
   const td = play.kind === "td";
   const big = play.kind === "big";
   const bad = play.kind === "bad";

@@ -5,6 +5,7 @@ import Box from "@mui/material/Box";
 import Portal from "@mui/material/Portal";
 import Typography from "@mui/material/Typography";
 import { isFx, isTakeover, type FxSound, type TakeoverSound } from "@/lib/notify/sound";
+import { previewInjury } from "./beta/InjuryFx";
 import { playTakeover } from "./beta/MatchupTakeover";
 import { STILL, move, rain, rays, type Look } from "./MomentFxParts";
 import { TICKER_MS, Ticker } from "./MomentFxStyles";
@@ -82,10 +83,12 @@ export default function MomentFx() {
       else window.setTimeout(() => playFx(fx), 600);
     }
     // Lets the commissioner (and the browser checks) run any of them: window.ffFx("tradeAccepted"), and
-    // window.ffTakeover("clinched", "Isaiah") over that manager's starters on the open matchup.
+    // window.ffTakeover("clinched", "Isaiah") over that manager's starters on the open matchup, and
+    // window.ffInjury("out", "Jahmyr Gibbs") on that player's rows (no name: the row nearest the middle).
     Object.assign(window, {
       ffFx: playFx,
       ffTakeover: (moment: TakeoverSound, manager: string | null = null) => playTakeover(moment, manager),
+      ffInjury: previewInjury,
     });
     return () => {
       showFx = () => {};

@@ -22,6 +22,7 @@ import {
 import { decidedAlerts, longAlerts, longsIn, momentHash, type Longs } from "../../src/lib/notify/moments";
 import { momentRoast } from "../../src/lib/notify/moment-roasts";
 import { isOutStatus } from "../../src/lib/beta/engine";
+import { injuryClass } from "../../src/lib/notify/injuryMoments";
 import { FUTURES_WEEK, isFuture, outcomeOf, race, winnerOf } from "../../src/lib/bets/kinds";
 import { type BetKind, kindOf } from "../../src/lib/bets/types";
 import { seedTeams } from "../../src/lib/playoffs/seed";
@@ -116,7 +117,7 @@ async function settleFinished(store: AuthStore, results: Results): Promise<void>
 
 /**
  * The league site's notifications, checked every minute: how everyone's game came out, once the week's
- * recap is up, and touchdowns by each manager's own players. (Mentions in the league chat go out as
+ * recap is up, touchdowns by each manager's own players, and the injury report on them. (Mentions in the league chat go out as
  * they're posted, from beta-chat.ts.) What's been sent is saved before sending, so nobody hears the same
  * thing twice.
  */
@@ -130,9 +131,23 @@ export async function leagueAlerts(store: AuthStore, now = Date.now()): Promise<
   await deliver(store, [...recaps, ...touchdowns, ...injuries]);
 }
 
+/** More of one kind at once than this is the report being swapped out or coming back short, not news. */
+const MOST_AT_ONCE = 12;
+
 /**
- * A starter newly listed as Out on ESPN's injury report, before his game, to his manager. Each once a week;
- * the first look at a week only records who's already out.
+ * Who's in a set this time, kept in `seen` under `key`: the set as it was last time (null the first time), with
+ * this time's saved if it changed.
+ */
+async function lastTime(store: AuthStore, seen: Record<string, string>, key: string, now: string[]) {
+  const was = seen[key] ? new Set(JSON.parse(seen[key]) as string[]) : null;
+  if (!was || was.size !== now.length || now.some((k) => !was.has(k))) await store.setSeen(key, JSON.stringify(now));
+  return was;
+}
+
+/**
+ * ESPN's injury report, to each player's manager, each once a week (the first look at a week only records where
+ * everyone stands): a starter newly listed as Out, and one listed Questionable or Doubtful who's cleared (Active or
+ * off the report), both before his game; and anyone on the roster coming off injured reserve.
  */
 async function newInjuries(store: AuthStore, live: LivePoints | null, seen: Record<string, string>): Promise<Note[]> {
   const week = currentMatchups;
@@ -143,39 +158,73 @@ async function newInjuries(store: AuthStore, live: LivePoints | null, seen: Reco
   } catch {
     return [];
   }
-  const key = `alert-out-${week.week}`;
-  const told = seen[key] ? new Set(JSON.parse(seen[key]) as string[]) : null;
   const teams = [...week.matchups.flatMap((m) => m.teams), ...(week.byes ?? []).map((b) => b.team)];
-  const out = teams.flatMap((t) =>
+  const players = teams.flatMap((t) =>
     t.players
-      .filter(
-        (p) =>
-          p.slot !== "BN" &&
-          p.slot !== "IR" &&
-          p.position !== "DEF" &&
-          (!live || live.week !== week.week || (live.games[p.nflTeam]?.state ?? "pre") === "pre") &&
-          isOutStatus(injuries[nameKey(p.name)]?.status),
-      )
-      .map((p) => ({ manager: t.manager, p, id: `${t.manager}|${nameKey(p.name)}` })),
+      .filter((p) => p.position !== "DEF")
+      .map((p) => ({
+        manager: t.manager,
+        p,
+        id: `${t.manager}|${nameKey(p.name)}`,
+        status: injuryClass(injuries[nameKey(p.name)]?.status),
+        starter: p.slot !== "BN" && p.slot !== "IR",
+        pre: !live || live.week !== week.week || (live.games[p.nflTeam]?.state ?? "pre") === "pre",
+      })),
   );
-  const now = new Set([...(told ?? []), ...out.map((o) => o.id)]);
-  if (told && now.size === told.size) return [];
-  await store.setSeen(key, JSON.stringify([...now]));
-  if (!told) return [];
+  type Player = (typeof players)[number];
+  const ids = (list: Player[]) => list.map((o) => o.id);
+
+  // Out: everyone reported so far this week, so a player who comes back and is ruled Out again isn't news twice.
+  const out = players.filter((o) => o.starter && o.pre && isOutStatus(injuries[nameKey(o.p.name)]?.status));
+  const outKey = `alert-out-${week.week}`;
+  const toldOut = seen[outKey] ? new Set(JSON.parse(seen[outKey]) as string[]) : null;
+  const allOut = new Set([...(toldOut ?? []), ...ids(out)]);
+  if (!toldOut || allOut.size !== toldOut.size) await store.setSeen(outKey, JSON.stringify([...allOut]));
+  const newlyOut = toldOut ? out.filter((o) => !toldOut.has(o.id)) : [];
+
+  // Cleared: a starter who was Questionable or Doubtful last look, and is fine now.
+  const wasQ = await lastTime(
+    store,
+    seen,
+    `alert-q-${week.week}`,
+    ids(players.filter((o) => o.starter && o.pre && o.status === "q")),
+  );
+  const cleared = wasQ ? players.filter((o) => wasQ.has(o.id) && o.starter && o.pre && o.status === "ok") : [];
+
+  // Off IR: anyone on the roster who was on injured reserve last look, and is back (healthy or listed Questionable).
+  const wasIr = await lastTime(store, seen, `alert-ir-${week.week}`, ids(players.filter((o) => o.status === "ir")));
+  const activated = wasIr ? players.filter((o) => wasIr.has(o.id) && (o.status === "ok" || o.status === "q")) : [];
+
   const game = (manager: string) => week.matchups.find((m) => m.teams.some((t) => t.manager === manager));
-  return out
-    .filter((o) => !told.has(o.id))
-    .map(({ manager, p, id }) => {
-      const m = game(manager);
-      const pair = m && ([manager, m.teams.find((t) => t.manager !== manager)!.manager] as [string, string]);
-      return {
-        to: manager,
-        title: `${p.name} is out`,
-        body: `He's in your starting lineup. ${momentRoast("out", manager, `${week.week}|${id}`)}`,
-        url: `/${momentHash(pair ?? null)}`,
-        sound: "out" as const,
-      };
-    });
+  const url = (manager: string) => {
+    const m = game(manager);
+    const pair = m && ([manager, m.teams.find((t) => t.manager !== manager)!.manager] as [string, string]);
+    return `/${momentHash(pair ?? null)}`;
+  };
+  const few = (list: Player[]) => (list.length > MOST_AT_ONCE ? [] : list);
+  return [
+    ...newlyOut.map(({ manager, p, id }) => ({
+      to: manager,
+      title: `${p.name} is out`,
+      body: `He's in your starting lineup. ${momentRoast("out", manager, `${week.week}|${id}`)}`,
+      url: url(manager),
+      sound: "out" as const,
+    })),
+    ...few(cleared).map(({ manager, p, id }) => ({
+      to: manager,
+      title: `${p.name} is good to go`,
+      body: `He's cleared to play, and he's in your starting lineup. ${momentRoast("cleared", manager, `${week.week}|${id}`)}`,
+      url: url(manager),
+      sound: "cleared" as const,
+    })),
+    ...few(activated).map(({ manager, p, id }) => ({
+      to: manager,
+      title: `${p.name} is off IR`,
+      body: `${p.slot === "IR" ? "He's back, so he can't stay in your IR spot." : "He's back."} ${momentRoast("activated", manager, `${week.week}|${id}`)}`,
+      url: url(manager),
+      sound: "activated" as const,
+    })),
+  ];
 }
 
 /**

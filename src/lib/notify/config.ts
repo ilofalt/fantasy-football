@@ -2,8 +2,8 @@
 // himself (the league site's account menu); nobody gets one otherwise.
 
 /**
- * The league site's alerts: how your game came out once the week's recap is up, and touchdowns by your
- * players (lambda/auth/league.ts); and in the league chat, a message that @-names you or reacts to your
+ * The league site's alerts: how your game came out once the week's recap is up, touchdowns by your
+ * players, and a starter ruled Out or cleared to play and a player off IR (lambda/auth/league.ts); and in the league chat, a message that @-names you or reacts to your
  * lineup, move or trade (lambda/auth/beta-chat.ts).
  */
 export const LEAGUE_ALERTS: boolean = true;

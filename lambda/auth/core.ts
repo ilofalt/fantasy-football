@@ -164,6 +164,10 @@ export interface PushState {
   subs: Record<string, { manager: string; endpoint: string; p256dh: string; auth: string }>;
   /** Starters already reported as Out, so nobody is told twice. */
   out?: string[];
+  /** Starters listed Questionable or Doubtful at the last look, so one who's cleared can be told. */
+  q?: string[];
+  /** Players on injured reserve at the last look, so one who comes off it can be told. */
+  ir?: string[];
 }
 
 export interface UsageDay {

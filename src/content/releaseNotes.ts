@@ -26,6 +26,29 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.5",
+    date: "2026-12-30",
+    features: [
+      {
+        title: "Injury news on the rows",
+        text: "When ESPN rules a player Out, clears a Questionable or Doubtful player to play, or takes one off injured reserve, his row in My Team and on the matchup plays it: an ambulance tearing across for Out, a green CLEARED stamp, or a spotlight entrance coming off IR. It plays as the injury report changes with the app open, and when you open it after a change since your last visit.",
+      },
+      {
+        title: "Good to go and off IR alerts",
+        text: "With notifications on, you're now told when one of your starters listed Questionable or Doubtful is cleared to play before his game, and when anyone on your roster comes off injured reserve. Each has its own sound.",
+        only: "League site",
+      },
+    ],
+    changes: [
+      {
+        title: "Ruled Out sound",
+        text: "The alert for a starter ruled Out has a new sound.",
+        only: "League site",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.3.4",
     date: "2026-12-30",
     features: [],
@@ -294,6 +317,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.4",
+    date: "2026-12-30",
+    features: [
+      {
+        title: "Injury news on the rows",
+        text: "When ESPN rules a player Out, clears a Questionable or Doubtful player to play, or takes one off injured reserve, his row in My Team and on the matchup plays it: an ambulance tearing across for Out, a green CLEARED stamp, or a spotlight entrance coming off IR. It plays as the injury report changes with the app open, and when you open it after a change since your last visit.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
   {
     version: "1.3.3",
     date: "2026-12-30",
