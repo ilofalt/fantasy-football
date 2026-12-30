@@ -30,7 +30,7 @@ describe("a game decided before it's over", () => {
     expect(decidedAlerts(isaiah, daniel, live({ SF: on, DET: later }), NOW)).toBeNull();
     const d = decidedAlerts(isaiah, daniel, live({ SF: over, DET: later }), NOW)!;
     expect(d.alerts.map((a) => [a.to, a.title, a.sound, a.hash])).toEqual([
-      ["Isaiah", "You've clinched it against Daniel 🔒", "clinched", "#matchups/isaiah-vs-daniel"],
+      ["Isaiah", "You've clinched it vs. Daniel 🔒", "clinched", "#matchups/isaiah-vs-daniel"],
       ["Daniel", "It's over against Isaiah", "dead", "#matchups/daniel-vs-isaiah"],
     ]);
     expect(d.alerts[1].body).toMatch(/^You have nobody left to play, and Isaiah is up 30\.00\. /);
@@ -76,9 +76,9 @@ describe("long ones", () => {
     const alerts = longAlerts(me, them, {}, after, td, td, l, NOW);
     expect(alerts.map((a) => [a.to, a.title, a.sound])).toEqual([
       ["Isaiah", "57-yard field goal! Jason Myers", "longFg"],
-      ["Isaiah", "That touchdown went 64 yards! DK Metcalf", "bigTd"],
+      ["Isaiah", "That TD went 64 yards! DK Metcalf", "bigTd"],
     ]);
-    expect(alerts[0].body).toMatch(/^Jason Myers drilled it from 57\. You're losing to Daniel 80\.00 to 100\.00\. ./);
+    expect(alerts[0].body).toMatch(/^Drilled it from 57\. Down 80\.00\u2013100\.00 to Daniel\. ./);
     // Told with its touchdown this time: no second note.
     expect(longAlerts(me, them, {}, after, {}, td, l, NOW).map((a) => a.title)).toEqual([
       "57-yard field goal! Jason Myers",
@@ -91,10 +91,10 @@ describe("long ones", () => {
 describe("the end of the season and the week", () => {
   it("the title game's winner is champion, and the Toilet Bowl's loser is last", () => {
     const champ = resultAlert({ manager: "Noah", points: 130 }, { manager: "Ethan", points: 110 }, 17, true, "champ");
-    expect([champ.title, champ.sound]).toEqual(["🏆 You're the champion! 130.00 to 110.00", "champ"]);
-    expect(champ.body).toMatch(/^You beat Ethan by 20\.00 for the title\. ./);
+    expect([champ.title, champ.sound]).toEqual(["🏆 You're the champion!", "champ"]);
+    expect(champ.body).toMatch(/^You beat Ethan 130\.00 to 110\.00 for the title\. ./);
     const toilet = resultAlert({ manager: "Chris", points: 80 }, { manager: "lanny", points: 95 }, 17, false, "toilet");
-    expect([toilet.title, toilet.sound]).toEqual(["🚽 You lost the Toilet Bowl, 80.00 to 95.00", "toilet"]);
+    expect([toilet.title, toilet.sound]).toEqual(["🚽 You lost the Toilet Bowl", "toilet"]);
     expect(MOMENT_ROASTS.moments.toilet.Chris.some((r) => toilet.body.endsWith(r))).toBe(true);
   });
 

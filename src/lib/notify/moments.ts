@@ -4,6 +4,7 @@ import { scorerKey } from "@/lib/permalink";
 import type { Touchdowns, ScoringTeam, TouchdownAlert } from "./alerts";
 import { momentRoast } from "./moment-roasts";
 import { touchdownRoast } from "./roasts";
+import { roomAfter, scoreLine } from "./fit";
 
 // The live notifications besides touchdowns and mistakes (alerts.ts): a long touchdown or pick-six, a 50+ yard
 // field goal, and a game decided before its last game is over. The other team's touchdowns, and the long
@@ -47,12 +48,6 @@ export function newLong(key: string, before: Longs, after: Longs, live: LivePoin
   return { yards: live.players[key]?.long?.td?.at(-1) ?? 50 };
 }
 
-const scoreLine = (me: ScoringTeam, them: ScoringTeam) => {
-  const [mine, theirs] = [me.points ?? 0, them.points ?? 0];
-  return mine === theirs
-    ? `You and ${them.manager} are tied at ${mine.toFixed(2)}.`
-    : `You're ${mine > theirs ? "beating" : "losing to"} ${them.manager} ${mine.toFixed(2)} to ${theirs.toFixed(2)}.`;
-};
 
 /**
  * A long field goal by one of `team`'s starters, and a long touchdown whose distance came in after its own
@@ -78,7 +73,7 @@ export function longAlerts(
     const is = after[key] ?? [0, 0, 0];
     const entry = live.players[key];
     const out: TouchdownAlert[] = [];
-    const roastFor = (seed: number) => {
+    const roastFor = (seed: number, room: number) => {
       if (!opponent) return "";
       const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
       if (mine === theirs) return "";
@@ -89,16 +84,22 @@ export function longAlerts(
         Math.abs(mine - theirs),
         seed,
         won ? team.manager : opponent.manager,
+        room,
       );
     };
-    const tail = (seed: number) => (opponent ? ` ${scoreLine(team, opponent)} ${roastFor(seed)}`.trimEnd() : "");
+    /** What happened, then the score and a roast that fit (fit.ts). The title has the player's name. */
+    const say = (what: string, seed: number) => {
+      if (!opponent) return what;
+      const lead = `${what} ${scoreLine(team.points ?? 0, opponent.points ?? 0, opponent.manager)}`;
+      return `${lead} ${roastFor(seed, roomAfter(lead))}`.trimEnd();
+    };
     if (is[1] > was[1]) {
       const yards = entry?.long?.fg?.at(-1) ?? 50;
       out.push({
         hash: momentHash(game),
         to: team.manager,
         title: `${yards}-yard field goal! ${p.name}`,
-        body: `${p.name} drilled it from ${yards}.${tail(is[1] + i)}`,
+        body: say(`Drilled it from ${yards}.`, is[1] + i),
         sound: "longFg",
       });
     }
@@ -108,8 +109,8 @@ export function longAlerts(
       out.push({
         hash: momentHash(game),
         to: team.manager,
-        title: `That touchdown went ${yards} yards! ${p.name}`,
-        body: `${p.name}'s ${yards}-yard touchdown.${tail(is[0] + i + 7)}`,
+        title: `That TD went ${yards} yards! ${p.name}`,
+        body: say(`A ${yards}-yard touchdown.`, is[0] + i + 7),
         sound: "bigTd",
       });
     }
@@ -153,21 +154,22 @@ export function decidedAlerts(
   const pending = left.length
     ? `${trail.manager} has nobody left to play, and you're up ${by}.`
     : `Everyone's done, and you're up ${by}.`;
+  const over = `${left.length ? "You have nobody left to play" : "Everyone's done"}, and ${lead.manager} is up ${by}.`;
   return {
     key,
     alerts: [
       {
         hash: momentHash([lead.manager, trail.manager]),
         to: lead.manager,
-        title: `You've clinched it against ${trail.manager} 🔒`,
-        body: `${pending} ${momentRoast("clinched", trail.manager, key)}`,
+        title: `You've clinched it vs. ${trail.manager} 🔒`,
+        body: `${pending} ${momentRoast("clinched", trail.manager, key, roomAfter(pending))}`,
         sound: "clinched",
       },
       {
         hash: momentHash([trail.manager, lead.manager]),
         to: trail.manager,
         title: `It's over against ${lead.manager}`,
-        body: `${left.length ? "You have nobody left to play" : "Everyone's done"}, and ${lead.manager} is up ${by}. ${momentRoast("dead", trail.manager, key)}`,
+        body: `${over} ${momentRoast("dead", trail.manager, key, roomAfter(over))}`,
         sound: "dead",
       },
     ],

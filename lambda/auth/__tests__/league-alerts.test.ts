@@ -182,7 +182,7 @@ describe("touchdown and recap alerts", () => {
     ]);
     const says = (name: string) => sent.find((s) => s.to === "Isaiah" && s.title.endsWith(name))!.body;
     expect(says("Kittle")).toMatch(
-      /^Touchdown catch, 21\.50 points\. You're (beating|losing to) Daniel \d+\.\d\d to \d+\.\d\d\. ./,
+      /^Touchdown catch, 21\.50 points\. (Up|Down) \d+\.\d\d\u2013\d+\.\d\d (on|to) Daniel\. ./,
     );
     expect(says("Allen")).toMatch(/^Rushing touchdown \(on your bench\), 12\.00 points\. /);
     sent = [];
@@ -222,10 +222,10 @@ describe("touchdown and recap alerts", () => {
     ]);
     const body = (to: string, title: string) => sent.find((s) => s.to === to && s.title === title)!.body;
     expect(body("Isaiah", "Fumble! George Kittle")).toMatch(
-      /^George Kittle lost a fumble, \u22122 points\. You're (beating|losing to) Daniel [\d.]+ to [\d.]+\. ./,
+      /^Lost a fumble, \u22122 points\. (Up|Down) [\d.]+\u2013[\d.]+ (on|to) Daniel\. ./,
     );
     expect(body("Isaiah", "Interception! Daniel's Sam Darnold")).toMatch(
-      /^Sam Darnold threw an interception, \u22121 point for Daniel\. You're (beating|losing to) Daniel [\d.]+ to [\d.]+\. ./,
+      /^Threw an interception, \u22121 point for Daniel\. You're (up|down) [\d.]+\u2013[\d.]+\. ./,
     );
     sent = [];
     await leagueAlerts(store, NOW);
@@ -282,7 +282,7 @@ describe("touchdown and recap alerts", () => {
       ["Zachary", "Touchdown! James Cook III"],
     ]);
     expect(sent.find((s) => s.to === "Andrew")!.body).toBe("Rushing touchdown, 8.00 points.");
-    expect(sent.find((s) => s.to === "Zachary")!.body).toMatch(/You're (beating|losing to) lanny /);
+    expect(sent.find((s) => s.to === "Zachary")!.body).toMatch(/(Up|Down) [\d.]+\u2013[\d.]+ (on|to) lanny\. /);
   });
 
   it("tells a manager when one of his starters is ruled Out before his game, once", async () => {
@@ -330,7 +330,7 @@ describe("touchdown and recap alerts", () => {
     );
     expect(ROASTS.Daniel.you.some((r) => by.Daniel.body.endsWith(r))).toBe(true);
     // The week's top score says so, with its own roast (moment-roasts.ts) in place of the result's.
-    expect(by.Isaiah.body).toMatch(/^Phew! Close one! You beat Daniel by 4\.30\. Top score of the week\. ./);
+    expect(by.Isaiah.body).toMatch(/^Phew! Close one! You beat Daniel by 4\.30\. (Top score|Best of the week)\. ./);
     expect(MOMENT_ROASTS.moments.high.Isaiah.some((r) => by.Isaiah.body.endsWith(r))).toBe(true);
     // A playoff loser isn't headed for the Toilet Bowl.
     expect(by.Zachary.body).toMatch(/^Uh Oh, time to work on that 40 time, you lost to lanny by 1\.00\. ./);
@@ -344,7 +344,7 @@ describe("touchdown and recap alerts", () => {
     ]);
     expect(by.Matthew.title).toBe("Week 15: you scored 90.00");
     expect(by.Matthew.body).toMatch(
-      /^You had a bye, and that was the 5th-best score of the week\. Good week to have off\. Your recap is up\. ./,
+      /^Bye week, and the 5th-best score of the week\. Good week to have off\. Your recap is up\. ./,
     );
     expect(MOMENT_ROASTS.moments.bye.Matthew.some((r) => by.Matthew.body.endsWith(r))).toBe(true);
   });
@@ -373,7 +373,7 @@ describe("touchdown and recap alerts", () => {
       )[0].body;
     expect(TD_ROASTS.behind.Daniel.them.some((r) => say(90, 80).endsWith(r))).toBe(true);
     expect(TD_ROASTS.behind.Isaiah.you.some((r) => say(80, 90).endsWith(r))).toBe(true);
-    expect(say(80, 80)).toBe("Touchdown catch, 10.00 points. You and Daniel are tied at 80.00.");
+    expect(say(80, 80)).toBe("Touchdown catch, 10.00 points. Tied with Daniel at 80.00.");
 
     // Harsher the further behind: a jab under 10 points, no mercy at 30 or more.
     expect(TD_ROASTS.close.Daniel.them.some((r) => say(85, 80).endsWith(r))).toBe(true);

@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.4",
+    date: "2026-12-30",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Notifications fit on your phone",
+        text: "Touchdown, mistake, long play, game decided and final score notifications were often too long for a phone to show, so the roast at the end got cut off. They're shorter now and the roast always fits. A week's top or lowest score also no longer says so twice.",
+      },
+    ],
+  },
+  {
     version: "1.3.3",
     date: "2026-12-30",
     features: [],
@@ -282,6 +294,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.3",
+    date: "2026-12-30",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "Notifications fit on your phone",
+        text: "Touchdown, mistake, long play and game decided notifications were often too long for a phone to show, so the roast at the end got cut off. They're shorter now and the roast always fits.",
+      },
+    ],
+  },
   {
     version: "1.3.2",
     date: "2026-12-30",

@@ -1,4 +1,4 @@
-import { hashOf, tierOf, type RoastTier } from "./roasts";
+import { hashOf, pickFitting, tierOf, type RoastTier } from "./roasts";
 
 // The roast at the end of a mistake alert: your opponent's player lost a fumble, threw an interception or
 // missed a kick, and the note is about the opponent (whose player it was). Like the touchdown roasts it gets
@@ -593,11 +593,13 @@ export function blunderRoast(
   other: string | null,
   margin: number,
   seed: string,
+  /** How long it can be (fit.ts). */
+  room?: number,
 ): string {
   const tier = tierOf(Math.max(0, margin));
   const usual = (about === "them" ? TIERS : YOU_TIERS)[tier][manager] ?? [];
   const lines = [...usual, ...(about === "them" && other ? (VS[manager]?.[other] ?? []) : [])];
-  return lines.length ? lines[hashOf(seed) % lines.length] : "";
+  return pickFitting(lines, hashOf(seed), room);
 }
 
 /** For the tests: every manager with lines, by tier, about them and about you. */

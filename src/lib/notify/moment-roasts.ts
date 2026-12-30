@@ -1,4 +1,4 @@
-import { hashOf } from "./roasts";
+import { hashOf, pickFitting } from "./roasts";
 
 // The roast at the end of the notifications that aren't touchdowns, mistakes or results (moments.ts): trades,
 // waivers, a starter ruled Out, a game decided early, the title game, the
@@ -457,7 +457,8 @@ const LINES: Record<Moment, Lines> = {
     Chris: ["Top score. Visionary, for real this time.", "Best of the week. Nothing to complain about, Chris. Try."],
     Jonathan: ["Top score. PPR merchant strikes again.", "Best of the week. Jon showed everything."],
     lanny: ["Top score. Holo rare, lanny.", "Best of the week. lanny pulled a chase card."],
-    _: ["Top score of the week.", "Nobody did better."],
+    // Each line says it was the top score: the note doesn't say it again (alerts.ts).
+    _: ["Top score of the week.", "Best score of the week. Nobody did better."],
   },
   low: {
     Matthew: [
@@ -500,7 +501,8 @@ const LINES: Record<Moment, Lines> = {
     ],
     Jonathan: ["Lowest score. Too old, Jon.", "Worst of the week. Indecent.", "Bottom. Skipped bench and lineup day."],
     lanny: ["Lowest score. Bulk bin, lanny.", "Worst of the week. Card's creased.", "Bottom. Take a hit."],
-    _: ["Lowest score of the week.", "Nobody did worse."],
+    // Each line says it was the lowest: the note doesn't say it again (alerts.ts).
+    _: ["Lowest score of the week.", "Worst score of the week. Nobody did worse."],
   },
   bye: {
     Matthew: ["A week off. Matthew still went home alone.", "No game, Matthew. Nobody to lose to."],
@@ -520,9 +522,8 @@ const LINES: Record<Moment, Lines> = {
 };
 
 /** One line about `manager` for `moment`, picked by `seed`, so the same moment always gets the same one. */
-export function momentRoast(moment: Moment, manager: string, seed: string): string {
-  const lines = LINES[moment][manager] ?? LINES[moment]._;
-  return lines[hashOf(`${moment}|${seed}`) % lines.length];
+export function momentRoast(moment: Moment, manager: string, seed: string, room?: number): string {
+  return pickFitting(LINES[moment][manager] ?? LINES[moment]._, hashOf(`${moment}|${seed}`), room);
 }
 
 /** For the tests: every moment's lines. */

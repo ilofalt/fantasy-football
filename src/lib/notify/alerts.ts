@@ -10,6 +10,7 @@ import { blunderRoast } from "./blunder-roasts";
 import { blunderSound, type Sound } from "./sound";
 import { momentRoast } from "./moment-roasts";
 import { newLong, type Longs } from "./moments";
+import { roomAfter, scoreLine } from "./fit";
 
 // What the league site's notifications say. Every manager hears about his own players' touchdowns, in any
 // game that week (or none), and how his game came out once the recap is up; the bracket only changes the words.
@@ -46,13 +47,17 @@ export function resultAlert(
   const score = `${me.points.toFixed(2)} to ${them.points.toFixed(2)}`;
   const name = them.manager;
   const won = me.points > them.points;
-  if (moment === "champ" || moment === "toilet")
+  if (moment === "champ" || moment === "toilet") {
+    // The score's in the body: the title has one line.
+    const what =
+      moment === "champ" ? `You beat ${name} ${score} for the title.` : `${name} beat you ${score}. Last place is yours.`;
     return {
       to: me.manager,
-      title: moment === "champ" ? `🏆 You're the champion! ${score}` : `🚽 You lost the Toilet Bowl, ${score}`,
-      body: `${moment === "champ" ? `You beat ${name} by ${by} for the title.` : `${name} beat you by ${by}. Last place is yours.`} ${momentRoast(moment, me.manager, `${week}|${score}`)}`,
+      title: moment === "champ" ? "🏆 You're the champion!" : "🚽 You lost the Toilet Bowl",
+      body: `${what} ${momentRoast(moment, me.manager, `${week}|${score}`, roomAfter(what))}`,
       sound: moment,
     };
+  }
   const body =
     margin === 0
       ? `You tied ${name}.`
@@ -67,16 +72,17 @@ export function resultAlert(
           : margin >= BLOWOUT
             ? `You pulled an Abiy! Get training for the combine! You lost to ${name} by ${by}`
             : `You lost to ${name} by ${by}`;
-  // The week's best or worst score says so, with its own roast and sound.
+  // The week's best or worst score has its own roast, which says so, and its own sound.
+  const lead = `${body.replace(/\.$/, "")}.`;
   const line = moment
-    ? `${moment === "high" ? "Top score of the week." : "Lowest score of the week."} ${momentRoast(moment, me.manager, `${week}|${score}`)}`
+    ? momentRoast(moment, me.manager, `${week}|${score}`, roomAfter(lead))
     : margin === 0
       ? ""
-      : roast(won ? name : me.manager, won ? "them" : "you", `${week}|final|${score}`);
+      : roast(won ? name : me.manager, won ? "them" : "you", `${week}|final|${score}`, roomAfter(lead));
   return {
     to: me.manager,
     title: `Week ${week} final: ${score}`,
-    body: line ? `${body.replace(/\.$/, "")}. ${line}` : body,
+    body: line ? `${lead} ${line}` : body,
     sound: moment ?? (margin === 0 ? undefined : won ? "win" : "loss"),
   };
 }
@@ -84,10 +90,11 @@ export function resultAlert(
 /** The same for a team on a bye: no result, but its lineup still scored. */
 export function byeAlert(manager: string, points: number, rank: number, teams: number, week: number): Alert {
   const line = rank <= 3 ? " And nobody to beat with it." : rank > teams - 3 ? " Good week to have off." : "";
+  const what = `Bye week, and the ${rank === 1 ? "best" : `${ordinal(rank)}-best`} score of the week.${line} Your recap is up.`;
   return {
     to: manager,
     title: `Week ${week}: you scored ${points.toFixed(2)}`,
-    body: `You had a bye, and that was the ${rank === 1 ? "best" : `${ordinal(rank)}-best`} score of the week.${line} Your recap is up. ${momentRoast("bye", manager, `${week}|${points}`)}`,
+    body: `${what} ${momentRoast("bye", manager, `${week}|${points}`, roomAfter(what))}`,
     // No soundbite for a bye itself (Isaiah's pick), but the week's best or worst score still gets one.
     ...(rank === 1 ? { sound: "high" as const } : rank === teams ? { sound: "low" as const } : {}),
   };
@@ -211,10 +218,7 @@ export function touchdownAlerts(
       ];
     const [mine, theirs] = [team.points ?? 0, opponent.points ?? 0];
     const [won, name] = [mine > theirs, opponent.manager];
-    const score =
-      mine === theirs
-        ? `You and ${name} are tied at ${mine.toFixed(2)}.`
-        : `You're ${won ? "beating" : "losing to"} ${name} ${mine.toFixed(2)} to ${theirs.toFixed(2)}.`;
+    const lead = `${what[0].toUpperCase()}${what.slice(1)}. ${scoreLine(mine, theirs, name)}`;
     const line =
       mine === theirs
         ? ""
@@ -224,12 +228,13 @@ export function touchdownAlerts(
             Math.abs(mine - theirs),
             nth,
             won ? team.manager : name,
+            roomAfter(lead),
           );
     const toYou: TouchdownAlert = {
       hash,
       to: team.manager,
       title,
-      body: `${what[0].toUpperCase()}${what.slice(1)}. ${score} ${line}`.trim(),
+      body: `${lead} ${line}`.trim(),
       ...sound,
     };
     // The other team doesn't get a note when someone scores on them (Isaiah's call): only for his mistakes
@@ -261,8 +266,9 @@ export function blundersIn(live: LivePoints, before: Blunders = {}): Blunders {
 const TITLE: Record<Blunder, string> = {
   fumble: "Fumble!",
   int: "Interception!",
-  fg: "Missed field goal!",
-  xp: "Missed extra point!",
+  // Short, so the player's name fits on the title's one line.
+  fg: "Missed FG!",
+  xp: "Missed XP!",
 };
 const did = (what: Blunder, n: number) =>
   ({
@@ -302,33 +308,26 @@ export function blunderAlerts(
     const [mine, theirs] = [team.points ?? 0, opponent?.points ?? 0];
     // How far behind the manager whose player it was is (below 0: ahead).
     const behind = theirs - mine;
-    const youLine = blunderRoast(team.manager, "you", opponent?.manager ?? null, behind, seed);
+    // The title has the player's name, so the body starts with what he did.
+    const did_ = did(what, fresh);
+    const youLead = `${did_[0].toUpperCase()}${did_.slice(1)}, ${cost}.${opponent ? ` ${scoreLine(mine, theirs, opponent.manager)}` : ""}`;
+    const youLine = blunderRoast(team.manager, "you", opponent?.manager ?? null, behind, seed, roomAfter(youLead));
     const toYou: TouchdownAlert = {
       hash: blunderHash(key, what, count, opponent && [team.manager, opponent.manager]),
       to: team.manager,
       title: `${TITLE[what]} ${p.name}`,
-      body: `${p.name} ${did(what, fresh)}, ${cost}.${
-        opponent
-          ? ` ${
-              mine === theirs
-                ? `You and ${opponent.manager} are tied at ${mine.toFixed(2)}.`
-                : `You're ${mine > theirs ? "beating" : "losing to"} ${opponent.manager} ${mine.toFixed(2)} to ${theirs.toFixed(2)}.`
-            }`
-          : ""
-      } ${youLine}`.trim(),
+      body: `${youLead} ${youLine}`.trim(),
       sound,
     };
     if (!opponent) return [toYou];
-    const themLine = blunderRoast(team.manager, "them", opponent.manager, behind, seed);
+    // Who it cost is in the title and this line, so the score doesn't need his name again.
+    const themLead = `${did_[0].toUpperCase()}${did_.slice(1)}, ${cost} for ${team.manager}. ${scoreLine(theirs, mine)}`;
+    const themLine = blunderRoast(team.manager, "them", opponent.manager, behind, seed, roomAfter(themLead));
     const toThem: TouchdownAlert = {
       hash: blunderHash(key, what, count, [opponent.manager, team.manager]),
       to: opponent.manager,
       title: `${TITLE[what]} ${team.manager}'s ${p.name}`,
-      body: `${p.name} ${did(what, fresh)}, ${cost} for ${team.manager}. ${
-        mine === theirs
-          ? `You and ${team.manager} are tied at ${mine.toFixed(2)}.`
-          : `You're ${theirs > mine ? "beating" : "losing to"} ${team.manager} ${theirs.toFixed(2)} to ${mine.toFixed(2)}.`
-      } ${themLine}`.trim(),
+      body: `${themLead} ${themLine}`.trim(),
       sound,
     };
     return [toYou, toThem];

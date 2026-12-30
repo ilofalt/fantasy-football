@@ -320,7 +320,7 @@ async function touchdownNotes() {
   const game = after.matchups[String(after.week)].find((g) => g.includes("Chris"))!;
   const opp = game[0] === "Chris" ? game[1] : game[0];
   const mine = p.slot !== "BN" && p.slot !== "IR" ? 9.5 : 0;
-  const score = mine ? `You're beating ${opp} 9.50 to 0.00.` : `You and ${opp} are tied at 0.00.`;
+  const score = mine ? `Up 9.50\u20130.00 on ${opp}.` : `Tied with ${opp} at 0.00.`;
   expect(touchdowns()).toHaveLength(1);
   const [note] = touchdowns();
   const body = note.body ?? "";

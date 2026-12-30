@@ -1548,6 +1548,19 @@ export function hashOf(s: string): number {
 }
 
 /**
+ * The line at `start` (counting round), or the first after it that's at most `room` long, so it isn't cut off
+ * on the phone (fit.ts). The shortest if none is. With room to spare it's always the one at `start`.
+ */
+export function pickFitting(lines: readonly string[], start: number, room = Infinity): string {
+  if (!lines.length) return "";
+  for (let k = 0; k < lines.length; k++) {
+    const line = lines[(start + k) % lines.length];
+    if (line.length <= room) return line;
+  }
+  return lines.reduce((a, b) => (b.length < a.length ? b : a));
+}
+
+/**
  * Every touchdown roast about `manager`, behind `ahead` by `margin`: the usual ones for how far behind, with
  * the ones about this matchup spread evenly through them. Same length at every margin, so taking them in
  * turn never repeats one until the list runs out.
@@ -1574,9 +1587,10 @@ export function touchdownRoast(
   margin: number,
   n: number,
   ahead?: string,
+  /** How long it can be (fit.ts). */
+  room?: number,
 ): string {
-  const lines = roastsFor(manager, about, margin, ahead);
-  return lines.length ? lines[n % lines.length] : "";
+  return pickFitting(roastsFor(manager, about, margin, ahead), n, room);
 }
 
 /** The end-of-week result's roast. */
@@ -1752,7 +1766,6 @@ export const ROASTS: Record<string, { them: string[]; you: string[] }> = {
 };
 
 /** One result roast, picked by `seed` so the same moment always gets the same line and different ones vary. */
-export function roast(manager: string, about: "them" | "you", seed: string): string {
-  const lines = ROASTS[manager]?.[about];
-  return lines ? lines[hashOf(seed) % lines.length] : "";
+export function roast(manager: string, about: "them" | "you", seed: string, room?: number): string {
+  return pickFitting(ROASTS[manager]?.[about] ?? [], hashOf(seed), room);
 }
