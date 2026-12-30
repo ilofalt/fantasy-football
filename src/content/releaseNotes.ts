@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.3",
+    date: "2026-12-30",
+    features: [],
+    changes: [
+      {
+        title: "Edit your chat messages",
+        text: "In the League Chat, tap the pencil on one of your own messages to change what it says. Press Enter or Save to keep it, or Escape or Cancel to leave it. An edited message shows “(edited)” after it: tap that to see what it said before each edit. Anyone you newly @-name in an edit gets told.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.3.2",
     date: "2026-12-30",
     features: [],
@@ -270,6 +282,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.2",
+    date: "2026-12-30",
+    features: [],
+    changes: [
+      {
+        title: "Edit your chat messages",
+        text: "In the League Chat, tap the pencil on one of your own messages to change what it says. Press Enter or Save to keep it, or Escape or Cancel to leave it. An edited message shows “(edited)” after it: tap that to see what it said before each edit. Anyone you newly @-name in an edit gets told.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.3.1",
     date: "2026-12-30",

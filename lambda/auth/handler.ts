@@ -1,7 +1,7 @@
 import { betAnswer, getActions, getChanges, logAccount, sealActions } from "./actions";
 import { betaAction, getBeta, tick } from "./beta";
 import { getPrefs, savePrefs } from "./prefs";
-import { deleteChat, getChat, getChatArchive, postChat, reactChat } from "./beta-chat";
+import { deleteChat, editChat, getChat, getChatArchive, postChat, reactChat } from "./beta-chat";
 import { getReleaseReactions, reactRelease } from "./release-reactions";
 import { getProjections } from "./beta-projections";
 import { getInjuries, getPlayerNews } from "./beta-news";
@@ -289,6 +289,7 @@ export async function route(store: AuthStore, event: HttpEvent): Promise<HttpRes
       if (path === "/api/beta/chat") return respond(await postChat(store, user.manager, body));
       if (path === "/api/beta/chat/react") return respond(await reactChat(store, user.manager, body.id, body.reaction));
       if (path === "/api/beta/releases/react") return respond(await reactRelease(store, user.manager, body));
+      if (path === "/api/beta/chat/edit") return respond(await editChat(store, user.manager, body.id, body.text));
       if (path === "/api/beta/chat/delete")
         return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
@@ -304,6 +305,7 @@ export async function route(store: AuthStore, event: HttpEvent): Promise<HttpRes
       }
       if (path === "/api/ss/chat/react") return respond(await reactChat(ss, user.manager, body.id, body.reaction));
       if (path === "/api/ss/releases/react") return respond(await reactRelease(ss, user.manager, body));
+      if (path === "/api/ss/chat/edit") return respond(await editChat(ss, user.manager, body.id, body.text));
       if (path === "/api/ss/chat/delete")
         return respond(await deleteChat(ss, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await secondAction(store, user.manager, path.slice("/api/ss/".length), body));

@@ -6,6 +6,7 @@ import {
   describeTarget,
   MAX_CHAT,
   MAX_CHAT_TEXT,
+  MAX_EDITS,
   isAnnouncement,
   mentionsIn,
   ownersOf,
@@ -291,6 +292,56 @@ export async function reactChat(
     },
     now,
   );
+}
+
+/**
+ * A manager edits their own message. What it said before is kept on the message, so the "edited" mark can show
+ * every earlier version. Anyone newly @-named in the edit is told, like a new message.
+ */
+export async function editChat(
+  store: AuthStore,
+  manager: string,
+  id: unknown,
+  body: unknown,
+  now = Date.now(),
+): Promise<AuthResult> {
+  const text = typeof body === "string" ? body.trim().slice(0, MAX_CHAT_TEXT) : "";
+  // What the edit changed, once it's saved.
+  const change: { before?: ChatMessage; after?: ChatMessage } = {};
+  const res = await save(
+    store,
+    (messages) => {
+      const m = messages.find((x) => x.id === id);
+      if (!m) return "That message is gone.";
+      if (m.manager !== manager) return "You can only edit your own messages.";
+      if (m.bet) return "A side bet can't be edited.";
+      if (!text && !m.target) return "Write something, or delete the message.";
+      if (text === m.text) return messages;
+      const history = [...(m.edits ?? []), { text: m.text, at: m.editedAt ?? m.at }];
+      // The original and the newest ones stay.
+      const kept = history.length > MAX_EDITS ? [history[0], ...history.slice(-(MAX_EDITS - 1))] : history;
+      const next: ChatMessage = { ...m, text, editedAt: now, edits: kept };
+      change.before = m;
+      change.after = next;
+      return messages.map((x) => (x === m ? next : x));
+    },
+    now,
+  );
+  const { before, after } = change;
+  if (res.status === 200 && before && after && (store.site === "ss" ? ssNotifying() : LEAGUE_ALERTS)) {
+    const earlier = new Set([before, ...(before.edits ?? [])].flatMap((v) => mentionsIn(v.text, MANAGERS)));
+    const notes: Note[] = mentionsIn(after.text, MANAGERS)
+      .filter((to) => to !== manager && !earlier.has(to))
+      .map((to) => ({
+        to,
+        title: `${manager} mentioned you`,
+        body: after.text.length > 160 ? `${after.text.slice(0, 160).replace(/\s+\S*$/, "")}…` : after.text,
+        url: store.site === "ss" ? "/ss.html#chat" : "/#chat",
+        sound: "mention",
+      }));
+    if (notes.length) await deliver(store, notes);
+  }
+  return res;
 }
 
 /** Managers can take back their own messages (the commissioner can remove anyone's). */

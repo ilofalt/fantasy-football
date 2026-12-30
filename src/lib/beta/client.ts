@@ -263,6 +263,9 @@ export async function loadChatArchive(season: number, api: Api = "beta"): Promis
     return null;
   }
 }
+/** Changes the text of your own message; what it said before stays on it. */
+export const editChatText = (id: string, text: string, api: Api = "beta") =>
+  chatRequest(api, "chat/edit", { method: "POST", body: JSON.stringify({ id, text }) });
 export const removeChat = (id: string, api: Api = "beta") =>
   chatRequest(api, "chat/delete", { method: "POST", body: JSON.stringify({ id }) });
 

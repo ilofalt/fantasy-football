@@ -464,7 +464,11 @@ async function seed() {
         ])
           await api(who, "beta/chat/react", { id, reaction: r });
       // Names with an @ are picked out (yours in the accent color), and those managers get a notification.
-      await api(ray, "beta/chat", { text: "@Nicholas you're dreaming. @Isaiah veto this one." });
+      const dream = await api(ray, "beta/chat", { text: "@Nicholas you're dreaming." });
+      // An edited message: "(edited)" after it opens what it said before.
+      const dreamId = dream.json.messages?.at(-1)?.id;
+      if (dreamId)
+        await api(ray, "beta/chat/edit", { id: dreamId, text: "@Nicholas you're dreaming. @Isaiah veto this one." });
     } else console.log(`Couldn't send Nicholas's offer: ${offer.json.error}`);
   }
   // SportsBook: open bets of a few kinds (each posted in League Chat with a Take it button), one taken,
@@ -484,7 +488,9 @@ async function seed() {
       if (!res.ok) console.log(`Couldn't place a bet: ${res.json.error}`);
       return res.json.bets?.[0]?.id;
     };
-    const settledOne = await bet(ray, { ...on("Raymond"), pick: "Raymond", amount: 4 });
+    // A game neither side of the bet is in (whoever is still playing that week).
+    const other = file.matchups.find((x) => x.teams.every((t) => !["Raymond", "Nicholas"].includes(t.manager)));
+    const settledOne = await bet(ray, { ...on(other.teams[0].manager), pick: other.teams[0].manager, amount: 4 });
     const pushOne = await bet(nick, {
       ...on("Matthew"),
       kind: "total",
@@ -1020,6 +1026,41 @@ async function main() {
           } else await page.getByRole("button", { name: "Cancel" }).click();
         } else check(false, "no Take it button on a bet in the chat");
       }
+      // League Chat: an edited message's "(edited)" shows its earlier versions, and your own message can be edited.
+      if (tab === "chat") {
+        const mark = page.getByRole("button", { name: "Edited: see the earlier versions" }).first();
+        if (await mark.count()) {
+          await mark.scrollIntoViewIfNeeded();
+          await mark.click();
+          await page.waitForTimeout(500);
+          const shown = await page.getByText("Edit history").isVisible();
+          check(shown, shown ? "(edited) opens the edit history" : "(edited) didn't open the edit history");
+          await page.screenshot({ path: `${OUT}/chat-edited-${device}.png` });
+          shots.push(`${OUT}/chat-edited-${device}.png`);
+          await page.keyboard.press("Escape");
+        } else check(false, "no (edited) mark on the edited message");
+        const box = page.getByRole("textbox", { name: "Message the league" });
+        await box.fill(`checking edits from the ${device}`);
+        await box.press("Enter");
+        const mine = page.getByText(`checking edits from the ${device}`);
+        await mine.waitFor({ timeout: 5000 }).catch(() => {});
+        const pencil = page.getByRole("button", { name: "Edit message" }).last();
+        if (await pencil.count()) {
+          await pencil.click({ force: true });
+          const field = page.getByRole("textbox", { name: "Edit your message" });
+          await field.fill(`checking edits from the ${device}, edited`);
+          await page.waitForTimeout(500);
+          await page.screenshot({ path: `${OUT}/chat-editing-${device}.png` });
+          shots.push(`${OUT}/chat-editing-${device}.png`);
+          await field.press("Enter");
+          const saved = await page
+            .getByText(`checking edits from the ${device}, edited`)
+            .waitFor({ timeout: 5000 })
+            .then(() => true)
+            .catch(() => false);
+          check(saved, saved ? "editing your own message saves it" : "the edit didn't save");
+        } else check(false, "no Edit button on your own message");
+      }
       // League Chat: it opens on the newest message, and messages show their quick reactions.
       if (tab === "chat") {
         const info = await page.evaluate(() => {
@@ -1481,7 +1522,7 @@ async function main() {
 
 main()
   .catch((e) => {
-    console.error(e.message ?? e);
+    console.error(e.stack ?? e.message ?? e);
     process.exitCode = 1;
   })
   .finally(() => process.exit());

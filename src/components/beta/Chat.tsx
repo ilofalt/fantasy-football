@@ -22,6 +22,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
+import Popover from "@mui/material/Popover";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
@@ -29,6 +30,7 @@ import Typography from "@mui/material/Typography";
 import AddReactionOutlinedIcon from "@mui/icons-material/AddReactionOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import SendIcon from "@mui/icons-material/Send";
 import ManagerAvatar from "@/components/ManagerAvatar";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
@@ -495,6 +497,8 @@ function Message({
 }) {
   const { me, deleteChat } = useBeta();
   const [picker, setPicker] = useState<HTMLElement | null>(null);
+  const [editing, setEditing] = useState(false);
+  const canEdit = mine && !archived && !m.pending && !m.bet;
   const r = reactionOf(m.reaction);
   // Your own message on its way to the server: shown faded, with nothing to do to it yet.
   const sending = !!m.pending;
@@ -554,18 +558,23 @@ function Message({
         {m.target?.news && <StoryCard news={m.target.news} />}
         {m.target?.weather && <ForecastCard weather={m.target.weather} />}
         {m.bet && <ChatBet id={m.bet} />}
-        {m.text && (
-          <Typography
-            variant="body2"
-            sx={{
-              fontSize: { xs: "0.875rem", sm: "0.9375rem" },
-              whiteSpace: "pre-wrap",
-              overflowWrap: "anywhere",
-              mt: m.target ? 0.5 : 0,
-            }}
-          >
-            <WithMentions text={m.text} from={m.manager} me={me} />
-          </Typography>
+        {editing ? (
+          <EditBox m={m} onDone={() => setEditing(false)} />
+        ) : (
+          (!!m.text || !!m.edits?.length) && (
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: { xs: "0.875rem", sm: "0.9375rem" },
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+                mt: m.target ? 0.5 : 0,
+              }}
+            >
+              <WithMentions text={m.text} from={m.manager} me={me} />
+              {!!m.edits?.length && <EditedMark m={m} />}
+            </Typography>
+          )
         )}
         {sending && (
           <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
@@ -591,6 +600,19 @@ function Message({
           </IconButton>
         </Tooltip>
       )}
+      {canEdit && !editing && (
+        <Tooltip title="Edit">
+          <IconButton
+            className="chat-tool"
+            size="small"
+            aria-label="Edit message"
+            onClick={() => setEditing(true)}
+            sx={{ opacity: { xs: 0.45, sm: 0 }, transition: "opacity 120ms", "&:focus-visible": { opacity: 1 } }}
+          >
+            <EditOutlinedIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+        </Tooltip>
+      )}
       {canDelete && !archived && !sending && (
         <IconButton
           className="chat-tool"
@@ -606,6 +628,115 @@ function Message({
         </IconButton>
       )}
     </Stack>
+  );
+}
+
+/** Your message's text, open to change in place. Enter saves (Shift+Enter is a new line); Escape puts it back. */
+function EditBox({ m, onDone }: { m: ChatMessage; onDone: () => void }) {
+  const { editChat } = useBeta();
+  const [draft, setDraft] = useState(m.text);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Your newest message sits by the box to type in: bring Save and Cancel up above it.
+  useEffect(() => {
+    boxRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+  async function save() {
+    if (draft.trim() === m.text) return onDone();
+    setSaving(true);
+    const err = await editChat(m.id, draft);
+    setSaving(false);
+    if (err) setError(err);
+    else onDone();
+  }
+  return (
+    <Box ref={boxRef} sx={{ mt: m.target ? 0.5 : 0.25, maxWidth: 560, scrollMarginBottom: { xs: 160, sm: 96 } }}>
+      <TextField
+        autoFocus
+        fullWidth
+        multiline
+        maxRows={8}
+        size="small"
+        value={draft}
+        disabled={saving}
+        onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHAT_TEXT))}
+        onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            void save();
+          } else if (e.key === "Escape") onDone();
+        }}
+        slotProps={{ htmlInput: { "aria-label": "Edit your message" } }}
+        error={!!error}
+        helperText={error ?? undefined}
+      />
+      <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
+        <Button size="small" variant="contained" disableElevation onClick={() => void save()} disabled={saving}>
+          Save
+        </Button>
+        <Button size="small" onClick={onDone} disabled={saving}>
+          Cancel
+        </Button>
+      </Stack>
+    </Box>
+  );
+}
+
+/** "(edited)" after an edited message. Tapping it shows what the message said before each edit. */
+function EditedMark({ m }: { m: ChatMessage }) {
+  const [at, setAt] = useState<HTMLElement | null>(null);
+  const versions = m.edits ?? [];
+  const when = (t: number) => `${dayLabel(t)}, ${time(t)}`;
+  return (
+    <>
+      <ButtonBase
+        onClick={(e) => setAt(e.currentTarget)}
+        aria-label="Edited: see the earlier versions"
+        sx={{
+          ml: 0.75,
+          font: "inherit",
+          fontSize: "0.75rem",
+          color: "text.secondary",
+          verticalAlign: "baseline",
+          borderRadius: 1,
+          "&:hover": { textDecoration: "underline" },
+        }}
+      >
+        (edited)
+      </ButtonBase>
+      <Popover
+        open={!!at}
+        anchorEl={at}
+        onClose={() => setAt(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        slotProps={{ paper: { sx: { maxWidth: 360, p: 1.5 } } }}
+      >
+        <Typography sx={{ fontWeight: 700, fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+          Edit history
+        </Typography>
+        <Stack spacing={1} sx={{ mt: 1 }}>
+          {[...versions, { text: m.text, at: m.editedAt ?? m.at }].map((v, i) => {
+            const now = i === versions.length;
+            return (
+              <Box key={i} sx={{ borderLeft: 3, borderColor: now ? "secondary.main" : "divider", pl: 1 }}>
+                <Typography variant="caption" color="textSecondary">
+                  {i === 0 ? "Original" : now ? "Now" : `Edit ${i}`} · {when(v.at)}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ fontSize: bodyText, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                  color={v.text ? "textPrimary" : "textSecondary"}
+                >
+                  {v.text || "(no comment)"}
+                </Typography>
+              </Box>
+            );
+          })}
+        </Stack>
+      </Popover>
+    </>
   );
 }
 

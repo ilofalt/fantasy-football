@@ -157,9 +157,16 @@ export interface ChatMessage {
   reactions?: Record<string, ReactionId>;
   /** A side bet the server posted for its bettor when it was placed (the bet's id): anyone can take it here. */
   bet?: string;
+  /** When its writer last edited it. */
+  editedAt?: number;
+  /** What it said before each edit, oldest first, each with when it was written: anyone can look. */
+  edits?: { text: string; at: number }[];
   /** Only on the page: your own message, shown while it's on its way to the server. */
   pending?: true;
 }
+
+/** The most earlier versions a message keeps. Past it, the oldest edits drop off (the original always stays). */
+export const MAX_EDITS = 20;
 
 /** A message id: the page makes it, so the message it shows while sending is the one that arrives. */
 export const CHAT_ID = /^[0-9a-f]{12}$/;

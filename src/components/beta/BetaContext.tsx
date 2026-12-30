@@ -19,6 +19,7 @@ import {
   loadChat,
   loadChatArchive,
   removeChat,
+  editChatText,
   reactToChat,
   sendChat,
   loadInjuries,
@@ -126,6 +127,8 @@ interface BetaContextValue {
   /** Posts a message or a reaction. Returns an error to show, or null when it posted. */
   postChat: (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => Promise<string | null>;
   deleteChat: (id: string) => Promise<string | null>;
+  /** Changes the text of your own message. Returns an error to show, or null. */
+  editChat: (id: string, text: string) => Promise<string | null>;
   /** Puts your quick reaction on a message, or takes it back if it's already there. */
   reactChat: (id: string, reaction: string) => Promise<string | null>;
   /** Messages from others since you last had the chat open, or last posted or reacted yourself. */
@@ -366,6 +369,15 @@ export default function BetaProvider({
       return null;
     },
     [api, me, applyChat],
+  );
+  const editChat = useCallback(
+    async (id: string, text: string) => {
+      const res = await editChatText(id, text, api);
+      if (res.error !== undefined) return res.error;
+      applyChat(res);
+      return null;
+    },
+    [api, applyChat],
   );
   const deleteChat = useCallback(
     async (id: string) => {
@@ -625,6 +637,7 @@ export default function BetaProvider({
     loadChatArchive: loadArchive,
     postChat,
     deleteChat,
+    editChat,
     reactChat,
     unreadChat,
     markChatRead,

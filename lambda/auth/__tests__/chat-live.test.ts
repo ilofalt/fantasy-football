@@ -17,7 +17,7 @@ import {
   type ChatPush,
 } from "../../../src/lib/beta/chat";
 import { betaAction } from "../beta";
-import { chatNotes, deleteChat, postChat, reactChat } from "../beta-chat";
+import { chatNotes, deleteChat, editChat, postChat, reactChat } from "../beta-chat";
 import { setSender } from "../beta-push";
 import type { AuthStore } from "../core";
 import { createMemoryStore } from "../memory";
@@ -77,6 +77,48 @@ describe("open pages", () => {
     await deleteChat(store, "Daniel", pushed[1].msg.upsert![0].id, false);
     for (const { msg } of pushed) page = mergeChat(page, msg.upsert ?? [], msg.remove ?? []);
     expect(page.map((m) => m.text)).toEqual(["a", "c"]);
+  });
+});
+
+describe("editing a message", () => {
+  const post = async (manager: string, text: string) =>
+    ((await postChat(store, manager, { text }, 1000)).body.messages as ChatMessage[]).at(-1)!;
+
+  it("changes its text, keeps every earlier version, and tells open pages", async () => {
+    const m = await post("Daniel", "Ray is going 8-6");
+    pushed = [];
+    await editChat(store, "Daniel", m.id, "  Ray is going 9-5  ", 2000);
+    await editChat(store, "Daniel", m.id, "Ray is going 11-3", 3000);
+    const [after] = pushed.at(-1)!.msg.upsert!;
+    expect(after).toMatchObject({
+      id: m.id,
+      at: 1000,
+      text: "Ray is going 11-3",
+      editedAt: 3000,
+      edits: [
+        { text: "Ray is going 8-6", at: 1000 },
+        { text: "Ray is going 9-5", at: 2000 },
+      ],
+    });
+    // The same text again changes nothing.
+    pushed = [];
+    expect((await editChat(store, "Daniel", m.id, "Ray is going 11-3", 4000)).status).toBe(200);
+    expect(pushed).toHaveLength(0);
+  });
+
+  it("is only for your own message, and needs something to say", async () => {
+    const m = await post("Daniel", "mine");
+    expect((await editChat(store, "Chris", m.id, "not yours")).status).toBe(400);
+    expect((await editChat(store, "Isaiah", m.id, "not even the commissioner's")).status).toBe(400);
+    expect((await editChat(store, "Daniel", m.id, "   ")).status).toBe(400);
+    expect((await editChat(store, "Daniel", "nope00000000", "gone")).status).toBe(400);
+  });
+
+  it("tells only who is newly @-named", async () => {
+    const m = await post("Daniel", "@Chris look at this");
+    mockNotes.length = 0;
+    await editChat(store, "Daniel", m.id, "@Chris and @Raymond look at this");
+    expect(mockNotes.map((n) => [n.to, n.title])).toEqual([["Raymond", "Daniel mentioned you"]]);
   });
 });
 
