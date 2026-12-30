@@ -18,7 +18,16 @@ import Typography from "@mui/material/Typography";
 import { alpha, type Theme } from "@mui/material/styles";
 import { history } from "@/content/history";
 import { standingsFrom } from "@/content/standings";
-import { recordText, swapRecord, swapSeason, winsOf, type Result, type SwapRecord } from "@/lib/history/scheduleSwap";
+import {
+  extremes,
+  recordText,
+  swapRecord,
+  swapSeason,
+  winsOf,
+  type Result,
+  type Swing,
+  type SwapRecord,
+} from "@/lib/history/scheduleSwap";
 import { slug } from "@/lib/history/stats";
 import { parseHash, permalinkHash } from "@/lib/permalink";
 import { REGULAR_SEASON_WEEKS, SEASON } from "@/lib/season/config";
@@ -41,6 +50,7 @@ const grid: Record<string, Record<string, SwapRecord>> = Object.fromEntries(
   order.map((a) => [a, Object.fromEntries(order.map((b) => [b, swapRecord(season, a, b)]))]),
 );
 const lastWeek = season.weeks.at(-1)?.week ?? 0;
+const extreme = extremes(season);
 
 /** The schedule that would have given `manager` the most wins, other than their own. */
 const dreamOf = (manager: string) =>
@@ -97,9 +107,117 @@ export default function ScheduleSwap() {
 
   return (
     <Stack spacing={{ xs: 2, sm: 3 }}>
+      <Extremes onPick={(a, b) => pick(a, b, true)} />
       <Pick manager={manager} schedule={schedule} onPick={pick} />
       <Grid me={me} manager={manager} schedule={schedule} onPick={(a, b) => pick(a, b, true)} />
     </Stack>
+  );
+}
+
+const wins = (n: number) => `${n} ${n === 1 ? "win" : "wins"}`;
+const signed = (n: number) => `${n > 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
+const change = (s: Swing) => `${recordText(s.real)} → ${recordText(s.swapped)}`;
+
+/** The season's most lopsided swaps and schedules, each opening its pair below. */
+function Extremes({ onPick }: { onPick: (a: string, b: string) => void }) {
+  if (!extreme) return null;
+  const { boost, drop, easiest, toughest } = extreme;
+  const [up, down] = [boost[0], drop[0]];
+  // Another of the tied drops, from the best real record: the fall from the top reads best.
+  const alsoDown = drop.slice(1).sort((a, b) => winsOf(b.real) - winsOf(a.real))[0];
+  const others = order.length - 1;
+  const cards = [
+    {
+      label: "Biggest boost",
+      color: "success.main",
+      title: `${up.manager} with ${possessive(up.schedule)} schedule`,
+      big: change(up),
+      text: `${wins(up.diff)} more than real: no swap helps anyone more.${boost.length > 1 ? ` ${boost.length - 1} other ${boost.length === 2 ? "swap gains" : "swaps gain"} as many.` : ""}`,
+      pair: [up.manager, up.schedule],
+    },
+    {
+      label: "Hurt the worst",
+      color: "error.main",
+      title: `${down.manager} with ${possessive(down.schedule)} schedule`,
+      big: change(down),
+      text: `${wins(-down.diff)} fewer than real: no swap hurts anyone more.${alsoDown ? ` ${drop.length - 1} other ${drop.length === 2 ? "swap costs" : "swaps cost"} as many, like ${alsoDown.manager} with ${possessive(alsoDown.schedule)} (${change(alsoDown)}).` : ""}`,
+      pair: [down.manager, down.schedule],
+    },
+    {
+      label: "Easiest schedule",
+      color: "success.main",
+      title: `${possessive(easiest.schedule)} schedule`,
+      big: `${signed(easiest.average)} wins`,
+      text: `The average change for the other ${others} teams. ${easiest.better} of them would win more with it${easiest.worse ? `, ${easiest.worse} fewer` : ", none fewer"}. ${easiest.most.manager} gains the most: ${change(easiest.most)}.`,
+      pair: [easiest.most.manager, easiest.schedule],
+    },
+    {
+      label: "Toughest schedule",
+      color: "error.main",
+      title: `${possessive(toughest.schedule)} schedule`,
+      big: `${signed(toughest.average)} wins`,
+      text: `The average change for the other ${others} teams. ${toughest.worse} of them would win fewer with it${toughest.better ? `, ${toughest.better} more` : ", none more"}. ${toughest.most.manager} falls the most: ${change(toughest.most)}.`,
+      pair: [toughest.most.manager, toughest.schedule],
+    },
+  ] as const;
+  return (
+    <Section id="most-extreme" title="Most extreme" meta="Tap one to see it">
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" },
+          // Lines between the cards, not around the outside (the box has its own border).
+          gap: "1px",
+          bgcolor: "divider",
+        }}
+      >
+        {cards.map((c) => (
+          <ButtonBase
+            key={c.label}
+            onClick={() => onPick(c.pair[0], c.pair[1])}
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "stretch",
+              justifyContent: "flex-start",
+              textAlign: "left",
+              bgcolor: "background.paper",
+              px: { xs: 1.5, sm: 2 },
+              py: { xs: 1.25, sm: 1.5 },
+              "&:hover": { bgcolor: "action.hover" },
+              "&.Mui-focusVisible": { outline: 2, outlineColor: "primary.main", outlineOffset: -2 },
+            }}
+          >
+            <Typography
+              sx={{
+                color: c.color,
+                fontWeight: 700,
+                fontSize: "0.7rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
+              }}
+            >
+              {c.label}
+            </Typography>
+            <Typography sx={{ fontWeight: 700, fontSize: bodyText, mt: 0.25 }}>{c.title}</Typography>
+            <Typography
+              sx={{
+                fontWeight: 800,
+                fontSize: { xs: "1.25rem", sm: "1.5rem" },
+                lineHeight: 1.2,
+                my: 0.5,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {c.big}
+            </Typography>
+            <Typography color="textSecondary" sx={{ fontSize: { xs: "0.75rem", sm: "0.8rem" }, lineHeight: 1.4 }}>
+              {c.text}
+            </Typography>
+          </ButtonBase>
+        ))}
+      </Box>
+    </Section>
   );
 }
 

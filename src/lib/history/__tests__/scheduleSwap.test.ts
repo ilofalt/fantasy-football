@@ -1,6 +1,6 @@
 import { history } from "@/content/history";
 import type { HistoryGame } from "../types";
-import { recordText, swapRecord, swapSeason } from "../scheduleSwap";
+import { extremes, recordText, swapRecord, swapSeason } from "../scheduleSwap";
 
 const g = (week: number, a: string, aScore: number, b: string, bScore: number): HistoryGame => ({
   year: 2026,
@@ -61,5 +61,31 @@ describe("swapRecord", () => {
     expect(recordText(swapRecord(real, "Raymond", "Raymond"))).toBe("5-9");
     expect(recordText(swapRecord(real, "Raymond", "Nicholas"))).toBe("8-6");
     expect(recordText(swapRecord(real, "Matthew", "Ethan"))).toBe("9-5");
+  });
+});
+
+describe("extremes", () => {
+  it("finds the biggest gain and loss, and the easiest and toughest schedules", () => {
+    const e = extremes(swapSeason(games, 2026, 2))!;
+    // A goes 0-2 for real and 2-0 with D's schedule.
+    expect(e.boost.map((s) => `${s.manager}/${s.schedule}`)).toContain("A/D");
+    expect(e.boost[0].diff).toBe(2);
+    expect(e.drop[0].diff).toBeLessThan(0);
+    expect(e.easiest.average).toBeGreaterThanOrEqual(e.toughest.average);
+  });
+
+  it("matches the real 2026 season", () => {
+    const e = extremes(swapSeason(history.games, 2026, 14))!;
+    expect(e.boost[0]).toMatchObject({ manager: "Raymond", schedule: "Chris", diff: 6 });
+    expect(recordText(e.boost[0].swapped)).toBe("11-3");
+    // A seven-way tie at four wins lost: the 1-13 is the most striking.
+    expect(e.drop).toHaveLength(7);
+    expect(e.drop[0]).toMatchObject({ manager: "Daniel", schedule: "lanny", diff: -4 });
+    expect(e.easiest).toMatchObject({ schedule: "Andrew", better: 10, worse: 0 });
+    expect(e.toughest).toMatchObject({ schedule: "lanny", better: 2, worse: 8 });
+  });
+
+  it("is null without two teams", () => {
+    expect(extremes(swapSeason([], 2026, 14))).toBeNull();
   });
 });

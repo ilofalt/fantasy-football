@@ -31,7 +31,7 @@ export const leagueReleases: readonly Release[] = [
     features: [
       {
         title: "Schedule Swap",
-        text: "A new Schedule Swap page under League shows what any team's record would have been with someone else's schedule: their own score each week, against the other team's opponents. Pick a manager and a schedule to see the record and every week's game, or tap any record in the grid of every team against every schedule. React to a swap in the League Chat, or copy it with a link to paste anywhere.",
+        text: "A new Schedule Swap page under League shows what any team's record would have been with someone else's schedule: their own score each week, against the other team's opponents. At the top are the most extreme cases: the swap that helps a team most, the one that hurts a team worst, and the easiest and toughest schedules. Pick a manager and a schedule to see the record and every week's game, or tap any record in the grid of every team against every schedule. React to a swap in the League Chat, or copy it with a link to paste anywhere.",
       },
     ],
     changes: [],

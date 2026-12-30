@@ -78,3 +78,74 @@ export const recordText = (r: { w: number; l: number; t: number }) => `${r.w}-${
 
 /** Wins, with a tie as half a win: what a record is ranked by. */
 export const winsOf = (r: { w: number; t: number }) => r.w + r.t / 2;
+
+export interface Swing {
+  manager: string;
+  schedule: string;
+  real: SwapRecord;
+  swapped: SwapRecord;
+  /** Wins gained (negative: lost) by the swap. */
+  diff: number;
+}
+
+export interface ScheduleEffect {
+  schedule: string;
+  /** The wins the other teams would gain with it, on average (negative: lose). */
+  average: number;
+  better: number;
+  worse: number;
+  /** Whom it helps most (easiest) or hurts most (toughest). */
+  most: Swing;
+}
+
+export interface Extremes {
+  /** Every swap tied for the biggest gain, the most lopsided record first. */
+  boost: Swing[];
+  /** Every swap tied for the biggest loss, the most lopsided record first. */
+  drop: Swing[];
+  easiest: ScheduleEffect;
+  toughest: ScheduleEffect;
+}
+
+/** The most lopsided swaps and schedules of a season, or null with fewer than two teams. */
+export function extremes(season: SwapSeason): Extremes | null {
+  const { managers } = season;
+  if (managers.length < 2) return null;
+  const real = Object.fromEntries(managers.map((m) => [m, swapRecord(season, m, m)]));
+  const swings: Swing[] = [];
+  for (const manager of managers)
+    for (const schedule of managers) {
+      if (manager === schedule) continue;
+      const swapped = swapRecord(season, manager, schedule);
+      swings.push({ manager, schedule, real: real[manager], swapped, diff: winsOf(swapped) - winsOf(real[manager]) });
+    }
+  const top = Math.max(...swings.map((s) => s.diff));
+  const bottom = Math.min(...swings.map((s) => s.diff));
+  // A tie goes to the most striking record: the best one a boost makes, the worst one a drop leaves.
+  const boost = swings.filter((s) => s.diff === top).sort((a, b) => winsOf(b.swapped) - winsOf(a.swapped));
+  const drop = swings.filter((s) => s.diff === bottom).sort((a, b) => winsOf(a.swapped) - winsOf(b.swapped));
+  const effects = managers.map((schedule) => {
+    const with_ = swings.filter((s) => s.schedule === schedule);
+    return {
+      schedule,
+      average: with_.reduce((t, s) => t + s.diff, 0) / with_.length,
+      better: with_.filter((s) => s.diff > 0).length,
+      worse: with_.filter((s) => s.diff < 0).length,
+      swings: with_,
+    };
+  });
+  const effect = (e: (typeof effects)[number], pick: (a: Swing, b: Swing) => number): ScheduleEffect => ({
+    schedule: e.schedule,
+    average: e.average,
+    better: e.better,
+    worse: e.worse,
+    most: [...e.swings].sort(pick)[0],
+  });
+  const byAverage = [...effects].sort((a, b) => b.average - a.average);
+  return {
+    boost,
+    drop,
+    easiest: effect(byAverage[0], (a, b) => b.diff - a.diff),
+    toughest: effect(byAverage[byAverage.length - 1], (a, b) => a.diff - b.diff),
+  };
+}
