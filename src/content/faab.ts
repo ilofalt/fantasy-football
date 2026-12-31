@@ -6,12 +6,12 @@
 // with Nicholas set to $0. Check these against Yahoo, and update them after
 // the commissioner settles bets and moves FAAB around.
 
-export const FAAB_UPDATED = "Mon Dec 28, 2026 (from Yahoo)";
+export const FAAB_UPDATED = "Wed Dec 30, 2026 (from Yahoo)";
 
 export const FAAB_BALANCES: Record<string, number> = {
   Isaiah: 0,
   Nicholas: 0,
-  Andrew: 70,
+  Andrew: 35,
   Noah: 0,
   lanny: 20,
   Daniel: 0,
@@ -20,7 +20,7 @@ export const FAAB_BALANCES: Record<string, number> = {
   Jonathan: 35,
   Raymond: 0,
   Zachary: 0,
-  Matthew: 6,
+  Matthew: 2,
 };
 
 // While the SportsBook is just a test, anyone with no FAAB left plays with this much.

@@ -82,6 +82,7 @@ export const weekPickups: Pickup[] = [
     method: "Waiver",
     points: 17.5,
     weeksOnRoster: 1,
+    status: "Dropped Dec 30",
     blurb: "A $0 claim with three interceptions, in a 0.14-point loss. A masterclass in defense scouting, honestly.",
   },
   {
@@ -163,6 +164,7 @@ export const weekPickups: Pickup[] = [
     method: "Waiver",
     points: 4.6,
     weeksOnRoster: 1,
+    status: "Dropped Dec 30",
     blurb:
       "$4 for Cade Otton, and 4.60 in Matthew's semifinal win. Matthew doesn't need much from a tight end. Or anyone.",
   },
@@ -384,7 +386,7 @@ export const weekDrops: Drop[] = [
     dropped: "Dec 25",
     pointsAfter: 24.2,
     weeksAfter: 1,
-    whereNow: "On waivers",
+    whereNow: "Now on Andrew's roster",
     blurb:
       "Dropped on Christmas for Keenan Allen (9.90 on the bench). Then 128 yards and a touchdown on waivers, and Chris lost by 0.14. Bold.",
   },
@@ -405,7 +407,7 @@ export const weekDrops: Drop[] = [
     dropped: "Dec 22",
     pointsAfter: 16.0,
     weeksAfter: 1,
-    whereNow: "On waivers",
+    whereNow: "Now on Andrew's roster",
     blurb:
       "Dropped a week after Chris claimed them, and they scored 16.00. The Saints he picked instead scored 17.50, so Chris is calling this one a win, loudly.",
   },
@@ -416,7 +418,7 @@ export const weekDrops: Drop[] = [
     dropped: "Dec 23",
     pointsAfter: 9.3,
     weeksAfter: 1,
-    whereNow: "On waivers",
+    whereNow: "Now on Matthew's roster",
     blurb: "Dropped for Xavier Restrepo, who scored 3.50 on the bench. The AI is consistent, at least.",
   },
   {

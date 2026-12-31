@@ -1,4 +1,5 @@
 import { fireEvent, renderWithTheme, screen, waitFor } from "@/test-utils";
+import { faabFor } from "@/content/faab";
 import type { Bet } from "@/lib/bets/types";
 import ChatBet from "../beta/ChatBet";
 
@@ -66,11 +67,12 @@ describe("a bet posted in the league chat", () => {
   });
 
   it("won't take more FAAB than you have", async () => {
-    me = "Matthew"; // $6 of real FAAB
-    mockApi([{ ...open, amount: 50 }]);
+    me = "Matthew";
+    const { balance } = faabFor(me);
+    mockApi([{ ...open, amount: balance + 1 }]);
     renderWithTheme(<ChatBet id="b1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Take it" }));
     expect(screen.getByRole("button", { name: "Take the bet" })).toBeDisabled();
-    expect(screen.getByText(/You only have 6 FAAB available/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`You only have ${balance} FAAB available`))).toBeInTheDocument();
   });
 });

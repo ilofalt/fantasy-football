@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 16 final, including Monday night (Dec 28, 2026).
+// Last updated: Week 17 lineups, projections and waivers from Yahoo (Dec 30, 2026).
 
 export type NewsCategory =
   "Recap" | "Preview" | "Matchup of the Week" | "Awards" | "Waiver Wire" | "Power Rankings" | "Feature";
@@ -34,13 +34,13 @@ export const news: NewsArticle[] = [
     id: "week-17-championship",
     category: "Matchup of the Week",
     title: "The Championship: Matthew vs. Ethan, and two giants fight for the title",
-    dek: "Two of the tallest men in the league, 6'2\" and up, and the two best teams in it. Yahoo has it at 0.95 points.",
+    dek: "Two of the tallest men in the league, 6'2\" and up, and the two best teams in it. Yahoo has it at 1.30 points.",
     date: "2026-12-28",
     gif: "https://giphy.com/gifs/ZksjHBF1LF6o3ryqO1",
     paragraphs: [
-      "The 1 seed against the 2 seed, and it's as close as a title game gets: Yahoo projects Matthew 116.62, Ethan 115.67. The model likes Ethan a little more, 57% to 43%, because he's averaged more points all season. All-time Ethan leads the series 2-1, and he won the only meeting this season, 137.20 to 87.52 in Week 5. Matthew won the one before that, 149.17 to 115.07 in Week 7 of 2025.",
-      "Matthew has Jahmyr Gibbs (24.91) in Chicago, Kenneth Walker III (20.15) on Saturday night against the Chargers, and the Browns defense, which just scored 22.50 in a loss. He's starting Bo Nix (16.37) with J.J. McCarthy (18.93) on the bench, so the quarterback question is back for one more week. Nix won it for him in the semifinal. Matthew went 4-10 the last two years and never made the playoffs. This is his first final, and the longest he's ever committed to anything.",
-      "Ethan is starting Shedeur Sanders (18.69) over Cam Ward (17.13) after Ward's 10.00 in the semifinal, with Jaxon Smith-Njigba (18.91), Chuba Hubbard (16.65), and D'Andre Swift (14.17). Christian Watson (13.81) plays Monday night, so this one could come down to the last game of the season. Ethan also needs 112.32 this week to break Isaiah's season record of 2,094.91 points, and Yahoo projects him for 115.67, just enough. A title and a record in the same week, if he gets there, and you'll hear about both on Instagram, right after the deadlift.",
+      "The 1 seed against the 2 seed, and it's as close as a title game gets: Yahoo projects Matthew 119.38, Ethan 118.08. The model likes Ethan a little more, 57% to 43%, because he's averaged more points all season. All-time Ethan leads the series 2-1, and he won the only meeting this season, 137.20 to 87.52 in Week 5. Matthew won the one before that, 149.17 to 115.07 in Week 7 of 2025.",
+      "Matthew has Jahmyr Gibbs (23.77) in Chicago, Kenneth Walker III (20.19) on Saturday night against the Chargers, and the Browns defense, which just scored 22.50 in a loss. He's also changed five starters since Monday. Spencer Rattler (18.08), a $1 claim on Wednesday, is in at quarterback over Bo Nix (16.68), who scored 18.44 in the semifinal, and J.J. McCarthy got cut to make room. Juwan Johnson ($2) and Andre Szmyt ($1) are the new tight end and kicker, and Carnell Tate (12.36) and Konata Mumpfield (9.89) are starting over DeVonta Smith (10.09) and Nico Collins (9.46). Matthew went 4-10 the last two years and never made the playoffs. This is his first final, and he showed up with a quarterback he met on Wednesday.",
+      "Ethan is starting Shedeur Sanders (19.15) over Cam Ward (16.90) after Ward's 10.00 in the semifinal, with Jaxon Smith-Njigba (19.08), Chuba Hubbard (16.94), and D'Andre Swift (16.84). He cut Sam LaPorta for Brenton Strange (6.19) at tight end. Christian Watson (12.69) plays Monday night, so this one could come down to the last game of the season. Ethan also needs 112.32 this week to break Isaiah's season record of 2,094.91 points, and Yahoo projects him for 118.08, just enough. A title and a record in the same week, if he gets there, and you'll hear about both on Instagram, right after the deadlift.",
       "Our pick: Ethan, by about a point, with the record on top. Matthew has the better running backs and Ethan has the better week of film. Whoever wins, the other one gets to say he lost to the only guy in the league who could look him in the eye.",
     ],
   },
@@ -52,9 +52,9 @@ export const news: NewsArticle[] = [
     date: "2026-12-28",
     gif: "https://giphy.com/gifs/c4t11obaChpu0",
     paragraphs: [
-      "This is the one that matters. The loser finishes 12th and does the drunk NFL combine: a beer, then every event, starting with the 40. Yahoo projects Chris 115.28, Andrew 99.12, and the model gives Andrew a 62% chance of doing it. Chris leads the series 5-3. He won Week 14 this season, 89.78 to 59.76, and Andrew won Week 3, 102.84 to 91.52.",
-      "Chris has Caleb Williams (20.90) against the Lions, Blake Corum (17.84), Jonathan Taylor (14.07), Parker Washington (13.50), and Trey McBride (11.48), and he's starting Deebo Samuel Sr. (9.88) at flex. He got here by 0.14 points, on a missed 41-yard field goal and a receiver who caught one pass for 4 yards. He'll complain about both of them, at length, all week. If anyone in this league has the drive to turn a 0.14-point loss into a title run in the Toilet Bowl, it's Chris. Visionary stuff.",
-      "Andrew has C.J. Stroud (16.59) on Monday night, CeeDee Lamb (16.67), Jaylen Warren (13.68), and Woody Marks (11.02), and Evan McPherson (9.69) on Thursday. Last week his bench outscored his lineup at three spots, and he still has Denzel Boston (9.13), Jeremiyah Love (9.77), and Mike Evans (11.26) sitting there. He's 62% to lose it, which, for a man who lives at the blackjack table, is a number he should understand. He has $70 of FAAB and nothing to spend it on but a kicker.",
+      "This is the one that matters. The loser finishes 12th and does the drunk NFL combine: a beer, then every event, starting with the 40. Yahoo projects Chris 116.78, Andrew 104.93, and the model gives Andrew a 62% chance of doing it. Chris leads the series 5-3. He won Week 14 this season, 89.78 to 59.76, and Andrew won Week 3, 102.84 to 91.52.",
+      "Chris has Caleb Williams (20.78) against the Lions, Blake Corum (18.79), Parker Washington (13.03), Jonathan Taylor (12.58), and Trey McBride (10.52), and he's starting Ollie Gordon II (11.58) at flex. He added the Rams defense on Wednesday morning and the Steelers (8.04) that night, and he's starting the Steelers. He got here by 0.14 points, on a missed 41-yard field goal and a receiver who caught one pass for 4 yards. He'll complain about both of them, at length, all week. If anyone in this league has the drive to turn a 0.14-point loss into a title run in the Toilet Bowl, it's Chris. Visionary stuff.",
+      "Andrew has C.J. Stroud (15.76) on Monday night, CeeDee Lamb (15.37), Jaylen Warren (12.70), and Jeremiyah Love (12.32), and Evan McPherson (10.37) on Thursday. He also went shopping: $20 for Jacory Croskey-Merritt (10.00), who's starting at flex, and $15 for the Chiefs defense (8.95). Chris dropped both of them last week, so he could end up running the 40 because of his own cuts. He's 62% to lose it, which, for a man who lives at the blackjack table, is a number he should understand. He has $35 of FAAB left, which is $35 more than he usually leaves the casino with.",
       "Our pick: Chris. Andrew, the 40 is 40 yards. Start training, or at least start setting a lineup.",
     ],
   },
@@ -80,34 +80,35 @@ export const news: NewsArticle[] = [
     id: "week-17-preview",
     category: "Preview",
     title: "Week 17 preview: the 3rd and 9th place games, the points record, and the last week of the season",
-    dek: "Every game that isn't the final or the Toilet Bowl, with Yahoo's projections as of Monday night. Thursday has Ravens-Bengals, and Saturday has two games.",
+    dek: "Every game that isn't the final or the Toilet Bowl, with Yahoo's lineups and projections as of Wednesday night. Thursday has Ravens-Bengals, and Saturday has two games.",
     date: "2026-12-28",
     paragraphs: [
       "No NFL teams are on bye. Ravens-Bengals is Thursday night (Joe Burrow, Ja'Marr Chase, Derrick Henry, Zay Flowers, Evan McPherson). Saturday has Commanders-Jaguars and Chiefs-Chargers, which covers Trevor Lawrence, Kenneth Walker III, Travis Kelce, Rashee Rice, and Patrick Mahomes, on Zachary's bench. Texans-Packers closes the season Monday night with C.J. Stroud, Jordan Love, Christian Watson, Josh Jacobs, and Nico Collins.",
     ],
     list: [
       {
-        label: "Championship: 1 Matthew vs. 2 Ethan · Proj: Matthew 116.62, Ethan 115.67",
+        label: "Championship: 1 Matthew vs. 2 Ethan · Proj: Matthew 119.38, Ethan 118.08",
         detail: "It has its own preview. Ethan also needs 112.32 for the season points record.",
       },
       {
-        label: "The Toilet Bowl: Chris vs. Andrew · Proj: Chris 115.28, Andrew 99.12",
+        label: "The Toilet Bowl: Chris vs. Andrew · Proj: Chris 116.78, Andrew 104.93",
         detail: "The loser finishes last and does the drunk NFL combine. It has its own preview.",
       },
       {
-        label: "3rd place: Nicholas vs. Zachary · Proj: Zachary 108.07, Nicholas 104.41",
+        label: "3rd place: Nicholas vs. Zachary · Proj: Nicholas 115.27, Zachary 112.93",
         detail:
-          "They've played once: Zachary won 121.20 to 84.42 in Week 7. Zachary is starting Fernando Mendoza (20.32) again with Patrick Mahomes (20.35) and Jayden Daniels (19.75) on his bench, a week after the bench cost him the semifinal. Nicholas has Brock Purdy (23.15) and Christian McCaffrey (18.95) at home against the Eagles, and Brian Robinson Jr. (5.80) at flex over Quinshon Judkins (8.64) and Stefon Diggs (9.18). Expect a trade offer to Zachary on Tuesday that no human being would accept.",
+          "They've played once: Zachary won 121.20 to 84.42 in Week 7. Zachary is starting Fernando Mendoza (21.44) again with Patrick Mahomes (20.25) and Jayden Daniels (19.10) on his bench, a week after the bench cost him the semifinal. Nicholas has Brock Purdy (22.04) and Christian McCaffrey (20.69) at home against the Eagles, and Wednesday's $0 claims, Dylan Sampson (9.55) and the Bengals defense (8.78), are both starting. Sampson is at flex over his own Browns teammate Quinshon Judkins (10.95). Expect a trade offer to Zachary on Tuesday that no human being would accept.",
       },
       {
-        label: "9th place: Noah vs. Daniel · Proj: Noah 99.19, Daniel 91.71",
+        label: "9th place: Noah vs. Daniel · Proj: Noah 101.83, Daniel 93.39",
         detail:
-          "2-2 all-time, and they split this season. Daniel has Dak Prescott (21.35) and Ja'Marr Chase (16.85), and nobody at kicker: Jake Bates (8.39) is on his bench and the K spot is empty. Zach Charbonnet (15.15) is on the bench too. Danny has a peptide for everything except remembering to set a kicker. Noah is starting Kirk Cousins (15.22) with Justin Herbert (16.46) on the bench, again.",
+          "2-2 all-time, and they split this season. Daniel has Dak Prescott (22.25) and Ja'Marr Chase (16.42), and still nobody at kicker: Jake Bates (8.09) is on his bench and the K spot is empty. Zach Charbonnet (15.11) is on the bench too. Danny has a peptide for everything except remembering to set a kicker. Noah is starting Kirk Cousins (15.37) with Justin Herbert (16.09) on the bench, again.",
       },
       {
-        label: "No game: lanny (5th), Jonathan (6th), Raymond (7th), Isaiah (8th)",
+        label:
+          "Just for fun: Isaiah vs. Jonathan, Raymond vs. lanny · Proj: Isaiah 107.76, Jonathan 104.52; Raymond 111.14, lanny 103.71",
         detail:
-          "Their places are set, but every lineup still counts for the Most Points Race. Isaiah projects 111.67, Ray 109.47, Jonathan 106.77, lanny 97.49.",
+          "Their places are set (lanny 5th, Jonathan 6th, Raymond 7th, Isaiah 8th), so these don't count for records or the brackets, but every lineup still counts for the Most Points Race.",
       },
       {
         label: "Most Points Race: Ethan 1,982.60, Matthew 1,878.50",
@@ -116,7 +117,7 @@ export const news: NewsArticle[] = [
       },
     ],
     outro:
-      "On waivers: Spencer Rattler (proj 17.73), Anthony Richardson Sr. (17.03), and Jacoby Brissett (16.99) are the top projected free agents. Rattler threw three touchdowns for nobody in Week 16 (24.52). Jason Myers (9.46) is the best kicker available, which Daniel should know about, and the Raiders (9.78) are the best defense. Waivers clear Wednesday. Andrew has $70 of FAAB, Jonathan $35, lanny $20, and Matthew $6.",
+      "Waivers cleared Wednesday. Andrew paid $20 for Jacory Croskey-Merritt and $15 for the Chiefs defense. Matthew got Juwan Johnson for $2 and Spencer Rattler and Andre Szmyt for $1 each, then added Konata Mumpfield as a free agent. Nicholas claimed Dylan Sampson and the Bengals defense for $0, Ethan claimed Brenton Strange for $0, and Chris added Tyrone Tracy Jr., the Rams defense, and the Steelers defense. FAAB left: Andrew $35, Jonathan $35, lanny $20, Matthew $2, and $0 for everyone else.",
   },
   {
     id: "week-16-awards",
