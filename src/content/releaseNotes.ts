@@ -31,11 +31,16 @@ export const leagueReleases: readonly Release[] = [
     features: [],
     changes: [
       {
-        title: "NFL team colors look like the teams",
-        text: "Every NFL team in Edit profile's Colors, under NFL teams, now fills the header with the team's main color and a thick stripe of its second color, and tints the page and cards with the team's color. Buttons use the team's brightest color, so the Bears get orange, the Seahawks action green and the Patriots red, and in dark mode reds and blues stay bright instead of fading. Each team in the list shows its header, so they're easy to tell apart.",
+        title: "NFL team colors and logos",
+        text: "Every NFL team in Edit profile's Colors, under NFL teams, now fills the header with the team's main color and a thick stripe of its second color, and tints the page and cards with the team's color. Buttons use the team's brightest color, so the Bears get orange, the Seahawks action green and the Patriots red, and in dark mode reds and blues stay bright instead of fading. The team's logo takes the football's place next to the league's name, and each team in the list shows its logo and header, so they're easy to tell apart.",
       },
     ],
-    fixes: [],
+    fixes: [
+      {
+        title: "The page goes to your player",
+        text: "When one of your players joins your team, is ruled out, is cleared to play or comes off IR, the page now scrolls to his row so you see it play, even if he's on your bench. If it happens while the app is in the background, it waits and plays when you come back to it.",
+      },
+    ],
   },
   {
     version: "1.3.8",
@@ -402,11 +407,16 @@ export const secondReleases: readonly Release[] = [
     features: [],
     changes: [
       {
-        title: "NFL team colors look like the teams",
-        text: "Every NFL team in Edit profile's Colors, under NFL teams, now fills the header with the team's main color and a thick stripe of its second color, and tints the page and cards with the team's color. Buttons use the team's brightest color, so the Bears get orange, the Seahawks action green and the Patriots red, and in dark mode reds and blues stay bright instead of fading. Each team in the list shows its header, so they're easy to tell apart.",
+        title: "NFL team colors and logos",
+        text: "Every NFL team in Edit profile's Colors, under NFL teams, now fills the header with the team's main color and a thick stripe of its second color, and tints the page and cards with the team's color. Buttons use the team's brightest color, so the Bears get orange, the Seahawks action green and the Patriots red, and in dark mode reds and blues stay bright instead of fading. The team's logo takes the football's place next to the league's name, and each team in the list shows its logo and header, so they're easy to tell apart.",
       },
     ],
-    fixes: [],
+    fixes: [
+      {
+        title: "The page goes to your player",
+        text: "When one of your players joins your team, is ruled out, is cleared to play or comes off IR, the page now scrolls to his row so you see it play, even if he's on your bench. If it happens while the app is in the background, it waits and plays when you come back to it.",
+      },
+    ],
   },
   {
     version: "1.3.6",

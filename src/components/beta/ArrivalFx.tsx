@@ -9,6 +9,7 @@ import { legsOf } from "@/lib/beta/engine";
 import type { BetaState, RosterEntry } from "@/lib/beta/types";
 import type { Sound } from "@/lib/notify/sound";
 import { parseHash, splitArrival, splitTouchdown, type ArrivalKind } from "@/lib/permalink";
+import { whenVisible } from "@/lib/visible";
 import { touchdownOpened, touchdownSeen } from "../NotificationSound";
 
 export type { ArrivalKind };
@@ -24,8 +25,8 @@ export interface ArrivalPlay {
   /** Whose row: his nameKey. */
   key: string;
   n: number;
-  /** Its note was tapped: the row scrolls into view (the first one, when several arrive). */
-  fromNote?: boolean;
+  /** His row scrolls into view: the first of his manager's new players, so he sees it however he got there. */
+  scroll?: boolean;
 }
 
 /** How long each is up. */
@@ -47,10 +48,10 @@ let count = 0;
 /**
  * Plays it on every row of this player's that's on the page, with its sound. `fromNote`: its notification was
  * tapped, so the sound plays even if one's still going (and asks for a tap if the phone won't let it). `quiet`:
- * another player arriving at the same time already has the sound.
+ * another player arriving at the same time already has the sound, and the scroll to his row.
  */
-export function playArrival(kind: ArrivalKind, key: string, fromNote = false, quiet = false) {
-  const p: ArrivalPlay = { kind, key, n: ++count, ...(fromNote && !quiet ? { fromNote: true } : {}) };
+export function playArrival(kind: ArrivalKind, key: string, { fromNote = false, quiet = false } = {}) {
+  const p: ArrivalPlay = { kind, key, n: ++count, ...(quiet ? {} : { scroll: true }) };
   playing = [...playing.filter((x) => x.key !== key), p];
   emit();
   window.setTimeout(() => {
@@ -58,7 +59,7 @@ export function playArrival(kind: ArrivalKind, key: string, fromNote = false, qu
     emit();
   }, ARRIVAL_MS);
   if (quiet) return;
-  if (fromNote) touchdownOpened(p.n, () => playArrival(kind, key, true), SOUND[kind]);
+  if (fromNote) touchdownOpened(p.n, () => playArrival(kind, key, { fromNote }), SOUND[kind]);
   else touchdownSeen(`arrival/${key}/${p.n}`, SOUND[kind]);
 }
 
@@ -94,9 +95,9 @@ export function arriveFromNote(kind: ArrivalKind, keys: readonly string[]) {
       window.setTimeout(go, AFTER_FX_MS);
       return;
     }
-    keys.forEach((k, i) => playArrival(kind, k, true, i > 0));
+    keys.forEach((k, i) => playArrival(kind, k, { fromNote: true, quiet: i > 0 }));
   };
-  window.setTimeout(go, OPEN_WAIT_MS);
+  whenVisible(go, OPEN_WAIT_MS);
 }
 
 /** The players a roster has now and didn't before (by id). */
@@ -167,9 +168,9 @@ export function useArrivalMoments(state: BetaState | null, me: string | null) {
     if (!added.length || added.length > MOST_AT_ONCE) return;
     const skip = linked();
     const plays = added.filter((r) => !skip.includes(nameKey(r.name)));
-    // Not cancelled by the next change: these are already counted as seen.
-    window.setTimeout(
-      () => plays.forEach((r, i) => playArrival(arrivalKind(state, me, r.id), nameKey(r.name), false, i > 0)),
+    // Not cancelled by the next change: these are already counted as seen. In the background, they wait for him.
+    whenVisible(
+      () => plays.forEach((r, i) => playArrival(arrivalKind(state, me, r.id), nameKey(r.name), { quiet: i > 0 })),
       opening ? OPEN_DELAY_MS : 0,
     );
   }, [me, state, roster, ids]);

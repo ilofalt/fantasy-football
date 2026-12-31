@@ -40,6 +40,7 @@ import BottomNav from "@/components/BottomNav";
 import Notices from "./Notices";
 import ColorwayPicker, { ColorwayStatusBar } from "@/components/ColorwayPicker";
 import FootballIcon from "@/components/FootballIcon";
+import { teamLogo, useTeam } from "@/lib/colorways/teamStore";
 import LeagueName from "@/components/LeagueName";
 import { parseHash, splitArrival, splitTouchdown } from "@/lib/permalink";
 import { arriveFromNote } from "./ArrivalFx";
@@ -927,6 +928,9 @@ const WIDE_TABS: TabId[] = ["team", "players", "schedule"];
 function Header() {
   const { user } = useAuth();
   const { state, unreadChat, league, second } = useBeta();
+  // With an NFL team's colors picked, its logo takes the football's place (the football again if it won't load).
+  const team = useTeam();
+  const [logoFailed, setLogoFailed] = useState<string | null>(null);
   return (
     <AppBar position="static" color="inherit" elevation={0}>
       <Container maxWidth="xl">
@@ -966,7 +970,17 @@ function Header() {
                 "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 },
               }}
             >
-              <FootballIcon size={26} sx={{ flexShrink: 0 }} />
+              {team && logoFailed !== team.id ? (
+                <Box
+                  component="img"
+                  src={teamLogo(team.id)}
+                  alt=""
+                  onError={() => setLogoFailed(team.id)}
+                  sx={{ width: 32, height: 32, my: -0.375, flexShrink: 0 }}
+                />
+              ) : (
+                <FootballIcon size={26} sx={{ flexShrink: 0 }} />
+              )}
               <Typography
                 component="h1"
                 sx={{

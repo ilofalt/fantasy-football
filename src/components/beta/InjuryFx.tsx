@@ -7,6 +7,7 @@ import type { Theme } from "@mui/material/styles";
 import { nameKey } from "@/lib/beta/client";
 import type { BetaState } from "@/lib/beta/types";
 import { injuryClass, injuryMoments, type InjuryClass, type InjuryMoment } from "@/lib/notify/injuryMoments";
+import { whenVisible } from "@/lib/visible";
 
 export type { InjuryMoment };
 
@@ -21,6 +22,8 @@ export interface InjuryPlay {
   /** Whose row: his nameKey. */
   key: string;
   n: number;
+  /** His row scrolls into view: the first of the manager's own players with news, so he sees it. */
+  scroll?: boolean;
 }
 
 /** How long each is up. */
@@ -37,8 +40,8 @@ const subscribe = (f: () => void) => {
 let count = 0;
 
 /** Plays it on every row of this player's that's on the page (and any that comes up while it's playing). */
-export function playInjury(kind: InjuryMoment, key: string) {
-  const p: InjuryPlay = { kind, key, n: ++count };
+export function playInjury(kind: InjuryMoment, key: string, scroll = false) {
+  const p: InjuryPlay = { kind, key, n: ++count, ...(scroll ? { scroll } : {}) };
   playing = [...playing.filter((x) => x.key !== key), p];
   emit();
   window.setTimeout(() => {
@@ -88,7 +91,11 @@ function writeSeen(players: Record<string, InjuryClass>, now: number) {
  * Plays the moments for everyone on a roster in the league (BetaContext.tsx): as the report changes with the page
  * open, and on opening it, what changed since this browser last saw it. Nothing until the report has loaded.
  */
-export function useInjuryMoments(injuries: Record<string, { status: string }>, state: BetaState | null) {
+export function useInjuryMoments(
+  injuries: Record<string, { status: string }>,
+  state: BetaState | null,
+  me: string | null = null,
+) {
   const rostered = useMemo(
     () =>
       [
@@ -113,8 +120,16 @@ export function useInjuryMoments(injuries: Record<string, { status: string }>, s
     if (!before) return;
     const moments = injuryMoments(before, classes);
     if (!moments.size) return;
-    // Not cancelled by the next change: these are already counted as seen.
-    window.setTimeout(() => moments.forEach((kind, key) => playInjury(kind, key)), opening ? OPEN_DELAY_MS : 0);
+    // His own players' news is what he needs to see: the page goes to the first of them.
+    const mine = new Set((me ? state?.teams[me]?.roster : undefined)?.map((r) => nameKey(r.name)));
+    const first = [...moments.keys()].find((k) => mine.has(k));
+    // Not cancelled by the next change: these are already counted as seen. In the background, they wait for him.
+    whenVisible(
+      () => moments.forEach((kind, key) => playInjury(kind, key, key === first)),
+      opening ? OPEN_DELAY_MS : 0,
+    );
+    // Who he is only decides the scroll: a new login doesn't make the report news again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, injuries, rostered]);
 }
 

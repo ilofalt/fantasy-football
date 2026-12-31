@@ -452,7 +452,7 @@ export default function BetaProvider({
   }, [pool, state]);
 
   // Rows animate when someone's ruled Out, cleared to play or comes off IR.
-  useInjuryMoments(injuries, state);
+  useInjuryMoments(injuries, state, me);
   // And when a player joins your roster: a waiver claim, an add or a trade.
   useArrivalMoments(state, me);
 

@@ -64,7 +64,8 @@ it("plays a new player on his row as he joins, and only once", () => {
   rerender({ s: league([jacobs, geno]) });
   act(() => void jest.advanceTimersByTime(0));
   row.rerender();
-  expect(row.result.current).toMatchObject({ kind: "waiver", key: "geno smith" });
+  // The page goes to his row: he may be on the bench, below what fits on a phone.
+  expect(row.result.current).toMatchObject({ kind: "waiver", key: "geno smith", scroll: true });
   expect(played).toEqual([{ kind: "waiverWon", key: "", quiet: false }]);
   rerender({ s: league([jacobs, geno]) });
   act(() => void jest.advanceTimersByTime(5000));
@@ -90,4 +91,19 @@ it("a whole new roster isn't players joining", () => {
   renderHook(() => useArrivalMoments(league(many), "Isaiah"));
   act(() => void jest.advanceTimersByTime(2000));
   expect(played).toEqual([]);
+});
+
+it("waits for the app to be on screen: a player who joins while it's in the background arrives when he's back", () => {
+  const hidden = jest.spyOn(document, "hidden", "get").mockReturnValue(true);
+  const { rerender } = renderHook(({ s }) => useArrivalMoments(s, "Isaiah"), { initialProps: { s: league([jacobs]) } });
+  rerender({ s: league([jacobs, geno]) });
+  act(() => void jest.advanceTimersByTime(10_000));
+  expect(played).toEqual([]);
+  hidden.mockReturnValue(false);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    jest.advanceTimersByTime(600);
+  });
+  expect(played).toEqual([{ kind: "waiverWon", key: "", quiet: false }]);
+  hidden.mockRestore();
 });

@@ -1,4 +1,5 @@
 import { TEAMS, contrast, teamColorway, teamCss, teamPick } from "@/lib/colorways/teams";
+import { teamLogo } from "@/lib/colorways/teamStore";
 
 describe("NFL team colorways", () => {
   it("has all 32 teams, each with a light and a dark one", () => {
@@ -51,5 +52,11 @@ describe("NFL team colorways", () => {
     expect(css).toContain("color-scheme:dark");
     expect(css).toContain(`html[data-ff-team="kc-dark"] [data-sticky-header]{--mui-palette-background-paper:${c.header.bg}`);
     expect(teamPick(c)).toMatchObject({ id: "kc-dark", name: "Chiefs dark", mode: "dark", bar: c.bar });
+  });
+
+  it("has each team's logo, small, in ESPN's version for dark backgrounds", () => {
+    expect(teamLogo("kc-dark")).toBe("https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/kc.png&w=80&h=80");
+    // ESPN calls the Commanders wsh.
+    expect(teamLogo("was")).toContain("/500-dark/wsh.png");
   });
 });

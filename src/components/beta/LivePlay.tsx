@@ -387,14 +387,26 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
   const injury = useInjuryPlay(injuryKey);
   // Just joined the roster (a waiver claim or a trade): a defense too.
   const arrival = useArrivalPlay(p ? nameKey(p.name) : null);
-  // Opened from a notification: he may be further down the lineup than fits on a phone.
+  // What he needs to see (a touchdown from its notification, his own player's injury news or new player): the
+  // page goes to it, since he may be further down the lineup than fits on a phone.
   const box = useRef<HTMLDivElement>(null);
-  const fromNote = !!play?.fromNote || (!play && !injury && !!arrival?.fromNote);
+  const fromNote = !!play?.fromNote;
+  const scrollTo = play
+    ? fromNote
+      ? `play${play.n}`
+      : null
+    : injury
+      ? injury.scroll
+        ? `injury${injury.n}`
+        : null
+      : arrival?.scroll
+        ? `arrival${arrival.n}`
+        : null;
   useEffect(() => {
-    if (!fromNote) return;
+    if (!scrollTo) return;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     box.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
-  }, [fromNote]);
+  }, [scrollTo]);
   // The sound that goes with the gold banner: only for your own starters, not your bench or the other team.
   const slot = me && p ? state?.teams[me]?.roster.find((r) => r.id === p.id)?.slot : undefined;
   const starter = !!slot && slot !== "BN" && slot !== "IR";
@@ -439,7 +451,7 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
   if (!play) {
     if (injury)
       return (
-        <Box sx={{ ...place, zIndex: 1, overflow: "hidden", borderRadius: 1 }}>
+        <Box ref={box} sx={{ ...place, zIndex: 1, overflow: "hidden", borderRadius: 1 }}>
           <InjuryBanner play={injury} />
         </Box>
       );

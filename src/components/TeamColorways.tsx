@@ -7,7 +7,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { TEAMS, teamColorway, teamPick } from "@/lib/colorways/teams";
-import type { TeamPick } from "@/lib/colorways/teamStore";
+import { teamLogo, type TeamPick } from "@/lib/colorways/teamStore";
 
 // Edit profile's NFL team colorways: light or dark, then a team. Loaded only when "NFL teams" is opened
 // (ColorwayOptions), so the teams and their colors are no part of a page's download.
@@ -68,21 +68,26 @@ export default function TeamColorways({
                 "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 },
               }}
             >
-              <Typography
-                variant="caption"
+              <Box
                 sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 0.25,
                   px: 0.5,
-                  py: 0.75,
+                  pt: 0.75,
+                  pb: 0.5,
                   bgcolor: h.bg,
                   color: h.text,
                   borderBottom: 4,
                   borderColor: h.stripe,
-                  fontWeight: on ? 800 : 600,
-                  lineHeight: 1.2,
                 }}
               >
-                {c.team.name}
-              </Typography>
+                <Box component="img" src={teamLogo(c.team.id)} alt="" loading="lazy" sx={{ width: 32, height: 32 }} />
+                <Typography variant="caption" sx={{ fontWeight: on ? 800 : 600, lineHeight: 1.2 }}>
+                  {c.team.name}
+                </Typography>
+              </Box>
               <Box sx={{ display: "flex", justifyContent: "center", gap: 0.5, py: 1 }} aria-hidden>
                 {[p.primary.main, p.secondary.main].map((d, i) => (
                   <Box key={i} sx={{ width: 14, height: 14, borderRadius: "50%", bgcolor: d }} />

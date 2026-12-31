@@ -19,6 +19,15 @@ export interface TeamPick {
   css: string;
 }
 
+/**
+ * A team's logo, from its id or a colorway's ("kc" or "kc-dark"): ESPN's version made for dark backgrounds,
+ * which shows on every team's header, made `size` pixels square so it's a small download.
+ */
+export function teamLogo(id: string, size = 80) {
+  const team = id.split("-")[0];
+  return `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/${team === "was" ? "wsh" : team}.png&w=${size}&h=${size}`;
+}
+
 const KEY = "ff-team-colorway";
 const STYLE_ID = "ff-team-colors";
 const listeners = new Set<() => void>();
