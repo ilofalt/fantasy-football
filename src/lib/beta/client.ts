@@ -189,8 +189,21 @@ export interface SeasonStats {
   defenses?: Record<string, { fpts: number; games: number }>;
 }
 
-/** Season stats for every NFL player (the Players tab's grid). Null if ESPN didn't answer. */
-export async function loadSeasonStats(): Promise<SeasonStats | null> {
+let statsPromise: Promise<SeasonStats | null> | null = null;
+/**
+ * Season stats for every NFL player (the Players tab's grid), loaded once and shared across the page. The
+ * page asks for them as it opens (BetaContext), so they're usually here before the tab is. Null if ESPN
+ * didn't answer; a failed load isn't kept, so the next place that needs them asks again.
+ */
+export function loadSeasonStats(): Promise<SeasonStats | null> {
+  statsPromise ??= requestSeasonStats().then((s) => {
+    if (!s) statsPromise = null;
+    return s;
+  });
+  return statsPromise;
+}
+
+async function requestSeasonStats(): Promise<SeasonStats | null> {
   try {
     const res = await fetch("/api/beta/stats", { credentials: "same-origin" });
     if (!res.ok) return null;

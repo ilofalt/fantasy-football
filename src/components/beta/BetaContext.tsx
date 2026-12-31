@@ -28,6 +28,7 @@ import {
   loadPool,
   loadProjections,
   loadEspnProjections,
+  loadSeasonStats,
   nameKey,
   type Injury,
   type NflGame,
@@ -327,6 +328,13 @@ export default function BetaProvider({
     if (!user || week === undefined) return;
     loadEspnProjections(api).then(setEspnProj);
   }, [user, week, api]);
+
+  // The Players tab's season stats, asked for once the league is showing so they don't hold it up, and
+  // before the tab is opened so its numbers are already there.
+  const showing = state !== null;
+  useEffect(() => {
+    if (user && showing) loadSeasonStats();
+  }, [user, showing]);
 
   // The season's NFL schedule: opponents and kickoffs.
   useEffect(() => {

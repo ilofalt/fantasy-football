@@ -26,6 +26,28 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.7",
+    date: "2026-12-30",
+    features: [],
+    changes: [
+      {
+        title: "Add and Claim buttons filled in",
+        text: "The Add and Claim buttons in Players are filled in instead of an outline. On the league site they stay greyed out, since adds are made on Yahoo.",
+      },
+      {
+        title: "Players loads faster",
+        text: "The season stats in Players now load in the background when you open the app, so they're usually already there when you get to the tab instead of filling in a second later.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Players you've claimed",
+        text: "Once your waiver claim is in on a player, his button in Players and on his player card says Claimed instead of offering another claim. Change your bid on the Waivers tab.",
+        only: "Beta",
+      },
+    ],
+  },
+  {
     version: "1.3.6",
     date: "2026-12-30",
     features: [
@@ -330,6 +352,27 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.5",
+    date: "2026-12-30",
+    features: [],
+    changes: [
+      {
+        title: "Add and Claim buttons filled in",
+        text: "The Add and Claim buttons in Players are filled in instead of an outline.",
+      },
+      {
+        title: "Players loads faster",
+        text: "The season stats in Players now load in the background when you open the app, so they're usually already there when you get to the tab instead of filling in a second later.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Players you've claimed",
+        text: "Once your waiver claim is in on a player, his button in Players and on his player card says Claimed instead of offering another claim. Change your bid on the Waivers tab.",
+      },
+    ],
+  },
   {
     version: "1.3.4",
     date: "2026-12-30",

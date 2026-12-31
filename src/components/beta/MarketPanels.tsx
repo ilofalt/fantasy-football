@@ -5,6 +5,7 @@ import Alert from "@mui/material/Alert";
 import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Tooltip from "@mui/material/Tooltip";
 import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import DialogActions from "@mui/material/DialogActions";
@@ -223,6 +224,8 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   // Players picked to compare side by side, and whether the comparison is open.
   const compare = useCompareList();
   const [comparing, setComparing] = useState(false);
+  // Players you already have a claim in on.
+  const claimed = new Set((state?.claims ?? []).filter((c) => c.manager === me).map((c) => c.player.id));
   const { value: statOf, loaded: statsLoaded, failed: statsFailed, season } = useStatValue();
   const onSort = (id: string) => {
     if (id === sort) setDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -437,25 +440,47 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                     <StarBorderIcon fontSize="small" />
                   )}
                 </IconButton>
-                {!owner && (
-                  // On a phone the league site leaves out a button that can't be used there.
-                  <YahooLock sx={{ display: { xs: "none", md: "inline-flex" } }}>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      disabled={busy}
-                      onClick={() => setAdding(p)}
-                      sx={{
-                        minWidth: 0,
-                        minHeight: { xs: 36, md: 0 },
-                        px: 1,
-                        py: { xs: 0, md: 0.25 },
-                        fontSize: { xs: "0.75rem", md: "0.8125rem" },
-                      }}
-                    >
-                      {waiverUntil(state, p, now) !== null || (!league && lockedOf(p)) ? "Claim" : "Add"}
-                    </Button>
-                  </YahooLock>
+                {!owner && claimed.has(p.id) ? (
+                  // A claim is already in on him: change the bid from the Waivers tab.
+                  <Tooltip title="Your claim is in. Change your bid on the Waivers tab.">
+                    <span>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        disabled
+                        sx={{
+                          minWidth: 0,
+                          minHeight: { xs: 36, md: 0 },
+                          px: 1,
+                          py: { xs: 0, md: 0.25 },
+                          fontSize: { xs: "0.75rem", md: "0.8125rem" },
+                        }}
+                      >
+                        Claimed
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : (
+                  !owner && (
+                    // On a phone the league site leaves out a button that can't be used there.
+                    <YahooLock sx={{ display: { xs: "none", md: "inline-flex" } }}>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        disabled={busy}
+                        onClick={() => setAdding(p)}
+                        sx={{
+                          minWidth: 0,
+                          minHeight: { xs: 36, md: 0 },
+                          px: 1,
+                          py: { xs: 0, md: 0.25 },
+                          fontSize: { xs: "0.75rem", md: "0.8125rem" },
+                        }}
+                      >
+                        {waiverUntil(state, p, now) !== null || (!league && lockedOf(p)) ? "Claim" : "Add"}
+                      </Button>
+                    </YahooLock>
+                  )
                 )}
               </Stack>
             );

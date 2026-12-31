@@ -47,21 +47,13 @@ export type SortDir = "asc" | "desc";
 import { GROUPS, type Col, type Group } from "@/lib/players/statGroups";
 export { GROUPS };
 
-// Shared across the page so switching tabs doesn't refetch.
-let statsPromise: Promise<SeasonStats | null> | null = null;
-
 /** Season stats for every player, and a function that reads any grid column for one player. */
 export function useStatValue() {
   const { espnIdOf, shownProjOf, pointsOf } = useBeta();
   const [stats, setStats] = useState<SeasonStats | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    // A failed load isn't kept: the next place that needs the stats asks again.
-    statsPromise ??= loadSeasonStats().then((s) => {
-      if (!s) statsPromise = null;
-      return s;
-    });
-    statsPromise.then((s) => {
+    loadSeasonStats().then((s) => {
       setStats(s);
       setFailed(!s);
     });

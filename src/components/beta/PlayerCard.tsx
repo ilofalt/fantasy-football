@@ -374,6 +374,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   const owner = ownerOf(state, p.id);
   const until = owner ? null : waiverUntil(state, p, now);
   const onWire = until !== null || (!league && !owner && lockedOf(p));
+  const claimed = !owner && state.claims.some((c) => c.manager === me && c.player.id === p.id);
   // A bench or IR player can be dropped even after he plays.
   const benched =
     owner === me && state.teams[owner!].roster.some((r) => r.id === p.id && (r.slot === "BN" || r.slot === "IR"));
@@ -625,6 +626,11 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
               Trade for {p.name.split(" ").slice(-1)[0]}
             </Button>
           </YahooLock>
+        ) : claimed ? (
+          // A claim is already in on him: the bid is changed on the Waivers tab.
+          <Button variant="contained" disabled>
+            Claimed · change it on Waivers
+          </Button>
         ) : (
           <YahooLock>
             <Button variant="contained" onClick={() => setAdding(true)}>

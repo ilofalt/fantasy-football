@@ -59,11 +59,22 @@ interface EspnRows {
   players: Record<string, { key: string; line: StatLine }>;
 }
 
+const MAX_PAGES = 5;
+const getPage = (page: number): Promise<Loose> =>
+  getJson(`${BY_ATHLETE}?isqualified=false&seasontype=2&limit=1000&page=${page}`);
+
+/** Every page of the list, in order. The first says how many there are; the rest are fetched together. */
+async function loadPages(): Promise<Loose[]> {
+  const first = await getPage(1);
+  const pages = Math.min(MAX_PAGES, Number(first.pagination?.pages ?? 1));
+  const rest = Array.from({ length: Math.max(0, pages - 1) }, (_, i) => getPage(i + 2));
+  return [first, ...(await Promise.all(rest))];
+}
+
 async function loadRows(): Promise<EspnRows> {
   const players: EspnRows["players"] = {};
   let season = 0;
-  for (let page = 1; page <= 5; page++) {
-    const data: Loose = await getJson(`${BY_ATHLETE}?isqualified=false&seasontype=2&limit=1000&page=${page}`);
+  for (const data of await loadPages()) {
     season ||= Number(data.requestedSeason?.year) || 0;
     const cats: Loose[] = data.categories ?? [];
     for (const a of data.athletes ?? []) {
@@ -80,7 +91,6 @@ async function loadRows(): Promise<EspnRows> {
       const id = String(a.athlete?.id ?? "");
       if (id) players[id] = { key: nameKey(String(a.athlete?.displayName ?? "")), line };
     }
-    if (page >= Number(data.pagination?.pages ?? 1)) break;
   }
   // An empty or half list isn't an answer: the last good one stands.
   const count = Object.keys(players).length;
