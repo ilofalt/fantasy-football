@@ -12,7 +12,7 @@ export interface CurrentMoves {
 /** The season being played, through its last final week, in the same shape as a finished one. */
 export function currentSeason(
   weeks: WeekData[],
-  trades: Pick<Trade, "date" | "sides">[],
+  trades: (Pick<Trade, "date" | "sides"> & Partial<Pick<Trade, "weeksCounted">>)[],
   { year, log, draft }: CurrentMoves,
 ): SeasonData {
   const players: SeasonData["players"] = {};
@@ -40,6 +40,7 @@ export function currentSeason(
     draft,
     trades: trades.map((t) => ({
       date: t.date,
+      through: t.weeksCounted?.at(-1),
       sides: t.sides.map((s) => ({ manager: s.manager, players: s.received.map((p) => p.name) })),
     })),
   };

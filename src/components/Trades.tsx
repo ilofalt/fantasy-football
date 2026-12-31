@@ -9,6 +9,7 @@ import { tradeHistory } from "@/content/tradeHistory";
 import { trades, TRADES_UPDATED } from "@/content/trades";
 import { history } from "@/content/history";
 import { weeklyData } from "@/content/weekly";
+import { REGULAR_SEASON_WEEKS } from "@/lib/season/config";
 import { formatPoints, formatRecord, playerTotal, recordSinceTrade, sideTotal } from "@/lib/trades/score";
 import type { Trade, TradeSide } from "@/lib/trades/types";
 import { whatIf, type WhatIfSide } from "@/lib/trades/whatIf";
@@ -137,7 +138,13 @@ function weeksLabel(weeks: number[]): string {
 
 function recordLabel(trade: Trade, manager: string): string {
   const year = Number(trade.date.slice(0, 4));
-  const r = recordSinceTrade(history.games, manager, year, trade.weeksCounted);
+  const r = recordSinceTrade(
+    history.games,
+    manager,
+    year,
+    // Regular season only: a postseason week never gets a result here, so it isn't "in progress".
+    trade.weeksCounted.filter((w) => w <= REGULAR_SEASON_WEEKS),
+  );
   const record = formatRecord(r);
   const pending = r.pending.length ? `${weeksLabel(r.pending)} in progress` : null;
   if (!record) return `Record since trade: ${pending ?? "no games yet"}`;
@@ -250,10 +257,11 @@ export default function Trades() {
         </Stack>
         <Typography color="textSecondary" sx={{ mb: 3 }}>
           Every trade this season, scored by the fantasy points each side&apos;s players have put up since the deal.
-          Byes and games not yet played count as zero. Under each one: if it never happened, each team&apos;s lineup
-          rebuilt week by week without it. The players he gave up are back and start where Yahoo projected them higher;
-          everything else he did stays. That shows whether it won or cost him games, and what it did to his record and
-          seed.
+          Byes and games not yet played count as zero. Week 17&apos;s games just for fun don&apos;t count, so a trade
+          with Isaiah, Raymond, lanny or Jonathan in it ends at Week 16 for both sides. Under each one: if it never
+          happened, each team&apos;s lineup rebuilt week by week without it. The players he gave up are back and start
+          where Yahoo projected them higher; everything else he did stays. That shows whether it won or cost him games,
+          and what it did to his record and seed.
         </Typography>
 
         {trades.length === 0 ? (

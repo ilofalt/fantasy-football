@@ -8,7 +8,8 @@ import type { Trade } from "@/lib/trades/types";
 // week each player could score for his new team) through the newest weekly
 // file. They come from the weekly files by themselves (src/lib/trades/points.ts);
 // a player's `points` are only the weeks those can't give: a week he wasn't
-// on anyone's roster.
+// on anyone's roster. `toWeek` ends a trade early: Week 17's games just for fun (Isaiah vs Jonathan,
+// Raymond vs lanny) don't count here, so a trade with one of those four in it stops at Week 16 for both sides.
 //
 // Last updated: Week 16 final, checked for stat corrections, write-ups refreshed before Week 17 (Dec 31, 2026).
 export const TRADES_UPDATED = "Week 16 final · Thu Dec 31, 2026";
@@ -41,6 +42,7 @@ export const tradeSources: TradeSource[] = [
     id: "chris-raymond-nov-24",
     date: "2026-11-24",
     fromWeek: 12,
+    toWeek: 16,
     sides: [
       {
         manager: "Chris",
@@ -56,10 +58,10 @@ export const tradeSources: TradeSource[] = [
       },
     ],
     verdict: "Chris",
-    headline: "Chris leads by 104. Josh Allen helped send him to the Toilet Bowl final anyway.",
+    headline: "Chris wins it by 104. Josh Allen helped send him to the Toilet Bowl final anyway.",
     writeUp: [
       "A 3-for-1: Ray sent Caleb Williams, Blake Corum, and Ollie Gordon II to Chris for Josh Allen. Corum and Gordon were the two best things Ray got out of his earlier trades.",
-      "It turned right away. Williams (25.8) and Corum (31.0) scored 56.8 in their first week with Chris, while Ray started Allen (7.54) over Jared Goff (17.32) and lost to Matthew. Allen has scored at least 25 every week since, but it's still one guy against three: Chris leads 235.98 to 132.04.",
+      "It turned right away. Williams (25.8) and Corum (31.0) scored 56.8 in their first week with Chris, while Ray started Allen (7.54) over Jared Goff (17.32) and lost to Matthew. Allen has scored at least 25 every week since, but it's still one guy against three: Chris wins it 235.98 to 132.04. Ray's Week 17 game is just for fun, so that's the final.",
       "Allen got the last word. In Week 15 he threw four touchdowns (35.04) and Ray beat Chris in the Toilet Bowl bracket, then he threw three more to beat Isaiah for 7th. Chris plays Andrew this week for last place, with all three of the players he won in his lineup. Leadership is about who you bring with you. Fuck Ray.",
       "If it never happened: Ray keeps Williams and Corum, puts up 163.5 to beat Matthew in Week 12, and finishes 6-8 as the 7 seed, one spot out of the playoffs instead of three. Chris loses to Ethan in Week 13 and finishes 5-9. Ray traded away the win and was home before anyone could tell him.",
     ],
@@ -98,6 +100,7 @@ export const tradeSources: TradeSource[] = [
     id: "ray-lanny-oct-14",
     date: "2026-10-14",
     fromWeek: 6,
+    toWeek: 16,
     sides: [
       {
         manager: "Raymond",
@@ -120,8 +123,8 @@ export const tradeSources: TradeSource[] = [
     headline: "The biggest trade of the season: Ray wins it by 109 and nobody made the final.",
     writeUp: [
       "A 3-for-3: Ray sent Bijan Robinson, Chase Brown, and Jameson Williams to lanny for Amon-Ra St. Brown, Javonte Williams, and Blake Corum.",
-      "Ray's side outscored lanny's in nine of the 11 weeks since. Corum has the most points in the deal (181.6), and more than half of them came for Chris after Ray traded him on Nov 24. Javonte Williams is next (153.5), including 33.3 in Week 12. Bijan leads lanny's side with 134.9. Ray leads 467.7 to 358.7, the biggest margin of any trade this season.",
-      "It didn't save him. In Week 13 Ray needed 7.89 from Javonte on Monday night to beat Isaiah and stay alive, and Javonte scored 5.1. lanny's best week came right after: Jameson Williams (28.0) and Chase Brown (20.5) beat Daniel and locked up the 5 seed. They play each other this week for nothing at all. Ray finished 7th, lanny 5th, and lanny is coping with a booster box.",
+      "Ray's side outscored lanny's in nine of the 11 weeks since. Corum has the most points in the deal (181.6), and more than half of them came for Chris after Ray traded him on Nov 24. Javonte Williams is next (153.5), including 33.3 in Week 12. Bijan leads lanny's side with 134.9. Ray wins it 467.7 to 358.7, the biggest margin of any trade this season.",
+      "It didn't save him. In Week 13 Ray needed 7.89 from Javonte on Monday night to beat Isaiah and stay alive, and Javonte scored 5.1. lanny's best week came right after: Jameson Williams (28.0) and Chase Brown (20.5) beat Daniel and locked up the 5 seed. They play each other in Week 17 for nothing at all, so it doesn't count here either. Ray finished 7th, lanny 5th, and lanny is coping with a booster box.",
       "If it never happened: lanny beats Jonathan in Week 12 (142.32 to 122.74), finishes 9-5, and is the 3 seed instead of the 5. Ray got 41 more lineup points out of it before he moved Corum, and the exact same 5-9. lanny is grading this trade a PSA 1.",
     ],
   },
@@ -129,6 +132,7 @@ export const tradeSources: TradeSource[] = [
     id: "isaiah-daniel-oct-13",
     date: "2026-10-13",
     fromWeek: 6,
+    toWeek: 16,
     sides: [
       {
         manager: "Isaiah",
@@ -140,11 +144,11 @@ export const tradeSources: TradeSource[] = [
       },
     ],
     verdict: "Isaiah",
-    headline: "Eleven weeks in, it's 131.9 to 130.4. Week 17 decides it.",
+    headline: "Isaiah wins it by 1.5 after 11 weeks, 131.9 to 130.4.",
     writeUp: [
       "A straight swap: Isaiah sent George Pickens to Daniel for Bhayshul Tuten, Daniel's 3rd-round pick.",
       "Isaiah led by 34 through Week 9, thanks to Tuten's 30.4 the week before. Pickens scored 36.0 in Week 10, Tuten missed Weeks 12 and 13, and Daniel took the lead. Tuten came back with 15.4 on Isaiah's bench while Pickens was on bye, and Isaiah went in front again. In Week 15 they met in the Toilet Bowl bracket, Tuten outscored Pickens by 3.4, and Isaiah won the game by 3.8.",
-      "Pickens caught two touchdowns (24.3) in Week 16, and Tuten ran one in (13.0). Isaiah leads by 1.5, and both of them are in the lineup this week. Tuten goes first, on Saturday. It's the closest thing to a fair fight Isaiah has been in at his weight.",
+      "Pickens caught two touchdowns (24.3) in Week 16, and Tuten ran one in (13.0). That's the final: Isaiah's Week 17 game is just for fun, so this trade stops at Week 16 and he wins it by 1.5. It's the closest thing to a fair fight Isaiah has been in at his weight.",
       "If it never happened: both records stay the same, but the games move. Isaiah wins the Week 9 game against Daniel he lost by 0.82, then loses to Ray in Week 13. Daniel beats Chris in Week 7 and loses that Week 9 game instead.",
     ],
   },
@@ -212,6 +216,7 @@ export const tradeSources: TradeSource[] = [
     id: "ray-nicholas-oct-2",
     date: "2026-10-02",
     fromWeek: 4,
+    toWeek: 16,
     sides: [
       {
         manager: "Raymond",
@@ -247,7 +252,7 @@ export const tradeSources: TradeSource[] = [
     writeUp: [
       "The first trade of the season: Ray, fleecing a new guy, sent Stefon Diggs and Noah Fant to Nicholas for Ollie Gordon II and Kenyon Sadiq.",
       "Gordon became Miami's lead back almost immediately and scored 93.1 for Ray. Ray traded him to Chris on Nov 24, and his 31.7 since then still counts here. Diggs has scored 81.1 for Nicholas and is on his bench this week. Both tight ends were dropped after a week or two.",
-      "Ray leads 157.9 to 101.7. He's ahead in two of his three trades this year, and he finished 7th. He'd explain how, but he already left.",
+      "Ray wins it 157.9 to 101.7, final because his Week 17 game is just for fun. He's ahead in two of his three trades this year, and he finished 7th. He'd explain how, but he already left.",
       "If it never happened: not a single game changes for either team. Gordon outscored Diggs and Fant, but in Ray's lineup he mostly started over Cam Skattebo, who would have scored more, so through Week 11 the trade cost Ray 7 points. He won the trade and lost points on it.",
     ],
   },

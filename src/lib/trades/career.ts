@@ -67,7 +67,7 @@ export function careerTrades(seasons: readonly SeasonData[], games: readonly His
       const position = (name: string) => Object.values(s.players).find((p) => p[0] === name)?.[1] ?? "";
       const asTrades = s.trades.map((t, i): Trade => {
         const from = weekOfTrade(t.date, s.year);
-        const weeksCounted = s.weeks.map((w) => w.week).filter((w) => w >= from);
+        const weeksCounted = s.weeks.map((w) => w.week).filter((w) => w >= from && w <= (t.through ?? w));
         return {
           id: String(i),
           date: t.date,

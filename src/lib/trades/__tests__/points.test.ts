@@ -45,6 +45,11 @@ describe("withPoints", () => {
     expect(withPoints(source({ 8: 5 }), weeks, isBye).weeksCounted).toEqual([6, 7, 8]);
   });
 
+  it("stops at its last week when it has one", () => {
+    expect(withPoints({ ...source(), toWeek: 7 }, weeks, isBye).weeksCounted).toEqual([6, 7]);
+    expect(withPoints({ ...source({ 8: 5 }), toWeek: 9 }, weeks, isBye).weeksCounted).toEqual([6, 7, 8]);
+  });
+
   it("takes each week from the files, a bye as null (by the team he was on that week), and hand numbers for the rest", () => {
     const t = withPoints(source({ 8: 5 }), weeks, isBye);
     expect(t.sides[0].received[0].weeklyPointsSinceTrade).toEqual([10, null, 5]);

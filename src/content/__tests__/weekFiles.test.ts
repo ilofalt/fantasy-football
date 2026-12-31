@@ -139,6 +139,14 @@ describe("ESPN's player list (public/beta/players.json)", () => {
 });
 
 describe("trades", () => {
+  it("stop before a Week 17 game just for fun, for both sides", () => {
+    const fun = currentMatchups.matchups
+      .filter((m) => m.bracket === "fun")
+      .flatMap((m) => m.teams.map((t) => t.manager as string));
+    for (const t of tradeSources)
+      expect([t.id, t.toWeek]).toEqual([t.id, t.sides.some((s) => fun.includes(s.manager)) ? 16 : undefined]);
+  });
+
   // Weeks the weekly files can't give (a week the player wasn't on anyone's roster)
   // need his points written in trades.ts.
   it("have a number for every week they count", () => {

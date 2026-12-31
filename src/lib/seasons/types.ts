@@ -32,5 +32,10 @@ export interface SeasonData {
   log: SeasonMove[];
   draft: [round: number, pick: number, player: string, manager: string][];
   /** What each side got. */
-  trades: { date: string; sides: { manager: string; players: string[] }[] }[];
+  trades: {
+    date: string;
+    /** The last week it counts, when it isn't the season's last. */
+    through?: number;
+    sides: { manager: string; players: string[] }[];
+  }[];
 }

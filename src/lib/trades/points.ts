@@ -17,15 +17,18 @@ export interface TradedPlayerSource extends Omit<TradedPlayer, "weeklyPointsSinc
 export interface TradeSource extends Omit<Trade, "weeksCounted" | "sides"> {
   /** The first NFL week each player could score for his new team. Every week from here through the newest weekly file counts. */
   fromWeek: number;
+  /** The last week that counts, when it isn't the newest: a trade with a side playing a Week 17 game just for fun ends in Week 16, for both sides. */
+  toWeek?: number;
   sides: [{ manager: string; received: TradedPlayerSource[] }, { manager: string; received: TradedPlayerSource[] }];
 }
 
 /** Whether an NFL team had a bye that week. */
 export type IsBye = (team: string, week: number) => boolean;
 
-/** The weeks a trade counts: its first week through the newest weekly file. */
-export function weeksCounted(t: Pick<TradeSource, "fromWeek">, weeks: readonly WeekData[]): number[] {
-  const last = weeks.reduce((m, w) => Math.max(m, w.week), 0);
+/** The weeks a trade counts: its first week through the newest weekly file, or its `toWeek` if that's sooner. */
+export function weeksCounted(t: Pick<TradeSource, "fromWeek" | "toWeek">, weeks: readonly WeekData[]): number[] {
+  const newest = weeks.reduce((m, w) => Math.max(m, w.week), 0);
+  const last = Math.min(newest, t.toWeek ?? newest);
   return Array.from({ length: Math.max(0, last - t.fromWeek + 1) }, (_, i) => t.fromWeek + i);
 }
 
@@ -64,6 +67,7 @@ export function withPoints(t: TradeSource, weeks: readonly WeekData[], isBye: Is
   });
   const { sides, ...rest } = t;
   delete (rest as Partial<TradeSource>).fromWeek;
+  delete (rest as Partial<TradeSource>).toWeek;
   return { ...rest, weeksCounted: counted, sides: [side(sides[0]), side(sides[1])] };
 }
 
