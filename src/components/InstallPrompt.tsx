@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -19,6 +20,16 @@ function isIosSafari() {
   return isIos && !isOtherBrowser;
 }
 
+function isAndroid() {
+  return /Android/i.test(navigator.userAgent);
+}
+
+/** Chrome's offer to install the app (Chrome, Edge and Samsung Internet on Android). */
+interface InstallEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 function isStandalone() {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
@@ -26,10 +37,12 @@ function isStandalone() {
   );
 }
 
-// Registers the service worker and, on iPhone Safari, shows a one-time
-// "Add to Home Screen" hint (iOS has no automatic install prompt).
+// Registers the service worker and shows a one-time "Get the league app" hint: on iPhone Safari, how to
+// add it to the Home Screen (iOS has no install prompt); on Android, an Install button that opens the
+// browser's own install window, in place of Chrome's banner, which doesn't come back once swiped away.
 export default function InstallPrompt() {
   const [show, setShow] = useState(false);
+  const [install, setInstall] = useState<InstallEvent | null>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
@@ -42,10 +55,26 @@ export default function InstallPrompt() {
     } catch {
       // Storage can be unavailable (private mode); just show the hint.
     }
-    if (!dismissed && isIosSafari() && !isStandalone()) {
+    if (dismissed || isStandalone()) return;
+    if (isIosSafari()) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setShow(true);
+      return;
     }
+    if (!isAndroid()) return;
+    const offer = (e: Event) => {
+      // Ours instead of Chrome's banner. On a computer, Chrome's own install button is left alone.
+      e.preventDefault();
+      setInstall(e as InstallEvent);
+      setShow(true);
+    };
+    const installed = () => setShow(false);
+    window.addEventListener("beforeinstallprompt", offer);
+    window.addEventListener("appinstalled", installed);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", offer);
+      window.removeEventListener("appinstalled", installed);
+    };
   }, []);
 
   if (!show) return null;
@@ -88,14 +117,36 @@ export default function InstallPrompt() {
       <Typography variant="h5" component="p" sx={{ fontSize: "1.05rem", mb: 0.5 }}>
         Get the league app
       </Typography>
-      <Typography variant="body2" color="textSecondary">
-        Tap{" "}
-        <Box component="span" sx={{ display: "inline-flex", verticalAlign: "text-bottom", color: "primary.main" }}>
-          <IosShareIcon fontSize="small" aria-label="Share" />
-        </Box>{" "}
-        then <strong>Add to Home Screen</strong> to put the league on your phone like a real app. On an iPhone,
-        that&apos;s also how you get notifications.
-      </Typography>
+      {install ? (
+        <>
+          <Typography variant="body2" color="textSecondary">
+            Put the league on your home screen like a real app, with its own icon and no browser bars.
+          </Typography>
+          <Button
+            variant="contained"
+            size="small"
+            sx={{ mt: 1.25 }}
+            onClick={async () => {
+              // Chrome lets its window open only once per offer; either answer, the hint is done.
+              await install.prompt();
+              await install.userChoice.catch(() => null);
+              setInstall(null);
+              dismiss();
+            }}
+          >
+            Install
+          </Button>
+        </>
+      ) : (
+        <Typography variant="body2" color="textSecondary">
+          Tap{" "}
+          <Box component="span" sx={{ display: "inline-flex", verticalAlign: "text-bottom", color: "primary.main" }}>
+            <IosShareIcon fontSize="small" aria-label="Share" />
+          </Box>{" "}
+          then <strong>Add to Home Screen</strong> to put the league on your phone like a real app. On an iPhone,
+          that&apos;s also how you get notifications.
+        </Typography>
+      )}
     </Paper>
   );
 }

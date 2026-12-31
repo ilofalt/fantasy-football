@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.10",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Install the app on Android",
+        text: "On an Android phone, a Get the league app card with an Install button now comes up at the bottom of the page. One tap puts the league on your home screen like a real app, with its own icon and no browser bars. Dismiss it and it won't come back; you can still install it later from Chrome's menu.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.3.9",
     date: "2026-12-30",
     features: [],
@@ -401,6 +413,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.8",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Install the app on Android",
+        text: "On an Android phone, a Get the league app card with an Install button now comes up at the bottom of the page. One tap puts the league on your home screen like a real app, with its own icon and no browser bars. Dismiss it and it won't come back; you can still install it later from Chrome's menu.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
   {
     version: "1.3.7",
     date: "2026-12-30",
