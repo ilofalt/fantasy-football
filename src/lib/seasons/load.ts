@@ -27,13 +27,16 @@ const json = async <T>(file: string): Promise<T> => {
 /** A finished season. */
 export const loadSeason = (year: number) => once(String(year), () => json<SeasonData>(String(year)));
 
+/** This season's draft, pickups, drops and trades. */
+export const loadMoves = () =>
+  once("moves", async () => {
+    const [{ trades }, moves] = await Promise.all([import("@/content/trades"), json<CurrentMoves>(`${SEASON}-moves`)]);
+    return { trades, moves };
+  });
+
 const loadCurrent = () =>
   once("current", async () => {
-    const [{ weeklyData }, { trades }, moves] = await Promise.all([
-      import("@/content/weekly"),
-      import("@/content/trades"),
-      json<CurrentMoves>(`${SEASON}-moves`),
-    ]);
+    const [{ weeklyData }, { trades, moves }] = await Promise.all([import("@/content/weekly"), loadMoves()]);
     return currentSeason(weeklyData, trades, moves);
   });
 

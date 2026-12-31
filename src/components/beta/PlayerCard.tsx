@@ -31,8 +31,8 @@ import { loadNews, loadProfile, loadSeed, type NewsItem, type Profile } from "@/
 import type { BetaPlayer, BetaSeed, LogEntry, Pos } from "@/lib/beta/types";
 import type { ChatTargetInput } from "@/lib/beta/chat";
 import { ReactButton } from "./Chat";
-import { trades } from "@/content/trades";
-import { seasonDrops, seasonPickups, weekDrops, weekPickups } from "@/content/waivers";
+import { loadMoves } from "@/lib/seasons/load";
+import { moveText, ownerAfter, playerHistory } from "@/lib/seasons/playerHistory";
 import { DialogError } from "./ui";
 import { useBeta, useNow } from "./BetaContext";
 import { AddDialog } from "./MarketPanels";
@@ -149,56 +149,12 @@ export function LinkedText({ text }: { text: string }) {
   return <>{parts.map((x, i) => (typeof x === "string" ? <Fragment key={`t${i}`}>{x}</Fragment> : x))}</>;
 }
 
-/** His moves in the real (Yahoo) league this season, from the site's trade and waiver trackers. */
 // The starting rosters, fetched once for every player window.
 let seedPromise: Promise<BetaSeed | null> | null = null;
 const seedOnce = () => (seedPromise ??= loadSeed());
 
 /** One line of a player's history: when, and who moved him. No points, just the moves. */
 type Move = { at: number; text: string };
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "Dec 9" from the trackers, with the year worked out from the season (Jan and Feb are the next year). */
-function trackerDate(d: string, season: number): number {
-  const m = MONTHS.indexOf(d.slice(0, 3));
-  const day = Number(d.replace(/\D+/g, "")) || 1;
-  if (m < 0) return 0;
-  return new Date(m < 2 ? season + 1 : season, m, day, 12).getTime();
-}
-
-/** His trades, pickups and drops in the real (Yahoo) league this season, from the site's trackers. */
-function yahooMoves(name: string, season: number): Move[] {
-  const out: Move[] = [];
-  for (const t of trades) {
-    const [a, b] = t.sides;
-    for (const [side, other] of [
-      [a, b],
-      [b, a],
-    ] as const)
-      if (side.received.some((x) => x.name === name))
-        out.push({
-          at: new Date(`${t.date}T12:00:00`).getTime(),
-          text: `Traded from ${other.manager} to ${side.manager}`,
-        });
-  }
-  const seen = new Set<string>();
-  for (const p of [...weekPickups, ...seasonPickups]) {
-    const k = `add|${p.manager}|${p.added}`;
-    if (p.player !== name || seen.has(k)) continue;
-    seen.add(k);
-    out.push({
-      at: trackerDate(p.added, season),
-      text: `${p.manager} picked him up${p.method === "Waiver" ? " off waivers" : ""}`,
-    });
-  }
-  for (const d of [...weekDrops, ...seasonDrops]) {
-    const k = `drop|${d.manager}|${d.dropped}`;
-    if (d.player !== name || seen.has(k)) continue;
-    seen.add(k);
-    out.push({ at: trackerDate(d.dropped, season), text: `${d.manager} dropped him` });
-  }
-  return out;
-}
 
 /** The beta's own log, boiled down to the moves that changed where he is. */
 function betaMoves(log: LogEntry[], name: string): Move[] {
@@ -329,6 +285,7 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   const [loadedProfile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [loadedNews, setNews] = useState<NewsItem[] | null>(null);
   const [seed, setSeed] = useState<BetaSeed | null>(null);
+  const [seasonMoves, setSeasonMoves] = useState<Awaited<ReturnType<typeof loadMoves>> | null | "failed">(null);
   const now = useNow();
   const [adding, setAdding] = useState(false);
   const [trading, setTrading] = useState(false);
@@ -337,9 +294,19 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   const profileId = id ?? (p.pos === "DEF" ? `def-${p.team}` : null);
   const injury = injuryOf(p);
 
+  // Only his History needs these, so they wait until it's opened.
   useEffect(() => {
-    seedOnce().then(setSeed);
-  }, []);
+    if (tab !== "history") return;
+    let gone = false;
+    seedOnce().then((s) => !gone && setSeed(s));
+    loadMoves().then(
+      (m) => !gone && setSeasonMoves(m),
+      () => !gone && setSeasonMoves("failed"),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [tab]);
   useEffect(() => {
     if (profileId) loadProfile(profileId, open).then(setProfile);
     if (!id) return;
@@ -350,26 +317,35 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
   const news = id ? loadedNews : [];
 
   if (!state || (!me && !league)) return null;
-  // Every time he changed hands this season, the real league first and then the beta, oldest first.
-  const moves = [...yahooMoves(p.name, state.season), ...betaMoves(state.log, p.name)];
-  // Where he was when the beta started, unless a move above already says how he got there. Yahoo
-  // can't be asked for the draft, and the trackers only list notable pickups, so this is as far
-  // back as the site can see for most players.
-  const startedAt = state.log.find((l) => l.text.startsWith("The beta started"))?.at ?? 0;
+  // Every time he changed hands this season, oldest first: the real league, then this one. The beta's rosters
+  // come from Yahoo's, at its start and whenever they're reset, so the real moves count up to there and its own after.
+  const copied =
+    league || state.ss
+      ? null
+      : (state.log.find((l) => /^(The beta started|Commissioner reset every roster)/.test(l.text)) ?? state.log.at(-1));
+  let real =
+    seasonMoves && seasonMoves !== "failed" && seasonMoves.moves.year === state.season
+      ? playerHistory(p.name, seasonMoves.moves, seasonMoves.trades).filter((m) => !copied || m.at <= copied.at)
+      : [];
   const seedOwner = seed
     ? Object.entries(seed.teams).find(([, t]) => t.roster.some((r) => r.name === p.name))?.[0]
     : undefined;
-  if (
-    !league &&
-    !state.ss &&
-    seedOwner &&
-    !moves.some(
-      (m) =>
-        (!startedAt || m.at <= startedAt) &&
-        (m.text.endsWith(` to ${seedOwner}`) || m.text.startsWith(`${seedOwner} picked him up`)),
-    )
-  )
-    moves.push({ at: startedAt, text: `On ${seedOwner}'s team when the beta started` });
+  if (copied && seed) {
+    // The copy can be a few days older than the reset: stop at the last move that leaves him where the copy has him.
+    let n = real.length;
+    while (n > 0 && ownerAfter(real.slice(0, n)) !== (seedOwner ?? null)) n--;
+    if (n > 0) real = real.slice(0, n);
+  }
+  const moves: Move[] = [
+    ...real.map((m) => ({ at: m.at, text: moveText(m, p.pos === "DEF") })),
+    ...betaMoves(
+      state.log.filter((l) => !copied || l.at >= copied.at),
+      p.name,
+    ),
+  ];
+  // In case the rosters it started from don't match the real moves.
+  if (copied && real.length && seedOwner && seedOwner !== ownerAfter(real))
+    moves.push({ at: copied.at, text: `On ${seedOwner}'s team when the beta started` });
   moves.sort((a, b) => a.at - b.at);
   const owner = ownerOf(state, p.id);
   const until = owner ? null : waiverUntil(state, p, now);
@@ -492,8 +468,14 @@ function CardDialog({ p, react, onClose }: { p: BetaPlayer; react: ChatTargetInp
 
         {tab === "history" && (
           <Stack spacing={1}>
-            {moves.length === 0 ? (
-              <Typography color="textSecondary">No trades, pickups or drops this season.</Typography>
+            {seasonMoves === null ? (
+              <CircularProgress size={24} />
+            ) : seasonMoves === "failed" ? (
+              <Typography color="textSecondary">His history didn&apos;t load. Close this and try again.</Typography>
+            ) : moves.length === 0 ? (
+              <Typography color="textSecondary">
+                Went undrafted, and nobody has picked {p.pos === "DEF" ? "them" : "him"} up this season.
+              </Typography>
             ) : (
               <Box component="ol" sx={{ listStyle: "none", p: 0, m: 0, position: "relative" }}>
                 {moves.map((mv, i) => (

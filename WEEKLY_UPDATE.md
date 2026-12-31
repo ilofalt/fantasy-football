@@ -108,7 +108,7 @@ These used to be missed. Everything else on Rivalries, Managers and Trading Card
 | File | What to change |
 | --- | --- |
 | `src/content/historyCorner.ts` | The points race line, the season points record pace, and the pickup counts (Moves on Yahoo's Managers page). The draft stories say which week they run through; redo them from Yahoo's player totals, all together, when there's time (the season's end at the latest). |
-| `public/seasons/2026-moves.json` | Add the week's pickups and drops to `log` (date, manager, added, how, dropped), for the Managers page's best pickup and the All-time awards. |
+| `public/seasons/2026-moves.json` | Add the week's pickups and drops to `log` (date, manager, added, how, dropped), for the History tab in every player's window, the Managers page's best pickup and the All-time awards. Put in every move, not just the notable ones: a test follows each player from the draft and fails if a move is missing. |
 | `src/content/pastRecords.ts` | Nothing until a finished season is added to `public/seasons`; then its test fails and shows the new records to put there. |
 | `src/content/tradeHistory.ts` | Track Trades' all-time story: set `TRADE_HISTORY_THROUGH` to week N, then its test shows which numbers moved here and in History Corner's trade fleeces. |
 | `src/content/cards.ts` | Any `flavor` line about a recent result (Daniel's is). |

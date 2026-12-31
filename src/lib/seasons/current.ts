@@ -5,6 +5,8 @@ import type { SeasonData, SeasonMove, SeasonPlayer } from "./types";
 /** This season's draft and moves (public/seasons/<year>-moves.json): the rest is already in the app. */
 export interface CurrentMoves {
   year: number;
+  /** "Aug 23" */
+  draftDay: string;
   log: SeasonMove[];
   draft: SeasonData["draft"];
 }

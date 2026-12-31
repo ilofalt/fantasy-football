@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.2",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Every player's full history",
+        text: "Open any player and tap History to see everything that's happened to him this season: who drafted him and with which pick, then every pickup, drop and trade, with what was paid on waivers. It used to list only the notable moves. In the beta it goes on to the beta's own moves.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.1",
     date: "2026-12-31",
     features: [],
@@ -493,6 +505,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.3",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Every player's full history",
+        text: "Open any player and tap History to see everything that's happened to him this season: who drafted him and with which pick, then every pickup, drop and trade, with what was paid on waivers. It used to list only the notable moves.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.4.2",
     date: "2026-12-31",
