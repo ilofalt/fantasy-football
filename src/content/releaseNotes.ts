@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.11",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Previous Seasons goes back to 2022",
+        text: "Previous Seasons on the League tab now has 2024, 2023, and 2022 along with 2025, each with its own recap, draft, trades, and every lineup from every week. Every season also has new sections: Stats ranks the managers in more than 30 ways, like luck and points left on the bench; Records has the best and worst of everything; Players has every player's game log; and Moves has every pickup and drop. All-time puts 2022 to 2025 together.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.3.10",
     date: "2026-12-31",
     features: [
@@ -418,6 +430,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.9",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Previous Seasons goes back to 2022",
+        text: "Previous Seasons on the League tab now has 2024, 2023, and 2022 along with 2025, each with its own recap, draft, trades, and every lineup from every week. Every season also has new sections: Stats ranks the managers in more than 30 ways, like luck and points left on the bench; Records has the best and worst of everything; Players has every player's game log; and Moves has every pickup and drop. All-time puts 2022 to 2025 together.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.3.8",
     date: "2026-12-31",

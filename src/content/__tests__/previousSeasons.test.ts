@@ -3,6 +3,7 @@ import path from "node:path";
 import { history } from "../history";
 import { seasonRecaps } from "../previousSeasons";
 import { bigWeeks, finalStandings, isStarter, rosteredPoints, topStarters, weekGames } from "@/lib/seasons/seasons";
+import { managerStats, playerLogs, recordLists } from "@/lib/seasons/stats";
 import type { SeasonData } from "@/lib/seasons/types";
 
 const read = (year: number) =>
@@ -56,10 +57,59 @@ describe.each(seasonRecaps.map((s) => s.year))("the %i season", (year) => {
     expect(rosteredPoints(data).size).toBeGreaterThan(200);
   });
 
+  it("has every pickup its managers made", () => {
+    // Yahoo's own count leaves out one the commissioner made (Jonathan, 2022) and one undone the same day (Daniel, 2024).
+    const uncounted = { 2022: "Jonathan", 2024: "Daniel" }[year as number];
+    for (const manager of finish)
+      expect([manager, data.log.filter((m) => m[1] === manager && m[2]).length]).toEqual([
+        manager,
+        data.moves[manager] + (manager === uncounted ? 1 : 0),
+      ]);
+    for (const m of data.log) expect(m[2] || m[4]).toBeTruthy();
+  });
+
   it("opens with the champion and the best players", () => {
     expect(finalStandings(history, data)[0].manager).toBe(finish[0]);
     const best = topStarters(data);
     expect(best[0].points).toBeGreaterThan(best[9].points);
     expect(bigWeeks(data)[0].player[2]).toBeGreaterThan(40);
+  });
+});
+
+describe("the stats", () => {
+  const stat = (seasons: SeasonData[], id: string, manager: string) =>
+    managerStats(history, seasons)
+      .find((s) => s.id === id)!
+      .rows.find((r) => r.manager === manager)!.text;
+
+  it("agrees with the recaps", () => {
+    const y2025 = [read(2025)];
+    expect(stat(y2025, "wins", "Jonathan")).toBe("9-5");
+    expect(stat(y2025, "all-play", "Ethan")).toBe("106-48 (68.8%)");
+    expect(stat(y2025, "efficiency", "lanny")).toBe("94.9%");
+    expect(stat(y2025, "efficiency", "Raymond")).toBe("86.2%");
+    expect(stat(y2025, "points", "Chris")).toBe("1,640.93");
+    expect(stat(y2025, "top-scores", "Chris")).toBe("5");
+    expect(stat([read(2024)], "all-play", "Abiy")).toBe("29-125 (18.8%)");
+    expect(stat([read(2024)], "left-on-bench", "Jonathan")).toBe("256.29");
+    expect(stat([read(2023)], "efficiency", "Abiy")).toBe("80.9%");
+    const top = (id: string, seasons = y2025) => recordLists(history, seasons).find((l) => l.id === id)!.rows[0];
+    expect(top("player-weeks")).toMatchObject({ title: "Jonathan Taylor", text: "50.60" });
+    expect(top("blowouts")).toMatchObject({ title: "Chris", text: "97.54" });
+    expect(top("best-pickups")).toMatchObject({ title: "Matthew Stafford", text: "195.28" });
+    expect(top("benchings", [read(2023)])).toMatchObject({ title: "De'Von Achane", text: "50.55" });
+  });
+
+  it("adds every season up for All-time", () => {
+    const all = seasonRecaps.map((s) => read(s.year));
+    expect(stat(all, "all-play", "Isaiah")).toMatch(/^\d+-\d+ \(/);
+    expect(stat(all, "win-streak", "Raymond")).toBe("8");
+    const lists = recordLists(history, all);
+    expect(lists.find((l) => l.id === "high-scores")!.rows[0]).toMatchObject({ title: "Matthew", text: "178.92" });
+    expect(lists.find((l) => l.id === "low-scores")!.rows[0]).toMatchObject({ title: "Abiy", text: "36.91" });
+    expect(lists.find((l) => l.id === "player-weeks")!.rows[0]).toMatchObject({ title: "Josh Allen", text: "53.38" });
+    for (const l of lists) expect(new Set(l.rows.map((r) => r.key)).size).toBe(l.rows.length);
+    for (const s of managerStats(history, all)) for (const r of s.rows) expect(Number.isFinite(r.value)).toBe(true);
+    expect(playerLogs(all).length).toBeGreaterThan(1000);
   });
 });

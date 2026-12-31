@@ -12,6 +12,12 @@ export interface SeasonTeam {
   players: SeasonPlayer[];
 }
 
+/**
+ * One pickup, drop, or both. Newest first.
+ * how: what he bid, "W" for a waiver claim without bids, "FA" for a free agent ("" when he only dropped someone).
+ */
+export type SeasonMove = [date: string, manager: string, added: string, how: number | "W" | "FA" | "", dropped: string];
+
 export interface SeasonData {
   year: number;
   /** Pickups each manager made. */
@@ -19,6 +25,7 @@ export interface SeasonData {
   /** By Yahoo's player id: name, position, picture ("" if there's none). */
   players: Record<string, [name: string, position: string, image: string]>;
   weeks: { week: number; teams: SeasonTeam[] }[];
+  log: SeasonMove[];
   draft: [round: number, pick: number, player: string, manager: string][];
   /** What each side got. */
   trades: { date: string; sides: { manager: string; players: string[] }[] }[];

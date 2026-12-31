@@ -1,16 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import Avatar from "@mui/material/Avatar";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Box from "@mui/material/Box";
-import ButtonBase from "@mui/material/ButtonBase";
-import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { history } from "@/content/history";
 import { seasonRecaps } from "@/content/previousSeasons";
 import type { GameType } from "@/lib/history/types";
@@ -23,8 +19,10 @@ import {
   weekGames,
   type WeekGames,
 } from "@/lib/seasons/seasons";
-import type { SeasonData, SeasonPlayer, SeasonTeam } from "@/lib/seasons/types";
+import type { SeasonData, SeasonMove, SeasonPlayer, SeasonTeam } from "@/lib/seasons/types";
 import ManagerAvatar from "./ManagerAvatar";
+import { PlayersPanel, RecordsPanel, ScoreGrid, StatsPanel } from "./SeasonStats";
+import { Headshot, OpenRow, SeasonCard } from "./SeasonParts";
 import { ArticleCard } from "./News";
 
 // League → Previous Seasons: a recap of each finished season, then everything from its Yahoo league: the
@@ -69,38 +67,6 @@ const tight = {
   "& th": { fontSize: { xs: "0.75rem", sm: "0.8125rem" }, fontWeight: 600, color: "text.secondary" },
   "& th, & td": { ...table["& th, & td"], px: { xs: 0.5, sm: 1 } },
 } as const;
-
-function SeasonCard({ title, blurb, children }: { title: string; blurb?: string; children: ReactNode }) {
-  return (
-    <Card variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
-      <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
-        {title}
-      </Typography>
-      {blurb && (
-        <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
-          {blurb}
-        </Typography>
-      )}
-      {children}
-    </Card>
-  );
-}
-
-function Headshot({ data, id, size = 32 }: { data: SeasonData; id: string; size?: number }) {
-  const [name, position, image] = data.players[id];
-  return (
-    <Avatar
-      src={image || undefined}
-      alt=""
-      slotProps={{
-        img: { loading: "lazy", style: { objectFit: position === "DEF" ? "contain" : "cover", objectPosition: "top" } },
-      }}
-      sx={{ width: size, height: size, fontSize: size * 0.42, bgcolor: "action.hover", color: "text.secondary" }}
-    >
-      {name.charAt(0)}
-    </Avatar>
-  );
-}
 
 function Standings({ data }: { data: SeasonData }) {
   const rows = finalStandings(history, data);
@@ -283,27 +249,6 @@ function gameLabel(type: GameType, lastWeek: boolean, finish: readonly string[],
   return type === "playoff" ? "Playoffs" : "Consolation";
 }
 
-function OpenRow({ label, header, children }: { label: string; header: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Box sx={{ borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}>
-      <ButtonBase
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-label={label}
-        sx={{ width: "100%", py: 1, gap: 1, justifyContent: "flex-start", textAlign: "left" }}
-      >
-        <Box sx={{ flex: 1, minWidth: 0 }}>{header}</Box>
-        <ExpandMoreIcon
-          fontSize="small"
-          sx={{ color: "text.secondary", transform: open ? "rotate(180deg)" : undefined, transition: "transform 0.2s" }}
-        />
-      </ButtonBase>
-      {open && <Box sx={{ pb: 2 }}>{children}</Box>}
-    </Box>
-  );
-}
-
 function Weeks({ data }: { data: SeasonData }) {
   const last = data.weeks[data.weeks.length - 1].week;
   const [week, setWeek] = useState(last);
@@ -436,6 +381,63 @@ function Draft({ data }: { data: SeasonData }) {
   );
 }
 
+const howText = (how: SeasonMove[3]) =>
+  typeof how === "number" ? `$${how} waiver claim` : how === "W" ? "waiver claim" : "free agent";
+
+function Pickups({ data }: { data: SeasonData }) {
+  const managers = history.seasons.find((s) => s.year === data.year)?.finish ?? [];
+  const [who, setWho] = useState(managers[0]);
+  const moves = data.log.filter((m) => m[1] === who);
+  return (
+    <SeasonCard title="Pickups and drops" blurb="Every waiver claim, free agent, and drop, newest first.">
+      <Stack direction="row" spacing={0.75} useFlexGap aria-label="Choose a manager" sx={{ flexWrap: "wrap", mb: 1 }}>
+        {managers.map((m) => (
+          <Chip
+            key={m}
+            label={m}
+            aria-pressed={m === who}
+            size="small"
+            color={m === who ? "primary" : "default"}
+            variant={m === who ? "filled" : "outlined"}
+            onClick={() => setWho(m)}
+          />
+        ))}
+      </Stack>
+      <Box component="ul" aria-label={`${who}'s pickups and drops`} sx={{ ...list, maxHeight: 420, overflowY: "auto" }}>
+        {moves.map(([date, , added, how, dropped], i) => (
+          <Stack
+            component="li"
+            key={i}
+            direction="row"
+            spacing={1.5}
+            sx={{ py: 0.75, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}
+          >
+            <Typography variant="caption" color="textSecondary" sx={{ width: 46, flexShrink: 0, pt: 0.25 }}>
+              {date}
+            </Typography>
+            <Box sx={{ minWidth: 0 }}>
+              {added && (
+                <Typography variant="body2">
+                  Added <strong>{added}</strong>{" "}
+                  <Typography component="span" variant="caption" color="textSecondary">
+                    {howText(how)}
+                  </Typography>
+                </Typography>
+              )}
+              {dropped && (
+                <Typography variant="body2" color="textSecondary">
+                  Dropped {dropped}
+                </Typography>
+              )}
+            </Box>
+          </Stack>
+        ))}
+        {moves.length === 0 && <Typography variant="body2">No moves all season.</Typography>}
+      </Box>
+    </SeasonCard>
+  );
+}
+
 function TradeList({ data }: { data: SeasonData }) {
   if (data.trades.length === 0) return null;
   return (
@@ -462,65 +464,107 @@ function TradeList({ data }: { data: SeasonData }) {
   );
 }
 
-function SeasonDetails({ year }: { year: number }) {
-  const [data, setData] = useState<SeasonData | null>(null);
+const SECTIONS = ["Recap", "Standings", "Stats", "Records", "Players", "Weeks", "Draft", "Moves"] as const;
+type Section = (typeof SECTIONS)[number];
+/** Every season at once. */
+const ALL_TIME = "All-time";
+const ALL_TIME_SECTIONS: readonly Section[] = ["Stats", "Records", "Players"];
+
+/** A section of one season, or of all of them. */
+function Details({ years, section }: { years: readonly number[]; section: Section }) {
+  const [seasons, setSeasons] = useState<SeasonData[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let gone = false;
-    loadSeason(year).then(
-      (d) => !gone && setData(d),
+    Promise.all(years.map(loadSeason)).then(
+      (d) => !gone && setSeasons(d),
       () => !gone && setFailed(true),
     );
     return () => {
       gone = true;
     };
-  }, [year]);
+  }, [years]);
   if (failed)
+    return <Typography color="textSecondary">This didn&apos;t load. Open the page again to retry.</Typography>;
+  if (!seasons) return <LinearProgress aria-label="Loading the season" />;
+  const data = seasons[0];
+  if (section === "Stats")
     return (
-      <Typography color="textSecondary">The {year} lineups didn&apos;t load. Open the page again to retry.</Typography>
+      <>
+        <StatsPanel seasons={seasons} />
+        {seasons.length === 1 && <ScoreGrid data={data} />}
+      </>
     );
-  if (!data) return <LinearProgress aria-label={`Loading the ${year} season`} />;
+  if (section === "Records") return <RecordsPanel seasons={seasons} />;
+  if (section === "Players")
+    return (
+      <>
+        {seasons.length === 1 && <Stars data={data} />}
+        <PlayersPanel seasons={seasons} />
+      </>
+    );
+  if (section === "Standings") return <Standings data={data} />;
+  if (section === "Weeks") return <Weeks data={data} />;
+  if (section === "Draft") return <Draft data={data} />;
   return (
     <>
-      <Standings data={data} />
-      <Stars data={data} />
-      <Weeks data={data} />
-      <Draft data={data} />
       <TradeList data={data} />
+      <Pickups data={data} />
     </>
   );
 }
 
+const ONE_YEAR = new Map(YEARS.map((y) => [y, [y]]));
+
 export default function PreviousSeasons() {
-  // A link to a season ("#seasons/season-2024") opens it; picking another one holds until the next link.
+  // A link to a season ("#seasons/season-2024") opens its recap; picking another one holds until the next link.
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
-  const [picked, setPicked] = useState<{ hash: string; year: number } | null>(null);
+  const [picked, setPicked] = useState<{ hash: string; year: number | typeof ALL_TIME; section: Section } | null>(null);
   const linked = Number(/^#seasons\/season-(\d{4})$/.exec(hash)?.[1]);
-  const year = picked?.hash === hash ? picked.year : YEARS.includes(linked) ? linked : YEARS[0];
-  const { recap } = seasonRecaps.find((s) => s.year === year)!;
+  const now = picked?.hash === hash ? picked : null;
+  const year = now?.year ?? (YEARS.includes(linked) ? linked : YEARS[0]);
+  const sections = year === ALL_TIME ? ALL_TIME_SECTIONS : SECTIONS;
+  const section = now && sections.includes(now.section) ? now.section : sections[0];
+  const recap = seasonRecaps.find((s) => s.year === year)?.recap;
+  const pick = (next: { year?: number | typeof ALL_TIME; section?: Section }) =>
+    setPicked({ hash, year: next.year ?? year, section: next.section ?? section });
   return (
     <Box component="section" id="seasons" sx={{ pb: { xs: 8, md: 12 } }}>
       <Container maxWidth="md">
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between", mb: 2 }}>
-          <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
-            Previous Seasons
-          </Typography>
-          <Stack direction="row" spacing={1} aria-label="Choose a season">
-            {YEARS.map((y) => (
-              <Chip
-                key={y}
-                label={y}
-                aria-pressed={y === year}
-                color={y === year ? "primary" : "default"}
-                variant={y === year ? "filled" : "outlined"}
-                onClick={() => setPicked({ hash, year: y })}
-              />
-            ))}
-          </Stack>
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 2 }}>
+          Previous Seasons
+        </Typography>
+        <Stack direction="row" spacing={0.75} useFlexGap aria-label="Choose a season" sx={{ flexWrap: "wrap", mb: 1 }}>
+          {[...YEARS, ALL_TIME as typeof ALL_TIME].map((y) => (
+            <Chip
+              key={y}
+              label={y}
+              aria-pressed={y === year}
+              color={y === year ? "primary" : "default"}
+              variant={y === year ? "filled" : "outlined"}
+              onClick={() => pick({ year: y })}
+            />
+          ))}
+        </Stack>
+        <Stack direction="row" spacing={0.75} useFlexGap aria-label="Choose a section" sx={{ flexWrap: "wrap", mb: 2 }}>
+          {sections.map((x) => (
+            <Chip
+              key={x}
+              label={x}
+              size="small"
+              aria-pressed={x === section}
+              color={x === section ? "primary" : "default"}
+              variant={x === section ? "filled" : "outlined"}
+              onClick={() => pick({ section: x })}
+            />
+          ))}
         </Stack>
         <Stack spacing={2}>
-          <ArticleCard key={year} article={recap} featured tab="seasons" />
-          <SeasonDetails key={`d${year}`} year={year} />
+          {section === "Recap" && recap ? (
+            <ArticleCard key={year} article={recap} featured tab="seasons" />
+          ) : (
+            <Details key={year} years={year === ALL_TIME ? YEARS : ONE_YEAR.get(year as number)!} section={section} />
+          )}
         </Stack>
       </Container>
     </Box>
