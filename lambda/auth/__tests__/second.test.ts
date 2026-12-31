@@ -15,7 +15,7 @@ import pool from "../../../public/beta/players.json";
 import { getSecondProjections, secondTick, waiverNotes } from "../second";
 import { advanceSecond, newSecondSeason } from "../../../src/lib/beta/second";
 import { nightAfter } from "../../../src/lib/beta/engine";
-import { eliminated } from "../../../src/lib/beta/rules";
+import { eliminated, SS_FAAB_START } from "../../../src/lib/beta/rules";
 import type { AuthStore } from "../core";
 import { roundOf } from "../../../src/lib/beta/rules";
 import { nameKey, playerKey, type LivePoints } from "../../../src/lib/live/types";
@@ -160,7 +160,7 @@ test("moves and chat stay out of the beta, and the first post pays $5", async ()
   expect((await call("Chris", "GET", "/api/beta/chat")).body.messages).toHaveLength(0);
   await call("Chris", "POST", "/api/beta/chat", { text: "beta" });
   expect((await call("Chris", "GET", "/api/ss/chat")).body.messages).toHaveLength(2);
-  expect((await ssState()).teams.Chris.faab).toBe(105);
+  expect((await ssState()).teams.Chris.faab).toBe(SS_FAAB_START + 5);
   expect(JSON.stringify(await store.getBeta())).toBe(beta);
   // Kickoffs come from the playoffs, not the regular season.
   expect(mockStarted.mock.calls.every((c) => c[1] === 1 && c[3] === 3)).toBe(true);
@@ -170,7 +170,7 @@ test("a suggestion works with Second Season off, and pays once it's on", async (
   expect((await call("Chris", "POST", "/api/suggestions", { text: "More roasts" })).status).toBeLessThan(300);
   await call("Isaiah", "POST", "/api/ss/init", {});
   await call("Chris", "POST", "/api/suggestions", { text: "Even more roasts" });
-  expect((await ssState()).teams.Chris.faab).toBe(110);
+  expect((await ssState()).teams.Chris.faab).toBe(SS_FAAB_START + 10);
 });
 
 test("a league started without kickers and defenses gets everyone's back from Yahoo, once, and nothing else moves", async () => {

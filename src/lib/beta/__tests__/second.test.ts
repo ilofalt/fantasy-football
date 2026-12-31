@@ -19,7 +19,18 @@ import {
   waiverUntil,
 } from "../engine";
 import { secondBracket } from "../brackets";
-import { BONUSES, bracketByes, eliminated, fitLineup, LAST_ROUND, overBy, rulesOf } from "../rules";
+import {
+  BONUSES,
+  bracketByes,
+  eliminated,
+  fitLineup,
+  LAST_ROUND,
+  overBy,
+  rulesOf,
+  SS_FAAB_FULL,
+  SS_FAAB_MOST,
+  SS_FAAB_START,
+} from "../rules";
 import { advanceSecond, finalizeRound, newSecondSeason, payAll, payMoves, rollOver, type SecondSeed } from "../second";
 import { seasonSchedule } from "../schedule";
 import type { BetaPlayer, BetaState, Pos, RosterEntry } from "../types";
@@ -135,7 +146,7 @@ describe("the start and the cut to 7", () => {
       "K",
       "DEF",
     ]);
-    expect(s.teams.Al.faab).toBe(100);
+    expect(s.teams.Al.faab).toBe(SS_FAAB_START);
     expect(s.ss!.keepUntil).toBe(CUT);
     // Only a claim, which settles after the cut.
     const r = ok(addPlayer(s, "Al", { player: p("Free Guy", "WR", "PHI"), dropId: id("Al Wra", "PIT") }, START, "c"));
@@ -394,7 +405,7 @@ describe("moves", () => {
     expect(s.trades[0].status).toBe("completed");
     expect(ownerOf(s, id("Bo Wra", "TB"))).toBe("Al");
     // Offer $10 and trade $15 for Al; the trade for Bo.
-    expect([s.teams.Al.faab, s.teams.Bo.faab]).toEqual([125, 115]);
+    expect([s.teams.Al.faab, s.teams.Bo.faab]).toEqual([SS_FAAB_START + 25, SS_FAAB_START + 15]);
     const done = s.log.find((l) => l.text.startsWith("Trade done"))!;
     s = ok(undoMove(s, done.at, done.text, CUT + 4));
     expect(ownerOf(s, id("Bo Wra", "TB"))).toBe("Bo");
@@ -407,18 +418,46 @@ describe("moves", () => {
       ["Al", "chat"],
     ]);
     s = payAll(s, [["Al", "chat"]]);
-    expect(s.teams.Al.faab).toBe(105);
+    expect(s.teams.Al.faab).toBe(SS_FAAB_START + 5);
     s = payMoves(ok(setTradeBlock(s, "Al", [id("Al Te", "CIN")])));
-    expect(s.teams.Al.faab).toBe(110);
+    expect(s.teams.Al.faab).toBe(SS_FAAB_START + 10);
     s = ok(
       addPlayer(s, "Al", { player: p("Bo Bench", "RB", "PHI"), dropId: id("Al Rba", "DEN"), bid: 12 }, CUT + 2, "c1"),
     );
     expect(s.claims).toHaveLength(1);
-    expect(s.teams.Al.faab).toBe(110);
+    expect(s.teams.Al.faab).toBe(SS_FAAB_START + 10);
     s = advanceSecond(s, nightAfter(CUT, 2) + 1);
     expect(ownerOf(s, id("Bo Bench", "PHI"))).toBe("Al");
-    expect(s.teams.Al.faab).toBe(108);
+    expect(s.teams.Al.faab).toBe(SS_FAAB_START + 10 - 12 + 10);
     expect(s.teams.Al.roster).toHaveLength(7);
+  });
+
+  test("everyone starts at $55, the required bonuses make $100, and only a trade goes past it, to $115", () => {
+    expect([SS_FAAB_START, SS_FAAB_FULL, SS_FAAB_MOST]).toEqual([55, 100, 115]);
+    expect(BONUSES.filter((b) => b.extra).map((b) => b.id)).toEqual(["trade"]);
+    let s = payAll(
+      cut(),
+      BONUSES.filter((b) => !b.extra).map((b) => ["Al", b.id] as const),
+    );
+    expect(s.teams.Al.faab).toBe(100);
+    s = payAll(s, [["Al", "trade"]]);
+    expect(s.teams.Al.faab).toBe(115);
+    // Done again, none of them pays twice.
+    expect(
+      payAll(
+        s,
+        BONUSES.map((b) => ["Al", b.id] as const),
+      ),
+    ).toBe(s);
+    // Final Yahoo rosters reset everyone to $55 plus what they've earned.
+    const early = payAll({ ...two(), ss: { ...two().ss!, rolled: undefined } }, [["Al", "chat"]]);
+    const rolled = rollOver(
+      { ...early, teams: { ...early.teams, Al: { ...early.teams.Al, faab: 200 } } },
+      seedOf({ Al: roster("Al", ["BUF", "DEN", "JAX", "PIT", "KC", "CIN", "NE"]) }),
+      null,
+      START + DAY,
+    );
+    expect(rolled.teams.Al.faab).toBe(SS_FAAB_START + 5);
   });
 });
 
@@ -529,7 +568,7 @@ describe("the rounds", () => {
     expect(s.log.some((l) => l.text === "Al's claim for Bo Wra failed: his team is out of the playoffs.")).toBe(true);
     // No FAAB spent and nobody dropped, but the claim bonus is paid.
     expect(ownerOf(s, id("Al Wra", "PIT"))).toBe("Al");
-    expect(s.teams.Al.faab).toBe(110);
+    expect(s.teams.Al.faab).toBe(SS_FAAB_START + 10);
     // Only Al hears about it, in his own report: nobody else learns he had a claim, or what he bid.
     const bo = JSON.stringify(viewFor(s, "Bo"));
     expect(bo).not.toContain("Al's claim");
@@ -560,7 +599,7 @@ describe("the rounds", () => {
     s = { ...s, ss: { ...s.ss!, out: ["TB"] } };
     s = advanceSecond(s, nightAfter(CUT + HOUR, 2) + 1);
     expect(ownerOf(s, id("Bo Wra", "TB"))).toBeNull();
-    expect(s.teams.Al.faab).toBe(110);
+    expect(s.teams.Al.faab).toBe(SS_FAAB_START + 10);
     expect(s.log.some((l) => l.text === "Al's claim for Bo Wra failed: his team is out of the playoffs.")).toBe(true);
     expect(s.log.some((l) => l.text.startsWith("Bo Wra cleared waivers"))).toBe(false);
   });

@@ -43,11 +43,12 @@ import {
   ROUNDS,
   rulesOf,
   seedOf,
+  SS_FAAB_START,
   SS_SPOTS,
   weekName,
   SS_TRADE_REVIEW_HOURS,
 } from "./rules";
-import { FAAB_BUDGET, type BetaPlayer, type BetaState, type BetaTeam, type RosterEntry } from "./types";
+import { type BetaPlayer, type BetaState, type BetaTeam, type RosterEntry } from "./types";
 
 // Second Season: the league's game over the real NFL playoffs, and a trial run of the app for next year.
 // Everyone starts with his Yahoo roster and keeps 7 players (the best of his Week 17 starters unless he picks others);
@@ -149,7 +150,7 @@ export function newSecondSeason(
   for (const t of seed) {
     // Anyone on Yahoo's IR waits on the bench: his manager can move him to the IR spot if he's still listed as Out.
     const roster = t.roster.map((r) => ({ ...asPlayer(r), slot: r.slot === "IR" ? "BN" : r.slot }));
-    teams[t.manager] = { manager: t.manager, faab: FAAB_BUDGET, roster, picks: [], base: { w: 0, l: 0, t: 0 } };
+    teams[t.manager] = { manager: t.manager, faab: SS_FAAB_START, roster, picks: [], base: { w: 0, l: 0, t: 0 } };
   }
   const managers = seed.map((t) => t.manager);
   const keepUntil = Math.max(KEEP_DEADLINE, nightAfter(now, 1));
@@ -210,7 +211,7 @@ export function rollOver(state: BetaState, seed: SecondSeed[], points: SeasonPoi
       if (best) best.slot = slot;
     }
     team.faab =
-      FAAB_BUDGET + BONUSES.filter((b) => s.ss!.earned[manager]?.includes(b.id)).reduce((n, b) => n + b.faab, 0);
+      SS_FAAB_START + BONUSES.filter((b) => s.ss!.earned[manager]?.includes(b.id)).reduce((n, b) => n + b.faab, 0);
   }
   s.onWaivers = {};
   // Claims stay: everyone has been putting them in since the start (every NFL player is on waivers).

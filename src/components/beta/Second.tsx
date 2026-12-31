@@ -20,7 +20,18 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import { standings } from "@/lib/beta/engine";
-import { BONUSES, eliminated, knockedOut, onBye, SS_SPOTS, weekName, weekShort } from "@/lib/beta/rules";
+import {
+  BONUSES,
+  eliminated,
+  knockedOut,
+  onBye,
+  SS_FAAB_FULL,
+  SS_FAAB_MOST,
+  SS_FAAB_START,
+  SS_SPOTS,
+  weekName,
+  weekShort,
+} from "@/lib/beta/rules";
 import type { BetaState } from "@/lib/beta/types";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
 import { useBeta, useNow } from "./BetaContext";
@@ -39,8 +50,9 @@ const deadline = (ms: number) =>
   });
 const names = (list: { name: string }[]) => list.map((p) => p.name).join(", ");
 
-// A new key whenever the rules change, so everyone sees them again: v3 has kickers and defenses, and no superflex.
-const WELCOME_KEY = "ss-guillotine-rules-seen-v3";
+// A new key whenever the rules change, so everyone sees them again: v3 has kickers and defenses, and no superflex;
+// v4 starts everyone at $55 FAAB.
+const WELCOME_KEY = "ss-guillotine-rules-seen-v4";
 
 const WELCOME: [string, string][] = [
   [
@@ -61,7 +73,7 @@ const WELCOME: [string, string][] = [
   ],
   [
     "Stay alive",
-    "When a player's NFL team loses, he stops scoring. Replace him through waivers and trades. You start with $100 FAAB and earn more by using the app.",
+    `When a player's NFL team loses, he stops scoring. Replace him through waivers and trades. You start with $${SS_FAAB_START} FAAB and reach $${SS_FAAB_FULL} by trying each part of the app (the list is on My Team). A trade is the only way past $${SS_FAAB_FULL}, to $${SS_FAAB_MOST} at most.`,
   ],
 ];
 
@@ -262,63 +274,79 @@ export function SecondNotes() {
   );
 }
 
-/** My Team: the FAAB still to earn for trying each part of the app. */
+/**
+ * My Team: the FAAB still to earn for trying each part of the app. Everyone starts short of the full budget and
+ * gets there by doing each required one once; a trade is the only way past it.
+ */
 export function SecondBonuses() {
   const { me, state } = useBeta();
   const ss = state?.ss;
   if (!me || !ss || ss.done || knockedOut(state, me)) return null;
   const left = BONUSES.filter((b) => !ss.earned[me]?.includes(b.id));
   if (!left.length) return null;
-  return (
-    <Section title="Earn FAAB" meta={`$${left.reduce((n, b) => n + b.faab, 0)} left`}>
-      <Box
-        component="ul"
-        sx={{
-          listStyle: "none",
-          m: 0,
-          px: { xs: 1.5, sm: 2 },
-          py: 0.75,
-          display: "grid",
-          columnGap: 2,
-          rowGap: 0.25,
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-        }}
-      >
-        {BONUSES.map((b) => {
-          const done = !left.includes(b);
-          return (
-            <Stack
-              component="li"
-              key={b.id}
-              direction="row"
-              spacing={0.75}
-              sx={{ alignItems: "center", opacity: done ? 0.55 : 1 }}
+  const need = left.filter((b) => !b.extra).reduce((n, b) => n + b.faab, 0);
+  const list = (extra: boolean) => (
+    <Box
+      component="ul"
+      sx={{
+        listStyle: "none",
+        m: 0,
+        p: 0,
+        display: "grid",
+        columnGap: 2,
+        rowGap: 0.25,
+        gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+      }}
+    >
+      {BONUSES.filter((b) => b.extra === extra).map((b) => {
+        const done = !left.includes(b);
+        return (
+          <Stack
+            component="li"
+            key={b.id}
+            direction="row"
+            spacing={0.75}
+            sx={{ alignItems: "center", opacity: done ? 0.55 : 1 }}
+          >
+            {done ? (
+              <CheckCircleIcon titleAccess="Done" color="success" sx={{ fontSize: 16 }} />
+            ) : (
+              <RadioButtonUncheckedIcon titleAccess="Not yet" sx={{ fontSize: 16, color: "text.secondary" }} />
+            )}
+            <Typography
+              {...(b.tab && !done ? { component: "a", href: `#${b.tab}` } : {})}
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                fontSize: bodyText,
+                color: "inherit",
+                textDecoration: b.tab && !done ? "underline" : "none",
+                textUnderlineOffset: 3,
+              }}
             >
-              {done ? (
-                <CheckCircleIcon titleAccess="Done" color="success" sx={{ fontSize: 16 }} />
-              ) : (
-                <RadioButtonUncheckedIcon titleAccess="Not yet" sx={{ fontSize: 16, color: "text.secondary" }} />
-              )}
-              <Typography
-                {...(b.tab && !done ? { component: "a", href: `#${b.tab}` } : {})}
-                sx={{
-                  flex: 1,
-                  minWidth: 0,
-                  fontSize: bodyText,
-                  color: "inherit",
-                  textDecoration: b.tab && !done ? "underline" : "none",
-                  textUnderlineOffset: 3,
-                }}
-              >
-                {b.label}
-              </Typography>
-              <Typography sx={{ fontSize: bodyText, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-                ${b.faab}
-              </Typography>
-            </Stack>
-          );
-        })}
-      </Box>
+              {b.label}
+            </Typography>
+            <Typography sx={{ fontSize: bodyText, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+              ${b.faab}
+            </Typography>
+          </Stack>
+        );
+      })}
+    </Box>
+  );
+  const hint = { fontSize: { xs: "0.75rem", sm: "0.8rem" }, color: "text.secondary" };
+  return (
+    <Section title="Earn FAAB" meta={need ? `$${need} to reach $${SS_FAAB_FULL}` : `$${SS_FAAB_FULL} reached`}>
+      <Stack spacing={0.75} sx={{ px: { xs: 1.5, sm: 2 }, py: 0.75 }}>
+        <Typography sx={hint}>
+          Everyone starts with ${SS_FAAB_START}. Do each of these once to reach ${SS_FAAB_FULL}:
+        </Typography>
+        {list(false)}
+        <Typography sx={hint}>
+          The only way past ${SS_FAAB_FULL}, to ${SS_FAAB_MOST} at most:
+        </Typography>
+        {list(true)}
+      </Stack>
     </Section>
   );
 }
@@ -442,7 +470,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Waivers",
-    "Everyone starts with $100 FAAB and can earn more on My Team by using the app. Waivers settle at 11:59 PM Mountain: a dropped player gets at least 2 days, and anyone whose team has played clears Tuesday night. The first waivers are different: every player in the NFL is on waivers until the Thursday after the cut. The highest bid on each player wins him, even if it isn't your first claim; your own claims settle in the order you rank them, so one that wins can leave the next without the FAAB or the spot. A tie goes to whoever is higher on the rolling list, and only the winner of a tie moves to the back. Claims are private until they settle; then every bid shows on Transactions.",
+    `Everyone starts with $${SS_FAAB_START} FAAB and reaches $${SS_FAAB_FULL} by doing each task under Earn FAAB on My Team once: turn on notifications, post in the chat, put a player on the trade block, have a waiver claim settle, send a trade offer and send something to the Suggestion Box. Completing a trade is the only way past $${SS_FAAB_FULL}, to $${SS_FAAB_MOST} at most. Waivers settle at 11:59 PM Mountain: a dropped player gets at least 2 days, and anyone whose team has played clears Tuesday night. The first waivers are different: every player in the NFL is on waivers until the Thursday after the cut. The highest bid on each player wins him, even if it isn't your first claim; your own claims settle in the order you rank them, so one that wins can leave the next without the FAAB or the spot. A tie goes to whoever is higher on the rolling list, and only the winner of a tie moves to the back. Claims are private until they settle; then every bid shows on Transactions.`,
   ],
   [
     "Trades",

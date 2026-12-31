@@ -771,20 +771,12 @@ function Body({ header }: { header?: ReactNode }) {
         >
           {/* The stat-heavy tabs use the whole screen on a desktop; reading tabs stay a comfortable width. */}
           <Container maxWidth={WIDE_TABS.includes(current) ? "xl" : "md"}>
-            {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped. */}
-            {!league && (
+            {/* Phones skip this banner to save room: the header's Beta chip says the same thing when tapped.
+                Second Season has none. */}
+            {!league && !second && (
               <Alert severity="info" icon={false} sx={{ display: { xs: "none", sm: "flex" }, mb: 3 }}>
-                {second ? (
-                  <>
-                    <strong>Second Season.</strong> A 12-man guillotine bracket over the NFL playoffs. Nothing you do
-                    here changes Yahoo, the league site or the beta.
-                  </>
-                ) : (
-                  <>
-                    <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here
-                    changes the lineups, waivers or trades on Yahoo or on the league site&apos;s other pages.
-                  </>
-                )}
+                <strong>Beta test.</strong> This is a separate trial of a Yahoo replacement. Nothing you do here changes
+                the lineups, waivers or trades on Yahoo or on the league site&apos;s other pages.
               </Alert>
             )}
 
@@ -995,18 +987,18 @@ function Header() {
                 <LeagueName />
               </Typography>
             </Box>
-            {!league && (
-              <Tooltip
-                title={
-                  second
-                    ? "Second Season: the league's game over the NFL playoffs. Nothing you do here changes Yahoo, the league site or the beta."
-                    : "Beta test: a separate trial of a Yahoo replacement. Nothing you do here changes Yahoo or the league site's other pages."
-                }
-                enterTouchDelay={0}
-                leaveTouchDelay={5000}
-              >
-                <Chip label={second ? "SS Beta" : "Beta"} size="small" color="warning" sx={{ flexShrink: 0 }} />
-              </Tooltip>
+            {second ? (
+              <Chip label="SS Beta" size="small" color="warning" sx={{ flexShrink: 0 }} />
+            ) : (
+              !league && (
+                <Tooltip
+                  title="Beta test: a separate trial of a Yahoo replacement. Nothing you do here changes Yahoo or the league site's other pages."
+                  enterTouchDelay={0}
+                  leaveTouchDelay={5000}
+                >
+                  <Chip label="Beta" size="small" color="warning" sx={{ flexShrink: 0 }} />
+                </Tooltip>
+              )
             )}
           </Stack>
           <Stack direction="row" spacing={{ xs: 0.75, sm: 3 }} sx={{ alignItems: "center", flexShrink: 0, ml: "auto" }}>

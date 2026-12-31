@@ -1,6 +1,7 @@
 import {
   ACTIVE_SIZE,
   ELIGIBLE,
+  FAAB_BUDGET,
   LAST_WEEK,
   POSITIONS,
   SLOT_LIMITS,
@@ -296,14 +297,25 @@ export const bracketByes = (state: Pick<BetaState, "ss">, week: number): string[
 
 // --- Earning FAAB --------------------------------------------------------------
 
-/** Second Season pays FAAB the first time a manager uses each of these, so everyone learns the app. */
+/**
+ * Second Season pays FAAB the first time a manager does each of these, so everyone learns the app. Everyone
+ * starts with SS_FAAB_START, and the required ones bring it to SS_FAAB_FULL; the extra one (a trade) is the
+ * only way past it.
+ */
 export const BONUSES = [
-  { id: "notify", label: "Turn on notifications", faab: 5, tab: null },
-  { id: "chat", label: "Post in the chat", faab: 5, tab: "chat" },
-  { id: "block", label: "Put a player on the trade block", faab: 5, tab: "trades" },
-  { id: "claim", label: "Have a waiver claim settle, won or lost", faab: 10, tab: "players" },
-  { id: "offer", label: "Send a trade offer", faab: 10, tab: "trades" },
-  { id: "suggest", label: "Send a bug or idea to the Suggestion Box", faab: 10, tab: "suggestions" },
-  { id: "trade", label: "Complete a trade", faab: 15, tab: "trades" },
+  { id: "notify", label: "Turn on notifications", faab: 5, tab: null, extra: false },
+  { id: "chat", label: "Post in the chat", faab: 5, tab: "chat", extra: false },
+  { id: "block", label: "Put a player on the trade block", faab: 5, tab: "trades", extra: false },
+  { id: "claim", label: "Have a waiver claim settle, won or lost", faab: 10, tab: "players", extra: false },
+  { id: "offer", label: "Send a trade offer", faab: 10, tab: "trades", extra: false },
+  { id: "suggest", label: "Send a bug or idea to the Suggestion Box", faab: 10, tab: "suggestions", extra: false },
+  { id: "trade", label: "Complete a trade", faab: 15, tab: "trades", extra: true },
 ] as const;
 export type BonusId = (typeof BONUSES)[number]["id"];
+
+/** The FAAB everyone has once every required bonus is paid: the beta's budget. */
+export const SS_FAAB_FULL = FAAB_BUDGET;
+/** Second Season's starting FAAB: the full budget less the required bonuses ($55). */
+export const SS_FAAB_START = SS_FAAB_FULL - BONUSES.reduce((n, b) => n + (b.extra ? 0 : b.faab), 0);
+/** The most a manager can earn to: every bonus paid ($115). */
+export const SS_FAAB_MOST = SS_FAAB_START + BONUSES.reduce((n, b) => n + b.faab, 0);
