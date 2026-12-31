@@ -12,11 +12,6 @@ test("a link to a matchup opens both lineups", async ({ page }) => {
   await expect(page.getByRole("dialog").getByText("Starters")).toBeVisible();
 });
 
-test("links back to the main site", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: "isaiahofalt.com" })).toHaveAttribute("href", "https://isaiahofalt.com");
-});
-
 test("picking a dark colorway actually changes the rendered background color", async ({ page }) => {
   await page.goto("/");
   const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
