@@ -17,8 +17,30 @@ describe("NFL team colorways", () => {
       }
       expect(contrast(primary.main, (primary as { contrastText: string }).contrastText)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(palette.text!.primary!, background.paper)).toBeGreaterThanOrEqual(7);
+      for (const bg of [background.default, background.paper]) {
+        expect(contrast(palette.text!.secondary!, bg)).toBeGreaterThanOrEqual(4.5);
+      }
     },
   );
+
+  it.each(TEAMS.flatMap((t) => (["light", "dark"] as const).map((m) => [`${t.name} ${m}`, t, m] as const)))(
+    "%s: the header's text and open tab read on the team color",
+    (_, team, mode) => {
+      const { header } = teamColorway(team, mode);
+      // White on the Chargers' powder blue is 4.3: the header's name is big and bold.
+      expect(contrast(header.text, header.bg)).toBeGreaterThanOrEqual(4);
+      // Or the header's own text, where the stripe's color can't be made to read on it.
+      if (header.tab !== header.text) expect(contrast(header.tab, header.bg)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each(["light", "dark"] as const)("no two teams look the same in %s", (mode) => {
+    const looks = TEAMS.map((t) => {
+      const c = teamColorway(t, mode);
+      return [c.header.bg, c.header.stripe, c.palette.primary.main].join();
+    });
+    expect(new Set(looks).size).toBe(TEAMS.length);
+  });
 
   it("makes the page's color variables for the picked one", () => {
     const c = teamColorway(TEAMS.find((t) => t.id === "kc")!, "dark");
@@ -27,6 +49,7 @@ describe("NFL team colorways", () => {
     expect(css).toContain(`--mui-palette-primary-main:${c.palette.primary.main}`);
     expect(css).toContain(`--mui-palette-background-default:${c.palette.background.default}`);
     expect(css).toContain("color-scheme:dark");
+    expect(css).toContain(`html[data-ff-team="kc-dark"] [data-sticky-header]{--mui-palette-background-paper:${c.header.bg}`);
     expect(teamPick(c)).toMatchObject({ id: "kc-dark", name: "Chiefs dark", mode: "dark", bar: c.bar });
   });
 });

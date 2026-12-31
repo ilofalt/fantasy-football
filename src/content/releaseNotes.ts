@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.9",
+    date: "2026-12-30",
+    features: [],
+    changes: [
+      {
+        title: "NFL team colors look like the teams",
+        text: "Every NFL team in Edit profile's Colors, under NFL teams, now fills the header with the team's main color and a thick stripe of its second color, and tints the page and cards with the team's color. Buttons use the team's brightest color, so the Bears get orange, the Seahawks action green and the Patriots red, and in dark mode reds and blues stay bright instead of fading. Each team in the list shows its header, so they're easy to tell apart.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.3.8",
     date: "2026-12-30",
     features: [
@@ -384,6 +396,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.7",
+    date: "2026-12-30",
+    features: [],
+    changes: [
+      {
+        title: "NFL team colors look like the teams",
+        text: "Every NFL team in Edit profile's Colors, under NFL teams, now fills the header with the team's main color and a thick stripe of its second color, and tints the page and cards with the team's color. Buttons use the team's brightest color, so the Bears get orange, the Seahawks action green and the Patriots red, and in dark mode reds and blues stay bright instead of fading. Each team in the list shows its header, so they're easy to tell apart.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.3.6",
     date: "2026-12-30",

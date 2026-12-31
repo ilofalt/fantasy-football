@@ -47,6 +47,8 @@ export default function TeamColorways({
         {colorways.map((c) => {
           const on = current === c.id;
           const p = c.palette;
+          const h = c.header;
+          // A small picture of the page: the team's header with its stripe, over the page with what you press.
           return (
             <ButtonBase
               key={c.id}
@@ -57,25 +59,35 @@ export default function TeamColorways({
               onClick={() => onPick(teamPick(c))}
               sx={{
                 flexDirection: "column",
-                gap: 0.75,
-                py: 1,
-                px: 0.5,
+                alignItems: "stretch",
+                overflow: "hidden",
                 borderRadius: 1.5,
                 border: 2,
                 borderColor: on ? "primary.main" : "divider",
                 bgcolor: p.background.default,
-                color: p.text?.primary,
                 "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 },
               }}
             >
-              <Box sx={{ display: "flex", gap: 0.5 }} aria-hidden>
+              <Typography
+                variant="caption"
+                sx={{
+                  px: 0.5,
+                  py: 0.75,
+                  bgcolor: h.bg,
+                  color: h.text,
+                  borderBottom: 4,
+                  borderColor: h.stripe,
+                  fontWeight: on ? 800 : 600,
+                  lineHeight: 1.2,
+                }}
+              >
+                {c.team.name}
+              </Typography>
+              <Box sx={{ display: "flex", justifyContent: "center", gap: 0.5, py: 1 }} aria-hidden>
                 {[p.primary.main, p.secondary.main].map((d, i) => (
                   <Box key={i} sx={{ width: 14, height: 14, borderRadius: "50%", bgcolor: d }} />
                 ))}
               </Box>
-              <Typography variant="caption" sx={{ fontWeight: on ? 700 : 500, lineHeight: 1.2 }}>
-                {c.team.name}
-              </Typography>
             </ButtonBase>
           );
         })}

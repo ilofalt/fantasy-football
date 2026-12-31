@@ -20,6 +20,8 @@
 //                                           # a dome) on My Team, and a sticker's hourly forecast opened
 //   npm run beta:shots -- team --colorway=turf   # in that colorway from Edit profile's Colors (pictures in
 //                                                # test-results/beta-shots/turf; --out=name picks another folder)
+//   npm run beta:shots -- team --teams="Bears dark,Chargers light"   # those NFL team colorways picked, one
+//                                                # after another (default Chiefs dark and Packers light)
 //
 // It runs its own throwaway copy of the site: an auth server on port 8788 with its own data file
 // and a dev server on port 3100 (its build in .next-shots), so a `npm run dev` you already have
@@ -48,6 +50,16 @@ const DARK = process.argv.includes("--dark");
 // --colorway=id: as if that colorway were picked in Edit profile (an id from COLORWAYS in src/theme.ts).
 const COLORWAY = process.argv.find((a) => a.startsWith("--colorway="))?.slice(11);
 const DARK_COLORWAYS = ["dark", "turf", "blackout"];
+// --teams="Bears dark,Chargers light": the NFL team colorways to pick on My Team, with their ids from the teams file.
+const TEAM_IDS = Object.fromEntries(
+  [...readFileSync("src/lib/colorways/teams.ts", "utf8").matchAll(/\{ id: "(\w+)", name: "([^"]+)"/g)].map((m) => [m[2], m[1]]),
+);
+const TEAMS_ARG = process.argv.find((a) => a.startsWith("--teams="))?.slice(8);
+const TEAM_SHOTS = (TEAMS_ARG ? TEAMS_ARG.split(",") : ["Chiefs dark", "Packers light"]).map((label) => {
+  const [, name, mode] = label.trim().match(/^(.+) (light|dark)$/) ?? [];
+  if (!TEAM_IDS[name]) throw new Error(`--teams: no team colorway "${label}" (a team name, then light or dark)`);
+  return [label.trim(), `${TEAM_IDS[name]}-${mode}`];
+});
 // --out=name: pictures in test-results/beta-shots/<name>, so runs side by side don't overwrite each other.
 const OUT_NAME = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? COLORWAY;
 // --dark: the browser asks for dark mode, and the pictures go in a dark/ folder.
@@ -1268,12 +1280,9 @@ async function main() {
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${OUT}/teams-${tab.replace(":", "-")}-${device}.png` });
         shots.push(`${OUT}/teams-${tab.replace(":", "-")}-${device}.png`);
-        const TEAM_SHOTS = [
-          ["Chiefs dark", "kc-dark"],
-          ["Packers light", "gb-light"],
-        ];
         for (const [label, id] of TEAM_SHOTS) {
-          if (label.endsWith("light")) await dialog.getByRole("button", { name: "Light", exact: true }).click();
+          const mode = label.endsWith("light") ? "Light" : "Dark";
+          await dialog.getByRole("button", { name: mode, exact: true }).click();
           await teams.getByRole("radio", { name: label }).click();
           await page.waitForTimeout(300);
           await page.keyboard.press("Escape");
