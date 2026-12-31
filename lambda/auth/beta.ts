@@ -122,6 +122,14 @@ function kickoff(pick: (...times: number[]) => number, state: BetaState, live: L
 /** Everything the rules need that isn't in the league state. Without an injury report, IR isn't checked. */
 async function surroundings(state: BetaState, live: LivePoints | null, now: number): Promise<AdvanceInput> {
   const input: AdvanceInput = { lastKickoff: kickoff(Math.max, state, live) };
+  // Both leagues have an IR spot, so both need the injury report.
+  try {
+    const injuries = await loadInjuries();
+    input.isOut = (p) => p.pos !== "DEF" && isOutStatus(injuries[nameKey(p.name)]?.status);
+    input.stays = (p) => p.pos !== "DEF" && staysOnIr(injuries[nameKey(p.name)]?.status);
+  } catch {
+    // ESPN unreachable: nobody is refused for a healthy player on IR.
+  }
   if (state.ss)
     return {
       ...input,
@@ -131,13 +139,6 @@ async function surroundings(state: BetaState, live: LivePoints | null, now: numb
       games: liveNow(state, live) ? null : await playoffGames(state),
     };
   input.past = pastScores(state.season);
-  try {
-    const injuries = await loadInjuries();
-    input.isOut = (p) => p.pos !== "DEF" && isOutStatus(injuries[nameKey(p.name)]?.status);
-    input.stays = (p) => p.pos !== "DEF" && staysOnIr(injuries[nameKey(p.name)]?.status);
-  } catch {
-    // ESPN unreachable: nobody is refused for a healthy player on IR.
-  }
   return input;
 }
 

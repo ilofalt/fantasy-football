@@ -192,10 +192,10 @@ export function SecondNotes() {
       </Alert>
     );
   const out = team.roster.filter((r) => eliminated(state, r));
-  const byes = team.roster.filter((r) => r.slot !== "BN" && onBye(state, r));
+  const byes = team.roster.filter((r) => r.slot !== "BN" && r.slot !== "IR" && onBye(state, r));
   const leftover = team.roster.filter((r) => r.slot === "BN" && !onBye(state, r));
   // Before the cut: starters whose NFL team is already out of the playoffs.
-  const missed = out.filter((r) => r.slot !== "BN");
+  const missed = out.filter((r) => r.slot !== "BN" && r.slot !== "IR");
   return (
     <Stack spacing={1} sx={{ "&:empty": { display: "none" } }}>
       {!ss.cut && now < ss.keepUntil && (
@@ -205,8 +205,8 @@ export function SecondNotes() {
           title={`Pick the ${SS_SPOTS} you're keeping by ${deadline(ss.keepUntil)}.`}
         >
           Whoever is in your starting spots then stays, and your bench goes to waivers. There&apos;s one RB, one WR and
-          one FLEX. Do nothing and your current starters stay. A waiver claim can only drop one of the 7 you&apos;re
-          keeping.
+          one FLEX. Do nothing and your current starters stay. A player listed as Out can be kept on top of them in your
+          IR spot. A waiver claim can only drop one of the players you&apos;re keeping.
           {missed.length > 0 &&
             ` Already eliminated from the playoffs: ${names(missed)}. ${missed.length === 1 ? "He" : "They"} won't score.`}
           {!ss.field?.final && " The NFL's regular season is over by then, so you'll know who made the playoffs."}
@@ -426,11 +426,11 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Your team",
-    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (the 7 of your Week 17 starters with the most points this season that fit, unless you change them). Everyone else goes to waivers. The deadline is 11:59 PM Mountain two days after the NFL's last regular-season game, so you'll know which teams made the playoffs. From the start until 11:59 PM two nights after the deadline (Thursday), every player in the NFL is on waivers, whether he's cut or was on nobody's team, so there are no free agents. Put in claims any time before then and rank them; they all settle together that night, highest bid first. A claim can only drop one of the 7 you're keeping.",
+    "You start with your final Yahoo roster and keep 7: whoever is in your starting spots at the deadline (the 7 of your Week 17 starters with the most points this season that fit, unless you change them), plus anyone in your IR spot. Everyone else goes to waivers. The deadline is 11:59 PM Mountain two days after the NFL's last regular-season game, so you'll know which teams made the playoffs. From the start until 11:59 PM two nights after the deadline (Thursday), every player in the NFL is on waivers, whether he's cut or was on nobody's team, so there are no free agents. Put in claims any time before then and rank them; they all settle together that night, highest bid first. A claim can only drop one of the players you're keeping.",
   ],
   [
     "Roster",
-    "QB, RB, WR, TE, FLEX, K and DEF. The FLEX holds an RB, WR or TE. The QB spot is for quarterbacks only. Every round has as many NFL teams playing as managers left, so there's a starting QB, TE, K and DEF for everyone. No IR.",
+    "QB, RB, WR, TE, FLEX, K and DEF. The FLEX holds an RB, WR or TE. The QB spot is for quarterbacks only. Every round has as many NFL teams playing as managers left, so there's a starting QB, TE, K and DEF for everyone. Plus 1 IR spot for a player listed as Out or on injured reserve: he doesn't count against your 7 and doesn't score there, and one on IR at the deadline is kept along with your 7. If he's taken off the injury report while he's there, move him or drop him before you add anyone.",
   ],
   [
     "Bench",

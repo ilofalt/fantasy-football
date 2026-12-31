@@ -1039,3 +1039,115 @@ describe("what waivers say when they clear", () => {
     ]);
   });
 });
+
+describe("the IR spot", () => {
+  /** Moves one of Al's players to IR, with him listed as Out. */
+  const toIr = (s: BetaState, name: string, now: number) =>
+    setLineup(
+      s,
+      "Al",
+      s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === name ? "IR" : r.slot })),
+      now,
+      undefined,
+      (x) => x.name === name,
+    );
+
+  test("a player listed as Out can be kept on IR at the cut, on top of the 7", () => {
+    let s = ok(toIr(two(), "Al Hurt", START));
+    s = advanceSecond(s, CUT + 1, null, undefined, null, { field: FIELD });
+    expect(s.teams.Al.roster).toHaveLength(8);
+    expect(s.teams.Al.roster.filter((r) => r.slot !== "IR")).toHaveLength(7);
+    expect(s.teams.Al.roster.find((r) => r.slot === "IR")!.name).toBe("Al Hurt");
+    expect(s.onWaivers[id("Al Hurt", "JAX")]).toBeUndefined();
+    expect(s.log.some((l) => l.text.includes("with Al Hurt on IR"))).toBe(true);
+  });
+
+  test("only a player listed as Out, and only one", () => {
+    const s = two();
+    expect(err(toIr(s, "Al Bench", START))).toBeNull();
+    const healthy = setLineup(
+      s,
+      "Al",
+      s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Bench" ? "IR" : r.slot })),
+      START,
+      undefined,
+      () => false,
+    );
+    expect(err(healthy)).toMatch(/Only players listed as Out/);
+    const both = setLineup(
+      s,
+      "Al",
+      s.teams.Al.roster.map((r) => ({ id: r.id, slot: r.name === "Al Bench" || r.name === "Al Hurt" ? "IR" : r.slot })),
+      START,
+      undefined,
+      () => true,
+    );
+    expect(err(both)).toMatch(/Too many players in IR/);
+  });
+
+  test("after the cut an Out starter goes to IR, his spot opens for a new player, and IR doesn't score", () => {
+    let s = ok(toIr(open(), "Al Wra", CLEAR + 2));
+    expect(s.teams.Al.roster.find((r) => r.name === "Al Wra")!.slot).toBe("IR");
+    s = ok(addPlayer(s, "Al", { player: p("New Wr", "WR", "DEN") }, CLEAR + 3, "c"));
+    expect(s.teams.Al.roster.find((r) => r.name === "New Wr")!.slot).toBe("WR");
+    expect(s.teams.Al.roster).toHaveLength(8);
+    // Seven and one on IR is full: dropping the IR player doesn't open a spot.
+    expect(err(addPlayer(s, "Al", { player: p("Other", "TE", "DEN") }, CLEAR + 4, "d"))).toMatch(/roster is full/);
+    expect(
+      err(addPlayer(s, "Al", { player: p("Other", "TE", "DEN"), dropId: id("Al Wra", "PIT") }, CLEAR + 4, "d")),
+    ).toMatch(/doesn't open a spot|IR player/);
+    const pts = { [id("Al Wra", "PIT")]: 50, [id("New Wr", "DEN")]: 5 };
+    s = advanceSecond(s, WC_AT + HOUR, round(1, WC, pts, "in", WC_AT));
+    s = advanceSecond(s, WC_AT + 4 * HOUR, round(1, WC, pts, "post", WC_AT));
+    s = advanceSecond(s, WC_AT + 9 * HOUR, round(1, WC, pts, "post", WC_AT));
+    expect(s.scores["19"].Al).toBe(5);
+  });
+
+  test("a waiver claim can go straight to IR", () => {
+    const star = p("Injured Star", "WR", "DEN");
+    const isOut = (x: BetaPlayer) => x.id === star.id;
+    let s = cut();
+    expect(err(addPlayer(s, "Al", { player: star, toIr: true, bid: 3 }, CUT + 2, "c", undefined, () => false))).toMatch(
+      /Only players listed as Out/,
+    );
+    s = ok(addPlayer(s, "Al", { player: star, toIr: true, bid: 3 }, CUT + 2, "c", undefined, isOut));
+    s = advanceSecond(s, CLEAR + 1, null, undefined, null, { isOut });
+    expect(s.teams.Al.roster.find((r) => r.id === star.id)?.slot).toBe("IR");
+    expect(s.teams.Al.roster.filter((r) => r.slot !== "IR")).toHaveLength(7);
+  });
+
+  test("a healthy player left on IR blocks adds until he's moved or dropped", () => {
+    const s = ok(toIr(open(), "Al Wra", CLEAR + 2));
+    const add = (stays: (x: BetaPlayer) => boolean) =>
+      addPlayer(s, "Al", { player: p("Other", "WR", "DEN") }, CLEAR + 3, "c", undefined, undefined, stays);
+    expect(err(add(() => false))).toMatch(/healthy but still in the IR spot/);
+    expect(err(add(() => true))).toBeNull();
+  });
+
+  test("fitting a lineup and trading leave the IR player where he is", () => {
+    let s = ok(toIr(open(), "Al Wra", CLEAR + 2));
+    const roster = s.teams.Al.roster;
+    expect(overBy(s, roster)).toBe(0);
+    expect(fitLineup(s, roster)!.find((r) => r.name === "Al Wra")!.slot).toBe("IR");
+    expect(fitLineup(s, [...roster, at(p("Hurt Two", "RB", "DEN"), "IR")])).toBeNull();
+    // Bo sends Al a receiver for his open WR spot.
+    s = ok(
+      proposeTrade(
+        s,
+        "Bo",
+        {
+          to: "Al",
+          give: { players: [id("Bo Wra", "TB")], picks: [], faab: 0 },
+          get: { players: [], picks: [], faab: 0 },
+        },
+        CLEAR + 3,
+        "t",
+      ),
+    );
+    s = ok(respondTrade(s, "Al", "t", "accept", {}, CLEAR + 4));
+    s = processTrades(s, CLEAR + 4 + 49 * HOUR);
+    expect(s.trades[0].status).toBe("completed");
+    expect(s.teams.Al.roster.find((r) => r.name === "Bo Wra")!.slot).toBe("WR");
+    expect(s.teams.Al.roster.find((r) => r.name === "Al Wra")!.slot).toBe("IR");
+  });
+});

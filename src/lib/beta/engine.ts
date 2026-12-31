@@ -156,6 +156,12 @@ function put(
   opts: { ir?: boolean; parkOnly?: boolean } = {},
 ): boolean {
   if (state.ss?.cut) {
+    // Second Season's IR spot, if it's open.
+    if (opts.ir) {
+      if (team.roster.some((r) => r.slot === "IR")) return false;
+      team.roster.push({ ...asPlayer(player), slot: "IR" });
+      return true;
+    }
     // Second Season has no bench to park him on: everyone moves over to make a spot, or he can't join.
     const fit = opts.parkOnly ? null : fitLineup(state, [...team.roster, asPlayer(player)]);
     if (fit) team.roster = fit;
@@ -441,19 +447,18 @@ export function addPlayer(
   const toIr = !!input.toIr;
   const closed = addsClosed(s, manager);
   if (closed) return fail(closed);
-  if (toIr && s.ss) return fail("There's no IR spot in Second Season.");
   if (eliminated(s, player)) return fail(`${player.name}'s team is out of the playoffs.`);
   if (toIr && isOut && !isOut(player)) return fail(irMsg(player));
   if (ownerOf(s, player.id)) return fail(`${player.name} is already on a team.`);
   const drop = dropId ? team.roster.find((r) => r.id === dropId) : undefined;
   if (dropId && !drop) return fail("The player you're dropping isn't on your team.");
   if (drop && !keeping(s, [drop]).length)
-    return fail(`${drop.name} is on your bench, so he goes at the cut anyway. Drop one of the 7 you're keeping.`);
+    return fail(`${drop.name} is on your bench, so he goes at the cut anyway. Drop one of the players you're keeping.`);
   const healthy = irProblem(team, stays, dropId);
   if (healthy) return fail(healthy);
   const waiting = waiverUntil(s, player, now) !== null;
   if (toIr && team.roster.some((r) => r.slot === "IR" && r.id !== dropId)) return fail("Your IR spot is taken.");
-  if (s.ss && drop && !roomFor(s, team, player, dropId))
+  if (s.ss && drop && !toIr && !roomFor(s, team, player, dropId))
     return fail(`Dropping ${drop.name} doesn't open a spot ${player.name} can play. Pick someone else to drop.`);
   if (!toIr && !roomFor(s, team, player, dropId))
     return fail(
@@ -747,11 +752,13 @@ export function processWaivers(
     if (!put(s, team, player, { ir, parkOnly: started.has(player.team) })) {
       if (dropped) team.roster.push(dropped);
       failed(
-        mine.length
-          ? `no spot for him after you won ${mine.join(" and ")}${dropped ? "" : ". Pick someone to drop"}.`
-          : dropped
-            ? `dropping ${dropped.name} doesn't open a spot he can play.`
-            : "no roster spot. Pick someone to drop.",
+        ir && team.roster.some((r) => r.slot === "IR")
+          ? "your IR spot is taken."
+          : mine.length
+            ? `no spot for him after you won ${mine.join(" and ")}${dropped ? "" : ". Pick someone to drop"}.`
+            : dropped
+              ? `dropping ${dropped.name} doesn't open a spot he can play.`
+              : "no roster spot. Pick someone to drop.",
       );
       continue;
     }
@@ -1848,10 +1855,12 @@ export function editRoster(state: BetaState, manager: string, entries: unknown, 
   if (s.ss?.cut) {
     const fit = fitLineup(s, roster);
     if (!fit)
-      return fail("Those players don't all fit: QB, RB, WR, TE, FLEX, K and DEF, plus up to 2 benched on a bye.");
+      return fail(
+        "Those players don't all fit: QB, RB, WR, TE, FLEX, K and DEF, plus up to 2 benched on a bye and 1 on IR.",
+      );
     roster = fit;
   } else if (roster.filter((r) => r.slot !== "IR").length > rules.activeSize)
-    return fail(`A team can have ${rules.activeSize} active players${s.ss ? "" : ", plus one on IR"}.`);
+    return fail(`A team can have ${rules.activeSize} active players, plus one on IR.`);
   const added = roster.filter((r) => !team.roster.some((x) => x.id === r.id));
   const removed = team.roster.filter((r) => !roster.some((x) => x.id === r.id));
   team.roster = roster;

@@ -16,8 +16,9 @@ import type { LivePoints } from "../live/types";
 // What differs between the leagues the app can run. The beta (and the league site) use the league's own
 // settings. Second Season (/ss.html, `state.ss`) is the same app and the same engine over the real NFL
 // playoffs: a 12-man guillotine bracket (lose and your whole team goes to waivers, though the Wild Card
-// round's best losers go through) with 7 spots (one of each position and a FLEX), no IR, and a bench only for
-// players on a bye. Pages and the engine ask rulesOf(state) instead of reading the constants, so a change to one shows up in both.
+// round's best losers go through) with 7 spots (one of each position and a FLEX), one IR spot for a player
+// listed as Out, and a bench only for players on a bye. Pages and the engine ask rulesOf(state) instead of
+// reading the constants, so a change to one shows up in both.
 
 export interface Rules {
   /** The most players a team can have, IR aside. */
@@ -48,16 +49,23 @@ const LEAGUE: Rules = {
 export const SS_SPOTS = 7;
 /** Bench spots, for players on a bye only. */
 export const SS_BENCH = 2;
+/**
+ * IR spots: one, for a player listed as Out or on injured reserve, as in the beta. He doesn't count against
+ * the 7, doesn't score there, and a player on it at the deadline is kept along with the 7.
+ */
+export const SS_IR = 1;
+
+const SS_STARTERS = ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"] as const;
 
 const SS_BASE: Rules = {
   activeSize: SS_SPOTS,
   bench: 0,
   // Each round has as many NFL teams playing as managers left (12, 8, 4, 2), so with one of each there's a
   // starting QB, TE, K and DEF for everyone.
-  slotLimits: { QB: 1, RB: 1, WR: 1, TE: 1, "W/R/T": 1, K: 1, DEF: 1, BN: 0, IR: 0 },
-  slotOrder: ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"],
-  eligible: { ...ELIGIBLE, IR: [] },
-  starterSlots: ["QB", "RB", "WR", "TE", "W/R/T", "K", "DEF"],
+  slotLimits: { QB: 1, RB: 1, WR: 1, TE: 1, "W/R/T": 1, K: 1, DEF: 1, BN: 0, IR: SS_IR },
+  slotOrder: [...SS_STARTERS, "IR"],
+  eligible: ELIGIBLE,
+  starterSlots: SS_STARTERS,
   positions: POSITIONS,
 };
 /** While everyone picks who to keep: the whole Yahoo roster is there, and the starting spots are the picks. */
@@ -66,7 +74,7 @@ const SS_KEEP: Rules = {
   activeSize: 15,
   bench: 15 - SS_SPOTS,
   slotLimits: { ...SS_BASE.slotLimits, BN: 15 },
-  slotOrder: [...SS_BASE.slotOrder, "BN"],
+  slotOrder: [...SS_STARTERS, "BN", "IR"],
 };
 /** The Wild Card round: up to two players on a bye can sit on the bench. */
 const SS_BYES: Rules = {
@@ -138,29 +146,35 @@ export function addsClosed(state: Ss, manager?: string | null): string | null {
   return null;
 }
 
-/** Second Season before the cut: the players a team is keeping (its starting spots), who a claim can drop. */
+/**
+ * Second Season before the cut: the players a team is keeping (its starting spots, and anyone in its IR spot),
+ * who a claim can drop.
+ */
 export const keeping = <T extends { slot: string }>(state: Ss, roster: readonly T[]): T[] =>
   state.ss && !state.ss.cut ? roster.filter((r) => r.slot !== "BN") : [...roster];
 
 /**
  * Second Season: every player in a spot he can play, moving as few as possible, or null if they can't all
  * fit. There's no bench to park anyone on, so adds, claims and trades are arranged here. Players on a bye
- * can take a bench spot.
+ * can take a bench spot. A player already in the IR spot stays there, outside the 7.
  */
 export function fitLineup(
   state: Pick<BetaState, "ss" | "week" | "teams">,
   players: readonly (BetaPlayer & { slot?: string })[],
 ): RosterEntry[] | null {
   const { eligible, slotLimits } = SS_BASE;
+  const ir = players.filter((p) => p.slot === "IR");
+  const active = players.filter((p) => p.slot !== "IR");
+  if (ir.length > SS_IR) return null;
   const open: Record<string, number> = { ...slotLimits, BN: byesOpen(state) ? SS_BENCH : 0 };
-  const choices = players.map((p) => {
+  const choices = active.map((p) => {
     const spots = [p.pos as string, "W/R/T"].filter((s) => eligible[s]?.includes(p.pos));
     const all = onBye(state, p) ? ["BN", ...spots] : spots;
     return p.slot && all.includes(p.slot) ? [p.slot, ...all.filter((s) => s !== p.slot)] : all;
   });
   const picked: string[] = [];
   const place = (i: number): boolean => {
-    if (i === players.length) return true;
+    if (i === active.length) return true;
     for (const s of choices[i]) {
       if (!open[s]) continue;
       open[s]--;
@@ -170,8 +184,9 @@ export function fitLineup(
     }
     return false;
   };
-  if (players.length > SS_SPOTS + SS_BENCH || !place(0)) return null;
-  return players.map((p, i) => ({ id: p.id, name: p.name, pos: p.pos, team: p.team, slot: picked[i] }));
+  if (active.length > SS_SPOTS + SS_BENCH || !place(0)) return null;
+  const slotOf = new Map(active.map((p, i) => [p, picked[i]]));
+  return players.map((p) => ({ id: p.id, name: p.name, pos: p.pos, team: p.team, slot: slotOf.get(p) ?? "IR" }));
 }
 
 /** How many players have to go before this group fits on one team (0 when it does). */
@@ -179,10 +194,11 @@ export function overBy(
   state: Pick<BetaState, "ss" | "week" | "teams">,
   players: readonly (BetaPlayer & { slot?: string })[],
 ): number {
-  if (!state.ss?.cut) return Math.max(0, players.filter((p) => p.slot !== "IR").length - rulesOf(state).activeSize);
+  const active = players.filter((p) => p.slot !== "IR");
+  if (!state.ss?.cut) return Math.max(0, active.length - rulesOf(state).activeSize);
   if (fitLineup(state, players)) return 0;
-  const byes = Math.min(SS_BENCH, players.filter((p) => onBye(state, p)).length);
-  return Math.max(1, players.length - SS_SPOTS - byes);
+  const byes = Math.min(SS_BENCH, active.filter((p) => onBye(state, p)).length);
+  return Math.max(1, active.length - SS_SPOTS - byes);
 }
 
 // --- Weeks ---------------------------------------------------------------------

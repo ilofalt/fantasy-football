@@ -494,6 +494,18 @@ export const leagueReleases: readonly Release[] = [
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
   {
+    version: "1.4.2",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "An IR spot",
+        text: "My Team now has one IR spot for a player listed as Out or on injured reserve. He doesn't count against your 7 and doesn't score there, and a player on IR at the keep-7 deadline is kept along with your 7. You can also put a waiver claim or an add straight into it.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.1",
     date: "2026-12-31",
     features: [],

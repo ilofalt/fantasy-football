@@ -1047,8 +1047,8 @@ export default function TeamPanel() {
         <Typography variant="body2" color="textSecondary" sx={{ display: { xs: "none", md: "block" } }}>
           {state.ss
             ? tight
-              ? "Drag a player onto another spot, then save. Only players on a bye can go on the bench."
-              : "Drag the players you're keeping into the starting spots, then save."
+              ? "Drag a player onto another spot, then save. Only players on a bye can go on the bench, and only players listed as Out or on injured reserve on IR."
+              : "Drag the players you're keeping into the starting spots, then save. A player listed as Out or on injured reserve can be kept in the IR spot too."
             : `Drag a player onto another spot, the bench or IR (only players listed as Out or on injured reserve), then save. A starter you bench leaves his spot empty. Players whose game has started are locked.`}
         </Typography>
       )}

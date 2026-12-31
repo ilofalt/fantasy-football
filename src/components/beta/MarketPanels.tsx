@@ -115,24 +115,20 @@ export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onCl
             />
           )}
           {blocked && <Alert severity="warning">{blocked}</Alert>}
-          {!state.ss && (
-            <FormControlLabel
-              control={
-                <Checkbox checked={toIr && canIr} disabled={!canIr} onChange={(e) => setToIr(e.target.checked)} />
-              }
-              label={
-                canIr
-                  ? "Put him in my IR spot"
-                  : "Put him in my IR spot (only players listed as Out or on injured reserve)"
-              }
-            />
-          )}
+          <FormControlLabel
+            control={<Checkbox checked={toIr && canIr} disabled={!canIr} onChange={(e) => setToIr(e.target.checked)} />}
+            label={
+              canIr
+                ? "Put him in my IR spot"
+                : "Put him in my IR spot (only players listed as Out or on injured reserve)"
+            }
+          />
           <TextField
             select
             label={
               needDrop
                 ? state.ss && !state.ss.cut
-                  ? "Drop one of the 7 you're keeping"
+                  ? "Drop one of the players you're keeping"
                   : "Drop (your roster is full)"
                 : "Drop (optional)"
             }

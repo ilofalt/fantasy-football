@@ -5,6 +5,7 @@ import { SECOND_SEASON } from "../season/config";
 import { optimalLineup } from "./lineup";
 import {
   type AdvanceInput,
+  type IsOut,
   asPlayer,
   boxScores,
   clone,
@@ -104,7 +105,7 @@ function keepClaims(s: BetaState) {
     const team = s.teams[c.manager];
     if (!team || ownerOf(s, c.player.id) || eliminated(s, c.player)) return [];
     const dropId = c.dropId && keeping(s, team.roster).some((r) => r.id === c.dropId) ? c.dropId : null;
-    return [{ ...c, dropId, toIr: false, bid: Math.min(c.bid, team.faab) }];
+    return [{ ...c, dropId, bid: Math.min(c.bid, team.faab) }];
   });
 }
 
@@ -146,7 +147,7 @@ export function newSecondSeason(
 ): BetaState {
   const teams: Record<string, BetaTeam> = {};
   for (const t of seed) {
-    // There's no IR: anyone on it waits on the bench until the cut.
+    // Anyone on Yahoo's IR waits on the bench: his manager can move him to the IR spot if he's still listed as Out.
     const roster = t.roster.map((r) => ({ ...asPlayer(r), slot: r.slot === "IR" ? "BN" : r.slot }));
     teams[t.manager] = { manager: t.manager, faab: FAAB_BUDGET, roster, picks: [], base: { w: 0, l: 0, t: 0 } };
   }
@@ -278,7 +279,7 @@ export function advanceSecond(
   const scored = scoreRound(s, live ?? null, now);
   // If the round just closed, its games don't lock anyone in the next one.
   const locked = scored.week === s.week ? started : new Set<string>();
-  return payMoves(processTrades(settleClaims(scored, now, locked), now, locked));
+  return payMoves(processTrades(settleClaims(scored, now, locked, false, input.isOut, input.stays), now, locked));
 }
 
 /**
@@ -311,8 +312,15 @@ function keepDay(state: BetaState): BetaState {
  * those whose claims failed early because their player's team was knocked out (paid here, with everyone
  * else's, so a bonus never gives away that someone had a claim before the waivers clear).
  */
-export function settleClaims(state: BetaState, now: number, started: ReadonlySet<string>, force = false): BetaState {
-  const after = processWaivers(state, now, force, started);
+export function settleClaims(
+  state: BetaState,
+  now: number,
+  started: ReadonlySet<string>,
+  force = false,
+  isOut?: IsOut,
+  stays?: IsOut,
+): BetaState {
+  const after = processWaivers(state, now, force, started, isOut, stays);
   if (after === state) return state;
   const left = new Set(after.claims.map((c) => c.id));
   const settled = state.claims.filter((c) => !left.has(c.id)).map((c) => c.manager);
@@ -340,11 +348,12 @@ function seasonTotals(season: SeasonPoints | null): (p: BetaPlayer) => number {
 /**
  * Before the cut: a Yahoo lineup has two more starters than there are spots here (2 RB and 2 WR), so the ones
  * with the most points this season keep a spot and the others wait on the bench. The manager can change it.
+ * Anyone in the IR spot stays there.
  */
 function bestSeven(s: BetaState, roster: RosterEntry[], worth: (p: BetaPlayer) => number): RosterEntry[] {
   const slots = optimalLineup(
     roster
-      .filter((r) => r.slot !== "BN")
+      .filter((r) => r.slot !== "BN" && r.slot !== "IR")
       .map((r) => ({
         id: r.id,
         name: r.name,
@@ -356,7 +365,7 @@ function bestSeven(s: BetaState, roster: RosterEntry[], worth: (p: BetaPlayer) =
       })),
     rulesOf(s).starterSlots,
   );
-  return roster.map((r) => ({ ...r, slot: slots[r.id] ?? "BN" }));
+  return roster.map((r) => (r.slot === "IR" ? r : { ...r, slot: slots[r.id] ?? "BN" }));
 }
 
 /**
@@ -413,7 +422,8 @@ function newSpots(state: BetaState, season: SeasonPoints | null, now: number): B
 }
 
 /**
- * At the deadline each team keeps the players in its starting spots; empty spots are filled with its best
+ * At the deadline each team keeps the players in its starting spots, and anyone in its IR spot on top of them;
+ * empty spots are filled with its best
  * bench players, ones whose NFL team made the playoffs first (the field is set by then). Then every NFL player
  * who isn't on a team is on waivers until the same night (openingClear): the ones just cut and the ones nobody
  * had alike, so nobody can grab anyone first and every claim settles together, highest bid first.
@@ -430,14 +440,23 @@ function cutTeams(state: BetaState, season: SeasonPoints | null, now: number): B
       .filter((r) => r.slot === "BN")
       .sort((a, b) => Number(eliminated(s, a)) - Number(eliminated(s, b)) || worth(b) - worth(a));
     const cut: RosterEntry[] = [];
+    const active = () => kept.filter((r) => r.slot !== "IR");
     for (const r of bench) {
-      const fit = kept.length < SS_SPOTS ? fitLineup(s, [...kept, asPlayer(r)]) : null;
+      const fit = active().length < SS_SPOTS ? fitLineup(s, [...kept, asPlayer(r)]) : null;
       if (fit) kept = fit;
       else cut.push(r);
     }
     team.roster = kept;
     for (const r of cut) if (!eliminated(s, r)) s.onWaivers[r.id] = { player: asPlayer(r), until: clear };
-    log(s, "commish", `${team.manager} is down to ${kept.length}: ${kept.map((r) => r.name).join(", ")}.`, now);
+    const ir = kept.find((r) => r.slot === "IR");
+    log(
+      s,
+      "commish",
+      `${team.manager} is down to ${active().length}: ${active()
+        .map((r) => r.name)
+        .join(", ")}${ir ? `, with ${ir.name} on IR` : ""}.`,
+      now,
+    );
   }
   s.weekly = { week: s.week, until: clear, teams: [], all: true };
   // Offers made with the full rosters don't fit teams of 7.
@@ -599,7 +618,7 @@ function scoreRound(state: BetaState, live: LivePoints | null, now: number): Bet
   for (const t of Object.values(s.teams)) {
     const mine = (frozen[t.manager] ??= {});
     for (const r of t.roster) {
-      if (r.slot === "BN") continue;
+      if (r.slot === "BN" || r.slot === "IR") continue;
       const game = live.games[r.team];
       if (game?.state !== "post" || game.unscored || (!liveEntryOf(live, r) && r.id in mine)) continue;
       const points = round2(livePointsOf(live, r));
@@ -625,7 +644,11 @@ function closeRound(s: BetaState, live: LivePoints | null, now: number): BetaSta
       .filter((t) => !knockedOut(s, t.manager))
       .map((t) => [
         t.manager,
-        round2(t.roster.filter((r) => r.slot !== "BN").reduce((n, r) => n + (frozen[t.manager]?.[r.id] ?? 0), 0)),
+        round2(
+          t.roster
+            .filter((r) => r.slot !== "BN" && r.slot !== "IR")
+            .reduce((n, r) => n + (frozen[t.manager]?.[r.id] ?? 0), 0),
+        ),
       ]),
   );
   (s.boxes ??= {})[wk] = boxScores(s, frozen, live);
