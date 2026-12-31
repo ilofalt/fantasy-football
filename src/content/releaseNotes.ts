@@ -26,6 +26,38 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.8",
+    date: "2026-12-30",
+    features: [
+      {
+        title: "Previous Seasons",
+        text: "League has a new Previous Seasons box, starting with 2025. It has a recap, the final standings, the best players and biggest weeks, the draft, and the trades. Pick any week and open a game to see who everyone started and sat, with every player's points and stats.",
+      },
+      {
+        title: "New players arrive on their rows",
+        text: "When a player joins your team, his row in your matchup and on My Team plays an arrival with its own sound: a moving truck backs in for a waiver claim or a pickup, and a Schefter alert buzzes for a player you traded for. If he joined while you were away, it plays the next time you open the app.",
+      },
+    ],
+    changes: [
+      {
+        title: "Trades are easier to read",
+        text: "Each trade on the Trades tab shows your side first, set apart: what you get and what you give. An open offer says in one line whose turn it is and who has already accepted, and when it expires if nobody answers. The commissioner's button on a trade waiting for review now says Veto.",
+        only: "Beta",
+      },
+      {
+        title: "Waivers tab is easier to follow",
+        text: "Each of your claims now says when it settles. Players you've claimed are only listed under Your claims, not again under On waivers now. For two days after your claims settle, a Last waivers box at the top shows what you won, who beat you and for how much, and why any failed.",
+        only: "Beta",
+      },
+    ],
+    fixes: [
+      {
+        title: "Tab bar stays at the bottom",
+        text: "On a phone, the tab bar at the bottom could float up the screen and move around as you scrolled until you reopened the app. It now stays on the bottom edge, and double-tapping the page no longer zooms in.",
+      },
+    ],
+  },
+  {
     version: "1.3.7",
     date: "2026-12-30",
     features: [],
@@ -352,6 +384,36 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.6",
+    date: "2026-12-30",
+    features: [
+      {
+        title: "Previous Seasons",
+        text: "League has a new Previous Seasons box, starting with 2025. It has a recap, the final standings, the best players and biggest weeks, the draft, and the trades. Pick any week and open a game to see who everyone started and sat, with every player's points and stats.",
+      },
+      {
+        title: "New players arrive on their rows",
+        text: "When a player joins your team, his row in your matchup and on My Team plays an arrival with its own sound: a moving truck backs in for a waiver claim or a pickup, and a Schefter alert buzzes for a player you traded for. Tapping a waiver or trade notification now opens your matchup and plays it there, after the trade's IT'S A DEAL! screen.",
+      },
+    ],
+    changes: [
+      {
+        title: "Trades",
+        text: "Trades follow the same rules as the beta's: once everyone accepts, the commissioner has 48 hours to veto it before it goes through, or can approve it right away. Each trade on the Trades tab now shows your side first, set apart: what you get and what you give. An open offer says in one line whose turn it is and who has already accepted, and when it expires if nobody answers.",
+      },
+      {
+        title: "Waivers tab is easier to follow",
+        text: "Each of your claims now says when it settles. Players you've claimed are only listed under Your claims, not again under On waivers now. For two days after your claims settle, a Last waivers box at the top shows what you won, who beat you and for how much, and why any failed.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Tab bar stays at the bottom",
+        text: "On a phone, the tab bar at the bottom could float up the screen and move around as you scrolled until you reopened the app. It now stays on the bottom edge, and double-tapping the page no longer zooms in.",
+      },
+    ],
+  },
   {
     version: "1.3.5",
     date: "2026-12-30",

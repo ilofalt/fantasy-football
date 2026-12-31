@@ -5,6 +5,7 @@
 
 import { news, type NewsArticle } from "@/content/news";
 import { historyArticles } from "@/content/historyCorner";
+import { seasonRecaps } from "@/content/previousSeasons";
 import { history } from "@/content/history";
 import { trades } from "@/content/trades";
 import { weeklyData } from "@/content/weekly";
@@ -97,6 +98,7 @@ function historyItems(): ShareItem[] {
       description: "Every manager's career record since 2022, with titles, playoff trips and last-place finishes.",
     },
     ...historyArticles.map(article("history", "History Corner")),
+    ...seasonRecaps.map((s) => article("seasons", "Previous Seasons")(s.recap)),
   ];
 }
 

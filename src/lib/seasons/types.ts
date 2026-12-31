@@ -1,0 +1,25 @@
+// A finished season's lineups, draft and trades (public/seasons/<year>.json), taken from that year's Yahoo
+// league. Its size is why it's fetched when Previous Seasons is opened instead of being part of the app.
+// Points are Yahoo's, under the scoring the league had that year.
+
+/** [player id, lineup slot, points, projected, his NFL team that week, his stat line] */
+export type SeasonPlayer = [id: string, slot: string, points: number, projected: number, nflTeam: string, line: string];
+
+export interface SeasonTeam {
+  manager: string;
+  /** His starters' total, on a week without a game too. */
+  points: number;
+  players: SeasonPlayer[];
+}
+
+export interface SeasonData {
+  year: number;
+  /** Pickups each manager made. */
+  moves: Record<string, number>;
+  /** By Yahoo's player id: name, position, picture ("" if there's none). */
+  players: Record<string, [name: string, position: string, image: string]>;
+  weeks: { week: number; teams: SeasonTeam[] }[];
+  draft: [round: number, pick: number, player: string, manager: string][];
+  /** What each side got. */
+  trades: { date: string; sides: { manager: string; players: string[] }[] }[];
+}

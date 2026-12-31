@@ -41,7 +41,8 @@ import Notices from "./Notices";
 import ColorwayPicker, { ColorwayStatusBar } from "@/components/ColorwayPicker";
 import FootballIcon from "@/components/FootballIcon";
 import LeagueName from "@/components/LeagueName";
-import { parseHash, splitTouchdown } from "@/lib/permalink";
+import { parseHash, splitArrival, splitTouchdown } from "@/lib/permalink";
+import { arriveFromNote } from "./ArrivalFx";
 import { BLUNDERS, type Blunder } from "@/lib/live/play";
 import SitePage from "./SitePage";
 import LeagueHub, { type HubTile } from "./LeagueHub";
@@ -73,6 +74,7 @@ const SportsBook = dynamic(() => import("@/components/SportsBook"), { loading })
 const Managers = dynamic(() => import("@/components/Managers"), { loading });
 const Rivalries = dynamic(() => import("@/components/Rivalries"), { loading });
 const TradingCards = dynamic(() => import("@/components/TradingCards"), { loading });
+const PreviousSeasons = dynamic(() => import("@/components/PreviousSeasons"), { loading });
 const HistoryCorner = dynamic(() => import("@/components/HistoryCorner"), { loading });
 const SuggestionBox = dynamic(() => import("@/components/SuggestionBox"), { loading });
 const Commissioner = dynamic(() => import("@/components/Commissioner"), { loading });
@@ -91,7 +93,7 @@ const TITLES = {
   ],
   trades: [
     "Trades",
-    "Players, draft picks and FAAB can all be traded. Accepted trades wait out the commissioner's reject window.",
+    "Players, draft picks and FAAB can all be traded. Once a trade is accepted, the commissioner has a set time to veto it before it goes through.",
   ],
   matchups: [
     "Matchups",
@@ -180,6 +182,7 @@ const SITE_PAGES = {
   managers: ["Managers", <Managers key="managers" />],
   rivalries: ["Rivalries", <Rivalries key="rivalries" />],
   cards: ["Trading Cards", <TradingCards key="cards" />],
+  seasons: ["Previous Seasons", <PreviousSeasons key="seasons" />],
   history: ["History Corner", <HistoryCorner key="history" />],
   suggestions: ["Suggestion Box", <SuggestionBox key="suggestions" />],
 } as const;
@@ -211,15 +214,20 @@ function tabFromHash(hash: string): { tab: TabId; anchor: string | null } | null
   return isTab(tab) ? { tab, anchor } : null;
 }
 
-/** Plays the touchdown a notification was about, but not again when the page is only reloaded. */
-function playOnce({ scorer, points }: { scorer: string; points: number }, blunder?: { what: Blunder; count: number }) {
+/** Whether this note's link is new here: a reload doesn't play its moment again. */
+function firstTime(): boolean {
   try {
-    if (sessionStorage.getItem("ff-td") === window.location.hash) return;
+    if (sessionStorage.getItem("ff-td") === window.location.hash) return false;
     sessionStorage.setItem("ff-td", window.location.hash);
   } catch {
     // No storage (a private window): a reload plays it again.
   }
-  celebrate(scorer, points, blunder);
+  return true;
+}
+
+/** Plays the touchdown a notification was about, but not again when the page is only reloaded. */
+function playOnce({ scorer, points }: { scorer: string; points: number }, blunder?: { what: Blunder; count: number }) {
+  if (firstTime()) celebrate(scorer, points, blunder);
 }
 
 /** "isaiah-vs-daniel" as its two names, or null; "isaiah-vs-daniel/w15" is that week's (a week-end note's link). */
@@ -239,6 +247,7 @@ const CLUBHOUSE: readonly HubTile[] = [
   { id: "rivalries", label: "Rivalries", blurb: "Who owns who" },
   { id: "swap", label: "Schedule Swap", blurb: "Your record with their schedule" },
   { id: "cards", label: "Trading Cards", blurb: "The 2026 set" },
+  { id: "seasons", label: "Previous Seasons", blurb: "Recaps and every lineup" },
   { id: "history", label: "History Corner", blurb: "Every season, best and worst" },
   { id: "suggestions", label: "Suggestion Box", blurb: "Straight to the commissioner" },
 ];
@@ -275,7 +284,12 @@ const sectionsFor = (commish: boolean, second: boolean, playoffs = false): reado
   {
     id: "league",
     label: "League",
-    tabs: ["league", ...[...(second ? SECOND_CLUBHOUSE : CLUBHOUSE), ...OFFICE, ...(commish ? [COMMISH_TILE] : [])].map((t) => t.id as TabId)],
+    tabs: [
+      "league",
+      ...[...(second ? SECOND_CLUBHOUSE : CLUBHOUSE), ...OFFICE, ...(commish ? [COMMISH_TILE] : [])].map(
+        (t) => t.id as TabId,
+      ),
+    ],
   },
 ];
 const COMMISH_NAV: NavItem = { id: "commissioner", label: "Commissioner", tabs: ["commissioner"] };
@@ -459,7 +473,11 @@ function Body({ header }: { header?: ReactNode }) {
       const found = tabFromHash(window.location.hash);
       if (!found) return;
       setTab(found.tab);
-      const { anchor, touchdown, blunder } = splitTouchdown(found.anchor);
+      const split = splitTouchdown(found.anchor);
+      const { touchdown, blunder } = split;
+      // Players joining his roster (a waiver claim's or trade's note): they arrive on their rows.
+      const { anchor, arrival } = splitArrival(split.anchor);
+      if (arrival && firstTime()) arriveFromNote(arrival.kind, arrival.keys);
       if (found.tab !== "matchups" || anchor) setLanding(false);
       if (touchdown) playOnce(touchdown);
       if (blunder)

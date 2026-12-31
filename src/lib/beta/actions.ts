@@ -438,7 +438,7 @@ function tradeActions(
             ? `Withdrew the trade offer to ${and(others)}`
             : `${t.from} withdrew his trade offer`
           : "The trade offer was cancelled",
-      vetoed: "The commissioner rejected the trade",
+      vetoed: "The commissioner vetoed the trade",
       failed: "The trade failed",
     };
     const text = ended[t.status];

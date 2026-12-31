@@ -19,6 +19,11 @@ const typesIn = (el: Element | null): boolean =>
  * - `--keyboard`: how far up from the page's bottom edge the visible part ends. Pin to that instead of 0.
  * - `--visible`: how tall the visible part is, for a sheet to fit in.
  *
+ * With no keyboard up, `--nav-shift` is how far the screen's bottom edge is from the page's (up is negative).
+ * iPhones sometimes lose track of where the screen is after the keyboard goes or coming back to the app, and the
+ * tab bar, pinned to the page's bottom, floated around the screen until the app was reopened. The bar moves by
+ * that much to stay on the screen's bottom edge (BottomNav).
+ *
  * They're set on the page rather than kept in state because they change as you scroll, and everything would
  * render each time. One call covers the whole app (BetaApp).
  */
@@ -32,6 +37,10 @@ export function useKeyboard() {
       root.removeAttribute("data-keyboard");
       root.style.removeProperty("--keyboard");
       root.style.removeProperty("--visible");
+      // Zoomed in, the visible part is meant to move around: only at normal size is a gap the phone's mistake.
+      const shift = view.scale < 1.01 ? Math.round(view.offsetTop + view.height - window.innerHeight) : 0;
+      if (Math.abs(shift) > 1) root.style.setProperty("--nav-shift", `${shift}px`);
+      else root.style.removeProperty("--nav-shift");
     };
     const update = () => {
       clearTimeout(timer);
@@ -39,6 +48,7 @@ export function useKeyboard() {
       const page = root.clientHeight;
       // Pinching to zoom shrinks the visible part too; the scale takes that back out.
       if (!typesIn(el) || page - view.height * view.scale <= KEYBOARD_MIN) return clear();
+      root.style.removeProperty("--nav-shift");
       root.style.setProperty("--keyboard", `${Math.max(0, Math.round(page - view.offsetTop - view.height))}px`);
       root.style.setProperty("--visible", `${Math.round(view.height)}px`);
       const opening = !root.hasAttribute("data-keyboard");
@@ -55,13 +65,21 @@ export function useKeyboard() {
     view.addEventListener("scroll", update);
     document.addEventListener("focusin", update);
     document.addEventListener("focusout", left);
+    // Coming back to the app, the phone may not say the screen changed: look again.
+    const back = () => document.visibilityState === "visible" && update();
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("pageshow", update);
+    update();
     return () => {
       clearTimeout(timer);
       view.removeEventListener("resize", update);
       view.removeEventListener("scroll", update);
       document.removeEventListener("focusin", update);
       document.removeEventListener("focusout", left);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("pageshow", update);
       clear();
+      root.style.removeProperty("--nav-shift");
     };
   }, []);
 }

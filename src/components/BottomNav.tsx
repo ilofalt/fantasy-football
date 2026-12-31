@@ -108,6 +108,8 @@ export default function BottomNav({
           // (env() can be 0), so keep a minimum, more when opened as the Home Screen app.
           pb: "max(env(safe-area-inset-bottom), 10px)",
           "@media (display-mode: standalone)": { pb: "max(env(safe-area-inset-bottom), 24px)" },
+          // On the screen's bottom edge even when the phone has lost track of it (useKeyboard).
+          transform: "translateY(var(--nav-shift, 0px))",
           // Out of the way while the phone's keyboard is up (useKeyboard).
           "[data-keyboard] &": { display: "none" },
         }}

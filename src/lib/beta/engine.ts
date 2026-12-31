@@ -41,6 +41,7 @@ import {
   overBy,
   rulesOf,
   weekName,
+  reviewHours,
 } from "./rules";
 
 // The league's rules as pure functions over BetaState. The Lambda runs these
@@ -1204,10 +1205,11 @@ export function respondTrade(
     parties.length === 2
       ? `${manager} accepted ${t.from}'s trade.`
       : `${and(others)} accepted ${t.from}'s three-way trade.`;
-  if (s.settings.tradeReviewHours > 0) {
+  const hours = reviewHours(s);
+  if (hours > 0) {
     t.status = "review";
-    t.reviewUntil = now + s.settings.tradeReviewHours * 3_600_000;
-    log(s, "trade", `${who} The commissioner has ${s.settings.tradeReviewHours} hours to reject it.`, now);
+    t.reviewUntil = now + hours * 3_600_000;
+    log(s, "trade", `${who} The commissioner has ${hours} hours to veto it.`, now);
   } else {
     const locked = lockedInTrade(s, t, started);
     if (locked) return fail(`${lockedMsg(locked)} Accept the trade once his game week is over.`);

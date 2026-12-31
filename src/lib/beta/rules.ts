@@ -99,6 +99,13 @@ export function rulesOf(state: Pick<BetaState, "ss" | "week" | "teams"> | null |
   return Object.values(state.teams).some((t) => t.roster.some((r) => r.slot === "BN")) ? SS_LEFTOVER : SS_BASE;
 }
 
+/** Second Season: the commissioner always has 48 hours to veto an accepted trade, as in the beta. */
+export const SS_TRADE_REVIEW_HOURS = 48;
+
+/** How long the commissioner has to veto an accepted trade (0: it goes through right away). */
+export const reviewHours = (state: Pick<BetaState, "ss" | "settings">): number =>
+  state.ss ? SS_TRADE_REVIEW_HOURS : state.settings.tradeReviewHours;
+
 /** Second Season: his NFL team is in the playoffs but has this round off. */
 export const onBye = (state: Ss, p: { team: string }) => byesOpen(state) && state.ss!.field!.byes.includes(p.team);
 

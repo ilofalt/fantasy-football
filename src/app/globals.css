@@ -34,6 +34,9 @@ body:has([data-chat-box]) footer {
   html {
     /* No gray flash on tap; MUI's ripple already shows the press. */
     -webkit-tap-highlight-color: transparent;
+    /* No double-tap zoom anywhere (pinching still zooms): a double tap on text zoomed the app in, and the tab
+       bar then floated around the screen until it was reopened. */
+    touch-action: manipulation;
     /* Keep iOS from bumping text sizes when the phone rotates. */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

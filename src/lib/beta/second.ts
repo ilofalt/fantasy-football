@@ -44,6 +44,7 @@ import {
   seedOf,
   SS_SPOTS,
   weekName,
+  SS_TRADE_REVIEW_HOURS,
 } from "./rules";
 import { FAAB_BUDGET, type BetaPlayer, type BetaState, type BetaTeam, type RosterEntry } from "./types";
 
@@ -161,8 +162,8 @@ export function newSecondSeason(
     },
     season,
     week: FIRST_ROUND,
-    // Trades go through as soon as they're accepted: there isn't time between rounds for a review.
-    settings: { tradeReviewHours: 0, tradeDeadline: null, lineupsLocked: false },
+    // Trades follow the beta's rules: the commissioner has 48 hours to veto one once it's accepted (reviewHours).
+    settings: { tradeReviewHours: SS_TRADE_REVIEW_HOURS, tradeDeadline: null, lineupsLocked: false },
     teams,
     onWaivers: {},
     weekly: openingWaivers(keepUntil),

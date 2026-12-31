@@ -61,11 +61,16 @@ export const isTakeover = (sound: unknown): sound is TakeoverSound =>
 
 /**
  * A note's link with its animation asked for (?fx=), so tapping it plays it as the page opens. Not for a
- * touchdown's or mistake's link: those play their banner on the row.
+ * touchdown's or mistake's link, or a waiver claim's: those play their banner on the row. A trade's players
+ * arriving play on their rows after the trade's own full screen.
  */
 export function withFx(url: string, sound: Sound | undefined): string {
   // A takeover needs the matchup it plays on (a bye's best or worst score has none).
-  if (!(isFx(sound) || (isTakeover(sound) && url.includes("#matchups/"))) || /\/(td|bad)\//.test(url)) return url;
+  if (
+    !(isFx(sound) || (isTakeover(sound) && url.includes("#matchups/"))) ||
+    /\/(td|bad)\/|\/new\/[^/]+\/waiver$/.test(url)
+  )
+    return url;
   const at = url.indexOf("#");
   const [path, hash] = at < 0 ? [url, ""] : [url.slice(0, at), url.slice(at)];
   return `${path}${path.includes("?") ? "&" : "?"}fx=${sound}${hash}`;

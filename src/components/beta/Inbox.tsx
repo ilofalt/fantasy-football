@@ -17,9 +17,6 @@ import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
 import CampaignOutlinedIcon from "@mui/icons-material/CampaignOutlined";
 import TuneIcon from "@mui/icons-material/Tune";
 import CasinoOutlinedIcon from "@mui/icons-material/CasinoOutlined";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import { usePrefs } from "@/components/PrefsProvider";
 import { useBets } from "@/lib/bets/store";
 import type { ActionEntry } from "@/lib/beta/actions";
@@ -30,6 +27,7 @@ import { useAnnouncementsRead } from "./Announcements";
 import { useOpenMatchup } from "./Matchups";
 import { useReleases } from "./ReleaseNotes";
 import { when } from "./TradeSummary";
+import { OUTCOME } from "./ui";
 
 // The bell in the header: everything that's happened to you in one list (src/lib/inbox.ts). Its count is what's
 // waiting on you plus anything new since you last opened it (saved with your settings, so it's the same on every
@@ -44,13 +42,6 @@ const ICONS = {
   release: NewReleasesOutlinedIcon,
   announcement: CampaignOutlinedIcon,
 };
-/** A waiver run's claims: won, lost to a better bid, or failed (and why). */
-const OUTCOME = {
-  won: { Icon: CheckCircleIcon, color: "success.main", label: "Won" },
-  lost: { Icon: CancelOutlinedIcon, color: "text.secondary", label: "Lost" },
-  failed: { Icon: ErrorOutlineIcon, color: "warning.main", label: "Failed" },
-} as const;
-
 const NO_OUTCOME = { Icon: null, color: "", label: "" };
 
 export function useInbox() {

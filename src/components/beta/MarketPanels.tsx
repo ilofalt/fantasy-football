@@ -38,7 +38,8 @@ import { BetaCompare, CompareBar, useCompareList } from "./BetaCompare";
 import YahooLock from "./YahooLock";
 import { usePrefs } from "@/components/PrefsProvider";
 import { LeagueWaivers } from "./LeagueMoves";
-import { DenseTable, DialogError, Empty, Note, Section } from "./ui";
+import { bodyText, DenseTable, DialogError, Empty, Note, OUTCOME, Section, SectionBody } from "./ui";
+import { resultLine, runText } from "@/lib/inbox";
 
 const fmtUntil = (ms: number, now: number) => {
   const left = ms - now;
@@ -49,6 +50,17 @@ const fmtUntil = (ms: number, now: number) => {
   const h = Math.ceil(left / 3_600_000);
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`;
 };
+
+/** When a claim settles: "settles in 2d 6h", "settles Jan 14", or "settling now" once his waivers are up. */
+function SettlesAt({ until, now }: { until: number | null; now: number }) {
+  const due = until === null || until <= now;
+  const t = due ? "" : fmtUntil(until, now);
+  return (
+    <Box component="span" title={due ? undefined : `Settles ${clearAt(until)}`} sx={{ fontWeight: 600 }}>
+      {due ? "settling now" : until - now > 6 * 86_400_000 ? `settles ${t}` : `settles in ${t}`}
+    </Box>
+  );
+}
 
 export function AddDialog({ player, onClose }: { player: BetaPlayer | null; onClose: () => void }) {
   const { me, state, run, busy, lockedOf, injuryOf, injuriesLoaded } = useBeta();
@@ -153,11 +165,14 @@ function PlayerRow({
   p,
   lead,
   tag,
+  below,
   action,
 }: {
   p: BetaPlayer;
   lead?: React.ReactNode;
   tag?: React.ReactNode;
+  /** A line of its own under the details (when a claim settles). */
+  below?: React.ReactNode;
   action: React.ReactNode;
 }) {
   const { shownProjOf } = useBeta();
@@ -200,6 +215,7 @@ function PlayerRow({
           {proj !== null ? ` · proj ${proj.toFixed(2)}` : ""}
           {tag ? <> · {tag}</> : null}
         </Typography>
+        {below && <Typography sx={{ fontSize: { xs: "0.75rem", sm: "0.78rem" }, lineHeight: 1.3 }}>{below}</Typography>}
       </Box>
       {action}
     </Stack>
@@ -528,7 +544,11 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
   };
   const myPriority = state.waiverPriority.indexOf(me) + 1;
   const maxFaab = Math.max(1, ...Object.values(state.teams).map((t) => t.faab));
-  const bidOn = (id: string) => mine.find((c) => c.player.id === id);
+  // Dropped players you haven't claimed: the ones you have are in Your claims, so they aren't listed twice.
+  const unclaimed = onWire.filter((w) => !mine.some((c) => c.player.id === w.player.id));
+  // Your latest waiver results, shown at the top for 2 days after they settle.
+  const lastRun = state.waiverRuns?.[me]?.[0];
+  const recent = lastRun && now - lastRun.at < 2 * 86_400_000 ? lastRun : null;
 
   return (
     <Stack spacing={1.5}>
@@ -544,6 +564,35 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
         <Chip size="small" variant="outlined" label={`${mine.length} claim${mine.length === 1 ? "" : "s"} in`} />
         <Chip size="small" variant="outlined" label={`${onWire.length} dropped, on waivers`} />
       </Stack>
+
+      {recent && (
+        <Section
+          title="Last waivers"
+          meta={new Date(recent.at).toLocaleDateString("en-US", {
+            timeZone: "America/Denver",
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })}
+        >
+          <SectionBody sx={{ gap: 0.75 }}>
+            <Typography sx={{ fontWeight: 600, fontSize: bodyText }}>{runText(recent)}</Typography>
+            <Stack component="ul" spacing={0.5} sx={{ listStyle: "none", p: 0, m: 0 }}>
+              {recent.results.map((r, n) => {
+                const { Icon: Mark, color, label } = OUTCOME[r.outcome];
+                return (
+                  <Stack component="li" key={n} direction="row" spacing={0.75} sx={{ alignItems: "flex-start" }}>
+                    <Mark aria-label={label} sx={{ fontSize: 18, mt: "1px", color, flexShrink: 0 }} />
+                    <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                      {resultLine(r)}
+                    </Typography>
+                  </Stack>
+                );
+              })}
+            </Stack>
+          </SectionBody>
+        </Section>
+      )}
 
       <Box
         sx={{
@@ -585,6 +634,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                         {i + 1}
                       </Box>
                     }
+                    below={<SettlesAt until={waiverUntil(state, c.player, now)} now={now} />}
                     tag={
                       // Only when the claim drops someone or goes to IR; an empty tag would leave a stray "·".
                       (c.dropId || c.toIr) && (
@@ -663,7 +713,7 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
             </Note>
           </Section>
 
-          <Section title="On waivers now" meta={onWire.length > 0 ? "Soonest to clear first" : undefined}>
+          <Section title="On waivers now" meta={unclaimed.length > 0 ? "Soonest to clear first" : undefined}>
             {weekly?.all && (
               <Note>
                 Every player in the NFL is on waivers until {clearAt(weekly.until)}: nobody is a free agent until then.{" "}
@@ -684,10 +734,11 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
               <Empty>
                 No dropped players right now. They sit here for at least 2 days before they become free agents.
               </Empty>
+            ) : unclaimed.length === 0 ? (
+              <Empty>You have a claim in on everyone who&apos;s been dropped. They&apos;re in Your claims.</Empty>
             ) : (
               <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
-                {onWire.map((w) => {
-                  const claim = bidOn(w.player.id);
+                {unclaimed.map((w) => {
                   const soon = w.until - now < 12 * 3_600_000;
                   return (
                     <PlayerRow
@@ -702,22 +753,14 @@ export default function MarketPanels({ mode }: { mode: "players" | "waivers" }) 
                             label={`clears ${fmtUntil(w.until, now)}`}
                             sx={{ fontVariantNumeric: "tabular-nums" }}
                           />
-                          {claim && (
-                            <Chip
-                              size="small"
-                              color="success"
-                              label={`your bid $${claim.bid}`}
-                              sx={{ display: { xs: "none", sm: "inline-flex" } }}
-                            />
-                          )}
                           <Button
                             size="small"
-                            variant={claim ? "outlined" : "contained"}
+                            variant="contained"
                             disabled={busy}
                             onClick={() => setAdding(w.player)}
                             sx={{ minWidth: 0, px: 1.25, py: 0.25, fontSize: "0.75rem", whiteSpace: "nowrap" }}
                           >
-                            {claim ? "Change" : "Claim"}
+                            Claim
                           </Button>
                         </Stack>
                       }

@@ -12,6 +12,7 @@ import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import SportsKabaddiIcon from "@mui/icons-material/SportsKabaddi";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import StyleOutlinedIcon from "@mui/icons-material/StyleOutlined";
+import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
 import HistoryEduOutlinedIcon from "@mui/icons-material/HistoryEduOutlined";
 import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
@@ -31,6 +32,7 @@ const ICONS: Record<string, ComponentType<SvgIconProps>> = {
   rivalries: SportsKabaddiIcon,
   swap: CompareArrowsIcon,
   cards: StyleOutlinedIcon,
+  seasons: EmojiEventsOutlinedIcon,
   history: HistoryEduOutlinedIcon,
   suggestions: LightbulbOutlinedIcon,
   activity: ReceiptLongOutlinedIcon,

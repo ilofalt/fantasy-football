@@ -18,7 +18,7 @@ export const youOr = (m: string, me: string) => (m === me ? "You" : m);
 
 export const STATUS: Record<BetaTrade["status"], string> = {
   proposed: "Waiting for replies",
-  review: "Accepted · commissioner review",
+  review: "Accepted · commissioner can veto",
   completed: "Done",
   rejected: "Turned down",
   cancelled: "Withdrawn",
@@ -26,7 +26,7 @@ export const STATUS: Record<BetaTrade["status"], string> = {
   failed: "Fell through",
 };
 
-/** A list of what's in one side of a trade, each player clickable. */
+/** A list of what's in one side of a trade, each player clickable. `from` is "from Ray" or "to Ray". */
 function AssetList({ t, a, from }: { t: Pick<BetaTrade, "names">; a: TradeAssets; from?: string }) {
   const items: ReactNode[] = [
     ...a.players.map((id) => <PlayerById key={id} id={id} name={t.names[id]} />),
@@ -45,41 +45,51 @@ function AssetList({ t, a, from }: { t: Pick<BetaTrade, "names">; a: TradeAssets
       {from && (
         <Box component="span" sx={{ color: "text.secondary" }}>
           {" "}
-          from {from}
+          {from}
         </Box>
       )}
     </>
   );
 }
 
-/** What one team gets, grouped by who sends it (the "from" only matters in a three-way trade). */
+/**
+ * What one team gets, grouped by who sends it (the "from" only matters in a three-way trade). With `give`, what
+ * it sends instead ("You give"), grouped by who gets it.
+ */
 export function Gets({
   t,
   m,
   me,
+  give = false,
 }: {
   t: Pick<BetaTrade, "names"> & { legs: TradeLeg[]; parties: string[] };
   m: string;
   me: string;
+  give?: boolean;
 }) {
-  const incoming = t.legs.filter((l) => l.to === m && (l.players.length || l.picks.length || l.faab));
+  const legs = t.legs.filter((l) => (give ? l.from : l.to) === m && (l.players.length || l.picks.length || l.faab));
   const three = t.parties.length > 2;
+  const you = m === me;
+  const verb = give ? (you ? "give" : "gives") : you ? "get" : "gets";
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "baseline" }}>
       <Typography
         variant="body2"
         sx={{ fontWeight: 700, minWidth: { xs: 92, sm: 112 }, flexShrink: 0, whiteSpace: "nowrap" }}
       >
-        {youOr(m, me)} {m === me ? "get" : "gets"}
+        {youOr(m, me)} {verb}
       </Typography>
       <Typography variant="body2" component="div" sx={{ minWidth: 0 }}>
-        {incoming.length === 0
+        {legs.length === 0
           ? "nothing"
-          : incoming.map((l, i) => (
-              <Box key={i} sx={three ? { display: "block" } : { display: "inline" }}>
-                <AssetList t={t} a={l} from={three ? youOr(l.from, me).replace(/^You$/, "you") : undefined} />
-              </Box>
-            ))}
+          : legs.map((l, i) => {
+              const other = youOr(give ? l.to : l.from, me).replace(/^You$/, "you");
+              return (
+                <Box key={i} sx={three ? { display: "block" } : { display: "inline" }}>
+                  <AssetList t={t} a={l} from={three ? `${give ? "to" : "from"} ${other}` : undefined} />
+                </Box>
+              );
+            })}
       </Typography>
     </Stack>
   );

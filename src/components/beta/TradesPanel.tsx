@@ -33,8 +33,8 @@ import {
   threadOf,
   waitingOn,
 } from "@/lib/beta/engine";
-import { knockedOut, overBy, posTeam, rulesOf } from "@/lib/beta/rules";
-import type { BetaState, BetaTeam, BetaTrade, TradeLeg } from "@/lib/beta/types";
+import { knockedOut, overBy, posTeam, reviewHours, rulesOf } from "@/lib/beta/rules";
+import { TRADE_EXPIRY_MS, type BetaState, type BetaTeam, type BetaTrade, type TradeLeg } from "@/lib/beta/types";
 import { useBeta } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
@@ -453,8 +453,8 @@ export function ProposeDialog({ onClose, initial }: { onClose: () => void; initi
           <Typography variant="body2" color="textSecondary">
             {initial?.counterOf ? "Sending this turns down the offer you're countering. " : ""}
             {three ? "Both other teams have to accept. " : ""}
-            {state.settings.tradeReviewHours > 0
-              ? `Once ${three ? "everyone accepts" : `${chosen[0] || "they"} accept${chosen[0] ? "s" : ""}`}, the commissioner has ${state.settings.tradeReviewHours} hours to reject it before it goes through.`
+            {reviewHours(state) > 0
+              ? `Once ${three ? "everyone accepts" : `${chosen[0] || "they"} accept${chosen[0] ? "s" : ""}`}, the commissioner has ${reviewHours(state)} hours to veto it before it goes through.`
               : `It goes through as soon as ${three ? "everyone accepts" : "they accept"}.`}
           </Typography>
         </Stack>
@@ -686,26 +686,40 @@ function RejectDialog({ trade, backOut, onClose }: { trade: BetaTrade; backOut: 
   );
 }
 
-/** Each other team in an open trade, and whether they've said yes. */
-function Replies({ t, me }: { t: BetaTrade; me: string }) {
+/**
+ * Where an open offer stands, in one line: whose turn it is, who has said yes, and when it expires if nobody
+ * answers. "Your turn. Nicholas hasn't answered yet." or "Waiting on Raymond."
+ */
+function OfferStatus({ t, me }: { t: BetaTrade; me: string }) {
   const waiting = waitingOn(t);
+  const mine = waiting.includes(me);
+  const others = waiting.filter((m) => m !== me);
+  const yes = partiesOf(t)
+    .slice(1)
+    .filter((m) => !waiting.includes(m))
+    .map((m) => youOr(m, me));
+  const text = mine
+    ? `Your turn.${others.length ? ` ${and(others)} ${others.length === 1 ? "hasn't" : "haven't"} answered yet.` : ""}`
+    : `Waiting on ${and(others)}.`;
   return (
-    <Stack direction="row" spacing={0.75} sx={{ flexWrap: "wrap", rowGap: 0.5, mt: 0.75 }}>
-      {partiesOf(t)
-        .slice(1)
-        .map((m) => {
-          const yes = !waiting.includes(m);
-          return (
-            <Chip
-              key={m}
-              size="small"
-              variant="outlined"
-              color={yes ? "success" : "default"}
-              icon={yes ? <CheckCircleIcon /> : <ScheduleIcon />}
-              label={`${youOr(m, me)} · ${yes ? "accepted" : "waiting"}`}
-            />
-          );
-        })}
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mt: 0.75, flexWrap: "wrap", rowGap: 0.25 }}>
+      {mine ? (
+        <ScheduleIcon fontSize="small" color="primary" />
+      ) : (
+        <ScheduleIcon fontSize="small" sx={{ color: "text.secondary" }} />
+      )}
+      <Typography variant="body2" sx={{ fontWeight: 700, color: mine ? "primary.main" : "text.primary" }}>
+        {text}
+        {yes.length > 0 && (
+          <Box component="span" sx={{ fontWeight: 400, color: "success.main" }}>
+            {" "}
+            <CheckCircleIcon sx={{ fontSize: 15, verticalAlign: "-2px" }} /> {and(yes)} accepted.
+          </Box>
+        )}
+      </Typography>
+      <Typography variant="body2" color="textSecondary">
+        Expires {when(t.createdAt + TRADE_EXPIRY_MS)}
+      </Typography>
     </Stack>
   );
 }
@@ -762,21 +776,43 @@ export default function TradesPanel() {
           </Typography>
           {three && <Chip size="small" variant="outlined" label="3-way" />}
           {t.counterOf && <Chip size="small" variant="outlined" color="primary" label={`Counter to ${countered(t)}`} />}
-          <Chip
-            size="small"
-            label={STATUS[t.status]}
-            color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"}
-          />
+          {/* An open offer says where it stands in a line of its own (OfferStatus). */}
+          {t.status !== "proposed" && (
+            <Chip
+              size="small"
+              label={STATUS[t.status]}
+              color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"}
+            />
+          )}
           <Typography variant="body2" color="textSecondary">
             {when(t.createdAt)}
           </Typography>
         </Stack>
+        {/* Your side first, set apart: what you get and what you give. Then what everyone else gets. */}
+        {parties.includes(me) && (
+          <Stack
+            spacing={0.25}
+            sx={{
+              mt: 0.75,
+              mx: { xs: -0.75, sm: -1 },
+              px: { xs: 0.75, sm: 1 },
+              py: 0.5,
+              borderRadius: 1,
+              bgcolor: "action.selected",
+            }}
+          >
+            <Gets t={{ names: t.names, legs, parties }} m={me} me={me} />
+            <Gets t={{ names: t.names, legs, parties }} m={me} me={me} give />
+          </Stack>
+        )}
         <Stack spacing={0.25} sx={{ mt: 0.75 }}>
-          {parties.map((m) => (
-            <Gets key={m} t={{ names: t.names, legs, parties }} m={m} me={me} />
-          ))}
+          {parties
+            .filter((m) => m !== me)
+            .map((m) => (
+              <Gets key={m} t={{ names: t.names, legs, parties }} m={m} me={me} />
+            ))}
         </Stack>
-        {t.status === "proposed" && <Replies t={t} me={me} />}
+        {t.status === "proposed" && <OfferStatus t={t} me={me} />}
         {t.reason && !(t.status === "rejected" && t.reason.startsWith("Countered")) && (
           <Typography variant="body2" color="textSecondary">
             {t.reason}
@@ -784,7 +820,7 @@ export default function TradesPanel() {
         )}
         {t.status === "review" && t.reviewUntil && (
           <Typography variant="body2" color="textSecondary">
-            Goes through {when(t.reviewUntil)} unless the commissioner rejects it.
+            Goes through {when(t.reviewUntil)} unless the commissioner vetoes it.
           </Typography>
         )}
         <TradeThread t={t} me={me} />
@@ -836,7 +872,7 @@ export default function TradesPanel() {
                 disabled={busy}
                 onClick={() => run("trade-review", { tradeId: t.id, action: "veto" })}
               >
-                Reject
+                Veto
               </Button>
             </>
           )}

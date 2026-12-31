@@ -89,6 +89,24 @@ it("a trade everyone's accepted tells the ones who'd said yes before, with who s
       "tradeAccepted",
     ],
   ]);
+  // Through, with players coming to him: they arrive on his matchup. Nothing coming (picks, FAAB): the trade.
+  const swap = {
+    give: { players: ["sam darnold|SEA"], picks: [], faab: 0 },
+    get: { players: ["josh allen|BUF", "dk metcalf|PIT"], picks: [], faab: 0 },
+    names: { "sam darnold|SEA": "Sam Darnold", "josh allen|BUF": "Josh Allen", "dk metcalf|PIT": "DK Metcalf" },
+  };
+  const live = (trades: BetaTrade[]) =>
+    ({ ...state(trades), week: 16, matchups: { "16": [["Isaiah", "Daniel"]] } }) as unknown as BetaState;
+  expect(notesFor(live([trade(swap)]), live([trade({ ...swap, status: "completed" })]), "/ss.html")).toEqual([
+    expect.objectContaining({
+      to: "Isaiah",
+      url: "/ss.html#matchups/isaiah-vs-daniel/new/josh%20allen,dk%20metcalf/trade",
+      sound: "tradeAccepted",
+    }),
+  ]);
+  expect(notesFor(live([trade(swap)]), live([trade({ ...swap, status: "review" })]), "/ss.html")[0].url).toBe(
+    "/ss.html#trades/offer-t1",
+  );
   // Through review to completed: nobody hears it twice.
   expect(notes(trade({ status: "review" }), trade({ status: "completed" }))).toEqual([]);
 });
@@ -103,7 +121,7 @@ it("a veto tells everyone in the trade, and withdrawing or nothing changing tell
   expect(titles([review], [review])).toEqual([]);
 });
 
-it("a waiver run is one note per manager: the players he got, and a tap opens the full report in the bell", () => {
+it("a waiver run is one note per manager: the players he got arrive on his matchup, and the bell has the full report", () => {
   const pats = { id: "patriots|NE", name: "Patriots", pos: "DEF" as const, team: "NE" };
   const bengals = { id: "bengals|CIN", name: "Bengals", pos: "DEF" as const, team: "CIN" };
   const run = {
@@ -124,13 +142,17 @@ it("a waiver run is one note per manager: the players he got, and a tap opens th
     {
       to: "Isaiah",
       title: "You got Patriots",
-      body: roasted("✅ Patriots for $5\n1 claim didn't go through. Tap for the full report."),
-      url: "/ss.html#inbox/waiver-run-5",
+      body: roasted("✅ Patriots for $5\n1 claim didn't go through. The full report's in the bell."),
+      // No game this week: My Team.
+      url: "/ss.html#team/new/patriots/waiver",
       sound: "waiverWon",
     },
   ]);
   // Not again.
   expect(notesFor(after, after, "/ss.html")).toEqual([]);
+  // With a game this week: his matchup.
+  const playing = { ...after, week: 16, matchups: { "16": [["Chris", "Isaiah"]] } } as unknown as BetaState;
+  expect(notesFor(before, playing, "/ss.html")[0].url).toBe("/ss.html#matchups/isaiah-vs-chris/new/patriots/waiver");
   // Nothing won: it says so, and the bell has why.
   const lost = { at: 9, results: [{ ...run.results[1], why: "Bo got him for $3" }, { ...run.results[1] }] };
   expect(notesFor(before, { ...after, waiverRuns: { Isaiah: [lost] } } as BetaState, "/ss.html")).toEqual([

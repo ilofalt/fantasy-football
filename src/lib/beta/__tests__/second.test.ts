@@ -7,6 +7,7 @@ import {
   dropPlayer,
   nightAfter,
   ownerOf,
+  processTrades,
   proposeTrade,
   reorderClaims,
   respondTrade,
@@ -383,8 +384,13 @@ describe("moves", () => {
         ),
       ),
     ).toMatch(/don't all fit/);
+    // A league saved when Second Season had no review still gets the 48 hours.
+    s = { ...s, settings: { ...s.settings, tradeReviewHours: 0 } };
     s = ok(proposeTrade(s, "Al", { legs: legs([id("Al Wra", "PIT")], [id("Bo Wra", "TB")]) }, CUT + 2, "t1"));
-    s = payMoves(ok(respondTrade(s, "Bo", "t1", "accept", {}, CUT + 3)));
+    s = ok(respondTrade(s, "Bo", "t1", "accept", {}, CUT + 3));
+    // The commissioner has 48 hours to veto it, as in the beta; then it goes through.
+    expect(s.trades[0].status).toBe("review");
+    s = payMoves(processTrades(s, CUT + 3 + 48 * 3_600_000));
     expect(s.trades[0].status).toBe("completed");
     expect(ownerOf(s, id("Bo Wra", "TB"))).toBe("Al");
     // Offer $10 and trade $15 for Al; the trade for Bo.

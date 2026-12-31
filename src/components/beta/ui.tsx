@@ -6,6 +6,9 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import Typography from "@mui/material/Typography";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { darkStyles } from "@/theme";
 import { useBeta } from "./BetaContext";
@@ -249,3 +252,10 @@ export function DialogError({ sx }: { sx?: SxProps<Theme> }) {
     </Alert>
   );
 }
+
+/** A waiver run's claims: won, lost to a better bid, or failed (and why). */
+export const OUTCOME = {
+  won: { Icon: CheckCircleIcon, color: "success.main", label: "Won" },
+  lost: { Icon: CancelOutlinedIcon, color: "text.secondary", label: "Lost" },
+  failed: { Icon: ErrorOutlineIcon, color: "warning.main", label: "Failed" },
+} as const;

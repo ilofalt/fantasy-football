@@ -198,14 +198,17 @@ export default function CommissionerPanel() {
             onChange={(e) => setWeek(e.target.value)}
             sx={{ width: 130 }}
           />
-          <TextField
-            size="small"
-            label="Trade review (hours)"
-            type="number"
-            value={review}
-            onChange={(e) => setReview(e.target.value)}
-            sx={{ width: 170 }}
-          />
+          {/* Second Season always gives 48 hours (reviewHours). */}
+          {!second && (
+            <TextField
+              size="small"
+              label="Trade review (hours)"
+              type="number"
+              value={review}
+              onChange={(e) => setReview(e.target.value)}
+              sx={{ width: 170 }}
+            />
+          )}
         </Stack>
         <Button
           variant="outlined"
@@ -213,7 +216,7 @@ export default function CommissionerPanel() {
           onClick={() =>
             run("settings", {
               week: Number(week),
-              tradeReviewHours: Number(review),
+              ...(second ? {} : { tradeReviewHours: Number(review) }),
             })
           }
         >

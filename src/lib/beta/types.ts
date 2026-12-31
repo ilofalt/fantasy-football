@@ -78,7 +78,7 @@ export interface BetaTrade {
   note: string;
   status: TradeStatus;
   createdAt: number;
-  /** When the commissioner's reject window ends and the trade goes through. */
+  /** When the commissioner's veto window ends and the trade goes through. */
   reviewUntil?: number;
   resolvedAt?: number;
   reason?: string;
@@ -201,7 +201,7 @@ export interface Adjustment {
 }
 
 export interface BetaSettings {
-  /** Commissioner's reject window on accepted trades, in hours. 0 skips review. */
+  /** Commissioner's veto window on accepted trades, in hours. 0 skips review. */
   tradeReviewHours: number;
   /** ISO date after which trades are blocked, or null for none. */
   tradeDeadline: string | null;

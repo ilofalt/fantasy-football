@@ -9,9 +9,10 @@ import {
   sign,
   type JsonWebKey,
 } from "node:crypto";
-import { ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
+import { legsOf, ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
 import type { BetaState } from "../../src/lib/beta/types";
 import { correctionFor, noticeKey, runKey, runNote } from "../../src/lib/inbox";
+import { arrivalHash, type ArrivalKind } from "../../src/lib/permalink";
 import { BETA_NOTIFICATIONS, NOTIFICATIONS_ON } from "../../src/lib/notify/config";
 import { ssNotifying } from "./ss-gate";
 import { withFx, type Sound } from "../../src/lib/notify/sound";
@@ -45,6 +46,11 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
   const out: Note[] = [];
   // The trade itself on the trades page (TradesPanel.tsx), where the whole story is.
   const tradeUrl = (t: { id: string }) => `${page}#trades/offer-${t.id}`;
+  // Players who've joined his roster: his matchup this week (My Team on a bye), where their rows play it.
+  const arrivalUrl = (manager: string, names: string[], kind: ArrivalKind) => {
+    const game = after.matchups?.[String(after.week)]?.find((g) => g[0] === manager || g[1] === manager);
+    return `${page}${arrivalHash(names, kind, game ? [manager, game[0] === manager ? game[1] : game[0]] : null)}`;
+  };
   const was = new Map(before.trades.map((t) => [t.id, t]));
   // A counteroffer turns the offer down; its own note says so.
   const countered = new Set(after.trades.flatMap((t) => (t.counterOf ? [t.counterOf] : [])));
@@ -74,7 +80,16 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
           to,
           title: `${who} accepted ${to === t.from ? "your trade" : `${t.from}'s trade`}`,
           body: `${t.status === "review" ? "It's in the commissioner's review." : "It went through."} ${momentRoast("tradeAccepted", last[0] ?? "_", `${t.id}|${to}`)}`,
-          url: tradeUrl(t),
+          // Through, with players coming to him: they arrive on his matchup (after the deal's full screen).
+          // In review they haven't moved yet, so it opens the trade.
+          url: (() => {
+            const coming = legsOf(t)
+              .filter((l) => l.to === to)
+              .flatMap((l) => l.players)
+              .map((id) => t.names[id])
+              .filter(Boolean);
+            return t.status === "completed" && coming.length ? arrivalUrl(to, coming, "trade") : tradeUrl(t);
+          })(),
           sound: "tradeAccepted",
         });
       }
@@ -109,14 +124,16 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
     const seen = new Set((before.waiverRuns?.[manager] ?? []).map((r) => `${r.at}|${r.results.length}`));
     for (const run of runs) {
       if (seen.has(`${run.at}|${run.results.length}`)) continue;
-      // The players he got; a tap opens the bell at the full report (who he didn't get, and why).
+      // The players he got: a tap opens his matchup, where they arrive on their rows (the bell has the full
+      // report). Nothing won: a tap opens the report, with who he didn't get and why.
       const note = runNote(run);
-      const won = run.results.some((r) => r.outcome === "won");
+      const got = run.results.filter((r) => r.outcome === "won").map((r) => r.player.name);
+      const won = got.length > 0;
       out.push({
         to: manager,
         ...note,
         body: `${note.body} ${momentRoast(won ? "waiverWon" : "waiverLost", manager, runKey(run))}`,
-        url: `${page}#inbox/${runKey(run)}`,
+        url: won ? arrivalUrl(manager, got, "waiver") : `${page}#inbox/${runKey(run)}`,
         sound: won ? "waiverWon" : "waiverLost",
       });
     }
@@ -139,7 +156,7 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
       to: c.manager,
       title: won ? `You got ${c.player.name}` : `You didn't get ${c.player.name}`,
       body: `${won ? `Your $${c.bid} claim won.` : "Your waiver claim didn't go through."} ${momentRoast(won ? "waiverWon" : "waiverLost", c.manager, c.id)}`,
-      url: `${page}#waivers`,
+      url: won ? arrivalUrl(c.manager, [c.player.name], "waiver") : `${page}#waivers`,
       sound: won ? "waiverWon" : "waiverLost",
     });
   }

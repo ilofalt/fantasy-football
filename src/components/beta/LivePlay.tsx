@@ -35,6 +35,7 @@ import { blunderSound, type Sound } from "@/lib/notify/sound";
 import { readyTouchdown, touchdownOpened, touchdownSeen } from "../NotificationSound";
 import { FIRST_DOWN_YELLOW } from "@/theme";
 import { useBeta } from "./BetaContext";
+import { ArrivalBanner, useArrivalPlay } from "./ArrivalFx";
 import { InjuryBanner, useInjuryPlay } from "./InjuryFx";
 import { AgainstBanner, LONG_MS, LongBanner } from "./MomentBanners";
 
@@ -384,9 +385,11 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
   const play = usePlay(p);
   const injuryKey = p && p.pos !== "DEF" ? nameKey(p.name) : null;
   const injury = useInjuryPlay(injuryKey);
+  // Just joined the roster (a waiver claim or a trade): a defense too.
+  const arrival = useArrivalPlay(p ? nameKey(p.name) : null);
   // Opened from a notification: he may be further down the lineup than fits on a phone.
   const box = useRef<HTMLDivElement>(null);
-  const fromNote = !!play?.fromNote;
+  const fromNote = !!play?.fromNote || (!play && !injury && !!arrival?.fromNote);
   useEffect(() => {
     if (!fromNote) return;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -440,8 +443,16 @@ export function PlayOverlay({ p, flash = true, sx }: { p: BetaPlayer | null; fla
           <InjuryBanner play={injury} />
         </Box>
       );
+    if (arrival)
+      return (
+        <Box ref={box} sx={{ ...place, zIndex: 1, overflow: "hidden", borderRadius: 1 }}>
+          <ArrivalBanner play={arrival} />
+        </Box>
+      );
     // Run locally, the rows mark themselves so window.ffInjury can play one on whatever's on screen.
-    return MARK_ROWS && injuryKey ? <Box data-inj={injuryKey} aria-hidden sx={{ ...place, visibility: "hidden" }} /> : null;
+    return MARK_ROWS && injuryKey ? (
+      <Box data-inj={injuryKey} aria-hidden sx={{ ...place, visibility: "hidden" }} />
+    ) : null;
   }
   const td = play.kind === "td";
   const big = play.kind === "big";

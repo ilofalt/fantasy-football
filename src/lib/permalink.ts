@@ -1,5 +1,5 @@
 import type { Blunder } from "@/lib/live/play";
-import { playerKey } from "@/lib/live/types";
+import { nameKey, playerKey } from "@/lib/live/types";
 
 // Deep links: "#<tab>" opens a tab, "#<tab>/<item>" opens the tab and scrolls
 // to the element with id <item> (a news story, award, trade, or section).
@@ -64,4 +64,26 @@ export function splitTouchdown(anchor: string | null): {
   if (b && (BLUNDER_WORDS as string[]).includes(b[3]))
     return { anchor: b[1] ?? null, touchdown: null, blunder: { scorer: b[2], what: b[3] as Blunder, n: Number(b[4]) } };
   return { anchor, touchdown: null, blunder: null };
+}
+
+// A player joining a roster: his note's link is the manager's matchup (or My Team on a bye) ending in
+// "/new/<player>,<player>/<waiver|trade>", so the page can play each one arriving on his row
+// (src/components/beta/ArrivalFx.tsx). Each player is his nameKey, the way the rows know him.
+
+export type ArrivalKind = "waiver" | "trade";
+
+export function arrivalHash(names: readonly string[], kind: ArrivalKind, game: [string, string] | null): string {
+  const to = `new/${names.map((n) => encodeURIComponent(nameKey(n))).join(",")}/${kind}`;
+  return game ? `#matchups/${game.join("-vs-").toLowerCase()}/${to}` : `#team/${to}`;
+}
+
+/** A link's anchor, with the players arriving taken off the end if it has them. */
+export function splitArrival(anchor: string | null): {
+  anchor: string | null;
+  arrival: { keys: string[]; kind: ArrivalKind } | null;
+} {
+  const m = /^(?:(.+)\/)?new\/([^/]+)\/(waiver|trade)$/.exec(anchor ?? "");
+  if (!m) return { anchor, arrival: null };
+  const keys = m[2].split(",").filter(Boolean);
+  return { anchor: m[1] ?? null, arrival: keys.length ? { keys, kind: m[3] as ArrivalKind } : null };
 }

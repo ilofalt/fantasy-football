@@ -53,6 +53,7 @@ import { useLivePoints } from "@/lib/live/liveStore";
 import { setPushIdentity, subscribePush } from "@/lib/push/socket";
 import { COMMISSIONER } from "@/content/managers";
 import type { BetaBracketData } from "./useBrackets";
+import { useArrivalMoments } from "./ArrivalFx";
 import { useInjuryMoments } from "./InjuryFx";
 
 /** The real Yahoo league, for the league site (see LeagueSource). The beta has none and runs its own. */
@@ -452,6 +453,8 @@ export default function BetaProvider({
 
   // Rows animate when someone's ruled Out, cleared to play or comes off IR.
   useInjuryMoments(injuries, state);
+  // And when a player joins your roster: a waiver claim, an add or a trade.
+  useArrivalMoments(state, me);
 
   const espnIds = useMemo(() => new Map(pool.filter((p) => p.espn).map((p) => [p.id, p.espn!])), [pool]);
   // Active, healthy and probable players have no injury to show.

@@ -129,7 +129,7 @@ export function runNote(run: WaiverRun): { title: string; body: string } {
     };
   return {
     title: `You got ${won.map((r) => r.player.name).join(" and ")}`,
-    body: `${won.map((r) => `✅ ${r.player.name} for $${r.bid}`).join("\n")}\n${others}Tap for the full report.`,
+    body: `${won.map((r) => `✅ ${r.player.name} for $${r.bid}`).join("\n")}\n${others}The full report's in the bell.`,
   };
 }
 
