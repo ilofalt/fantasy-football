@@ -5,6 +5,7 @@ import Container from "@mui/material/Container";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { tradeHistory } from "@/content/tradeHistory";
 import { trades, TRADES_UPDATED } from "@/content/trades";
 import { history } from "@/content/history";
 import { weeklyData } from "@/content/weekly";
@@ -12,7 +13,7 @@ import { formatPoints, formatRecord, playerTotal, recordSinceTrade, sideTotal } 
 import type { Trade, TradeSide } from "@/lib/trades/types";
 import { whatIf, type WhatIfSide } from "@/lib/trades/whatIf";
 import { permalinkHash } from "@/lib/permalink";
-import { formatDate } from "./News";
+import { ArticleCard, formatDate } from "./News";
 import Permalink from "./Permalink";
 import TradeWhatIf, { toneColor, verdictOf } from "./TradeWhatIf";
 
@@ -339,6 +340,7 @@ export default function Trades() {
                 ))}
               </Box>
             </Card>
+            <ArticleCard article={tradeHistory} featured={false} tab="trades" />
             {trades.map((trade) => (
               <TradeCard key={trade.id} trade={trade} />
             ))}

@@ -40,16 +40,20 @@ describe("tradeLedger", () => {
   });
 });
 
+/** The trades' own cards: the all-time story is an article too. */
+const tradeCards = () => screen.getAllByRole("article").filter((c) => trades.some((t) => t.id === c.id));
+
 describe("Trades", () => {
   it("renders a card for every trade plus the leaderboard", () => {
     renderWithTheme(<Trades />);
-    expect(screen.getAllByRole("article")).toHaveLength(trades.length);
+    expect(tradeCards()).toHaveLength(trades.length);
+    expect(screen.getAllByRole("article").map((c) => c.id)).toContain("best-and-worst-traders");
     expect(screen.getByRole("list", { name: "Trade leaderboard" })).toBeInTheDocument();
   });
 
   it("labels each trade with its verdict", () => {
     renderWithTheme(<Trades />);
-    const cards = screen.getAllByRole("article");
+    const cards = tradeCards();
     trades.forEach((trade, i) => {
       const label = trade.verdict ? `${trade.verdict} winning` : "Too close to call";
       expect(within(cards[i]).getByText(label)).toBeInTheDocument();
@@ -65,7 +69,7 @@ describe("Trades", () => {
 
   it("shows, under every trade, both sides if it never happened", () => {
     renderWithTheme(<Trades />);
-    const cards = screen.getAllByRole("article");
+    const cards = tradeCards();
     cards.forEach((card, i) => {
       const panel = within(card).getByRole("region", { name: "If this trade never happened" });
       const sides = within(panel).getAllByTestId("what-if-side");

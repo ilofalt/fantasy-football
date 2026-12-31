@@ -26,6 +26,23 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.1",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "The best and worst traders ever",
+        text: "Track Trades, under News, has a new story ranking every manager's trades since 2022: the points he gained or lost, his record, and the games his trades won or cost him.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Trade fleeces recounted",
+        text: "The biggest trade fleeces story in History Corner missed a week of points in some trades and left out a 2022 deal between Isaiah and Jonathan. The numbers and the order are right now.",
+      },
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-31",
     features: [
@@ -476,6 +493,23 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.1",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "The best and worst traders ever",
+        text: "Track Trades, under News, has a new story ranking every manager's trades since 2022: the points he gained or lost, his record, and the games his trades won or cost him.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Trade fleeces recounted",
+        text: "The biggest trade fleeces story in History Corner missed a week of points in some trades and left out a 2022 deal between Isaiah and Jonathan. The numbers and the order are right now.",
+      },
+    ],
+  },
   {
     version: "1.4.0",
     date: "2026-12-31",

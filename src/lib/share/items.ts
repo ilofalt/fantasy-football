@@ -7,6 +7,7 @@ import { news, type NewsArticle } from "@/content/news";
 import { historyArticles } from "@/content/historyCorner";
 import { seasonRecaps } from "@/content/previousSeasons";
 import { history } from "@/content/history";
+import { tradeHistory } from "@/content/tradeHistory";
 import { trades } from "@/content/trades";
 import { weeklyData } from "@/content/weekly";
 import {
@@ -184,6 +185,7 @@ function tradeItems(): ShareItem[] {
       title: "Trade leaderboard",
       description: "Every manager's trades added up: points gained or given away, and the games they won or cost.",
     },
+    article("trades", "Track Trades")(tradeHistory),
     ...items,
   ];
 }

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { news } from "@/content/news";
 import { historyArticles } from "@/content/historyCorner";
 import { history } from "@/content/history";
+import { tradeHistory } from "@/content/tradeHistory";
 import { trades } from "@/content/trades";
 import { weeklyData } from "@/content/weekly";
 import { allManagers, slug } from "@/lib/history/stats";
@@ -32,6 +33,7 @@ describe("share pages", () => {
     for (const a of news) expect(has("news", a.id)).toBe(true);
     for (const a of historyArticles) expect(has("history", a.id)).toBe(true);
     for (const t of trades) expect(has("trades", t.id)).toBe(true);
+    expect(has("trades", tradeHistory.id)).toBe(true);
     for (const c of buildReport(weeklyData[0])) expect(has("report", c.id)).toBe(true);
     const { current, former } = allManagers(history);
     const everyone = [...current, ...former];
