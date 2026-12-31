@@ -65,7 +65,8 @@ describe("the league site", () => {
   it("clicks through every release you missed", async () => {
     open("", "Isaiah");
     const notes = await screen.findByRole("dialog", { name: "What's new" });
-    const click = (name: string) => fireEvent.click(within(notes).getByRole("button", { name }));
+    // By text: finding a button by its role takes much longer, and this list grows with every release.
+    const click = (name: string) => fireEvent.click(within(notes).getByText(name, { selector: "button" }));
     const count = leagueReleases.length;
     leagueReleases.forEach((r, i) => {
       expect(within(notes).getByText(`v${r.version}`)).toBeInTheDocument();
@@ -77,7 +78,7 @@ describe("the league site", () => {
     click("Next");
     click("Got it");
     await waitForElementToBeRemoved(notes);
-  });
+  }, 20_000);
 
   it("goes straight to a linked matchup, without the release notes", async () => {
     open("#matchups/isaiah-vs-raymond", "Isaiah");
