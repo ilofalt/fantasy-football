@@ -59,7 +59,8 @@ const toSuggestion = (item: Record<string, unknown>): Suggestion => ({
 //   BALLOT#<manager>  a manager's superlative votes, `picks` = award id → manager
 //   CONFIG#superlatives  `revealed`: whether everyone can see the results
 //   RELEASES#REACTIONS#<league|ss>  reactions to release notes: `by_<manager>` = note → reaction, one attribute each
-//   BETA#STATE        the Yahoo-replacement beta's league state (JSON in `state`, without its box scores) and a `version`
+//   BETA#STATE        the Yahoo-replacement beta's league state (gzipped JSON in `stateGz`, or plain JSON in `state` from
+//                     before that, without its box scores) and a `version`
 //                     for safe saves; `boxRevs` = week → fingerprint of that week's box scores item
 //   BETA#BOXES#<week> one finished week's box scores (JSON in `boxes`, and its `rev`), apart so the state stays small
 //   LEAGUE#RESULTS   finished weeks' scores for the league site (JSON in `results`)
