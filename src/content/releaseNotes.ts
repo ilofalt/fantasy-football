@@ -32,7 +32,7 @@ export const leagueReleases: readonly Release[] = [
     changes: [
       {
         title: "The best and worst traders ever",
-        text: "Track Trades, under News, has a new story ranking every manager's trades since 2022: the points he gained or lost, his record, and the games his trades won or cost him.",
+        text: "Track Trades, under News, has a new story ranking every manager's trades since 2022: the points he gained or lost, his record, and the games his trades won or cost him. The write-ups on all eight of this season's trades are refreshed too, with where each one stands going into Week 17.",
       },
     ],
     fixes: [
@@ -500,7 +500,7 @@ export const secondReleases: readonly Release[] = [
     changes: [
       {
         title: "The best and worst traders ever",
-        text: "Track Trades, under News, has a new story ranking every manager's trades since 2022: the points he gained or lost, his record, and the games his trades won or cost him.",
+        text: "Track Trades, under News, has a new story ranking every manager's trades since 2022: the points he gained or lost, his record, and the games his trades won or cost him. The write-ups on all eight of this season's trades are refreshed too, with where each one stands going into Week 17.",
       },
     ],
     fixes: [
