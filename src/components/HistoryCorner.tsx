@@ -112,7 +112,8 @@ export default function HistoryCorner() {
         </Typography>
         <Typography color="textSecondary" sx={{ mb: 3 }}>
           Every season since 2022: career records, the best and worst teams and drafts, the biggest steals and busts,
-          and the managers who never stop trading or working the wire.
+          the luckiest managers, the worst benchings, the best pickups, and the managers who never stop trading or
+          working the wire. Every lineup, draft, and pickup from past years is in Previous Seasons.
         </Typography>
         <Stack spacing={3}>
           <AllTimeStandings />

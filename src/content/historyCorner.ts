@@ -4,7 +4,8 @@ import type { NewsArticle } from "./news";
 // Career records (the all-time standings table) are computed from history.json.
 // Draft numbers come from Yahoo's draft results and each player's season total
 // (2026 is through Week 15, as each draft story says). Pickup and trade counts come from Yahoo's
-// league Managers page for each season.
+// league Managers page for each season. The luck, lineup, benching, pickup and player-record stories come from
+// public/seasons/*.json and the 2026 weekly files, through src/lib/seasons/stats.ts.
 //
 // Last updated: Week 16 final (Dec 28, 2026): the points race, the trade margins and the pickup counts. The draft
 // stories are still through Week 15.
@@ -34,7 +35,7 @@ export const historyArticles: NewsArticle[] = [
       },
       {
         label: "3. Ethan, 2026 · 111-42-1 (72.4%) · 9-5",
-        detail: "1,761.08 points, the most ever through 14 weeks. A team as polished as its owner's head.",
+        detail: "1,763.08 points, the most ever through 14 weeks. A team as polished as its owner's head.",
       },
       {
         label: "4. Isaiah, 2024 · 110-44 (71.4%) · 9-5",
@@ -127,6 +128,255 @@ export const historyArticles: NewsArticle[] = [
           "2024, through Week 17. Ethan needs 226.17 more over the last two weeks, about 113.1 a week, to pass it.",
       },
     ],
+  },
+  {
+    id: "luck",
+    category: "Feature",
+    title: "The luckiest and unluckiest managers in league history",
+    dek: "Everybody blames the schedule. We checked. Raymond is right this year, which is the worst part.",
+    date: "2026-12-31",
+    paragraphs: [
+      "Every week, a team that outscores most of the league should win and a team that doesn't should lose. Add up what each team's scores deserved over a season, compare it to its real record, and the difference is luck. This covers every regular-season game from 2022 through 2026.",
+      "Raymond's 2026 season is the unluckiest ever: he won 3.5 fewer games than his scores deserved, had the 3rd-best all-play record in the league, and missed the playoffs at 5-9. It couldn't have happened to a nicer guy. Fuck Ray.",
+      "For a career, nobody has had it worse than lanny, at 3.0 wins under with 7,990.46 points scored against him, the most of anyone. The luckiest are Abiy and Varron, both 4.0 wins over, and both gone. Get out while you're ahead.",
+    ],
+    list: [
+      {
+        label: "Unluckiest season: Raymond, 2026 · −3.5 wins",
+        detail: "Outscored most of the league most weeks and finished 5-9.",
+      },
+      {
+        label: "2nd: lanny, 2022 · −2.2 wins",
+        detail: "4th in the league in points and 6-8. He made the playoffs anyway.",
+      },
+      {
+        label: "3rd: Matthew, 2024 and 2025, and Chris, 2025 · −2.0 wins",
+        detail:
+          "Matthew went 4-10 both years. Chris had the 2nd-best all-play record of 2025 and missed the playoffs. For once, the complaint is valid.",
+      },
+      {
+        label: "Luckiest season: Varron, 2024 · +2.5 wins",
+        detail: "9-5 with a losing all-play record. He was +2.4 in 2022, too, and then he retired.",
+      },
+      {
+        label: "Next luckiest: Daniel, 2024 · +2.0 wins",
+        detail: "11-3 and the best record in the league. It went to his bloodstream.",
+      },
+      {
+        label: "This year's luckiest: Matthew and Nicholas · +1.7 wins",
+        detail:
+          "Matthew was the best team anyway. Nicholas went 8-6 with a losing all-play record, which the AI will describe as a strategy.",
+      },
+      {
+        label: "Career, luckiest first",
+        detail:
+          "Abiy and Varron +4.0, Daniel +3.4, Nicholas +1.7, Jonathan −0.2, Andrew −0.7, Ethan and Chris −0.9, Raymond −1.0, Isaiah −1.1, Matthew −1.6, Zachary −1.8, Noah −1.9, lanny −3.0.",
+      },
+    ],
+  },
+  {
+    id: "lineup-setters",
+    category: "Feature",
+    title: "Who can set a lineup, and who has the most perfect ones? Andrew?",
+    dek: "Every regular-season lineup since 2022, against the best one that manager could have set.",
+    date: "2026-12-31",
+    paragraphs: [
+      "For every team and every week, we worked out the most points that roster could have scored and compared it to what the lineup did score. The league average is about 89%.",
+      "Andrew has set 11 perfect lineups, the most in league history, three more than anyone else. Four of them came this year, when he went 5-9. He doesn't check his lineup, and there is now evidence that he shouldn't.",
+      "Matthew's 2026 team got 93.6% of its points and never lost a regular-season game that his bench would have won. For four years his problem was commitment, and it turns out he just needed the right nine guys.",
+    ],
+    list: [
+      {
+        label: "Best season: lanny, 2025 · 94.9%",
+        detail: "Left 83.18 points on the bench all year, the fewest ever.",
+      },
+      { label: "2nd: Matthew, 2026 · 93.6%", detail: "12-2, and zero losses he could blame on himself." },
+      {
+        label: "Worst season: Varron, 2022 · 80.9%",
+        detail: "Left 329.42 points on the bench, the most ever, and still went 8-6. See: luck.",
+      },
+      { label: "2nd-worst: Abiy, 2023 · 80.9%", detail: "Left 327.39, with 50.55 of them from one man." },
+      {
+        label: "Worst this year: Raymond · 86.3%",
+        detail: "He left 248.02 on the bench and lost four games it would have won. So maybe not all luck.",
+      },
+      {
+        label: "Career, best first",
+        detail:
+          "Nicholas 91.7% (one season), Noah and Ethan 91.4%, lanny 90.7%, Chris 89.2%, Daniel 89.0%, Isaiah and Matthew 88.8%, Jonathan 88.6%, Raymond 88.1%, Andrew 87.8%, Zachary 87.7%, Abiy 86.1%, Varron 85.5%.",
+      },
+      {
+        label: "Most losses his bench would have won: Isaiah, Jonathan, and Matthew, 14 each",
+        detail: "Isaiah has nothing but time to look at his lineup. That's what makes it impressive.",
+      },
+      {
+        label: "Most starters who scored nothing: Abiy, 24",
+        detail:
+          "Empty spots included. Andrew is 2nd with 19, and he's the perfect-lineup king. Nobody can explain him.",
+      },
+    ],
+  },
+  {
+    id: "worst-benchings",
+    category: "Feature",
+    title: "The worst benchings ever: one swap would have won it",
+    dek: "Games that were lost because one man was on the bench, ranked by how much better he was than the man who started.",
+    date: "2026-12-31",
+    paragraphs: [
+      "To make this list, a manager had to lose a game that one single swap would have won. Playoff-bracket, consolation, and Toilet Bowl games count. Each game is listed once, with its worst decision.",
+      "Abiy has the worst one ever and two of the top four. Jonathan joined the list in Week 16 this year, when he started Derrick Henry (0.90) and sat Samaje Perine (33.10).",
+    ],
+    list: [
+      {
+        label: "1. Abiy, Week 16, 2023 · 45.55",
+        detail: "Sat Amari Cooper (46.00), started Jordan Addison (0.45). Lost to Matthew, 90.60 to 67.87.",
+      },
+      {
+        label: "2. Zachary, Week 16, 2022 · 32.80",
+        detail: "Sat Cam Akers (33.70), started DeAndre Hopkins (0.90). Lost to Varron, 106.20 to 78.60. Case closed.",
+      },
+      {
+        label: "3. Jonathan, Week 16, 2026 · 32.20",
+        detail:
+          "Sat Samaje Perine (33.10), started Derrick Henry (0.90). Lost to lanny, 126.20 to 103.18. Henry won him a title a year ago, so it's hard to be mad.",
+      },
+      {
+        label: "4. Abiy, Week 2, 2023 · 29.90",
+        detail: "Sat Brian Robinson Jr. (29.90), started Austin Ekeler, who scored 0. Lost to Zachary, 93.45 to 81.50.",
+      },
+      {
+        label: "5. Isaiah, Week 5, 2023 · 28.20",
+        detail: "Sat Zack Moss (34.00), started Brian Robinson Jr. (5.80). Lost to Zachary, 101.26 to 90.08.",
+      },
+      {
+        label: "6. Chris, Week 7, 2023 · 26.60",
+        detail:
+          "Sat D'Onta Foreman (33.00), started Hollywood Brown (6.40). Lost to Matthew, 103.60 to 81.86. A rare gift from a giving man.",
+      },
+      {
+        label: "7. Matthew, Week 11, 2025 · 25.75",
+        detail: "Sat Tetairoa McMillan (28.75), started Parker Washington (3.00). Lost to Daniel by 3.33.",
+      },
+      {
+        label: "8. Varron, Week 14, 2022 · 23.50",
+        detail: "Sat Jerry Jeudy (29.30), started CeeDee Lamb (5.80). Lost to Zachary by 4.06.",
+      },
+      {
+        label: "9. Raymond, Week 1, 2026 · 22.82",
+        detail:
+          "Sat Caleb Williams (39.26), started Jared Goff (16.44). Lost to Matthew, 135.52 to 118.34. It set the tone. Fuck Ray.",
+      },
+    ],
+  },
+  {
+    id: "best-pickups-ever",
+    category: "Feature",
+    title: "The best pickups ever, and who let them go",
+    dek: "Free agents and waiver claims since 2022, ranked by what they scored as starters.",
+    date: "2026-12-31",
+    paragraphs: [
+      "A pickup counts if the manager didn't draft the player or trade for him. The points are only the ones he scored as a starter for that manager, through Week 16 for 2026.",
+      "Behind most of these is somebody who already had the guy. Raymond gave up on Ezekiel Elliott after one week to get Darrell Henderson. Zachary signed Matthew Stafford for $3 and cut him the same day. Matthew had both Stafford and Tony Pollard and dropped both, because things were getting serious.",
+    ],
+    list: [
+      {
+        label: "1. C.J. Stroud · Andrew, 2026 · 224.78",
+        detail:
+          "A free agent on Oct 8, for $0. The best pickup in league history belongs to the manager who made the fewest this year.",
+      },
+      {
+        label: "2. Chase Brown · Varron, 2024 · 217.70",
+        detail: "Zachary drafted and dropped him, and Raymond had him for two days. Varron got him for free on Sep 29.",
+      },
+      {
+        label: "3. Kyren Williams · Isaiah, 2023 · 204.85",
+        detail:
+          "Claimed after Week 1 for a kicker, in only 10 starts. Isaiah drafted him the next year and he scored 269.35.",
+      },
+      {
+        label: "4. Puka Nacua · Raymond, 2023 · 199.50",
+        detail: "Claimed the same morning as Williams. Raymond dropped Geno Smith to do it, a man he loves. Fuck Ray.",
+      },
+      {
+        label: "5. Matthew Stafford · Ethan, 2025 · 195.28",
+        detail: "Zachary and Matthew both had him in October and let him go. Ethan got nine starts out of him.",
+      },
+      {
+        label: "6. Justin Fields · lanny, 2022 · 178.62",
+        detail: "Chris dropped him on Oct 12. lanny got him on Nov 3, and he scored 42.72 that week.",
+      },
+      {
+        label: "7. Rico Dowdle · Jonathan, 2025 · 178.45",
+        detail: "A $25 bid, and money well spent: he started 12 games for the champion.",
+      },
+      {
+        label: "8. Ezekiel Elliott · Andrew, 2022 · 170.90",
+        detail: "Raymond drafted him in the 4th round and dropped him after one week for Darrell Henderson.",
+      },
+      {
+        label: "9. Chuba Hubbard · Raymond, 2024 · 168.60",
+        detail: "lanny drafted him in the 9th round and dropped him for Demarcus Robinson. Ray won the title.",
+      },
+      {
+        label: "10. Tony Pollard · Varron, 2022 · 161.90",
+        detail: "Matthew drafted him and dropped him, and then Jonathan picked him up and dropped him twice.",
+      },
+    ],
+  },
+  {
+    id: "player-record-book",
+    category: "Feature",
+    title: "The player record book",
+    dek: "The best week and the best season at every position since 2022.",
+    date: "2026-12-31",
+    paragraphs: [
+      "The weeks count anyone on a roster, bench included. The seasons are points as one manager's starter, through Week 16 for 2026. Scoring has changed over the years: a catch was worth a half point in 2022, a quarter point from 2023 through 2025, and nothing now.",
+      "Matthew's Jahmyr Gibbs has 403.00 with a week left, already the most by any running back and 3rd among all players. He needs 19.41 in the championship to pass Lamar Jackson's 422.40 for Varron in 2024, the most anyone has ever scored. Ethan's Jaxon Smith-Njigba already has the receiver record at 314.96. They play each other for the title this week.",
+    ],
+    list: [
+      {
+        label: "Best week, any position: Josh Allen, 53.38",
+        detail: "Raymond, Week 14, 2024. Joe Mixon's 53.10 in Week 9, 2022, was Raymond's, too. Fuck Ray twice.",
+      },
+      {
+        label: "Quarterback",
+        detail: "Week: Josh Allen, 53.38 (Raymond, 2024). Season: Lamar Jackson, 422.40 (Varron, 2024).",
+      },
+      {
+        label: "Running back",
+        detail: "Week: Joe Mixon, 53.10 (Raymond, 2022). Season: Jahmyr Gibbs, 403.00 and counting (Matthew, 2026).",
+      },
+      {
+        label: "Wide receiver",
+        detail:
+          "Week: Ja'Marr Chase, 49.90 (Daniel, 2024). Season: Jaxon Smith-Njigba, 314.96 and counting (Ethan, 2026).",
+      },
+      {
+        label: "Tight end",
+        detail: "Week: Kyle Pitts, 39.35 (Jonathan, 2025). Season: Travis Kelce, 254.50 (lanny, 2022).",
+      },
+      {
+        label: "Kicker",
+        detail: "Week: Jason Myers, 26.30 (Jonathan, 2025). Season: Brandon Aubrey, 191.05 (Andrew, 2025).",
+      },
+      {
+        label: "Defense",
+        detail: "Week: Cowboys, 37.00 (Varron, 2023). Season: Seahawks, 211.00 (Daniel, 2025).",
+      },
+      {
+        label: "Worst start ever: Commanders defense, −7.00",
+        detail: "Andrew, Week 10, 2025. An empty spot would have been a touchdown better.",
+      },
+      {
+        label: "Beat his projection by the most: Joe Mixon, +37.9",
+        detail: "That same Week 9 in 2022: 211 yards and five touchdowns.",
+      },
+      {
+        label: "Best bench ever: Jonathan, 109.09",
+        detail: "Week 2, 2023. His starters scored 121.00, and he won by 2.32.",
+      },
+    ],
+    outro: "Every player's game log from 2022 through 2025 is under League → Previous Seasons → Players.",
   },
   {
     id: "champions-and-points-kings",

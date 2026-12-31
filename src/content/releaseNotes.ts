@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.3.12",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Five new History Corner stories",
+        text: "History Corner on the League tab now covers the luckiest and unluckiest managers, who sets the best lineups, the worst benchings ever, the best pickups ever and who let them go, and a record book for players at every position. They use every lineup from 2022 through Week 16 of this season.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.3.11",
     date: "2026-12-31",
     features: [],
@@ -430,6 +442,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.3.10",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Five new History Corner stories",
+        text: "History Corner on the League tab now covers the luckiest and unluckiest managers, who sets the best lineups, the worst benchings ever, the best pickups ever and who let them go, and a record book for players at every position. They use every lineup from 2022 through Week 16 of this season.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.3.9",
     date: "2026-12-31",
