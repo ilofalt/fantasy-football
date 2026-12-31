@@ -34,7 +34,12 @@ export const leagueReleases: readonly Release[] = [
         text: "On an Android phone, a Get the league app card with an Install button now comes up at the bottom of the page. One tap puts the league on your home screen like a real app, with its own icon and no browser bars. Dismiss it and it won't come back; you can still install it later from Chrome's menu.",
       },
     ],
-    changes: [],
+    changes: [
+      {
+        title: "Shorter name on your home screen",
+        text: "The league app's name under its icon on your home screen is now Live Racist, short enough that your phone doesn't cut it off. If you already added it, your phone may keep the old name until you add it again.",
+      },
+    ],
     fixes: [],
   },
   {
@@ -422,7 +427,12 @@ export const secondReleases: readonly Release[] = [
         text: "On an Android phone, a Get the league app card with an Install button now comes up at the bottom of the page. One tap puts the league on your home screen like a real app, with its own icon and no browser bars. Dismiss it and it won't come back; you can still install it later from Chrome's menu.",
       },
     ],
-    changes: [],
+    changes: [
+      {
+        title: "Shorter name on your home screen",
+        text: "The league app's name under its icon on your home screen is now Live Racist, short enough that your phone doesn't cut it off. If you already added it, your phone may keep the old name until you add it again.",
+      },
+    ],
     fixes: [],
   },
   {

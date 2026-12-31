@@ -33,10 +33,11 @@ export const metadata: Metadata = {
   title,
   description,
   applicationName: "Live Defined = Live Racist",
-  // Lets iPhones add the site to the Home Screen as a full-screen app.
+  // Lets iPhones add the site to the Home Screen as a full-screen app. The title is the name under its icon:
+  // short, like the manifest's short_name, so the phone doesn't cut it off.
   appleWebApp: {
     capable: true,
-    title: "Live Defined = Live Racist",
+    title: "Live Racist",
     // "default" keeps the page below the status bar. ("black-translucent" draws
     // under it, which hid the sticky tabs and popup close buttons behind the clock.)
     statusBarStyle: "default",
