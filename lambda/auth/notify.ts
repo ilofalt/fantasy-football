@@ -9,7 +9,17 @@ import {
   sign,
   type JsonWebKey,
 } from "node:crypto";
-import { legsOf, ownerOf, partiesOf, threadOf, waitingOn, isOutStatus } from "../../src/lib/beta/engine";
+import {
+  dropsOf,
+  legsOf,
+  overAfter,
+  ownerOf,
+  partiesOf,
+  threadOf,
+  waitingOn,
+  isOutStatus,
+} from "../../src/lib/beta/engine";
+import { COMMISSIONER } from "../../src/content/managers";
 import type { BetaState } from "../../src/lib/beta/types";
 import { correctionFor, noticeKey, runKey, runNote } from "../../src/lib/inbox";
 import { arrivalHash, type ArrivalKind } from "../../src/lib/permalink";
@@ -36,11 +46,25 @@ export interface Note {
   sound?: Sound;
 }
 
+/** "Daniel", "Daniel and Ray" */
+const and = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/** "Sat 3:15 PM", in the league's time zone. */
+const when = (ms: number) =>
+  new Date(ms).toLocaleString("en-US", {
+    timeZone: "America/Denver",
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
 /**
  * Who should hear about what changed between two saved states: trade offers and counteroffers (to the teams
- * that have to answer), a trade accepted by everyone (to the ones who'd said yes before), a trade turned down
- * or vetoed (to the rest of its teams), and settled claims. A trade's note opens that trade.
- * `page` is the league's page (/beta.html or /ss.html), which the notes open.
+ * that have to answer), a trade accepted by everyone (to the ones who'd said yes before, and to the commissioner
+ * when it's his to review), a trade turned down, vetoed, withdrawn or expired, one that went through after its
+ * review or fell through, and one waiting on a team to make room (to the teams in it), and settled claims. A
+ * trade's note opens that trade. `page` is the league's page (/beta.html or /ss.html), which the notes open.
  */
 export function notesFor(before: BetaState, after: BetaState, page = "/beta.html"): Note[] {
   const out: Note[] = [];
@@ -51,6 +75,17 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
     const game = after.matchups?.[String(after.week)]?.find((g) => g[0] === manager || g[1] === manager);
     return `${page}${arrivalHash(names, kind, game ? [manager, game[0] === manager ? game[1] : game[0]] : null)}`;
   };
+  // A trade that went through: players coming to him arrive on his matchup (after the deal's full screen);
+  // otherwise it opens the trade.
+  const doneUrl = (t: (typeof after.trades)[number], to: string) => {
+    const coming = legsOf(t)
+      .filter((l) => l.to === to)
+      .flatMap((l) => l.players)
+      .map((id) => t.names[id])
+      .filter(Boolean);
+    return t.status === "completed" && coming.length ? arrivalUrl(to, coming, "trade") : tradeUrl(t);
+  };
+  const others = (t: (typeof after.trades)[number], me: string) => and(partiesOf(t).filter((m) => m !== me));
   const was = new Map(before.trades.map((t) => [t.id, t]));
   // A counteroffer turns the offer down; its own note says so.
   const countered = new Set(after.trades.flatMap((t) => (t.counterOf ? [t.counterOf] : [])));
@@ -68,7 +103,28 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
         });
       continue;
     }
+    // Its review is over and a team has to drop someone for it to fit.
+    if (t.room && !old.room)
+      for (const to of t.room.managers) {
+        const n = Math.max(1, overAfter(after, t, to, dropsOf(t, to)));
+        out.push({
+          to,
+          title: `Make room for your trade with ${others(t, to)}`,
+          body: `Drop ${n === 1 ? "a player" : `${n} players`} by ${when(t.room.until)} or it falls through. ${momentRoast("tradeRoom", to, `${t.id}|${to}`)}`,
+          url: tradeUrl(t),
+          sound: "tradeRoom",
+        });
+      }
     if (old.status === t.status) continue;
+    // Accepted by everyone and it's the commissioner's to review (unless it's his own trade).
+    if (old.status === "proposed" && t.status === "review" && !t.room && !partiesOf(t).includes(COMMISSIONER))
+      out.push({
+        to: COMMISSIONER,
+        title: `A trade needs your review: ${and(partiesOf(t))}`,
+        body: `It goes through ${t.reviewUntil ? when(t.reviewUntil) : "soon"} unless you veto it. ${momentRoast("tradeReview", t.from, `${t.id}|review`)}`,
+        url: tradeUrl(t),
+        sound: "tradeReview",
+      });
     // Everyone's said yes: the ones who'd already accepted hear who said yes last.
     if (old.status === "proposed" && (t.status === "review" || t.status === "completed")) {
       const before = new Set([t.from, ...(old.accepted ?? [])]);
@@ -80,16 +136,8 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
           to,
           title: `${who} accepted ${to === t.from ? "your trade" : `${t.from}'s trade`}`,
           body: `${t.status === "review" ? "It's in the commissioner's review." : "It went through."} ${momentRoast("tradeAccepted", last[0] ?? "_", `${t.id}|${to}`)}`,
-          // Through, with players coming to him: they arrive on his matchup (after the deal's full screen).
           // In review they haven't moved yet, so it opens the trade.
-          url: (() => {
-            const coming = legsOf(t)
-              .filter((l) => l.to === to)
-              .flatMap((l) => l.players)
-              .map((id) => t.names[id])
-              .filter(Boolean);
-            return t.status === "completed" && coming.length ? arrivalUrl(to, coming, "trade") : tradeUrl(t);
-          })(),
+          url: doneUrl(t, to),
           sound: "tradeAccepted",
         });
       }
@@ -116,6 +164,53 @@ export function notesFor(before: BetaState, after: BetaState, page = "/beta.html
           body: `It won't go through. ${momentRoast("veto", to, `${t.id}|${to}`)}`,
           url: tradeUrl(t),
           sound: "veto",
+        });
+    } else if (t.status === "completed" && old.status === "review") {
+      // Through after its review: the window ran out, or the commissioner approved it early.
+      const early = (t.resolvedAt ?? 0) < (t.reviewUntil ?? 0);
+      for (const to of partiesOf(t))
+        out.push({
+          to,
+          title: early ? "The commissioner approved your trade" : `Your trade with ${others(t, to)} went through`,
+          body: `${early ? "It went through." : "The veto window is over."} ${momentRoast("tradeDone", to, `${t.id}|${to}`)}`,
+          url: doneUrl(t, to),
+          sound: "tradeDone",
+        });
+    } else if (t.status === "failed") {
+      for (const to of partiesOf(t))
+        out.push({
+          to,
+          title: `Your trade with ${others(t, to)} fell through`,
+          body: `${t.reason ? `${t.reason} ` : ""}${momentRoast("tradeFailed", to, `${t.id}|${to}`)}`,
+          url: tradeUrl(t),
+          sound: "tradeFailed",
+        });
+    } else if (t.status === "cancelled" && !t.reason) {
+      // Withdrawn: the teams it was sent to.
+      for (const to of partiesOf(t))
+        if (to !== t.from)
+          out.push({
+            to,
+            title: `${t.from} withdrew ${partiesOf(t).length > 2 ? "the three-way trade" : "their trade offer"}`,
+            body: momentRoast("tradeWithdrawn", t.from, `${t.id}|${to}`),
+            url: tradeUrl(t),
+            sound: "tradeWithdrawn",
+          });
+    } else if (t.status === "cancelled") {
+      // Expired, closed at the trade deadline, or cancelled by something else: everyone in it.
+      const quiet = waitingOn(old);
+      const what = /expired/i.test(t.reason!)
+        ? "expired"
+        : /deadline/i.test(t.reason!)
+          ? "closed at the trade deadline"
+          : "was cancelled";
+      for (const to of partiesOf(t))
+        out.push({
+          to,
+          title: to === t.from ? `Your trade offer to ${others(t, to)} ${what}` : `${t.from}'s trade offer ${what}`,
+          body: `${t.reason} ${momentRoast("tradeExpired", quiet[0] ?? "_", `${t.id}|${to}`)}`,
+          url: tradeUrl(t),
+          sound: "tradeExpired",
         });
     }
   }

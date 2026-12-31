@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import dynamic from "next/dynamic";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -31,6 +32,7 @@ import AddReactionOutlinedIcon from "@mui/icons-material/AddReactionOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import PollOutlinedIcon from "@mui/icons-material/PollOutlined";
 import SendIcon from "@mui/icons-material/Send";
 import ManagerAvatar from "@/components/ManagerAvatar";
 import ResponsiveDialog from "@/components/ResponsiveDialog";
@@ -55,10 +57,13 @@ import { MANAGERS_BY_TEAM } from "@/content/managers";
 import { useBeta } from "./BetaContext";
 import { Reactions } from "./Reactions";
 import ChatBet from "./ChatBet";
+// Polls load only when one is in the chat or someone starts one (ChatPoll.tsx).
+const PollCard = dynamic(() => import("./ChatPoll").then((m) => m.PollCard), { ssr: false });
+const PollDialog = dynamic(() => import("./ChatPoll").then((m) => m.PollDialog), { ssr: false });
 import { ForecastCard } from "./Weather";
 import { useOpenMatchup } from "./Matchups";
 import { useOpenCard } from "./PlayerCard";
-import { and, Gets, STATUS } from "./TradeSummary";
+import { and, Gets, statusLabel } from "./TradeSummary";
 import { bodyText, Empty } from "./ui";
 
 // The league chat, and the React button that sits on trades, pickups and lineups. A reaction posts a
@@ -498,7 +503,7 @@ function Message({
   const { me, deleteChat } = useBeta();
   const [picker, setPicker] = useState<HTMLElement | null>(null);
   const [editing, setEditing] = useState(false);
-  const canEdit = mine && !archived && !m.pending && !m.bet;
+  const canEdit = mine && !archived && !m.pending && !m.bet && !m.poll;
   const r = reactionOf(m.reaction);
   // Your own message on its way to the server: shown faded, with nothing to do to it yet.
   const sending = !!m.pending;
@@ -558,9 +563,12 @@ function Message({
         {m.target?.news && <StoryCard news={m.target.news} />}
         {m.target?.weather && <ForecastCard weather={m.target.weather} />}
         {m.bet && <ChatBet id={m.bet} />}
+        {/* A poll shows its question itself. */}
+        {m.poll && <PollCard m={m} />}
         {editing ? (
           <EditBox m={m} onDone={() => setEditing(false)} />
         ) : (
+          !m.poll &&
           (!!m.text || !!m.edits?.length) && (
             <Typography
               variant="body2"
@@ -778,7 +786,7 @@ function TradeCard({ t }: { t: BetaTrade }) {
         {!done && (
           <Chip
             size="small"
-            label={STATUS[t.status]}
+            label={statusLabel(t)}
             color={t.status === "review" ? "warning" : "default"}
             sx={{ height: 20, fontSize: "0.75rem" }}
           />
@@ -906,6 +914,7 @@ export default function BetaChat() {
   }, [chat, state?.trades]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [polling, setPolling] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const seen = useRef(0);
   const lastSeen = useRef("");
@@ -1012,7 +1021,13 @@ export default function BetaChat() {
             const newSeason = prev ? seasonOf(prev.at) !== seasonOf(e.at) : earlier.length > 0;
             // A trade offer always starts its own block, and so does whatever comes after one.
             const plain = (x: Entry) =>
-              x.kind === "message" ? (x.m.target ? "target" : x.m.bet ? `bet:${x.m.id}` : "text") : "trade";
+              x.kind === "message"
+                ? x.m.target
+                  ? "target"
+                  : x.m.bet || x.m.poll
+                    ? `card:${x.m.id}`
+                    : "text"
+                : "trade";
             const first =
               newDay ||
               !prev ||
@@ -1118,6 +1133,12 @@ export default function BetaChat() {
           </Stack>
         )}
         <Stack direction="row" spacing={1} sx={{ alignItems: "flex-end" }}>
+          {/* Only the commissioner starts polls. */}
+          {commissioner && (
+            <IconButton aria-label="Start a poll" onClick={() => setPolling(true)} sx={{ mb: 0.25 }}>
+              <PollOutlinedIcon />
+            </IconButton>
+          )}
           <TextField
             fullWidth
             multiline
@@ -1144,6 +1165,7 @@ export default function BetaChat() {
             <SendIcon />
           </IconButton>
         </Stack>
+        {polling && <PollDialog onClose={() => setPolling(false)} />}
       </Box>
     </Box>
   );

@@ -8,9 +8,19 @@ import seed from "../../../public/beta/seed.json";
 import type { BetaSeed, BetaState } from "../../../src/lib/beta/types";
 import { describeTarget, moveTarget, reactionLine } from "../../../src/lib/beta/chat";
 import { betaAction } from "../beta";
-import { deleteChat, getChat, getChatArchive, postChat, postReleaseReaction } from "../beta-chat";
+import {
+  chatNotes,
+  closePoll,
+  deleteChat,
+  editChat,
+  getChat,
+  getChatArchive,
+  postChat,
+  postReleaseReaction,
+  votePoll,
+} from "../beta-chat";
 import { leagueReleases } from "../../../src/content/releaseNotes";
-import { ARCHIVE_BATCH, MAX_CHAT } from "../../../src/lib/beta/chat";
+import { ARCHIVE_BATCH, MAX_CHAT, type ChatMessage } from "../../../src/lib/beta/chat";
 import { setSender } from "../beta-push";
 import type { AuthStore } from "../core";
 import { createMemoryStore } from "../memory";
@@ -36,6 +46,8 @@ beforeEach(async () => {
   setSender(async (_to, data) => void sent.push(JSON.parse(data).type));
   await store.addSocket({ id: "c1", manager: "Daniel", at: Date.now() });
   await betaAction(store, "Isaiah", "init", { seed: seed as unknown as BetaSeed, draftYear: 2027 });
+  // Trades all season: these tests run on today's date, past this season's trade deadline.
+  await betaAction(store, "Isaiah", "settings", { tradeDeadline: "none" });
   sent = [];
 });
 afterAll(() => setSender(null));
@@ -118,13 +130,20 @@ test("a reaction to a schedule swap carries the season's record, not the page's"
   expect(reactionLine("Isaiah", m.reaction, m.target!.label)).toBe(
     "Isaiah laughed at Raymond going 8-6 with Nicholas's schedule",
   );
-  await postChat(store, "Isaiah", { reaction: "fire", target: { kind: "swap", manager: "Matthew", schedule: "Matthew" } });
+  await postChat(store, "Isaiah", {
+    reaction: "fire",
+    target: { kind: "swap", manager: "Matthew", schedule: "Matthew" },
+  });
   expect((await messages()).find((x) => x.target?.key === "swap:Matthew:Matthew")?.target?.label).toBe(
     "Matthew's real 12-2 record",
   );
   expect(
-    (await postChat(store, "Isaiah", { reaction: "laugh", target: { kind: "swap", manager: "Nobody", schedule: "Nicholas" } }))
-      .status,
+    (
+      await postChat(store, "Isaiah", {
+        reaction: "laugh",
+        target: { kind: "swap", manager: "Nobody", schedule: "Nicholas" },
+      })
+    ).status,
   ).toBe(400);
 });
 
@@ -273,4 +292,79 @@ test("once the chat is a batch over its size, the oldest messages move to their 
   );
   expect((await getChatArchive(store, "2027")).body.messages).toEqual([]);
   expect((await getChatArchive(store, "nope")).status).toBe(404);
+});
+
+describe("polls", () => {
+  const poll = async () => {
+    const r = await postChat(store, "Isaiah", {
+      text: "Who wins it all?",
+      poll: { options: [" Bills ", "Ravens", "Lions"] },
+    });
+    expect(r.status).toBe(200);
+    return (r.body.messages as ChatMessage[]).at(-1)!;
+  };
+  const pollOf = async (id: string) =>
+    ((await getChat(store)).body.messages as ChatMessage[]).find((m) => m.id === id)!.poll!;
+  const errorOf = (r: { body: unknown }) => (r.body as { error?: string }).error;
+
+  it("only the commissioner starts one, with a question and 2 to 6 different choices, and it isn't a reaction", async () => {
+    expect(errorOf(await postChat(store, "Daniel", { text: "Q?", poll: { options: ["a", "b"] } }))).toBe(
+      "Only the commissioner can start a poll.",
+    );
+    const bad = (body: Record<string, unknown>) => postChat(store, "Isaiah", body).then(errorOf);
+    expect(await bad({ text: "", poll: { options: ["a", "b"] } })).toBe("Ask a question.");
+    expect(await bad({ text: "Q?", poll: { options: ["a", " "] } })).toBe("Add at least two choices.");
+    expect(await bad({ text: "Q?", poll: { options: ["a", "A"] } })).toBe("Each choice has to be different.");
+    expect(await bad({ text: "Q?", poll: { options: ["1", "2", "3", "4", "5", "6", "7"] } })).toBe(
+      "A poll can have at most 6 choices.",
+    );
+    expect(await bad({ text: "Q?", reaction: "laugh", poll: { options: ["a", "b"] } })).toMatch(/react/i);
+    const m = await poll();
+    expect([m.manager, m.text, m.poll]).toEqual([
+      "Isaiah",
+      "Who wins it all?",
+      { options: ["Bills", "Ravens", "Lions"], votes: {} },
+    ]);
+  });
+
+  it("goes to everyone but the commissioner, to vote", () => {
+    const m: ChatMessage = {
+      id: "p1",
+      at: 1,
+      manager: "Isaiah",
+      text: "Who wins it all?",
+      poll: { options: ["a", "b"], votes: {} },
+    };
+    const notes = chatNotes(m, null);
+    expect(notes).toHaveLength(11);
+    expect(notes.some((n) => n.to === "Isaiah")).toBe(false);
+    expect(notes[0]).toMatchObject({
+      title: "📊 Isaiah started a poll",
+      body: "Who wins it all?",
+      url: "/#chat/msg-p1",
+    });
+  });
+
+  it("anyone can vote, change it, or take it back, and open pages see it", async () => {
+    const { id } = await poll();
+    sent = [];
+    expect((await votePoll(store, "Chris", id, 1)).status).toBe(200);
+    expect((await votePoll(store, "Isaiah", id, 1)).status).toBe(200);
+    expect((await votePoll(store, "Chris", id, 2)).status).toBe(200);
+    expect((await pollOf(id)).votes).toEqual({ Chris: 2, Isaiah: 1 });
+    expect((await votePoll(store, "Chris", id, null)).status).toBe(200);
+    expect((await pollOf(id)).votes).toEqual({ Isaiah: 1 });
+    expect(sent.length).toBeGreaterThanOrEqual(3);
+    expect(errorOf(await votePoll(store, "Chris", id, 3))).toBe("Pick one of the choices.");
+    expect(errorOf(await votePoll(store, "Chris", "nope", 0))).toBe("That poll is gone.");
+  });
+
+  it("only the commissioner closes it; then nobody can vote, and it can't be edited", async () => {
+    const { id } = await poll();
+    expect(errorOf(await editChat(store, "Isaiah", id, "Changed?"))).toMatch(/can't be edited/);
+    expect(errorOf(await closePoll(store, "Chris", id, false))).toBe("Only the commissioner can close a poll.");
+    expect((await closePoll(store, "Isaiah", id, true)).status).toBe(200);
+    expect((await pollOf(id)).closedAt).toEqual(expect.any(Number));
+    expect(errorOf(await votePoll(store, "Chris", id, 0))).toBe("That poll is closed.");
+  });
 });

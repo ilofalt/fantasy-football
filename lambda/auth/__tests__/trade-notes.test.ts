@@ -2,8 +2,10 @@
  * @jest-environment node
  *
  * Who hears about a trade: an offer and a counteroffer go to the teams that have to answer, a trade accepted
- * to the ones who'd said yes before, a trade turned down or vetoed to the rest of its teams. Each opens its
- * trade. (Sent from Second Season; the beta's are switched off.)
+ * to the ones who'd said yes before (and to the commissioner, when it's his to review), a trade turned down,
+ * vetoed, withdrawn, expired, through after its review or fallen through to the rest of its teams, and a trade
+ * waiting on a team to make room to that team. Each opens its trade. (Sent from Second Season; the beta's are
+ * switched off.)
  */
 import type { BetaState, BetaTrade } from "../../../src/lib/beta/types";
 import { newsFor, notesFor } from "../notify";
@@ -107,17 +109,120 @@ it("a trade everyone's accepted tells the ones who'd said yes before, with who s
   expect(notesFor(live([trade(swap)]), live([trade({ ...swap, status: "review" })]), "/ss.html")[0].url).toBe(
     "/ss.html#trades/offer-t1",
   );
-  // Through review to completed: nobody hears it twice.
-  expect(notes(trade({ status: "review" }), trade({ status: "completed" }))).toEqual([]);
+  // Through after its review: everyone hears it went through, with its own sound and full screen.
+  expect(
+    notes(
+      trade({ status: "review", reviewUntil: 100 }),
+      trade({ status: "completed", reviewUntil: 100, resolvedAt: 100 }),
+    ),
+  ).toEqual([
+    [
+      "Isaiah",
+      "Your trade with Chris went through",
+      roasted("The veto window is over."),
+      "/ss.html#trades/offer-t1",
+      "tradeDone",
+    ],
+    [
+      "Chris",
+      "Your trade with Isaiah went through",
+      roasted("The veto window is over."),
+      "/ss.html#trades/offer-t1",
+      "tradeDone",
+    ],
+  ]);
+  // The commissioner approved it before the window was up.
+  expect(
+    notes(
+      trade({ status: "review", reviewUntil: 100 }),
+      trade({ status: "completed", reviewUntil: 100, resolvedAt: 50 }),
+    ).map((n) => n.slice(0, 2)),
+  ).toEqual([
+    ["Isaiah", "The commissioner approved your trade"],
+    ["Chris", "The commissioner approved your trade"],
+  ]);
 });
 
-it("a veto tells everyone in the trade, and withdrawing or nothing changing tells nobody", () => {
+it("the commissioner hears when a trade he's not in needs his review", () => {
+  const two = { from: "Chris", to: "Daniel" };
+  const notes = notesFor(
+    state([trade(two)]),
+    state([trade({ ...two, status: "review", reviewUntil: 100 })]),
+    "/ss.html",
+  );
+  expect(notes.map((n) => [n.to, n.title, n.sound])).toEqual([
+    ["Isaiah", "A trade needs your review: Chris and Daniel", "tradeReview"],
+    ["Chris", "Daniel accepted your trade", "tradeAccepted"],
+  ]);
+  // His own trade: just the usual note.
+  expect(
+    notesFor(state([trade({})]), state([trade({ status: "review", reviewUntil: 100 })]), "/ss.html").map((n) => n.to),
+  ).toEqual(["Isaiah"]);
+});
+
+it("a trade that falls through, expires or closes at the deadline tells everyone in it, with why", () => {
+  expect(
+    titles(
+      [trade({ status: "review" })],
+      [trade({ status: "failed", reason: "Bo Nix isn't on Chris's team anymore." })],
+    ),
+  ).toEqual([
+    [
+      "Isaiah",
+      "Your trade with Chris fell through",
+      roasted("Bo Nix isn't on Chris's team anymore."),
+      "/ss.html#trades/offer-t1",
+    ],
+    [
+      "Chris",
+      "Your trade with Isaiah fell through",
+      roasted("Bo Nix isn't on Chris's team anymore."),
+      "/ss.html#trades/offer-t1",
+    ],
+  ]);
+  expect(
+    titles([trade({})], [trade({ status: "cancelled", reason: "Expired after 7 days." })]).map((n) => n.slice(0, 2)),
+  ).toEqual([
+    ["Isaiah", "Your trade offer to Chris expired"],
+    ["Chris", "Isaiah's trade offer expired"],
+  ]);
+  expect(
+    titles([trade({})], [trade({ status: "cancelled", reason: "The trade deadline passed." })]).map((n) => n[1]),
+  ).toEqual([
+    "Your trade offer to Chris closed at the trade deadline",
+    "Isaiah's trade offer closed at the trade deadline",
+  ]);
+});
+
+it("a trade waiting on a team to make room tells that team how many to drop and by when", () => {
+  const room = { status: "review" as const, room: { until: Date.parse("2027-01-02T22:00:00Z"), managers: ["Chris"] } };
+  const teams = {
+    Isaiah: { manager: "Isaiah", roster: [], picks: [], faab: 0 },
+    Chris: {
+      manager: "Chris",
+      roster: Array.from({ length: 15 }, (_, i) => ({ id: `p${i}`, slot: "BN" })),
+      picks: [],
+      faab: 0,
+    },
+  };
+  const withTeams = (t: BetaTrade) => ({ ...state([t]), teams }) as unknown as BetaState;
+  const notes = notesFor(withTeams(trade({ status: "review" })), withTeams(trade(room)), "/ss.html");
+  expect(notes.map((n) => [n.to, n.title, n.sound])).toEqual([
+    ["Chris", "Make room for your trade with Isaiah", "tradeRoom"],
+  ]);
+  expect(notes[0].body).toMatch(/^Drop a player by Sat 3:00 PM or it falls through\. \S/);
+});
+
+it("a veto tells everyone in the trade, withdrawing tells the team it was sent to, and nothing changing tells nobody", () => {
   const review = trade({ status: "review" });
   expect(titles([review], [trade({ status: "vetoed" })]).map((n) => n.slice(0, 2))).toEqual([
     ["Isaiah", "The commissioner vetoed your trade"],
     ["Chris", "The commissioner vetoed your trade"],
   ]);
-  expect(titles([trade({})], [trade({ status: "cancelled" })])).toEqual([]);
+  // Withdrawn: the team it was sent to hears it.
+  expect(titles([trade({})], [trade({ status: "cancelled" })]).map((n) => n.slice(0, 2))).toEqual([
+    ["Chris", "Isaiah withdrew their trade offer"],
+  ]);
   expect(titles([review], [review])).toEqual([]);
 });
 

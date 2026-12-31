@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { gunzipSync } from "node:zlib";
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import type { ChatMessage } from "../../../src/lib/beta/chat";
 import type { BetaState, BoxEntry } from "../../../src/lib/beta/types";
@@ -133,13 +134,17 @@ const state = (boxes: BetaState["boxes"], week = 16): BetaState =>
     ...(boxes ? { boxes } : {}),
   }) as unknown as BetaState;
 
+/** The saved league state, without its box scores, as it's stored. */
+const stored = (db: FakeDynamo) =>
+  JSON.parse(gunzipSync(Buffer.from(db.items.get("BETA#STATE")!.stateGz as string, "base64")).toString()) as BetaState;
+
 describe("league state with box scores", () => {
   it("saves each week's box scores in an item of its own and reads them back together", async () => {
     const db = new FakeDynamo();
     const store = storeOn(db);
     const s = state({ "14": box(14, 1), "15": box(15, 2) });
     expect(await store.putBeta(s, 0)).toBe(true);
-    expect(JSON.parse(db.items.get("BETA#STATE")!.state as string).boxes).toBeUndefined();
+    expect(stored(db).boxes).toBeUndefined();
     expect([...db.items.keys()].sort()).toEqual(["BETA#BOXES#14", "BETA#BOXES#15", "BETA#STATE"]);
     // A cold Lambda (a new store) reads everything back.
     expect(await storeOn(db).getBeta()).toEqual({ state: s, version: 1 });
@@ -180,7 +185,34 @@ describe("league state with box scores", () => {
     expect(read).toEqual({ state: old, version: 7 });
     await store.putBeta(read.state, 7);
     expect(db.items.has("BETA#BOXES#15")).toBe(true);
-    expect(JSON.parse(db.items.get("BETA#STATE")!.state as string).boxes).toBeUndefined();
+    expect(stored(db).boxes).toBeUndefined();
+  });
+
+  it("saves the state gzipped, reads an older plain one, and warns as it nears DynamoDB's 400 KB", async () => {
+    const db = new FakeDynamo();
+    const plain = state(undefined);
+    db.items.set("BETA#STATE", { pk: "BETA#STATE", version: 3, state: JSON.stringify(plain) });
+    const store = storeOn(db);
+    expect(await store.getBeta()).toEqual({ state: plain, version: 3 });
+    // A big league: every trade offer with a long message.
+    const big = {
+      ...plain,
+      log: Array.from({ length: 3000 }, (_, i) => ({ at: i, kind: "trade", text: `Offer ${i} ${"x".repeat(40)}` })),
+    } as unknown as BetaState;
+    expect(await store.putBeta(big, 3)).toBe(true);
+    const item = db.items.get("BETA#STATE")!;
+    expect(item.state).toBeUndefined();
+    expect((item.stateGz as string).length).toBeLessThan(JSON.stringify(big).length / 5);
+    expect((await storeOn(db).getBeta())!.state).toEqual(big);
+    expect(stored(db)).toEqual(big);
+    // Past the warning size: the tick's alarm hears about it.
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    const random = (n: number) => Array.from({ length: n }, () => Math.random().toString(36).slice(2)).join("");
+    expect(await store.putBeta({ ...big, log: [{ at: 0, kind: "trade", text: random(40_000) }] } as BetaState, 4)).toBe(
+      true,
+    );
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/^tick failed: the BETA league's saved state is \d+ KB/));
+    error.mockRestore();
   });
 
   it("refuses a save over a newer version, with or without box scores", async () => {

@@ -150,7 +150,10 @@ const SECOND_TITLES: Partial<Record<TabId, readonly [string, string]>> = {
     "Waivers",
     "The highest FAAB bid wins, with a rolling priority list for ties. A dropped player gets at least 2 days; players whose teams have played clear Tuesday night (11:59 PM Mountain).",
   ],
-  trades: ["Trades", "Players and FAAB can be traded. A trade goes through as soon as it's accepted."],
+  trades: [
+    "Trades",
+    "Players and FAAB can be traded. Once a trade is accepted, the commissioner has 48 hours to veto it before it goes through.",
+  ],
   matchups: [
     "Matchups",
     "Each round's games, Wild Card through the Super Bowl, scored live. Win or your team goes to waivers.",

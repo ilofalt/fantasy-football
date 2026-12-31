@@ -36,6 +36,8 @@ async function offer(note = "") {
 beforeEach(async () => {
   store = createMemoryStore();
   await act(A, "init", { seed: seed as unknown as BetaSeed, draftYear: 2027 });
+  // Trades all season: these tests run on today's date, past this season's trade deadline.
+  await act("Isaiah", "settings", { tradeDeadline: "none" });
 });
 
 test("the offer's note starts the thread, and both teams can write in it", async () => {

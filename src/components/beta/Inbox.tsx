@@ -43,6 +43,11 @@ const ICONS = {
   announcement: CampaignOutlinedIcon,
 };
 const NO_OUTCOME = { Icon: null, color: "", label: "" };
+/**
+ * The release notes you've seen as one item (the newest, with how many others came out), not one each: the beta
+ * and Second Season only so far. True puts it on the league site's bell too.
+ */
+const GROUP_RELEASES_ON_LEAGUE_SITE = false;
 
 export function useInbox() {
   const { me, state, league, second, commissioner, chat } = useBeta();
@@ -73,7 +78,7 @@ export function useInbox() {
             state: league ? null : state,
             bets,
             changes: looks ? changes : null,
-            releases: { all, missed, prefix },
+            releases: { all, missed, prefix, group: !league || GROUP_RELEASES_ON_LEAGUE_SITE },
             chat: { messages: chat, read },
             now,
           })

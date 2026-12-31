@@ -54,6 +54,8 @@ beforeEach(async () => {
   startedNow = new Set();
   store = createMemoryStore();
   expect(ok(await act(A, "init", { seed: seed as unknown as BetaSeed, draftYear: 2027 }))).toBe(true);
+  // Trades all season: these tests run on today's date, past this season's trade deadline.
+  expect(ok(await act("Isaiah", "settings", { tradeDeadline: "none" }))).toBe(true);
   expect(ok(await act(A, "settings", { tradeReviewHours: 0 }))).toBe(true);
 });
 

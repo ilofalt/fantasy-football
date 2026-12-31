@@ -22,6 +22,7 @@ export type MomentSound =
   | "tradeAccepted"
   | "declined"
   | "veto"
+  | TradeMoment
   | "waiverWon"
   | "waiverLost"
   | "out"
@@ -38,6 +39,13 @@ export type MomentSound =
   | "high"
   | "low";
 
+/**
+ * What happens to a trade after it's accepted or offered, besides a yes, a no and a veto: it went through after its
+ * review, fell through, was withdrawn, expired, needs the commissioner's review, or is waiting on you to make room.
+ * Each reuses an existing sound and look for now (Isaiah, Dec 2026: "apply the same ones that already exist").
+ */
+export type TradeMoment = "tradeDone" | "tradeFailed" | "tradeWithdrawn" | "tradeExpired" | "tradeReview" | "tradeRoom";
+
 const SOUND_OF: Record<Blunder, BlunderSound> = { fumble: "fumble", int: "int", fg: "kick", xp: "kick" };
 /** A mistake's sound: one for both kinds of missed kick. */
 export const blunderSound = (what: Blunder) => SOUND_OF[what];
@@ -49,7 +57,21 @@ export const blunderSound = (what: Blunder) => SOUND_OF[what];
  * decided or the week's best and worst scores over the manager's starters (MatchupTakeover.tsx). The @-mention,
  * the title game and the Toilet Bowl have only their sound.
  */
-export const FX_SOUNDS = ["tradeAccepted", "trade", "declined", "veto", "waiverWon", "waiverLost", "out"] as const;
+export const FX_SOUNDS = [
+  "tradeAccepted",
+  "trade",
+  "declined",
+  "veto",
+  "tradeDone",
+  "tradeFailed",
+  "tradeWithdrawn",
+  "tradeExpired",
+  "tradeReview",
+  "tradeRoom",
+  "waiverWon",
+  "waiverLost",
+  "out",
+] as const;
 export type FxSound = (typeof FX_SOUNDS)[number];
 export const isFx = (sound: unknown): sound is FxSound => (FX_SOUNDS as readonly unknown[]).includes(sound);
 

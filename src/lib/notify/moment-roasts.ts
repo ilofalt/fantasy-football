@@ -15,6 +15,18 @@ export type Moment =
   | "declined"
   /** The commissioner vetoed his trade: about him. */
   | "veto"
+  /** His trade went through after its review: about him. */
+  | "tradeDone"
+  /** His trade fell through: about him. */
+  | "tradeFailed"
+  /** An offer to him was withdrawn: about the manager who withdrew it. */
+  | "tradeWithdrawn"
+  /** An offer ran out of time or hit the deadline: about the manager who never answered. */
+  | "tradeExpired"
+  /** A trade needs the commissioner's review: about the manager who offered it. */
+  | "tradeReview"
+  /** He has to drop someone for his trade to go through: about him. */
+  | "tradeRoom"
   | "waiverWon"
   | "waiverLost"
   /** One of his starters was ruled Out. */
@@ -184,6 +196,111 @@ const LINES: Record<Moment, Lines> = {
     Jonathan: ["Vetoed. That trade was indecent, Jon.", "Blocked. Too exposed, even for you."],
     lanny: ["Vetoed. That card's a fake, lanny.", "Blocked. The trade got graded a 1."],
     _: ["Vetoed.", "The commissioner said no."],
+  },
+  tradeDone: {
+    Matthew: ["It's official, Matthew. Longest you've committed to anything.", "Matthew finally closed one."],
+    Ethan: ["Post it on IG, Ethan, the lifts aren't getting likes.", "Celebrate with someone else's chips, Ethan."],
+    Andrew: ["Bet's settled, Andrew. For once the house paid you.", "Andrew's already eyeing the next table."],
+    Nicholas: ["Somebody actually took a Nick trade.", "Screenshot it, Nick, it won't happen again."],
+    Isaiah: ["Back to the code, Isaiah, the day's wide open.", "Unemployed, but productive."],
+    Raymond: ["Ray had already left, so we signed for him.", "Ray's running a victory lap. Unfortunately."],
+    Noah: ["The dynasty grows.", "Tell Zach, Noah, before he hears it at dinner."],
+    Zachary: ["Case closed, officer.", "Noah's going to want a cut, Zach."],
+    Daniel: ["Danny's celebrating with a peptide.", "No refunds, Danny, that's your line."],
+    Chris: ["Nothing left to complain about, Chris. You'll find something.", "The visionary GM strikes again."],
+    Jonathan: ["Now go bench something, Jon.", "Keep your clothes on for the celebration, Jon."],
+    lanny: ["Add it to the binder, lanny.", "lanny's celebrating with a vape hit."],
+    _: ["Done deal.", "It's official."],
+  },
+  tradeFailed: {
+    Matthew: ["Fell through. Another one that didn't work out, Matthew.", "It fell apart, Matt. You know the pattern."],
+    Ethan: ["Fell through, Ethan. Failed the lift at the top.", "No deal. Rack it and try again, Ethan."],
+    Andrew: ["Fell through. Andrew's bet didn't cash.", "Busted, Andrew. The house wins again."],
+    Nicholas: ["Fell through. Even the trades Nick gets don't work.", "It fell apart. The chatbot blames the user."],
+    Isaiah: [
+      "Fell through. Isaiah built the thing that stopped it.",
+      "It fell apart. File a bug, Isaiah, you've got time.",
+    ],
+    Raymond: ["Fell through. Ray left before it could finish.", "It fell apart. Fuck Ray, as the rules say."],
+    Noah: ["Fell through. The dynasty stalls.", "It fell apart, Noah. Blame Zach, everyone does."],
+    Zachary: ["Fell through, officer. Evidence went missing.", "It fell apart. Zach couldn't make it stick."],
+    Daniel: ["Fell through. Bad batch, Danny.", "It fell apart. The peptides didn't take."],
+    Chris: [
+      "Fell through. Go ahead, Chris, file the complaint.",
+      "It fell apart. Even visionaries have off days, allegedly.",
+    ],
+    Jonathan: ["Fell through, Jon. Pulled up lame, like flag football.", "It fell apart. Wardrobe malfunction, Jon?"],
+    lanny: ["Fell through. That card didn't pass grading, lanny.", "It fell apart. Back to the binder."],
+    _: ["It fell through.", "No deal after all."],
+  },
+  tradeWithdrawn: {
+    Matthew: ["Matthew backed out. Commitment issues, as usual.", "Matthew pulled it. He does that."],
+    Ethan: ["Ethan pulled it. Couldn't lock it out.", "Ethan withdrew. Ran out of borrowed chips."],
+    Andrew: ["Andrew pulled his chips off the table.", "Andrew withdrew. Must've found a better table."],
+    Nicholas: ["Nick withdrew it. He did you a favor, honestly.", "Nick pulled it. The chatbot had second thoughts."],
+    Isaiah: [
+      "Isaiah pulled it. He'll rewrite it six times today.",
+      "The commissioner withdrew. Busy shipping a release.",
+    ],
+    Raymond: ["Ray withdrew. He leaves everything early.", "Ray pulled it and went for a run."],
+    Noah: ["Noah pulled it. Dynasty plans changed.", "Noah withdrew. Zach talked him out of it."],
+    Zachary: ["Zach pulled it. Insufficient evidence.", "Officer Zachary dropped the charges."],
+    Daniel: ["Danny pulled the product off the shelf.", "Danny withdrew. Recall notice."],
+    Chris: ["Chris withdrew. He'll complain you didn't answer fast enough.", "The visionary GM reconsidered."],
+    Jonathan: ["Jon pulled it. Covered up just in time.", "Jon withdrew. Back to deadlifts."],
+    lanny: ["lanny pulled the card back.", "lanny withdrew between vape hits."],
+    _: ["Offer's off the table.", "Never mind, apparently."],
+  },
+  tradeExpired: {
+    Matthew: ["Matthew never answered. Ghosting is his thing.", "Matthew left it on read."],
+    Ethan: ["Ethan never answered. Too busy posting his squat.", "Ethan left it on read, mid-set."],
+    Andrew: ["Andrew never answered. He was at the casino.", "Andrew let it sit. Probably on a heater."],
+    Nicholas: ["Nick never answered. The chatbot was down.", "Nick let it sit. Nobody's surprised."],
+    Isaiah: [
+      "Isaiah never answered. Too busy building the app.",
+      "The commissioner let it sit. Unemployed, yet somehow busy.",
+    ],
+    Raymond: ["Ray never answered. He'd gone home early.", "Ray let it sit. Out on a run, probably."],
+    Noah: ["Noah never answered. Dynasty guys think long term.", "Noah let it sit, waiting on Zach's opinion."],
+    Zachary: ["Zach never answered. On patrol.", "Officer Zachary let it sit. Paperwork backlog."],
+    Daniel: ["Danny never answered. Out of stock.", "Danny let it sit. Busy with customers."],
+    Chris: ["Chris never answered. Allegedly he was at work.", "Chris let it sit. He'll complain it expired."],
+    Jonathan: ["Jon never answered. Probably at flag football again.", "Jon let it sit. Deadlifting, as usual."],
+    lanny: ["lanny never answered. Sorting the binder.", "lanny let it sit between vape hits."],
+    _: ["Nobody answered.", "Time ran out."],
+  },
+  tradeReview: {
+    Matthew: ["Matthew's deal. Check it's not all thick on one side.", "Matthew made a deal. Look it over."],
+    Ethan: ["Ethan's deal. Spot it before it gets dropped.", "Check Ethan's numbers. He inflates his lifts."],
+    Andrew: ["Andrew's bet. Make sure the house isn't getting robbed.", "Andrew's deal. Check for loaded dice."],
+    Nicholas: ["Somebody said yes to a Nick trade. Check for collusion.", "Nick's deal got a yes. Investigate."],
+    Isaiah: [
+      "Your own trade, commissioner. Try to look impartial.",
+      "It's yours. Approving your own deal looks great.",
+    ],
+    Raymond: ["Ray's deal. Review it before he leaves early.", "Ray's trade. Paper tiger, check the paper."],
+    Noah: ["Noah's deal. Check Zach's not on the other side.", "Noah's trade. Brothers' deals get a closer look."],
+    Zachary: ["Officer Zachary's deal. Who polices the police?", "Zach's trade. Check Noah isn't in on it."],
+    Daniel: ["Danny's deal. Read the ingredients.", "Danny's trade. Check it's FDA approved."],
+    Chris: ["Chris's deal. Approve it or hear about it.", "The visionary GM made a move. Review accordingly."],
+    Jonathan: ["Jon's deal. Make sure it's decent.", "Jon's trade. Check it's fully covered."],
+    lanny: ["lanny's deal. Check the card's not a fake.", "lanny's trade. Grade it before it goes through."],
+    _: ["Check it over.", "Your call, commissioner."],
+  },
+  tradeRoom: {
+    Matthew: ["Your roster's too thick, Matthew. Cut someone.", "Make room, Matt. Someone's got to go."],
+    Ethan: ["Too much on the bar, Ethan. Strip a plate.", "Make room, Ethan. Cut weight."],
+    Andrew: ["Cash out a chip, Andrew.", "Make room, Andrew. Fold a hand."],
+    Nicholas: ["Make room, Nick. Ask the chatbot who to cut.", "Cut someone, Nick. Not the one the chatbot picks."],
+    Isaiah: ["Make room, Isaiah. You've got all day to decide.", "Cut someone, commissioner. You wrote the rule."],
+    Raymond: ["Make room, Ray, before you leave early.", "Cut someone, Ray. Run it off."],
+    Noah: ["Make room, Noah. Dynasties trim the fat.", "Cut someone, Noah. Ask Zach for help."],
+    Zachary: ["Make room, officer. Somebody's getting booked.", "Cut someone, Zach. Read him his rights."],
+    Daniel: ["Make room, Danny. Clear the shelf.", "Cut someone, Danny. Discontinue a product."],
+    Chris: ["Make room, Chris. Complain about it after.", "Cut someone, visionary. Allegedly you can."],
+    Jonathan: ["Make room, Jon. Lose a layer.", "Cut someone, Jon. Like your bench, nobody'll notice."],
+    lanny: ["Make room, lanny. Trade in a card.", "Cut someone, lanny. The binder's full."],
+    _: ["Make room.", "Someone's got to go."],
   },
   waiverWon: {
     Matthew: [

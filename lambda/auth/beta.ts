@@ -14,6 +14,7 @@ import {
   newState,
   proposeTrade,
   respondTrade,
+  makeRoom,
   tradeMessage,
   resetRosters,
   reviewTrade,
@@ -377,6 +378,10 @@ function attempted(s: BetaState, manager: string, { action, body }: Asked): stri
       return "send a trade offer";
     case "trade-respond":
       return `${str(body.action)} ${trade ? `${trade.from}'s` : "a"} trade offer`;
+    case "trade-room": {
+      const drops = Array.isArray(body.drops) ? body.drops.map((d) => nameOf(str(d))) : [];
+      return `make room for ${trade ? `the ${trade.from} trade` : "a trade"}${drops.length ? ` by dropping ${drops.join(", ")}` : ""}`;
+    }
     case "trade-message":
       return null;
     default:
@@ -495,6 +500,8 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
         ),
       );
     }
+    case "trade-room":
+      return apply((s, t, started) => makeRoom(s, manager, str(body.tradeId), body.drops, t, started));
     case "trade-message":
       // A note in a trade's private thread, seen only by the teams in it.
       return apply((s, t) => tradeMessage(s, manager, str(body.tradeId), body.text, t));
@@ -551,6 +558,15 @@ export async function betaAction(store: AuthStore, manager: string, action: stri
           (body.tradeReviewHours as number) <= 168
         )
           next.settings.tradeReviewHours = body.tradeReviewHours as number;
+        // The trade deadline: a day, "none", or null for the usual one (Yahoo's). Second Season has none.
+        const deadline = body.tradeDeadline;
+        if (
+          !s.ss &&
+          (deadline === null ||
+            deadline === "none" ||
+            (typeof deadline === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deadline)))
+        )
+          next.settings.tradeDeadline = deadline;
         // Second Season's rounds follow its bracket.
         if (!s.ss && Number.isInteger(body.week) && (body.week as number) >= 1 && (body.week as number) <= 30)
           next.week = body.week as number;

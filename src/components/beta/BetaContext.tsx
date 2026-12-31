@@ -22,6 +22,8 @@ import {
   editChatText,
   reactToChat,
   sendChat,
+  voteOnPoll,
+  closeChatPoll,
   loadInjuries,
   loadNflSchedule,
   loadPhotos,
@@ -127,8 +129,17 @@ interface BetaContextValue {
   chatArchived: Record<string, number>;
   /** One season's archived messages, oldest first (null if they couldn't load). */
   loadChatArchive: (season: number) => Promise<ChatMessage[] | null>;
-  /** Posts a message or a reaction. Returns an error to show, or null when it posted. */
-  postChat: (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => Promise<string | null>;
+  /** Posts a message, a reaction or a poll (its question is the text). Returns an error to show, or null when it posted. */
+  postChat: (body: {
+    text?: string;
+    reaction?: string;
+    target?: ChatTargetInput;
+    poll?: { options: string[] };
+  }) => Promise<string | null>;
+  /** Your vote on a poll (a choice's place in its list), or null to take it back. Returns an error, or null. */
+  votePoll: (id: string, choice: number | null) => Promise<string | null>;
+  /** Closes a poll you started (any poll, for the commissioner). */
+  closePoll: (id: string) => Promise<string | null>;
   deleteChat: (id: string) => Promise<string | null>;
   /** Changes the text of your own message. Returns an error to show, or null. */
   editChat: (id: string, text: string) => Promise<string | null>;
@@ -367,10 +378,10 @@ export default function BetaProvider({
   // A plain message shows in the chat the moment you send it, marked as sending, under the id the server
   // will keep, so the real one takes its place. If it fails, it comes back out and the error says why.
   const postChat = useCallback(
-    async (body: { text?: string; reaction?: string; target?: ChatTargetInput }) => {
+    async (body: { text?: string; reaction?: string; target?: ChatTargetInput; poll?: { options: string[] } }) => {
       const id = newChatId();
       const text = body.text?.trim() ?? "";
-      const plain = !!me && !!text && !body.target && !body.reaction;
+      const plain = !!me && !!text && !body.target && !body.reaction && !body.poll;
       if (plain) setPending((p) => [...p, { id, at: Date.now(), manager: me, text, pending: true }]);
       const res = await sendChat({ ...body, id }, api);
       if (plain) setPending((p) => p.filter((m) => m.id !== id));
@@ -412,6 +423,38 @@ export default function BetaProvider({
       return null;
     },
     [api, me, applyChat],
+  );
+  // A vote shows right away; the server's answer, or the chat again if it fails, settles it.
+  const votePoll = useCallback(
+    async (id: string, choice: number | null) => {
+      if (me)
+        setChat((old) =>
+          old.map((m) => {
+            if (m.id !== id || !m.poll) return m;
+            const votes = { ...m.poll.votes };
+            if (choice === null) delete votes[me];
+            else votes[me] = choice;
+            return { ...m, poll: { ...m.poll, votes } };
+          }),
+        );
+      const res = await voteOnPoll(id, choice, api);
+      if (res.error !== undefined) {
+        loadChat(api).then((again) => again.messages && applyChat(again));
+        return res.error;
+      }
+      applyChat(res);
+      return null;
+    },
+    [api, me, applyChat],
+  );
+  const closePoll = useCallback(
+    async (id: string) => {
+      const res = await closeChatPoll(id, api);
+      if (res.error !== undefined) return res.error;
+      applyChat(res);
+      return null;
+    },
+    [api, applyChat],
   );
   const loadArchive = useCallback((season: number) => loadChatArchive(season, api), [api]);
   // The chat as shown: the server's, then your messages still on their way.
@@ -654,6 +697,8 @@ export default function BetaProvider({
     deleteChat,
     editChat,
     reactChat,
+    votePoll,
+    closePoll,
     unreadChat,
     markChatRead,
   };

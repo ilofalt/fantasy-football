@@ -43,6 +43,8 @@ beforeEach(async () => {
   await store.addSocket({ id: "daniel", manager: "Daniel", at: Date.now() });
   await store.addSocket({ id: "guest", manager: "", at: Date.now() });
   await betaAction(store, "Isaiah", "init", { seed: seed as unknown as BetaSeed, draftYear: 2027 });
+  // Trades all season: these tests run on today's date, past this season's trade deadline.
+  await betaAction(store, "Isaiah", "settings", { tradeDeadline: "none" });
   pushed = [];
 });
 afterAll(() => setSender(null));

@@ -26,6 +26,15 @@ export const STATUS: Record<BetaTrade["status"], string> = {
   failed: "Fell through",
 };
 
+/** A trade's status chip: what happened to it, telling a counter, an expired offer and the deadline apart. */
+export function statusLabel(t: BetaTrade): string {
+  if (t.status === "rejected" && t.reason?.startsWith("Countered")) return "Countered";
+  if (t.status === "cancelled" && t.reason)
+    return /expired/i.test(t.reason) ? "Expired" : /deadline/i.test(t.reason) ? "Closed at the deadline" : "Cancelled";
+  if (t.status === "review" && t.room) return "Waiting on room";
+  return STATUS[t.status];
+}
+
 /** A list of what's in one side of a trade, each player clickable. `from` is "from Ray" or "to Ray". */
 function AssetList({ t, a, from }: { t: Pick<BetaTrade, "names">; a: TradeAssets; from?: string }) {
   const items: ReactNode[] = [

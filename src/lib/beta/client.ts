@@ -261,9 +261,15 @@ export const loadChat = (api: Api = "beta") => chatRequest(api, "chat");
  * characters) names the message, so sending it again doesn't post it twice.
  */
 export const sendChat = (
-  body: { id?: string; text?: string; reaction?: string; target?: ChatTargetInput },
+  body: { id?: string; text?: string; reaction?: string; target?: ChatTargetInput; poll?: { options: string[] } },
   api: Api = "beta",
 ) => chatRequest(api, "chat", { method: "POST", body: JSON.stringify(body) });
+/** Your vote on a poll (a choice's place in its list), or null to take it back. */
+export const voteOnPoll = (id: string, choice: number | null, api: Api = "beta") =>
+  chatRequest(api, "chat/vote", { method: "POST", body: JSON.stringify({ id, choice }) });
+/** Closes a poll you started (or any, for the commissioner). */
+export const closeChatPoll = (id: string, api: Api = "beta") =>
+  chatRequest(api, "chat/close-poll", { method: "POST", body: JSON.stringify({ id }) });
 export const reactToChat = (id: string, reaction: string, api: Api = "beta") =>
   chatRequest(api, "chat/react", { method: "POST", body: JSON.stringify({ id, reaction }) });
 /** One season's archived messages, oldest first: what moved out of the chat once it filled up. */

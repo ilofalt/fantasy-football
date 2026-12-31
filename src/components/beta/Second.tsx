@@ -474,7 +474,7 @@ export const SECOND_RULES: [string, string][] = [
   ],
   [
     "Trades",
-    "Players and FAAB, no draft picks. A trade goes through as soon as it's accepted. The commissioner can undo one.",
+    "Players and FAAB, no draft picks, and no trade deadline. Once every team accepts, the commissioner has 48 hours to veto it, then it goes through. If a team in it runs out of room before then, it has a day to drop someone.",
   ],
 ];
 

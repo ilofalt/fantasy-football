@@ -30,6 +30,8 @@ import { SOCKETS, socketStore } from "./sockets";
 /** The season the action log began, and how many of a manager's entries a season keeps in the app (S3 has them all). */
 const ACTIONS_SINCE = 2026;
 const MAX_ACTIONS = 3000;
+/** A league's gzipped state past this many bytes logs a warning: DynamoDB refuses an item over 400 KB. */
+export const STATE_WARN_BYTES = 300_000;
 
 const newKey = (log: ActionLog) => `ACTIONS#${log}#NEW`;
 const actionPage = (log: ActionLog, manager: string, season: number) => `ACTIONS#${log}#${season}#${manager}`;
@@ -551,6 +553,8 @@ export function createDynamoStore(
   // 400 KB item limit. Each finished week's box scores get an item of their own; the state item lists
   // their fingerprints, so a read loads only weeks this Lambda doesn't already have, and a save writes
   // only weeks that changed. The state and any changed weeks are saved together in one transaction.
+  // The rest of the state is gzipped (`stateGz`, base64), about a tenth of its size; one saved before that
+  // is plain JSON in `state`, read the same way until it's next saved.
 
   async function getLeague(prefix: string): Promise<{ state: BetaState; version: number } | null> {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -558,7 +562,11 @@ export function createDynamoStore(
         new GetCommand({ TableName: table, Key: { pk: `${prefix}#STATE` }, ConsistentRead: true }),
       );
       if (!Item) return null;
-      const state = JSON.parse(Item.state as string) as BetaState;
+      const state = JSON.parse(
+        typeof Item.stateGz === "string"
+          ? gunzipSync(Buffer.from(Item.stateGz, "base64")).toString()
+          : (Item.state as string),
+      ) as BetaState;
       const version = Item.version as number;
       const revs = Item.boxRevs as Record<string, string> | undefined;
       // Saved before box scores had items of their own: they're still inside the state.
@@ -665,9 +673,15 @@ export function createDynamoStore(
     }
     const changed = Object.keys(revs).filter((week) => known?.[week] !== revs[week]);
     const removed = known ? Object.keys(known).filter((week) => !(week in revs)) : [];
+    const stateGz = gzipSync(JSON.stringify(rest)).toString("base64");
+    // Getting near the item limit: logged so the tick's alarm (infra/alerts.tf) emails before saves start failing.
+    if (stateGz.length > STATE_WARN_BYTES)
+      console.error(
+        `tick failed: the ${prefix} league's saved state is ${Math.round(stateGz.length / 1024)} KB of DynamoDB's 400 KB`,
+      );
     const put = {
       TableName: table,
-      Item: { pk: `${prefix}#STATE`, version: expectedVersion + 1, state: JSON.stringify(rest), boxRevs: revs },
+      Item: { pk: `${prefix}#STATE`, version: expectedVersion + 1, stateGz, boxRevs: revs },
       ConditionExpression: expectedVersion === 0 ? "attribute_not_exists(pk)" : "version = :v",
       ...(expectedVersion === 0 ? {} : { ExpressionAttributeValues: { ":v": expectedVersion } }),
     };

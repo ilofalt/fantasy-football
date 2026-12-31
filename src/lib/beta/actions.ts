@@ -113,7 +113,9 @@ function settingsText(a: BetaState, b: BetaState): string[] {
       ? [`Lineups were ${b.settings.lineupsLocked ? "locked" : "unlocked"}.`]
       : []),
     ...(a.settings.tradeDeadline !== b.settings.tradeDeadline
-      ? [`The trade deadline is now ${b.settings.tradeDeadline ?? "off"}.`]
+      ? [
+          `The trade deadline is now ${b.settings.tradeDeadline === "none" ? "off" : (b.settings.tradeDeadline ?? "the Saturday after Thanksgiving")}.`,
+        ]
       : []),
     ...(a.week !== b.week ? [`The league went from Week ${a.week} to Week ${b.week}.`] : []),
   ];
@@ -426,6 +428,17 @@ function tradeActions(
         a === m ? `Accepted ${t.from}'s trade offer` : `${a} accepted ${whose(m)} trade offer`,
         deal(t, m),
       );
+    // After its review: waiting on a team to make room, and that team picking who to drop.
+    if (t.room && !was?.room)
+      add(
+        m,
+        "trades",
+        `The trade is waiting on ${and(t.room.managers)} to make room until ${stamp(t.room.until)}`,
+        deal(t, m),
+      );
+    const dropping = was?.status === "review" ? dropsOf(t, m).filter((id) => !dropsOf(was, m).includes(id)) : [];
+    if (dropping.length)
+      add(m, "trades", `Picked ${list(dropping.map((id) => t.names[id] ?? id))} to drop for the trade`, deal(t, m));
     if (!was || was.status === t.status) continue;
     const ended: Partial<Record<BetaTrade["status"], string>> = {
       review: `The trade is with the commissioner${t.reviewUntil ? ` until ${stamp(t.reviewUntil)}` : ""}`,

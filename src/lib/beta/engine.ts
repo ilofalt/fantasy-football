@@ -28,6 +28,8 @@ import {
   POSITIONS,
   REGULAR_SEASON_WEEKS,
   TRADE_EXPIRY_MS,
+  TRADE_KEEP_MS,
+  TRADE_ROOM_MS,
 } from "./types";
 import {
   addsClosed,
@@ -42,6 +44,8 @@ import {
   rulesOf,
   weekName,
   reviewHours,
+  tradeDeadline,
+  deadlineText,
 } from "./rules";
 
 // The league's rules as pure functions over BetaState. The Lambda runs these
@@ -943,9 +947,19 @@ const and = (names: string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 const tradeName = (t: BetaTrade) => `${partiesOf(t).join("–")} trade`;
 
+/** Each player's name, by id, from whoever has him now. */
+function namesOf(s: BetaState, ids: string[]): Record<string, string> {
+  const want = new Set(ids);
+  const out: Record<string, string> = {};
+  for (const team of Object.values(s.teams)) for (const r of team.roster) if (want.has(r.id)) out[r.id] = r.name;
+  return out;
+}
+
 export function proposeTrade(state: BetaState, manager: string, input: ProposeInput, now: number, id: string): Result {
   const s = clone(state);
   if (!s.teams[manager]) return fail("Pick another manager to trade with.");
+  const deadline = tradeDeadline(s);
+  if (deadline !== null && now > deadline) return fail(deadlineText(deadline));
   const original = input.counterOf ? s.trades.find((x) => x.id === input.counterOf) : undefined;
   if (
     input.counterOf &&
@@ -988,8 +1002,8 @@ export function proposeTrade(state: BetaState, manager: string, input: ProposeIn
   const outgoing = legs.flatMap((l) => l.players);
   if (fromDrops.some((d) => !s.teams[manager].roster.some((r) => r.id === d) || outgoing.includes(d)))
     return fail("You can only drop players who are on your own team.");
-  const names: Record<string, string> = {};
-  for (const m of parties) for (const r of s.teams[m].roster) names[r.id] = r.name;
+  // Names for what the trade moves and drops only, so it still reads after they've moved.
+  const names = namesOf(s, [...outgoing, ...fromDrops]);
   const t: BetaTrade = {
     id,
     from: manager,
@@ -1193,6 +1207,8 @@ export function respondTrade(
     return { ok: true, state: s };
   }
   if ((t.accepted ?? []).includes(manager)) return fail("You've already accepted this trade.");
+  const deadline = tradeDeadline(s);
+  if (deadline !== null && now > deadline) return fail(deadlineText(deadline));
   const drops = Array.isArray(opts.drops) ? opts.drops.filter((x) => typeof x === "string") : [];
   if (drops.some((d) => !s.teams[manager].roster.some((r) => r.id === d) || sentBy(t, manager).players.includes(d)))
     return fail("You can only drop players who are on your own team.");
@@ -1200,8 +1216,8 @@ export function respondTrade(
   if (problem) return fail(problem);
   const room = roomProblem(s, t, manager, drops);
   if (room) return fail(room);
-  t.drops = { ...Object.fromEntries(parties.map((m) => [m, dropsOf(t, m)])), [manager]: drops };
-  if (manager === t.to) t.toDrops = drops;
+  setDrops(t, manager, drops);
+  Object.assign(t.names, namesOf(s, drops));
   t.accepted = [...(t.accepted ?? []), manager];
   const still = others.filter((m) => !t.accepted!.includes(m));
   if (still.length) {
@@ -1220,8 +1236,79 @@ export function respondTrade(
   } else {
     const locked = lockedInTrade(s, t, started);
     if (locked) return fail(`${lockedMsg(locked)} Accept the trade once his game week is over.`);
-    finishTrade(s, t, now);
+    // No review: it goes through now, or waits for a team that's since run out of room.
+    t.status = "review";
+    t.reviewUntil = now;
+    goThrough(s, t, now);
   }
+  return { ok: true, state: s };
+}
+
+/** Sets the players a team drops for a trade (and the older two-team fields, which some pages still read). */
+function setDrops(t: BetaTrade, manager: string, drops: string[]) {
+  t.drops = { ...Object.fromEntries(partiesOf(t).map((m) => [m, dropsOf(t, m)])), [manager]: drops };
+  if (manager === t.from) t.fromDrops = drops;
+  if (manager === t.to) t.toDrops = drops;
+}
+
+/** The teams that don't have room for everyone the trade brings in, with the drops they've picked. */
+export const shortOf = (s: BetaState, t: BetaTrade): string[] =>
+  partiesOf(t).filter((m) => s.teams[m] && overAfter(s, t, m, dropsOf(t, m)) > 0);
+
+/** A trade that can't go through. */
+function fallThrough(s: BetaState, t: BetaTrade, reason: string, now: number) {
+  t.status = "failed";
+  t.reason = reason;
+  t.resolvedAt = now;
+  log(s, "trade", `The ${tradeName(t)} fell through: ${reason}`, now);
+}
+
+/**
+ * A trade whose review is over goes through, unless a team has run out of room since it said yes (it added a
+ * player): then it waits TRADE_ROOM_MS for that team to drop someone, and falls through if it doesn't.
+ */
+function goThrough(s: BetaState, t: BetaTrade, now: number) {
+  const short = shortOf(s, t);
+  if (!short.length) {
+    delete t.room;
+    finishTrade(s, t, now);
+    return;
+  }
+  if (!t.room) {
+    t.room = { until: now + TRADE_ROOM_MS, managers: short };
+    log(s, "trade", `The ${tradeName(t)} is waiting on ${and(short)} to make room.`, now);
+  } else if (now >= t.room.until) {
+    fallThrough(s, t, `${and(short)} didn't make room in time.`, now);
+  } else t.room.managers = short;
+}
+
+/** A team drops players so a trade that's waiting on it has room; it goes through once every team has. */
+export function makeRoom(
+  state: BetaState,
+  manager: string,
+  id: string,
+  drops: unknown,
+  now: number,
+  started: ReadonlySet<string> = NO_GAMES,
+): Result {
+  const s = clone(state);
+  const t = s.trades.find((x) => x.id === id);
+  if (!t || t.status !== "review" || !t.room) return fail("That trade isn't waiting on anyone to make room.");
+  if (!partiesOf(t).includes(manager)) return fail("Only the teams in a trade can make room for it.");
+  const team = s.teams[manager];
+  const picked = Array.isArray(drops) ? drops.filter((x): x is string => typeof x === "string") : [];
+  if (!picked.length) return fail("Pick who to drop.");
+  if (picked.some((d) => !team.roster.some((r) => r.id === d) || sentBy(t, manager).players.includes(d)))
+    return fail("You can only drop players who are on your own team.");
+  const locked = team.roster.find((r) => picked.includes(r.id) && started.has(r.team));
+  if (locked) return fail(lockedMsg(locked));
+  const all = [...new Set([...dropsOf(t, manager), ...picked])];
+  const room = roomProblem(s, t, manager, all);
+  if (room) return fail(room);
+  setDrops(t, manager, all);
+  Object.assign(t.names, namesOf(s, picked));
+  log(s, "trade", `${manager} made room for the ${tradeName(t)}.`, now);
+  if (!lockedInTrade(s, t, started)) goThrough(s, t, now);
   return { ok: true, state: s };
 }
 
@@ -1243,30 +1330,105 @@ export function reviewTrade(
   } else {
     const locked = lockedInTrade(s, t, started);
     if (locked) return fail(`${lockedMsg(locked)} The trade goes through on its own once his game week is over.`);
-    finishTrade(s, t, now);
+    goThrough(s, t, now);
   }
   return { ok: true, state: s };
 }
 
-/** Runs trades whose review window ended and expires stale offers. */
-export function processTrades(state: BetaState, now: number, started: ReadonlySet<string> = NO_GAMES): BetaState {
-  const need = state.trades.some(
-    (t) =>
-      (t.status === "review" && (t.reviewUntil ?? 0) <= now) ||
-      (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS),
+/** A player or pick in an open trade that its team doesn't have anymore, so it can never go through. */
+function goneFrom(s: BetaState, t: BetaTrade): string | null {
+  for (const l of legsOf(t)) {
+    const team = s.teams[l.from];
+    if (!team) continue;
+    const id = l.players.find((p) => !team.roster.some((r) => r.id === p));
+    if (id) return `${t.names[id] ?? id.split("|")[0]} isn't on ${l.from}'s team anymore.`;
+    const pick = l.picks.find((p) => !team.picks.includes(p));
+    if (pick) return `${l.from} doesn't own ${pick} anymore.`;
+  }
+  return null;
+}
+
+/** Drops picked for an open trade that its team doesn't have anymore (or that are now in the trade). */
+const goneDrops = (s: BetaState, t: BetaTrade) => {
+  const outgoing = new Set(legsOf(t).flatMap((l) => l.players));
+  return partiesOf(t).some((m) =>
+    dropsOf(t, m).some((id) => outgoing.has(id) || !s.teams[m]?.roster.some((r) => r.id === id)),
   );
-  if (!need) return state;
+};
+
+/** Names a trade keeps that it doesn't need: older trades kept every roster's. */
+const extraNames = (t: BetaTrade) => {
+  const need = new Set([...legsOf(t).flatMap((l) => l.players), ...partiesOf(t).flatMap((m) => dropsOf(t, m))]);
+  return Object.keys(t.names).some((id) => !need.has(id));
+};
+
+const isOpen = (t: BetaTrade) => t.status === "proposed" || t.status === "review";
+const reviewOver = (t: BetaTrade, now: number) => t.status === "review" && (!!t.room || (t.reviewUntil ?? 0) <= now);
+const sameTeams = (a: string[], b: string[]) => a.length === b.length && a.every((m) => b.includes(m));
+/**
+ * A trade whose review is over and has something to do: go through, start or stop waiting for room, or fall
+ * through. One waiting on a game, or on the same teams to make room, has nothing to save.
+ */
+const reviewDue = (s: BetaState, t: BetaTrade, now: number, started: ReadonlySet<string>) =>
+  reviewOver(t, now) &&
+  !lockedInTrade(s, t, started) &&
+  (!t.room || now >= t.room.until || !sameTeams(shortOf(s, t), t.room.managers));
+/** An offer that didn't go through, listed long enough. */
+const stale = (t: BetaTrade, now: number) =>
+  !isOpen(t) && t.status !== "completed" && now - (t.resolvedAt ?? t.createdAt) > TRADE_KEEP_MS;
+
+/**
+ * Trades as time passes: reviews that are over go through (or wait for a team to make room), offers that can't go
+ * through anymore because a player or pick in them has moved fall through, offers still open at the trade deadline
+ * or after 7 days close, and offers that didn't go through leave the list after a while.
+ */
+export function processTrades(state: BetaState, now: number, started: ReadonlySet<string> = NO_GAMES): BetaState {
+  const deadline = tradeDeadline(state);
+  const late = deadline !== null && now > deadline;
+  const due = (t: BetaTrade) =>
+    extraNames(t) ||
+    stale(t, now) ||
+    (isOpen(t) &&
+      (reviewDue(state, t, now, started) ||
+        goneDrops(state, t) ||
+        goneFrom(state, t) !== null ||
+        (t.status === "proposed" && (late || now - t.createdAt > TRADE_EXPIRY_MS))));
+  if (!state.trades.some(due)) return state;
   const s = clone(state);
+  // Reviews that are over, the longest-waiting first. A trade that would move a locked player waits until his
+  // game week is over.
+  for (const t of [...s.trades].reverse()) {
+    if (!reviewDue(s, t, now, started)) continue;
+    const gone = goneFrom(s, t);
+    if (gone) fallThrough(s, t, gone, now);
+    else goThrough(s, t, now);
+  }
   for (const t of s.trades) {
-    // A trade that would move a locked player waits until his game week is over.
-    if (t.status === "review" && (t.reviewUntil ?? 0) <= now) {
-      if (!lockedInTrade(s, t, started)) finishTrade(s, t, now);
-    } else if (t.status === "proposed" && now - t.createdAt > TRADE_EXPIRY_MS) {
-      t.status = "cancelled";
-      t.resolvedAt = now;
-      t.reason = "Expired after 7 days.";
+    if (isOpen(t)) {
+      // A drop that's gone is let go of; if the team's then short, it can make room when the review's over.
+      if (goneDrops(s, t)) {
+        const outgoing = new Set(legsOf(t).flatMap((l) => l.players));
+        for (const m of partiesOf(t))
+          setDrops(
+            t,
+            m,
+            dropsOf(t, m).filter((id) => !outgoing.has(id) && s.teams[m]?.roster.some((r) => r.id === id)),
+          );
+      }
+      const gone = goneFrom(s, t);
+      if (gone) fallThrough(s, t, gone, now);
+      else if (t.status === "proposed" && (late || now - t.createdAt > TRADE_EXPIRY_MS)) {
+        t.status = "cancelled";
+        t.resolvedAt = now;
+        t.reason = late ? "The trade deadline passed." : "Expired after 7 days.";
+      }
+    }
+    if (extraNames(t)) {
+      const need = new Set([...legsOf(t).flatMap((l) => l.players), ...partiesOf(t).flatMap((m) => dropsOf(t, m))]);
+      t.names = Object.fromEntries(Object.entries(t.names).filter(([id]) => need.has(id)));
     }
   }
+  s.trades = s.trades.filter((t) => !stale(t, now));
   return s;
 }
 
@@ -2103,7 +2265,12 @@ export function resetRosters(state: BetaState, seed: BetaSeed, now: number): Res
   s.block = {};
   // Moves from before the reset can't be undone onto the new rosters.
   for (const l of s.log) delete l.undo;
-  for (const t of s.trades) if (t.status === "proposed" || t.status === "review") t.status = "cancelled";
+  for (const t of s.trades)
+    if (t.status === "proposed" || t.status === "review") {
+      t.status = "cancelled";
+      t.reason = "The commissioner reset the rosters.";
+      t.resolvedAt = now;
+    }
   log(
     s,
     "commish",

@@ -1,4 +1,5 @@
-import { partiesOf, threadOf, waitingOn } from "./beta/engine";
+import { COMMISSIONER } from "@/content/managers";
+import { dropsOf, overAfter, partiesOf, threadOf, waitingOn } from "./beta/engine";
 import type { BetaState, BetaTrade, ClaimResult, Notice, WaiverRun } from "./beta/types";
 import type { Release } from "@/content/releaseNotes";
 import type { ActionEntry } from "./beta/actions";
@@ -44,10 +45,42 @@ const others = (t: BetaTrade, me: string) => {
 };
 const quote = (text: string) => (text.length > 90 ? `“${text.slice(0, 88).trimEnd()}…”` : `“${text}”`);
 
+/** "Sat 3:15 PM" */
+const when = (ms: number) =>
+  new Date(ms).toLocaleString("en-US", {
+    timeZone: "America/Denver",
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
 function tradeItems(state: BetaState, me: string): InboxItem[] {
   const out: InboxItem[] = [];
   for (const t of state.trades) {
+    // The commissioner hears about a trade that's his to review (not his own: he knows about those).
+    if (me === COMMISSIONER && t.status === "review" && !t.room && !partiesOf(t).includes(me))
+      out.push({
+        key: `trade:${t.id}:commish`,
+        at: t.reviewUntil ? t.reviewUntil - state.settings.tradeReviewHours * 3_600_000 : t.createdAt,
+        kind: "trade",
+        tab: "trades",
+        item: `offer-${t.id}`,
+        text: `A trade needs your review: ${partiesOf(t).join(" and ")}. It goes through ${t.reviewUntil ? when(t.reviewUntil) : "soon"} unless you veto it.`,
+      });
     if (!partiesOf(t).includes(me)) continue;
+    // Its review is over and he has to drop someone for it to fit: waiting on him until he does.
+    if (t.status === "review" && t.room?.managers.includes(me)) {
+      const n = Math.max(1, overAfter(state, t, me, dropsOf(t, me)));
+      out.push({
+        key: `trade:${t.id}:room`,
+        at: t.room.until - 24 * 3_600_000,
+        kind: "trade",
+        action: true,
+        tab: "trades",
+        item: `offer-${t.id}`,
+        text: `Make room for your trade with ${others(t, me)}: drop ${n === 1 ? "a player" : `${n} players`} by ${when(t.room.until)} or it falls through.`,
+      });
+    }
     const three = partiesOf(t).length > 2;
     const waiting = waitingOn(t).includes(me);
     if (waiting) {
@@ -87,8 +120,20 @@ function tradeItems(state: BetaState, me: string): InboxItem[] {
       item("review", reviewed, `You accepted ${t.from}'s trade. It's in the commissioner's review.`, false);
     else if (t.status === "rejected" && threadOf(t).some((m) => m.manager === me && m.kind === "reject"))
       item("no", end, `You turned down ${t.from}'s ${three ? "three-way trade" : "offer"}.`, false);
-    else if (t.status === "cancelled" && !proposer)
-      item("withdrawn", end, t.reason ? `${t.from}'s offer expired.` : `${t.from} withdrew their offer.`);
+    else if (t.status === "cancelled" && !t.reason && !proposer)
+      item("withdrawn", end, `${t.from} withdrew their offer.`);
+    else if (t.status === "cancelled" && t.reason) {
+      const whose = proposer ? `Your offer to ${others(t, me)}` : `${t.from}'s offer`;
+      item(
+        "closed",
+        end,
+        /expired/i.test(t.reason)
+          ? `${whose} expired.`
+          : /deadline/i.test(t.reason)
+            ? `${whose} closed at the trade deadline.`
+            : `${whose} was cancelled: ${t.reason}`,
+      );
+    }
     // A "no" (with its reason, if there was one), and anything else someone else said in the thread.
     for (const m of threadOf(t)) {
       if (m.manager === me || m.kind === "counter") continue; // a counter shows as the offer above
@@ -277,23 +322,33 @@ function commishItems(changes: ActionEntry[]): InboxItem[] {
   });
 }
 
-/** The releases you missed, as one item to click through, then the ones you've seen. */
-function releaseItems(releases: readonly Release[], missed: readonly Release[], prefix: string, now: number) {
+/**
+ * The releases you missed, as one item to click through, then the ones you've seen: each its own item, or with
+ * `group`, only the newest, saying how many others came out with it, so a busy week doesn't fill the bell.
+ */
+function releaseItems(
+  releases: readonly Release[],
+  missed: readonly Release[],
+  prefix: string,
+  now: number,
+  group = false,
+) {
   const name = (r: Release) => `${prefix}v${r.version}`;
   // A release has a day, not a time: noon in the league's time zone.
   const at = (r: Release) => Math.min(now, Date.parse(`${r.date}T19:00:00Z`));
   const about = (r: Release) => [...r.features, ...r.changes, ...r.fixes].map((n) => n.title).join(", ");
-  const out: InboxItem[] = releases
-    .filter((r) => !missed.includes(r))
-    .map((r) => ({
-      key: `release:${r.version}`,
-      at: at(r),
-      kind: "release",
-      tab: "releases",
-      item: `v${r.version}`,
-      unread: false,
-      text: `Release notes for ${name(r)}: ${about(r)}`,
-    }));
+  const seen = releases.filter((r) => !missed.includes(r));
+  const recent = seen.filter((r) => now - at(r) < INBOX_DAYS * DAY);
+  const more = group ? recent.length - 1 : 0;
+  const out: InboxItem[] = (group ? recent.slice(0, 1) : seen).map((r) => ({
+    key: `release:${r.version}`,
+    at: at(r),
+    kind: "release",
+    tab: "releases",
+    item: `v${r.version}`,
+    unread: false,
+    text: `Release notes for ${name(r)}: ${about(r)}${more > 0 ? ` (and ${more} earlier release${more === 1 ? "" : "s"} in Release Notes)` : ""}`,
+  }));
   if (missed.length)
     out.push({
       key: "release:missed",
@@ -333,7 +388,8 @@ export interface InboxSources {
   bets?: Bet[] | null;
   /** The commissioner's changes to you, from the action log. */
   changes?: ActionEntry[] | null;
-  releases?: { all: readonly Release[]; missed: readonly Release[]; prefix: string };
+  /** `group`: the releases you've seen as one item, the newest. */
+  releases?: { all: readonly Release[]; missed: readonly Release[]; prefix: string; group?: boolean };
   now: number;
 }
 
@@ -344,7 +400,7 @@ export function inboxFor(me: string, { state, bets, changes, releases, chat, now
     ...(changes ? commishItems(changes) : []),
     ...(chat ? announcementItems(chat.messages, chat.read, me) : []),
     ...(bets ? betItems(bets, me) : []),
-    ...(releases ? releaseItems(releases.all, releases.missed, releases.prefix, now) : []),
+    ...(releases ? releaseItems(releases.all, releases.missed, releases.prefix, now, releases.group) : []),
   ];
   return items
     .filter((i) => i.action || i.missed || now - i.at < INBOX_DAYS * DAY)

@@ -358,7 +358,7 @@ export function BetaRules() {
     ],
     [
       "Trades",
-      "Players, picks and FAAB. The commissioner has a 2-day window to reject an accepted trade. No trade deadline.",
+      "Players, picks and FAAB. The commissioner has a 2-day window to reject an accepted trade. The trade deadline is the Saturday after Thanksgiving at 11:59 PM Mountain, like Yahoo's. If a team runs out of room before a trade goes through, it has a day to drop someone.",
     ],
     [
       "Playoffs",

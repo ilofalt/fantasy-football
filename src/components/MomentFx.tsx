@@ -34,14 +34,23 @@ export function playFx(fx: Fx, caption?: string) {
 }
 
 /** The breaking-news bar's emoji and headline, for everything but a trade accepted. */
-const BAR: Record<Exclude<Fx, "tradeAccepted">, { icon: string; head: string; color: string }> = {
+const BAR: Record<Exclude<Fx, FullScreen>, { icon: string; head: string; color: string }> = {
   trade: { icon: "💼", head: "DEAL… OR NO DEAL?", color: "#ffd54f" },
   declined: { icon: "👢", head: "GET OUT!", color: "#ff5252" },
   veto: { icon: "🛑", head: "VETOED", color: "#ff1744" },
+  tradeFailed: { icon: "💥", head: "IT FELL THROUGH", color: "#ff5252" },
+  tradeWithdrawn: { icon: "🏃", head: "NEVER MIND", color: "#ff8a65" },
+  tradeExpired: { icon: "⌛", head: "TIME'S UP", color: "#b0bec5" },
+  tradeReview: { icon: "⚖️", head: "YOUR HONOR", color: "#ffd54f" },
+  tradeRoom: { icon: "📦", head: "MAKE ROOM", color: "#ffb74d" },
   waiverWon: { icon: "🏡", head: "IT'S FREE REAL ESTATE", color: "#69f0ae" },
   waiverLost: { icon: "💸", head: "MISSION FAILED", color: "#b0bec5" },
   out: { icon: "🚑", head: "OOF. HE'S OUT.", color: "#ff7043" },
 };
+
+/** The moments that take the whole screen: a trade accepted, and one going through after its review. */
+type FullScreen = "tradeAccepted" | "tradeDone";
+const isFull = (fx: Fx): fx is FullScreen => fx === "tradeAccepted" || fx === "tradeDone";
 
 /**
  * A trade accepted: the whole screen. A handshake slams down under turning rays and money rains (picked by
@@ -65,7 +74,10 @@ const TRADE_ACCEPTED: Look = {
   ],
 };
 
-const msOf = (s: Shown) => (s.fx === "tradeAccepted" ? TRADE_ACCEPTED.ms : TICKER_MS);
+/** A trade going through after its review: the same, saying so. */
+const TRADE_DONE: Look = { ...TRADE_ACCEPTED, head: "IT'S OFFICIAL!", sub: "Your trade went through" };
+
+const msOf = (s: Shown) => (isFull(s.fx) ? TRADE_ACCEPTED.ms : TICKER_MS);
 
 /** The animations' stage: mounted once (src/app/layout.tsx), over everything. */
 export default function MomentFx() {
@@ -103,7 +115,7 @@ export default function MomentFx() {
     return () => window.clearTimeout(t);
   }, [shown]);
   if (!shown) return null;
-  if (shown.fx !== "tradeAccepted") {
+  if (!isFull(shown.fx)) {
     const bar = BAR[shown.fx];
     return (
       <Portal>
@@ -111,7 +123,7 @@ export default function MomentFx() {
       </Portal>
     );
   }
-  const look = TRADE_ACCEPTED;
+  const look = shown.fx === "tradeDone" ? TRADE_DONE : TRADE_ACCEPTED;
   return (
     <Portal>
       <Box

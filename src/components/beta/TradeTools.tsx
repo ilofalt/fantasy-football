@@ -94,7 +94,8 @@ export function TradeBlock({
 }: {
   state: BetaState;
   me: string;
-  onOffer: (owner: string, playerId: string) => void;
+  /** Opens an offer for the player; none after the trade deadline. */
+  onOffer?: (owner: string, playerId: string) => void;
 }) {
   const { run, busy } = useBeta();
   const mine = state.teams[me];
@@ -142,7 +143,8 @@ export function TradeBlock({
                   <Button
                     size="small"
                     variant="outlined"
-                    onClick={() => onOffer(m, id)}
+                    disabled={!onOffer}
+                    onClick={() => onOffer?.(m, id)}
                     sx={{ py: 0, fontSize: "0.75rem" }}
                   >
                     Make an offer

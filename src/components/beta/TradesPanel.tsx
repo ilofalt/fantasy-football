@@ -25,6 +25,7 @@ import ResponsiveDialog from "@/components/ResponsiveDialog";
 import {
   activeCount,
   canTalk,
+  dropsOf,
   legsOf,
   MAX_TRADE_MESSAGE,
   overAfter,
@@ -33,14 +34,23 @@ import {
   threadOf,
   waitingOn,
 } from "@/lib/beta/engine";
-import { knockedOut, overBy, posTeam, reviewHours, rulesOf } from "@/lib/beta/rules";
+import {
+  deadlineDay,
+  deadlineText,
+  knockedOut,
+  overBy,
+  posTeam,
+  reviewHours,
+  rulesOf,
+  tradeDeadline,
+} from "@/lib/beta/rules";
 import { TRADE_EXPIRY_MS, type BetaState, type BetaTeam, type BetaTrade, type TradeLeg } from "@/lib/beta/types";
-import { useBeta } from "./BetaContext";
+import { useBeta, useNow } from "./BetaContext";
 import { bodyText, DialogError, Empty, posBadgeSx, Section } from "./ui";
 import { TradeAnalyzer, TradeBlock } from "./TradeTools";
 import { ReactButton } from "./Chat";
 import { LeagueTrades } from "./LeagueMoves";
-import { and, Gets, STATUS, when, youOr } from "./TradeSummary";
+import { and, Gets, statusLabel, when, youOr } from "./TradeSummary";
 
 // Trades between two or three teams. A trade is a set of legs (what one team sends another); a
 // two-team trade is the same thing with only two teams, so everything here handles both.
@@ -539,6 +549,60 @@ function AcceptDialog({ trade, onClose, onCounter }: { trade: BetaTrade; onClose
 }
 
 /**
+ * After its review a trade waits for a team that's run out of room (it added a player after saying yes): that team
+ * picks who to drop here, and the trade goes through once everyone has room.
+ */
+function MakeRoomDialog({ trade, onClose }: { trade: BetaTrade; onClose: () => void }) {
+  const { me, state, run, busy } = useBeta();
+  const [drops, setDrops] = useState<string[]>([]);
+  if (!me || !state || !trade.room) return null;
+  const parties = partiesOf(trade);
+  const legs = legsOf(trade);
+  const mine = state.teams[me];
+  const out = sentBy(trade, me);
+  const already = dropsOf(trade, me);
+  const need = overAfter(state, trade, me, already);
+  return (
+    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="room-title">
+      <DialogTitle id="room-title">Make room for your trade</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <Typography variant="body2">
+            You added a player after accepting, so there isn&apos;t room for everyone coming in. Drop {need} by{" "}
+            {when(trade.room.until)}, or the trade falls through.
+          </Typography>
+          <Stack spacing={0.5}>
+            {[me, ...parties.filter((m) => m !== me)].map((m) => (
+              <Gets key={m} t={{ names: trade.names, legs, parties }} m={m} me={me} />
+            ))}
+          </Stack>
+          <Autocomplete
+            multiple
+            size="small"
+            options={mine.roster.filter((r) => !out.players.includes(r.id) && !already.includes(r.id))}
+            getOptionLabel={(r) => `${r.name} (${posTeam(state, r)})`}
+            value={mine.roster.filter((r) => drops.includes(r.id))}
+            onChange={(_, v) => setDrops(v.map((r) => r.id))}
+            renderInput={(params) => <TextField {...params} label={`Drop ${need} to make room`} />}
+          />
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
+        <DialogError />
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="contained"
+          disabled={busy || drops.length < need}
+          onClick={async () => (await run("trade-room", { tradeId: trade.id, drops })) && onClose()}
+        >
+          Drop and finish the trade
+        </Button>
+      </DialogActions>
+    </ResponsiveDialog>
+  );
+}
+
+/**
  * A trade's private thread: the offer's note, comments sent with counters, why it was turned down, and
  * anything its teams said to each other. Only the teams in the trade get it from the server.
  */
@@ -729,8 +793,13 @@ export default function TradesPanel() {
   const [proposing, setProposing] = useState<ProposeInitial | boolean>(false);
   const [accepting, setAccepting] = useState<BetaTrade | null>(null);
   const [rejecting, setRejecting] = useState<{ trade: BetaTrade; backOut: boolean } | null>(null);
+  const [making, setMaking] = useState<BetaTrade | null>(null);
+  const now = useNow();
   if (!state || !me) return null;
   if (league) return <LeagueTrades />;
+  // The trade deadline (none in Second Season): after it, offers can't be made or accepted until next season.
+  const deadline = tradeDeadline(state);
+  const closed = deadline !== null && now > deadline;
 
   // Countering opens the builder with the same trade (every team in it), for you to change and send back.
   const counter = (t: BetaTrade) =>
@@ -780,7 +849,7 @@ export default function TradesPanel() {
           {t.status !== "proposed" && (
             <Chip
               size="small"
-              label={STATUS[t.status]}
+              label={statusLabel(t)}
               color={t.status === "completed" ? "success" : t.status === "review" ? "warning" : "default"}
             />
           )}
@@ -818,10 +887,22 @@ export default function TradesPanel() {
             {t.reason}
           </Typography>
         )}
-        {t.status === "review" && t.reviewUntil && (
-          <Typography variant="body2" color="textSecondary">
-            Goes through {when(t.reviewUntil)} unless the commissioner vetoes it.
+        {t.status === "review" && t.room ? (
+          <Typography
+            variant="body2"
+            sx={t.room.managers.includes(me) ? { color: "warning.main", fontWeight: 600 } : { color: "text.secondary" }}
+          >
+            {t.room.managers.includes(me)
+              ? `The review is over, but you don't have room for everyone coming in. Drop someone by ${when(t.room.until)} or it falls through.`
+              : `The review is over. Waiting on ${and(t.room.managers)} to make room by ${when(t.room.until)}, or it falls through.`}
           </Typography>
+        ) : (
+          t.status === "review" &&
+          t.reviewUntil && (
+            <Typography variant="body2" color="textSecondary">
+              Goes through {when(t.reviewUntil)} unless the commissioner vetoes it.
+            </Typography>
+          )
         )}
         <TradeThread t={t} me={me} />
         <Stack
@@ -831,16 +912,21 @@ export default function TradesPanel() {
         >
           {needsMe && (
             <>
-              <Button size="small" variant="contained" disabled={busy} onClick={() => setAccepting(t)}>
+              <Button size="small" variant="contained" disabled={busy || closed} onClick={() => setAccepting(t)}>
                 Accept
               </Button>
-              <Button size="small" disabled={busy} onClick={() => counter(t)}>
+              <Button size="small" disabled={busy || closed} onClick={() => counter(t)}>
                 Counter
               </Button>
               <Button size="small" disabled={busy} onClick={() => setRejecting({ trade: t, backOut: false })}>
                 Reject
               </Button>
             </>
+          )}
+          {t.status === "review" && t.room?.managers.includes(me) && (
+            <Button size="small" variant="contained" color="warning" disabled={busy} onClick={() => setMaking(t)}>
+              Make room
+            </Button>
           )}
           {iAccepted && (
             <Button size="small" disabled={busy} onClick={() => setRejecting({ trade: t, backOut: true })}>
@@ -887,14 +973,17 @@ export default function TradesPanel() {
 
   return (
     <Stack spacing={1.5}>
-      {/* No trade deadline in the beta: trades are open all season. */}
+      {/* The trade deadline is Yahoo's, the Saturday after Thanksgiving; Second Season has none. */}
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
         <Typography variant="body2" color="textSecondary" sx={{ fontSize: bodyText }}>
-          Trade with one team, or bring in a third.
+          {closed
+            ? deadlineText(deadline)
+            : `Trade with one team, or bring in a third.${deadline !== null ? ` The trade deadline is ${deadlineDay(deadline)} at 11:59 PM.` : ""}`}
         </Typography>
         <Button
           size="small"
           variant="contained"
+          disabled={closed}
           onClick={() => setProposing(true)}
           sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
         >
@@ -922,7 +1011,11 @@ export default function TradesPanel() {
           ) : null}
           <Section title="History">{done.length ? done.map(card) : <Empty>Nothing yet.</Empty>}</Section>
         </Stack>
-        <TradeBlock state={state} me={me} onOffer={(owner, id) => setProposing({ to: owner, getPlayers: [id] })} />
+        <TradeBlock
+          state={state}
+          me={me}
+          onOffer={closed ? undefined : (owner, id) => setProposing({ to: owner, getPlayers: [id] })}
+        />
       </Box>
       {proposing && (
         <ProposeDialog
@@ -930,6 +1023,7 @@ export default function TradesPanel() {
           initial={typeof proposing === "object" ? proposing : undefined}
         />
       )}
+      {making && <MakeRoomDialog trade={making} onClose={() => setMaking(null)} />}
       {rejecting && (
         <RejectDialog trade={rejecting.trade} backOut={rejecting.backOut} onClose={() => setRejecting(null)} />
       )}

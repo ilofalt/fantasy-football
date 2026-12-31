@@ -201,6 +201,69 @@ describe("the rest of the bell", () => {
       ["Release notes for SS v1.1.0: Thing", "releases", "v1.1.0"],
     ]);
     expect(unreadOf(read, 0)).toBe(0);
+    // The beta and Second Season: the ones you've read are one item, the newest, so a busy week doesn't fill it.
+    const grouped = inboxFor("Chris", { releases: { all, missed: [], prefix: "SS ", group: true }, now: later });
+    expect(grouped.map((i) => [i.text, i.item])).toEqual([
+      ["Release notes for SS v1.2.0: Thing (and 1 earlier release in Release Notes)", "v1.2.0"],
+    ]);
+  });
+});
+
+describe("trades as they settle", () => {
+  it("the commissioner hears a trade he's not in needs his review, and nobody else does", () => {
+    const review = trade({ from: "Daniel", to: "Chris", status: "review", reviewUntil: NOW + 23 * HOUR });
+    expect(texts(inboxFor("Isaiah", { state: state([review]), now: NOW }))).toEqual([
+      expect.stringMatching(
+        /^A trade needs your review: Daniel and Chris\. It goes through \w{3} \d+:\d\d [AP]M unless you veto it\.$/,
+      ),
+    ]);
+    expect(texts(inboxFor("Raymond", { state: state([review]), now: NOW }))).toEqual([]);
+  });
+
+  it("a team that has to make room for its trade has it waiting on it, on top", () => {
+    const t = trade({
+      from: "Daniel",
+      to: "Isaiah",
+      status: "review",
+      room: { until: NOW + 20 * HOUR, managers: ["Isaiah"] },
+      give: { players: ["a|X", "b|X"], picks: [], faab: 0 },
+    });
+    const s = {
+      ...state([t]),
+      teams: {
+        Isaiah: {
+          manager: "Isaiah",
+          roster: Array.from({ length: 14 }, (_, i) => ({ id: `p${i}`, slot: "BN" })),
+          picks: [],
+          faab: 0,
+        },
+        Daniel: {
+          manager: "Daniel",
+          roster: [
+            { id: "a|X", slot: "BN" },
+            { id: "b|X", slot: "BN" },
+          ],
+          picks: [],
+          faab: 0,
+        },
+      },
+    } as unknown as BetaState;
+    const items = inboxFor("Isaiah", { state: s, now: NOW });
+    expect(items[0]).toMatchObject({ action: true, tab: "trades", item: "offer-t1" });
+    expect(items[0].text).toMatch(
+      /^Make room for your trade with Daniel: drop 2 players by \w{3} \d+:\d\d [AP]M or it falls through\.$/,
+    );
+  });
+
+  it("an offer that expired or closed at the deadline says so, to both teams", () => {
+    const closed = (reason: string) =>
+      state([trade({ status: "cancelled", reason, resolvedAt: NOW - HOUR, from: "Daniel", to: "Isaiah" })]);
+    expect(texts(inboxFor("Isaiah", { state: closed("Expired after 7 days."), now: NOW }))).toEqual([
+      "Daniel's offer expired.",
+    ]);
+    expect(texts(inboxFor("Daniel", { state: closed("The trade deadline passed."), now: NOW }))).toEqual([
+      "Your offer to Isaiah closed at the trade deadline.",
+    ]);
   });
 });
 

@@ -99,6 +99,11 @@ export interface BetaTrade {
   /** The offer this one counters (that offer was turned down when this was sent). */
   counterOf?: string;
   /**
+   * The review is over, but a team doesn't have room for everyone coming in (it added a player after saying yes):
+   * the trade waits for those teams to drop someone until `until`, then falls through.
+   */
+  room?: { until: number; managers: string[] };
+  /**
    * The trade's private thread, oldest first: only its teams see it. The offer's note starts it, a
    * counter carries it on with the counter's comment, and a "no" can say why. Older trades have only `note`
    * (read a thread through threadOf in engine.ts).
@@ -203,7 +208,10 @@ export interface Adjustment {
 export interface BetaSettings {
   /** Commissioner's veto window on accepted trades, in hours. 0 skips review. */
   tradeReviewHours: number;
-  /** ISO date after which trades are blocked, or null for none. */
+  /**
+   * The last day trades can be made (11:59 PM Mountain): "2026-11-21", "none" for no deadline, or null for the
+   * usual one, Yahoo's: the Saturday after Thanksgiving (tradeDeadline in rules.ts). Second Season has none.
+   */
   tradeDeadline: string | null;
   /** True while games are on: nobody can change lineups. */
   lineupsLocked: boolean;
@@ -320,6 +328,10 @@ export const ACTIVE_SIZE = 14;
 export const FAAB_BUDGET = 100;
 export const WAIVER_PERIOD_MS = 2 * 24 * 60 * 60 * 1000;
 export const TRADE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+/** How long a team has to make room for a trade once its review is over. */
+export const TRADE_ROOM_MS = 24 * 60 * 60 * 1000;
+/** How long an offer that didn't go through (turned down, withdrawn, expired, vetoed, fell through) stays listed. */
+export const TRADE_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_LOG = 300;
 
 /** Starting lineup slots, in display order. */

@@ -115,6 +115,36 @@ export const SS_TRADE_REVIEW_HOURS = 48;
 export const reviewHours = (state: Pick<BetaState, "ss" | "settings">): number =>
   state.ss ? SS_TRADE_REVIEW_HOURS : state.settings.tradeReviewHours;
 
+/** Thanksgiving's day in November: the fourth Thursday. */
+const thanksgiving = (year: number) => 22 + ((11 - new Date(Date.UTC(year, 10, 1)).getUTCDay()) % 7);
+
+/**
+ * When trades close for the season: 11:59 PM Mountain on the commissioner's day, or by default on Yahoo's, the
+ * Saturday after Thanksgiving (Nov 28 in 2026). Null when there's none: Second Season, or a commissioner's "none".
+ * Offers still open then are closed; a trade already accepted still goes through after its review.
+ */
+export function tradeDeadline(state: Pick<BetaState, "ss" | "season" | "settings">): number | null {
+  if (state.ss || state.settings.tradeDeadline === "none") return null;
+  const set = /^(\d{4})-(\d{2})-(\d{2})$/.exec(state.settings.tradeDeadline ?? "");
+  const [year, month, day] = set
+    ? [Number(set[1]), Number(set[2]) - 1, Number(set[3])]
+    : [state.season, 10, thanksgiving(state.season) + 2];
+  // 11:59 PM Mountain Standard Time is 6:59 AM UTC the next day.
+  return Date.UTC(year, month, day + 1, 6, 59);
+}
+
+/** "Sat, Nov 28" */
+export const deadlineDay = (at: number) =>
+  new Date(at).toLocaleDateString("en-US", {
+    timeZone: "America/Denver",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+
+/** Why a trade can't be made after the deadline. */
+export const deadlineText = (at: number) => `The trade deadline was ${deadlineDay(at)}. Trades open again next season.`;
+
 /** Second Season: his NFL team is in the playoffs but has this round off. */
 export const onBye = (state: Ss, p: { team: string }) => byesOpen(state) && state.ss!.field!.byes.includes(p.team);
 

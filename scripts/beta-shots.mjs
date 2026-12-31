@@ -12,6 +12,7 @@
 //   npm run beta:shots -- players --card="Bhayshul Tuten"   # also that player's History tab and Game log popup
 //   npm run beta:shots -- team --problem    # a starter benched, so My Team shows a lineup problem
 //   npm run beta:shots -- team --notice     # a sample stat-correction alert at the top of every tab
+//   npm run beta:shots -- trades --deadline # the trade deadline left on (it's off otherwise), so trades show closed
 //   npm run beta:shots -- team matchups --live   # this week's games half in progress, half final, and
 //                                                # the stat-line popup on a player's points opened
 //   npm run beta:shots -- "link:#matchups/a-vs-b/td/<player>/1/6" "link:beta#matchups/a-vs-b/bad/<player>/fumble/1" --live --video
@@ -52,7 +53,10 @@ const COLORWAY = process.argv.find((a) => a.startsWith("--colorway="))?.slice(11
 const DARK_COLORWAYS = ["dark", "turf", "blackout"];
 // --teams="Bears dark,Chargers light": the NFL team colorways to pick on My Team, with their ids from the teams file.
 const TEAM_IDS = Object.fromEntries(
-  [...readFileSync("src/lib/colorways/teams.ts", "utf8").matchAll(/\{ id: "(\w+)", name: "([^"]+)"/g)].map((m) => [m[2], m[1]]),
+  [...readFileSync("src/lib/colorways/teams.ts", "utf8").matchAll(/\{ id: "(\w+)", name: "([^"]+)"/g)].map((m) => [
+    m[2],
+    m[1],
+  ]),
 );
 const TEAMS_ARG = process.argv.find((a) => a.startsWith("--teams="))?.slice(8);
 const TEAM_SHOTS = (TEAMS_ARG ? TEAMS_ARG.split(",") : ["Chiefs dark", "Packers light"]).map((label) => {
@@ -72,6 +76,7 @@ const args = process.argv.slice(2);
 const CARD = args.find((a) => a.startsWith("--card="))?.slice(7) ?? "";
 const PROBLEM = args.includes("--problem");
 const NOTICE = args.includes("--notice");
+const DEADLINE = args.includes("--deadline");
 const LIVE = args.includes("--live");
 const VIDEO = args.includes("--video");
 const WEATHER = args.includes("--weather");
@@ -418,6 +423,8 @@ async function seed() {
   if (!state.teams[AS]) throw new Error(`${AS} has no team in the beta.`);
   // The release notes greet everyone too: count them all as closed.
   await api(me, "prefs", { releaseSeen: { league: 1e9, ss: 1e9 } });
+  // Trades stay open whatever day it is, so the offers below go in (--deadline keeps Yahoo's, to see trades closed).
+  if (!DEADLINE) await api(isaiah, "beta/settings", { tradeDeadline: "none" });
 
   // Their players on waivers, plus one of yours, then claims on theirs.
   const theirs = await dropBench(otherCookie, state, other, 3);
@@ -1288,7 +1295,9 @@ async function main() {
           await page.keyboard.press("Escape");
           // A reload puts it back from the browser's copy, with no download.
           await page.reload();
-          await page.waitForFunction((want) => document.documentElement.dataset.ffTeam === want, id, { timeout: 30_000 }).catch(() => {});
+          await page
+            .waitForFunction((want) => document.documentElement.dataset.ffTeam === want, id, { timeout: 30_000 })
+            .catch(() => {});
           const on = await page.evaluate(() => document.documentElement.dataset.ffTeam);
           check(on === id, `${label} is back after a reload (${on})`);
           await page.waitForTimeout(1500);

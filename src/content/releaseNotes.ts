@@ -26,6 +26,50 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.3",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Polls in the league chat",
+        text: "The commissioner can start a poll from the button beside the chat box: a question with up to 6 choices. Everyone gets a notification, taps a choice to vote, and can change or take back their vote until he closes it. Everyone sees who voted for what.",
+      },
+      {
+        title: "A trade deadline",
+        text: "Trades now close at Yahoo's deadline, the Saturday after Thanksgiving at 11:59 PM Mountain. Offers still open then are cancelled, and trades already accepted still go through. This season's deadline has passed, so the Trades page says trades open again next season.",
+        only: "Beta",
+      },
+    ],
+    changes: [
+      {
+        title: "A day to make room for a trade",
+        text: "If you run out of roster spots before an accepted trade goes through, you now get a day to drop someone instead of the trade falling through. The trade shows a Make room button on the Trades page, and the bell tells you how long you have.",
+        only: "Beta",
+      },
+      {
+        title: "Trade updates in the bell",
+        text: "The bell now tells the commissioner when a trade is waiting for his review and when its veto window ends. An offer that expired or closed at the deadline now says so instead of saying it was withdrawn.",
+        only: "Beta",
+      },
+      {
+        title: "Countered, Expired and Cancelled",
+        text: "Trade history now says Countered for an offer answered with a counter-offer, and Expired, Closed at the deadline or Cancelled for one that closed on its own. Offers that didn't go through leave the list after 30 days; trades that went through stay.",
+        only: "Beta",
+      },
+      {
+        title: "Release notes take one line in the bell",
+        text: "The bell keeps only the newest release, with a count of the earlier ones, so release notes don't bury your trades and claims. All of them are still under Release Notes on the League tab.",
+        only: "Beta",
+      },
+    ],
+    fixes: [
+      {
+        title: "Offers that can't go through close right away",
+        text: "An offer with a player who has since left his team now closes as soon as he's gone, saying who, instead of staying open until someone tries to accept it.",
+        only: "Beta",
+      },
+    ],
+  },
+  {
     version: "1.4.2",
     date: "2026-12-31",
     features: [],
@@ -505,6 +549,44 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.4",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Polls in the league chat",
+        text: "The commissioner can start a poll from the button beside the chat box: a question with up to 6 choices. Everyone gets a notification, taps a choice to vote, and can change or take back their vote until he closes it. Everyone sees who voted for what.",
+      },
+    ],
+    changes: [
+      {
+        title: "Trade alerts",
+        text: "With notifications on, you'll hear when your trade goes through after the veto window or the commissioner approves it early, when it falls through, and when an offer to you is withdrawn or expires, each with its own sound and animation. The commissioner hears when a trade is waiting for his review, and the bell shows all of it too.",
+      },
+      {
+        title: "A day to make room for a trade",
+        text: "If you run out of roster spots before an accepted trade goes through, you now get a day to drop someone instead of the trade falling through. The trade shows a Make room button on the Trades page, and the bell tells you how long you have.",
+      },
+      {
+        title: "Countered, Expired and Cancelled",
+        text: "Trade history now says Countered for an offer answered with a counter-offer, and Expired or Cancelled for one that closed on its own. Offers that didn't go through leave the list after 30 days; trades that went through stay.",
+      },
+      {
+        title: "Release notes take one line in the bell",
+        text: "The bell keeps only the newest release, with a count of the earlier ones, so release notes don't bury your trades and claims. All of them are still under Release Notes on the League tab.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Offers that can't go through close right away",
+        text: "An offer with a player who has since left his team now closes as soon as he's gone, saying who, instead of staying open until someone tries to accept it.",
+      },
+      {
+        title: "The trade rules",
+        text: "The Trades page and the rules on the League tab said a trade goes through as soon as it's accepted. They now say what really happens: the commissioner has 48 hours to veto it first, and there's no trade deadline.",
+      },
+    ],
+  },
   {
     version: "1.4.3",
     date: "2026-12-31",

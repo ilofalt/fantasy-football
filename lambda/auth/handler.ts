@@ -1,7 +1,7 @@
 import { betAnswer, getActions, getChanges, logAccount, sealActions } from "./actions";
 import { betaAction, getBeta, tick } from "./beta";
 import { getPrefs, savePrefs } from "./prefs";
-import { deleteChat, editChat, getChat, getChatArchive, postChat, reactChat } from "./beta-chat";
+import { closePoll, deleteChat, editChat, getChat, getChatArchive, postChat, reactChat, votePoll } from "./beta-chat";
 import { getReleaseReactions, reactRelease } from "./release-reactions";
 import { getProjections } from "./beta-projections";
 import { getInjuries, getPlayerNews } from "./beta-news";
@@ -255,8 +255,12 @@ export async function route(store: AuthStore, event: HttpEvent): Promise<HttpRes
     if (path === "/api/photos" || path === "/api/photos/remove") {
       const user = await currentUser(store, token);
       if (!user) return json(401, { error: "Log in to change your picture." });
-      const r = path === "/api/photos" ? await savePhoto(store, user.manager, body.image) : await removePhoto(store, user.manager);
-      if (r.status === 200) await logAccount(store, user.manager, path === "/api/photos" ? "photo" : "photo-removed", agent);
+      const r =
+        path === "/api/photos"
+          ? await savePhoto(store, user.manager, body.image)
+          : await removePhoto(store, user.manager);
+      if (r.status === 200)
+        await logAccount(store, user.manager, path === "/api/photos" ? "photo" : "photo-removed", agent);
       return respond(r);
     }
     if (path === "/api/auth/logout") {
@@ -290,6 +294,9 @@ export async function route(store: AuthStore, event: HttpEvent): Promise<HttpRes
       if (path === "/api/beta/chat/react") return respond(await reactChat(store, user.manager, body.id, body.reaction));
       if (path === "/api/beta/releases/react") return respond(await reactRelease(store, user.manager, body));
       if (path === "/api/beta/chat/edit") return respond(await editChat(store, user.manager, body.id, body.text));
+      if (path === "/api/beta/chat/vote") return respond(await votePoll(store, user.manager, body.id, body.choice));
+      if (path === "/api/beta/chat/close-poll")
+        return respond(await closePoll(store, user.manager, body.id, user.manager === COMMISSIONER));
       if (path === "/api/beta/chat/delete")
         return respond(await deleteChat(store, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await betaAction(store, user.manager, path.slice("/api/beta/".length), body));
@@ -306,6 +313,9 @@ export async function route(store: AuthStore, event: HttpEvent): Promise<HttpRes
       if (path === "/api/ss/chat/react") return respond(await reactChat(ss, user.manager, body.id, body.reaction));
       if (path === "/api/ss/releases/react") return respond(await reactRelease(ss, user.manager, body));
       if (path === "/api/ss/chat/edit") return respond(await editChat(ss, user.manager, body.id, body.text));
+      if (path === "/api/ss/chat/vote") return respond(await votePoll(ss, user.manager, body.id, body.choice));
+      if (path === "/api/ss/chat/close-poll")
+        return respond(await closePoll(ss, user.manager, body.id, user.manager === COMMISSIONER));
       if (path === "/api/ss/chat/delete")
         return respond(await deleteChat(ss, user.manager, body.id, user.manager === COMMISSIONER));
       return respond(await secondAction(store, user.manager, path.slice("/api/ss/".length), body));

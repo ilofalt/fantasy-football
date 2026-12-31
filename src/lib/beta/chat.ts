@@ -157,12 +157,50 @@ export interface ChatMessage {
   reactions?: Record<string, ReactionId>;
   /** A side bet the server posted for its bettor when it was placed (the bet's id): anyone can take it here. */
   bet?: string;
+  /** A poll: `text` is its question. */
+  poll?: ChatPoll;
   /** When its writer last edited it. */
   editedAt?: number;
   /** What it said before each edit, oldest first, each with when it was written: anyone can look. */
   edits?: { text: string; at: number }[];
   /** Only on the page: your own message, shown while it's on its way to the server. */
   pending?: true;
+}
+
+/** A poll in the chat, started by the commissioner: anyone can vote once, change it or take it back, until he closes it. */
+export interface ChatPoll {
+  /** The choices, 2 to MAX_POLL_OPTIONS. */
+  options: string[];
+  /** Each manager's vote, by its choice's place in `options`. Everyone can see who voted for what. */
+  votes: Record<string, number>;
+  /** When the commissioner closed it: no more votes. */
+  closedAt?: number;
+}
+export const MAX_POLL_OPTIONS = 6;
+export const MAX_POLL_OPTION = 80;
+
+/** A poll's choices as the page sent them, trimmed, or why they won't do. */
+export function pollOptions(raw: unknown): string[] | string {
+  if (!Array.isArray(raw)) return "Add at least two choices.";
+  const options = raw.map((o) => (typeof o === "string" ? o.trim().slice(0, MAX_POLL_OPTION) : "")).filter(Boolean);
+  if (options.length < 2) return "Add at least two choices.";
+  if (options.length > MAX_POLL_OPTIONS) return `A poll can have at most ${MAX_POLL_OPTIONS} choices.`;
+  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return "Each choice has to be different.";
+  return options;
+}
+
+/** A manager's vote on a poll (null takes it back), or why it can't be: the same message back if nothing changed. */
+export function votePollMessage(m: ChatMessage, manager: string, choice: unknown): ChatMessage | string {
+  if (!m.poll) return "That poll is gone.";
+  if (m.poll.closedAt) return "That poll is closed.";
+  const pick = choice === null ? null : Number(choice);
+  if (pick !== null && !(Number.isInteger(pick) && pick >= 0 && pick < m.poll.options.length))
+    return "Pick one of the choices.";
+  if ((m.poll.votes[manager] ?? null) === pick) return m;
+  const votes = { ...m.poll.votes };
+  if (pick === null) delete votes[manager];
+  else votes[manager] = pick;
+  return { ...m, poll: { ...m.poll, votes } };
 }
 
 /** The most earlier versions a message keeps. Past it, the oldest edits drop off (the original always stays). */

@@ -10,15 +10,17 @@ import {
   isAnnouncement,
   mentionsIn,
   ownersOf,
+  pollOptions,
   reactionOf,
   toggleReaction,
+  votePollMessage,
   type ChatMessage,
   type ChatPush,
   type NewsStory,
 } from "../../src/lib/beta/chat";
 import type { Bet } from "../../src/lib/bets/types";
 import type { BetaState } from "../../src/lib/beta/types";
-import { MANAGERS_BY_TEAM } from "../../src/content/managers";
+import { COMMISSIONER, MANAGERS_BY_TEAM } from "../../src/content/managers";
 import { LEAGUE_ALERTS } from "../../src/lib/notify/config";
 import { ssNotifying } from "./ss-gate";
 import { REGULAR_SEASON_WEEKS, SEASON, seasonOf } from "../../src/lib/season/config";
@@ -37,7 +39,9 @@ import { deliver, type Note } from "./notify";
 // The chat keeps its newest messages; older ones move to their season's archive in batches, and the page
 // can load a season's archive (GET .../chat/archive/<season>). Every change goes to open pages whole (see
 // beta-push.ts), with the chat's version, so a page that missed one loads the chat instead.
-// Someone named with an @, or whose lineup, move or trade gets a reaction, gets a notification.
+// Someone named with an @, or whose lineup, move or trade gets a reaction, gets a notification, and a new poll
+// goes to everyone. Only the commissioner can start a poll; anyone can vote (and change or take back the vote)
+// until he closes it.
 
 const fail = (status: number, error: string): AuthResult => ({ status, body: { error } });
 
@@ -95,7 +99,8 @@ const MANAGERS = Object.values(MANAGERS_BY_TEAM);
 
 /**
  * Who hears about a new message: anyone it @-names, and whoever's lineup, move or trade it reacts to. The
- * commissioner's "@everyone" is everyone; who wrote it comes from his login, so nobody else can send one.
+ * commissioner's "@everyone" is everyone; who wrote it comes from his login, so nobody else can send one. A new
+ * poll goes to everyone, to vote.
  */
 export function chatNotes(message: ChatMessage, state: BetaState | null, site?: "ss"): Note[] {
   const url = site === "ss" ? "/ss.html#chat" : "/#chat";
@@ -114,6 +119,18 @@ export function chatNotes(message: ChatMessage, state: BetaState | null, site?: 
         title: `${reaction.emoji} ${from} ${reaction.line(message.target.label)}`,
         body: text,
         url,
+        sound: "chat",
+      });
+    }
+  if (message.poll)
+    for (const to of MANAGERS) {
+      if (told.has(to)) continue;
+      told.add(to);
+      notes.push({
+        to,
+        title: `📊 ${from} started a poll`,
+        body: text,
+        url: `${url}/msg-${message.id}`,
         sound: "chat",
       });
     }
@@ -216,6 +233,16 @@ export async function postChat(
     if (!target) return fail(400, "Couldn't find that in the league anymore.");
   }
   if (reaction && !target) return fail(400, "Pick something to react to.");
+  // A poll: the text is its question.
+  let poll: ChatMessage["poll"];
+  if (body.poll !== undefined && body.poll !== null) {
+    if (manager !== COMMISSIONER) return fail(403, "Only the commissioner can start a poll.");
+    if (target || reaction) return fail(400, "A poll can't be a reaction.");
+    if (!text) return fail(400, "Ask a question.");
+    const options = pollOptions((body.poll as { options?: unknown }).options);
+    if (typeof options === "string") return fail(400, options);
+    poll = { options, votes: {} };
+  }
   if (!text && !reaction) return fail(400, target ? "Pick a reaction or write a comment." : "Write a message.");
   // The page names its message, so the copy it shows while sending is replaced by this one, and a send it
   // tries again doesn't post twice.
@@ -227,6 +254,7 @@ export async function postChat(
     text,
     ...(reaction ? { reaction } : {}),
     ...(target ? { target } : {}),
+    ...(poll ? { poll } : {}),
   };
   let posted = false;
   const res = await save(
@@ -315,6 +343,7 @@ export async function editChat(
       if (!m) return "That message is gone.";
       if (m.manager !== manager) return "You can only edit your own messages.";
       if (m.bet) return "A side bet can't be edited.";
+      if (m.poll) return "A poll can't be edited. Delete it and start another.";
       if (!text && !m.target) return "Write something, or delete the message.";
       if (text === m.text) return messages;
       const history = [...(m.edits ?? []), { text: m.text, at: m.editedAt ?? m.at }];
@@ -342,6 +371,48 @@ export async function editChat(
     if (notes.length) await deliver(store, notes);
   }
   return res;
+}
+
+/** A vote on a poll: a choice's place in its list, or null to take the vote back. */
+export async function votePoll(
+  store: AuthStore,
+  manager: string,
+  id: unknown,
+  choice: unknown,
+  now = Date.now(),
+): Promise<AuthResult> {
+  return save(
+    store,
+    (messages) => {
+      const m = messages.find((x) => x.id === id);
+      if (!m) return "That poll is gone.";
+      const next = votePollMessage(m, manager, choice);
+      if (typeof next === "string") return next;
+      return next === m ? messages : messages.map((x) => (x === m ? next : x));
+    },
+    now,
+  );
+}
+
+/** The commissioner closes a poll: the votes stay, and nobody can vote anymore. */
+export async function closePoll(
+  store: AuthStore,
+  manager: string,
+  id: unknown,
+  commissioner: boolean,
+  now = Date.now(),
+): Promise<AuthResult> {
+  return save(
+    store,
+    (messages) => {
+      const m = messages.find((x) => x.id === id);
+      if (!m?.poll) return "That poll is gone.";
+      if (!commissioner) return "Only the commissioner can close a poll.";
+      if (m.poll.closedAt) return messages;
+      return messages.map((x) => (x === m ? { ...m, poll: { ...m.poll!, closedAt: now } } : x));
+    },
+    now,
+  );
 }
 
 /** Managers can take back their own messages (the commissioner can remove anyone's). */

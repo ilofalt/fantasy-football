@@ -81,8 +81,9 @@ beforeEach(async () => {
   store = createMemoryStore();
   const r = await act(COMMISH, "init", { seed: seed as unknown as BetaSeed, draftYear: 2027 });
   expect(ok(r)).toBe(true);
-  // Open trades and run them right away (no review window) so trade paths are easy to test.
-  expect(ok(await act(COMMISH, "settings", { tradeDeadline: null, tradeReviewHours: 0 }))).toBe(true);
+  // Trades all season (these run on today's date, past this season's deadline), and right away (no review
+  // window), so trade paths are easy to test.
+  expect(ok(await act(COMMISH, "settings", { tradeDeadline: "none", tradeReviewHours: 0 }))).toBe(true);
 });
 
 // ---------------------------------------------------------------------------------------------

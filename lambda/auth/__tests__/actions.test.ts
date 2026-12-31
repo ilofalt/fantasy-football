@@ -41,6 +41,10 @@ beforeEach(async () => {
   mockPut.mockReset();
   delete process.env.WAIVER_RECORD_BUCKET;
   await good("Isaiah", "init", { seed: seed as unknown as BetaSeed });
+  // Trades all season: these tests run on today's date, past this season's trade deadline. (Set on the saved league,
+  // not with the commissioner's settings, so it isn't in anyone's log.)
+  const cur = (await store.getBeta())!;
+  await store.putBeta({ ...cur.state, settings: { ...cur.state.settings, tradeDeadline: "none" } }, cur.version);
 });
 
 test("starts from every team's lineup and FAAB", async () => {
