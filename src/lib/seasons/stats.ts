@@ -119,6 +119,17 @@ function longest(weeks: TeamWeek[], ok: (w: TeamWeek) => boolean): number {
 const won = (w: TeamWeek) => !!w.game && w.points > w.game.points;
 const lost = (w: TeamWeek) => !!w.game && w.points < w.game.points;
 
+/** How a manager came to have a player that season. */
+export function originOf(seasons: SeasonData[], year: number, manager: string, id: string) {
+  const s = seasons.find((x) => x.year === year)!;
+  const name = s.players[id][0];
+  // Drafted, traded away and got back is still his pick.
+  if (s.draft.some((d) => d[2] === name && d[3] === manager)) return "draft";
+  return s.trades.some((t) => t.sides.some((x) => x.manager === manager && x.players.includes(name)))
+    ? "trade"
+    : "pickup";
+}
+
 /** Every manager stat, ranked. Regular season, so everyone in a season has the same number of games. */
 export function managerStats(history: History, seasons: SeasonData[]): Stat[] {
   const all = teamWeeks(history, seasons);
@@ -337,19 +348,10 @@ export function managerStats(history: History, seasons: SeasonData[]): Stat[] {
     );
 
   // Building the team
-  const origin = (year: number, manager: string, id: string): "draft" | "trade" | "pickup" => {
-    const s = seasons.find((x) => x.year === year)!;
-    const name = s.players[id][0];
-    // Drafted, traded away and got back is still his pick.
-    if (s.draft.some((d) => d[2] === name && d[3] === manager)) return "draft";
-    return s.trades.some((t) => t.sides.some((x) => x.manager === manager && x.players.includes(name)))
-      ? "trade"
-      : "pickup";
-  };
   const originCache = new Map<string, string>();
   const from = (w: TeamWeek, p: SeasonPlayer) => {
     const key = `${w.year}|${w.manager}|${p[0]}`;
-    if (!originCache.has(key)) originCache.set(key, origin(w.year, w.manager, p[0]));
+    if (!originCache.has(key)) originCache.set(key, originOf(seasons, w.year, w.manager, p[0]));
     return originCache.get(key);
   };
   const fromPoints = (kind: string) => (ws: TeamWeek[]) =>

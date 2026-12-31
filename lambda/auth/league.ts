@@ -1,5 +1,6 @@
 import { currentMatchups } from "../../src/content/matchups";
 import { playoffBracket, toiletBowlBracket, type PostseasonBracket } from "../../src/content/postseason";
+import { pastRecords } from "../../src/content/pastRecords";
 import { RECAP_WEEK } from "../../src/content/recaps";
 import { standings } from "../../src/content/standings";
 import { weeklyData } from "../../src/content/weekly";
@@ -19,8 +20,10 @@ import {
   type Blunders,
   type Touchdowns,
 } from "../../src/lib/notify/alerts";
-import { decidedAlerts, longAlerts, longsIn, momentHash, type Longs } from "../../src/lib/notify/moments";
+import { decidedAlerts, longAlerts, longsIn, momentHash, recentGame, type Longs } from "../../src/lib/notify/moments";
 import { momentRoast } from "../../src/lib/notify/moment-roasts";
+import { recordNews } from "../../src/lib/notify/records";
+import { weeksAsSeason } from "../../src/lib/seasons/records";
 import { isOutStatus } from "../../src/lib/beta/engine";
 import { injuryClass } from "../../src/lib/notify/injuryMoments";
 import { FUTURES_WEEK, isFuture, outcomeOf, race, winnerOf } from "../../src/lib/bets/kinds";
@@ -117,7 +120,7 @@ async function settleFinished(store: AuthStore, results: Results): Promise<void>
 
 /**
  * The league site's notifications, checked every minute: how everyone's game came out, once the week's
- * recap is up, touchdowns by each manager's own players, and the injury report on them. (Mentions in the league chat go out as
+ * recap is up, touchdowns by each manager's own players, the injury report on them, and league records. (Mentions in the league chat go out as
  * they're posted, from beta-chat.ts.) What's been sent is saved before sending, so nobody hears the same
  * thing twice.
  */
@@ -128,7 +131,42 @@ export async function leagueAlerts(store: AuthStore, now = Date.now()): Promise<
   const recaps = await newRecap(store, bracket, fillBracket(playoffBracket, seeded, results), seen);
   const touchdowns = await newTouchdowns(store, results, live, seen, now);
   const injuries = await newInjuries(store, live, seen);
-  await deliver(store, [...recaps, ...touchdowns, ...injuries]);
+  // On its own, so nothing wrong with it can hold up the others.
+  const records = await newRecords(store, results, live, seen, now).catch((err) => {
+    console.error("record alerts failed", err);
+    return [];
+  });
+  await deliver(store, [...recaps, ...touchdowns, ...injuries, ...records]);
+}
+
+/** League records that are close or have just fallen (src/lib/notify/records.ts), each told once. */
+async function newRecords(
+  store: AuthStore,
+  results: Results,
+  live: LivePoints | null,
+  seen: Record<string, string>,
+  now: number,
+): Promise<Note[]> {
+  if (!live || live.season !== SEASON || live.seasonType !== 2) return [];
+  if (!Object.values(live.games).some((g) => recentGame(g, now))) return [];
+  const week = live.week === currentMatchups.week ? currentMatchups : await upcoming(results);
+  if (week?.week !== live.week) return [];
+  const scored = applyLivePoints(week, live);
+  const before = weeklyData.filter((w) => w.week < live.week);
+  const news = recordNews(
+    [...scored.matchups.flatMap((m) => m.teams), ...(scored.byes ?? []).map((b) => b.team)],
+    live,
+    pastRecords,
+    // Season-long records need every week so far.
+    before.length === live.week - 1 ? weeksAsSeason(SEASON, before) : null,
+    now,
+  );
+  const key = `alert-records-${live.week}`;
+  const told = seen[key] ? new Set(JSON.parse(seen[key]) as string[]) : null;
+  const fresh = news.filter((n) => !told?.has(n.key));
+  if (!told || fresh.length) await store.setSeen(key, JSON.stringify([...(told ?? []), ...fresh.map((n) => n.key)]));
+  // The first look at a week only records where things stand.
+  return told ? fresh.flatMap((n) => n.alerts.map((a) => ({ ...a, url: "/#history" }))) : [];
 }
 
 /** More of one kind at once than this is the report being swapped out or coming back short, not news. */

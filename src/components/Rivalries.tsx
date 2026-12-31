@@ -28,6 +28,7 @@ import {
 } from "@/lib/history/stats";
 import { parseHash, permalinkHash } from "@/lib/permalink";
 import ManagerAvatar from "./ManagerAvatar";
+import { MeetingLink, RivalryNumbers } from "./SeasonInsights";
 import Permalink from "./Permalink";
 
 const { current, former } = allManagers(history);
@@ -193,6 +194,9 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
           <Typography variant="overline" color="textSecondary" sx={{ fontWeight: 700 }}>
             Every meeting
           </Typography>
+          <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
+            Tap one for both lineups.
+          </Typography>
           <Box
             component="table"
             sx={{
@@ -219,7 +223,13 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
               {[...h.games].reverse().map((g) => (
                 <tr key={`${g.year}-${g.week}`}>
                   <td>
-                    {g.year} Wk {g.week}
+                    <MeetingLink
+                      year={g.year}
+                      week={g.week}
+                      a={a}
+                      b={b}
+                      label={g.type === "regular" ? null : typeLabel(g)}
+                    />
                     {g.type !== "regular" && (
                       <Chip
                         size="small"
@@ -240,6 +250,7 @@ function Compare({ a, b, onChange }: { a: string; b: string; onChange: (a: strin
               ))}
             </tbody>
           </Box>
+          <RivalryNumbers a={a} b={b} />
         </>
       )}
       <Button size="small" href={permalinkHash("managers", slug(a))} sx={{ mt: 2, mr: 1 }}>

@@ -5,6 +5,7 @@
  */
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from "node:crypto";
 import type { LivePoints } from "../../../src/lib/live/types";
+import type { WeekMatchups } from "../../../src/lib/matchups/types";
 import { ROASTS, roastsFor, TD_ROASTS } from "../../../src/lib/notify/roasts";
 import { VS } from "../../../src/lib/notify/rivalries";
 import { resultAlert, touchdownAlerts } from "../../../src/lib/notify/alerts";
@@ -188,6 +189,50 @@ describe("touchdown and recap alerts", () => {
     sent = [];
     await leagueAlerts(store, NOW);
     expect(sent).toEqual([]);
+  });
+
+  it("tells his manager a record's close, then everyone when it falls, once each", async () => {
+    // As it was before Week 15 was final, when the live points still counted.
+    const week = jest.requireMock("../../../src/content/matchups") as { currentMatchups: WeekMatchups };
+    const final = week.currentMatchups;
+    week.currentMatchups = {
+      ...final,
+      status: "upcoming",
+      matchups: final.matchups.map((m) => ({
+        ...m,
+        teams: m.teams.map((t) => ({
+          ...t,
+          players: t.players.map((p) => ({ ...p, points: undefined, line: undefined })),
+        })) as typeof m.teams,
+      })),
+    };
+    try {
+      const kittle = (points: number) =>
+        game({ "george kittle|SF": entry("George Kittle", "SF", "150 Rec Yds", points) });
+      const records = () => sent.filter((s) => /record/.test(s.title));
+      live = kittle(20);
+      await leagueAlerts(store, NOW);
+      live = kittle(36);
+      await leagueAlerts(store, NOW);
+      await leagueAlerts(store, NOW);
+      expect(records().map((s) => [s.to, s.title, s.url])).toEqual([
+        ["Isaiah", "Close to a record: George Kittle", "/#history"],
+      ]);
+      sent = [];
+      live = kittle(39.4);
+      await leagueAlerts(store, NOW);
+      await leagueAlerts(store, NOW);
+      expect(
+        records()
+          .map((s) => [s.to, s.title])
+          .sort(),
+      ).toEqual(["Andrew", "Daniel", "Isaiah"].map((m) => [m, "New league record! George Kittle"]));
+      expect(records()[0].body).toBe(
+        "Isaiah's George Kittle has 39.40, the best week by a TE in league history. It was 39.35, Kyle Pitts Sr. (Jonathan), 2025.",
+      );
+    } finally {
+      week.currentMatchups = final;
+    }
   });
 
   it("tells both managers about a starter's mistake, with the right sound and a roast each", async () => {

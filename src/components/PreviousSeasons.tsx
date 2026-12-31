@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { history } from "@/content/history";
 import { seasonRecaps } from "@/content/previousSeasons";
 import type { GameType } from "@/lib/history/types";
@@ -19,7 +21,9 @@ import {
   weekGames,
   type WeekGames,
 } from "@/lib/seasons/seasons";
+import { loadSeason } from "@/lib/seasons/load";
 import type { SeasonData, SeasonMove, SeasonPlayer, SeasonTeam } from "@/lib/seasons/types";
+import { useOpenPastMatchup } from "./beta/Matchups";
 import ManagerAvatar from "./ManagerAvatar";
 import { PlayersPanel, RecordsPanel, ScoreGrid, StatsPanel } from "./SeasonStats";
 import { Headshot, OpenRow, SeasonCard } from "./SeasonParts";
@@ -30,20 +34,6 @@ import { ArticleCard } from "./News";
 
 const YEARS = seasonRecaps.map((s) => s.year);
 const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const cache = new Map<number, Promise<SeasonData>>();
-function loadSeason(year: number): Promise<SeasonData> {
-  const hit = cache.get(year);
-  if (hit) return hit;
-  const load = fetch(`/seasons/${year}.json`).then((r) => {
-    if (!r.ok) throw new Error(String(r.status));
-    return r.json() as Promise<SeasonData>;
-  });
-  cache.set(year, load);
-  // A failed load isn't kept, so opening the season again asks again.
-  load.catch(() => cache.delete(year));
-  return load;
-}
 
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
@@ -252,6 +242,7 @@ function gameLabel(type: GameType, lastWeek: boolean, finish: readonly string[],
 function Weeks({ data }: { data: SeasonData }) {
   const last = data.weeks[data.weeks.length - 1].week;
   const [week, setWeek] = useState(last);
+  const openGame = useOpenPastMatchup();
   const { games, idle }: WeekGames = useMemo(() => weekGames(history, data, week), [data, week]);
   const finish = history.seasons.find((s) => s.year === data.year)?.finish ?? [];
   const side = (t: SeasonTeam, won: boolean) => (
@@ -262,10 +253,7 @@ function Weeks({ data }: { data: SeasonData }) {
     </Stack>
   );
   return (
-    <SeasonCard
-      title="Every week, every lineup"
-      blurb="Pick a week, then open a game to see who everyone started and sat."
-    >
+    <SeasonCard title="Every week, every lineup" blurb="Pick a week, then tap a game to see both lineups side by side.">
       <Stack direction="row" spacing={0.75} useFlexGap aria-label="Choose a week" sx={{ flexWrap: "wrap", mb: 1 }}>
         {data.weeks.map((w) => (
           <Chip
@@ -283,32 +271,32 @@ function Weeks({ data }: { data: SeasonData }) {
       {games.map(({ type, teams: [a, b] }) => {
         const label = gameLabel(type, week === last, finish, [a.manager, b.manager]);
         return (
-          <OpenRow
+          <ButtonBase
             key={`${week}-${a.manager}`}
-            label={`Week ${week}: ${a.manager} ${fmt(a.points)}, ${b.manager} ${fmt(b.points)}`}
-            header={
-              <Stack spacing={0.5}>
-                {label && (
-                  <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 700 }}>
-                    {label}
-                  </Typography>
-                )}
-                {side(a, true)}
-                {side(b, false)}
-              </Stack>
-            }
+            onClick={() => openGame({ data, week, a: a.manager, b: b.manager, label })}
+            aria-label={`Week ${week}: ${a.manager} ${fmt(a.points)}, ${b.manager} ${fmt(b.points)}`}
+            aria-haspopup="dialog"
+            sx={{
+              width: "100%",
+              py: 1,
+              gap: 1,
+              textAlign: "left",
+              borderBottom: 1,
+              borderColor: "divider",
+              "&:last-of-type": { borderBottom: 0 },
+            }}
           >
-            <Box
-              sx={{
-                display: "grid",
-                gap: 3,
-                gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" },
-              }}
-            >
-              <Lineup data={data} team={a} />
-              <Lineup data={data} team={b} />
-            </Box>
-          </OpenRow>
+            <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
+              {label && (
+                <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 700 }}>
+                  {label}
+                </Typography>
+              )}
+              {side(a, true)}
+              {side(b, false)}
+            </Stack>
+            <ChevronRightIcon fontSize="small" sx={{ color: "text.secondary" }} />
+          </ButtonBase>
         );
       })}
       {idle.map((t) => (

@@ -35,6 +35,7 @@ import { PLAYOFF_TEAMS, seedTeams } from "@/lib/playoffs/seed";
 import { parseHash, permalinkHash } from "@/lib/permalink";
 import { ordinal } from "./MatchupDetail";
 import ManagerAvatar from "./ManagerAvatar";
+import { ManagerNumbers } from "./SeasonInsights";
 import Permalink from "./Permalink";
 
 const { current, former } = allManagers(history);
@@ -329,6 +330,8 @@ function Profile({ name, onBack }: { name: string; onBack: () => void }) {
           sub={`Current streak: ${currentStreak(games) ?? "—"}`}
         />
       </Box>
+
+      <ManagerNumbers name={name} />
 
       <Card variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
         <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>

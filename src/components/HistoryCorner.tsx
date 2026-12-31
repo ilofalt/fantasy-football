@@ -7,6 +7,7 @@ import { history } from "@/content/history";
 import { historyArticles } from "@/content/historyCorner";
 import { allManagers, managerGames, recordText, tally, winPct } from "@/lib/history/stats";
 import { ArticleCard } from "./News";
+import { RecordWatch } from "./SeasonInsights";
 import Permalink from "./Permalink";
 
 const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -116,6 +117,7 @@ export default function HistoryCorner() {
           working the wire. Every lineup, draft, and pickup from past years is in Previous Seasons.
         </Typography>
         <Stack spacing={3}>
+          <RecordWatch />
           <AllTimeStandings />
           {historyArticles.map((article) => (
             <ArticleCard key={article.id} article={article} featured={false} tab="history" />

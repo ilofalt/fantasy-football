@@ -26,6 +26,40 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.0",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Record alerts and Record watch",
+        text: "With notifications on, you'll hear when one of your players or your team gets close to a league record, and everyone hears when one falls. Record watch at the top of History Corner on the League tab shows who's chasing the season records and how many points they need.",
+      },
+      {
+        title: "Every manager by the numbers",
+        text: "Each manager's page under Managers on the League tab now has his career luck, how good his lineups are, and the points he's left on the bench, all ranked against the league. It also has his best week and season by a starter, his best pickup, and his worst benching.",
+      },
+      {
+        title: "Rivalries go player by player",
+        text: "Pick two managers in Rivalries on the League tab to see the best performances in their games, who got left on the bench, and the games somebody lost with his own lineup. Tap any meeting to see both lineups.",
+      },
+      {
+        title: "All-time awards",
+        text: "Superlatives, under News, now has all-time awards below this season's: the luckiest manager, the best lineups, the laziest manager, the worst waiver pickup, and more. There's no voting on these; every season since 2022 picked them.",
+      },
+    ],
+    changes: [
+      {
+        title: "Past matchups open like the rest of the app",
+        text: "In Previous Seasons, tap a game under Weeks and it opens the same matchup window as this season's games, with both lineups side by side. Tap a player's points to see how he got them, using that year's scoring.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Players on the right teams in Previous Seasons",
+        text: "Past seasons showed the NFL team each player is on now. Every player now has the team he was on that week, so Kenneth Walker III is a Seahawk again in 2023.",
+      },
+    ],
+  },
+  {
     version: "1.3.12",
     date: "2026-12-31",
     features: [],
@@ -442,6 +476,40 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.0",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Record watch",
+        text: "Record watch at the top of History Corner on the League tab shows who's chasing the league's season records this year, the ones that already fell, and how many points everyone else needs.",
+      },
+      {
+        title: "Every manager by the numbers",
+        text: "Each manager's page under Managers on the League tab now has his career luck, how good his lineups are, and the points he's left on the bench, all ranked against the league. It also has his best week and season by a starter, his best pickup, and his worst benching.",
+      },
+      {
+        title: "Rivalries go player by player",
+        text: "Pick two managers in Rivalries on the League tab to see the best performances in their games, who got left on the bench, and the games somebody lost with his own lineup. Tap any meeting to see both lineups.",
+      },
+      {
+        title: "All-time awards",
+        text: "Superlatives, under News, now has all-time awards below this season's: the luckiest manager, the best lineups, the laziest manager, the worst waiver pickup, and more. There's no voting on these; every season since 2022 picked them.",
+      },
+    ],
+    changes: [
+      {
+        title: "Past matchups open like the rest of the app",
+        text: "In Previous Seasons, tap a game under Weeks and it opens the same matchup window as this season's games, with both lineups side by side. Tap a player's points to see how he got them, using that year's scoring.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Players on the right teams in Previous Seasons",
+        text: "Past seasons showed the NFL team each player is on now. Every player now has the team he was on that week, so Kenneth Walker III is a Seahawk again in 2023.",
+      },
+    ],
+  },
   {
     version: "1.3.10",
     date: "2026-12-31",

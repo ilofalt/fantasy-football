@@ -4,7 +4,14 @@ import { history } from "../history";
 import { seasonRecaps } from "../previousSeasons";
 import { bigWeeks, finalStandings, isStarter, rosteredPoints, topStarters, weekGames } from "@/lib/seasons/seasons";
 import { managerStats, playerLogs, recordLists } from "@/lib/seasons/stats";
+import { SEASON } from "@/lib/season/config";
+import { allManagers } from "@/lib/history/stats";
+import { currentSeason } from "@/lib/seasons/current";
+import { allTimeAwards, managerInsights, rivalryInsights } from "@/lib/seasons/insights";
+import { pastBreakdown } from "@/lib/seasons/scoring";
 import type { SeasonData } from "@/lib/seasons/types";
+import { trades } from "../trades";
+import { weeklyData } from "../weekly";
 
 const read = (year: number) =>
   JSON.parse(readFileSync(path.join(process.cwd(), "public/seasons", `${year}.json`), "utf8")) as SeasonData;
@@ -68,11 +75,79 @@ describe.each(seasonRecaps.map((s) => s.year))("the %i season", (year) => {
     for (const m of data.log) expect(m[2] || m[4]).toBeTruthy();
   });
 
+  it("has every player on the NFL team he played for that week", () => {
+    for (const w of data.weeks) {
+      expect(w.nfl!.length).toBeGreaterThan(12);
+      const played = new Set(w.nfl!.flatMap((g) => [g[0], g[2]]));
+      // Nobody scored for a team that had the week off.
+      const off = w.teams.flatMap((t) => t.players.filter((p) => p[2] !== 0 && !played.has(p[4])));
+      expect(off).toEqual([]);
+    }
+  });
+
+  it("prices every stat line at that year's scoring", () => {
+    const off = data.weeks.flatMap((w) =>
+      w.teams.flatMap((t) =>
+        t.players.filter((p) => {
+          const rows = pastBreakdown(p[5], data.players[p[0]][1] === "DEF", year);
+          return Math.abs(rows.reduce((n, r) => n + (r.points ?? 0), 0) - p[2]) > 0.02;
+        }),
+      ),
+    );
+    expect(off).toEqual([]);
+  });
+
   it("opens with the champion and the best players", () => {
     expect(finalStandings(history, data)[0].manager).toBe(finish[0]);
     const best = topStarters(data);
     expect(best[0].points).toBeGreaterThan(best[9].points);
     expect(bigWeeks(data)[0].player[2]).toBeGreaterThan(40);
+  });
+});
+
+it("has players on their old teams, not this year's", () => {
+  const teams = (year: number, name: string) => {
+    const data = read(year);
+    return [
+      ...new Set(
+        data.weeks.flatMap((w) =>
+          w.teams.flatMap((t) => t.players.filter((p) => data.players[p[0]][0] === name).map((p) => p[4])),
+        ),
+      ),
+    ];
+  };
+  expect(teams(2023, "Kenneth Walker III")).toEqual(["SEA"]);
+  expect(teams(2023, "Saquon Barkley")).toEqual(["NYG"]);
+  expect(teams(2022, "Christian McCaffrey")).toEqual(["CAR", "SF"]);
+  expect(teams(2024, "Davante Adams")).toEqual(["LV", "NYJ"]);
+  expect(teams(2022, "Lamar Jackson")).toEqual(["BAL"]);
+});
+
+describe("every season with this one", () => {
+  const moves = JSON.parse(readFileSync(path.join(process.cwd(), "public/seasons", `${SEASON}-moves.json`), "utf8"));
+  const seasons = [currentSeason(weeklyData, trades, moves), ...seasonRecaps.map((s) => read(s.year))];
+  const { current, former } = allManagers(history);
+
+  it("has something to say about every manager", () => {
+    for (const m of [...current, ...former]) {
+      const i = managerInsights(history, seasons, m);
+      expect(i.stats).toHaveLength(6);
+      expect([i.bestWeek, i.bestSeason, i.bestPickup, i.benched].every(Boolean)).toBe(true);
+    }
+  });
+
+  it("only counts a rivalry's own games", () => {
+    const r = rivalryInsights(history, seasons, "Matthew", "Ethan");
+    expect(r.performances).toHaveLength(5);
+    const met = history.games.filter((g) => [g.a, g.b].sort().join() === "Ethan,Matthew");
+    for (const f of [...r.performances, ...r.benched])
+      expect(met.some((g) => g.year === f.year && g.week === f.week)).toBe(true);
+  });
+
+  it("gives every all-time award to somebody", () => {
+    const awards = allTimeAwards(history, seasons);
+    expect(awards.length).toBeGreaterThan(7);
+    for (const a of awards) for (const m of a.winner.split(" and ")) expect([...current, ...former]).toContain(m);
   });
 });
 

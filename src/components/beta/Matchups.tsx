@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -62,7 +63,9 @@ import { useRecap } from "@/components/WeeklyRecap";
 import { useReleases, useReleaseWaiting } from "./ReleaseNotes";
 import { parseHash } from "@/lib/permalink";
 import { NeedBox, shortName } from "@/components/MatchupDetail";
-import { seriesText } from "@/lib/history/stats";
+import { managerGames, recordText, seriesText, tally } from "@/lib/history/stats";
+import { pastBreakdown } from "@/lib/seasons/scoring";
+import type { SeasonData } from "@/lib/seasons/types";
 import { aPct, needText, pointsNeeded, type NeedPlayer } from "@/lib/matchups/need";
 
 // The season schedule and the matchup page: every week's games, Week 1 through 17, and a head-to-head view of
@@ -261,13 +264,19 @@ type Open = (week: number, a: string, b: string) => void;
 const OpenMatchup = createContext<Open>(() => {});
 export const useOpenMatchup = () => useContext(OpenMatchup);
 
+type OpenPast = (game: PastGame) => void;
+const OpenPastMatchup = createContext<OpenPast>(() => {});
+/** Opens a game from any season's lineups (src/lib/seasons) in the same window. */
+export const useOpenPastMatchup = () => useContext(OpenPastMatchup);
+
 /** Wraps the page so any tab can open the matchup window. */
 export default function MatchupProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<{ week: number; a: string; b: string } | null>(null);
+  const [past, setPast] = useState<PastGame | null>(null);
   const openIt = useCallback<Open>((week, a, b) => setOpen({ week, a, b }), []);
   return (
     <OpenMatchup.Provider value={openIt}>
-      {children}
+      <OpenPastMatchup.Provider value={setPast}>{children}</OpenPastMatchup.Provider>
       {/* A window on desktop; on a phone a nearly full-height sheet that swipes down to close (or the X). */}
       <ResponsiveDialog
         open={!!open}
@@ -278,6 +287,16 @@ export default function MatchupProvider({ children }: { children: ReactNode }) {
         paperSx={{ height: { xs: "calc(100dvh - 24px)", sm: "auto" } }}
       >
         {open && <MatchupView {...open} onClose={() => setOpen(null)} />}
+      </ResponsiveDialog>
+      <ResponsiveDialog
+        open={!!past}
+        onClose={() => setPast(null)}
+        fullWidth
+        maxWidth="md"
+        aria-labelledby="past-matchup-title"
+        paperSx={{ height: { xs: "calc(100dvh - 24px)", sm: "auto" } }}
+      >
+        {past && <PastMatchupView game={past} onClose={() => setPast(null)} />}
       </ResponsiveDialog>
     </OpenMatchup.Provider>
   );
@@ -302,6 +321,8 @@ interface Row {
   /** Only the week in progress: his game is on now, and whether he's ahead of his projection. */
   playing?: boolean;
   pace?: "over" | "under" | null;
+  /** From a past season: his picture. Nothing live is shown on his row, and his name doesn't open this season's card. */
+  past?: { image: string };
 }
 
 interface Side {
@@ -466,6 +487,118 @@ function useNeed(week: number, a: string, b: string) {
 
 // --- The matchup window -----------------------------------------------------------
 
+/**
+ * Both teams, their records and their scores. Kept short so every starter fits on the first screen with no scrolling:
+ * on a phone the picture sits beside the name with the score under them; on a computer the score sits beside them.
+ */
+function Scoreboard({
+  sides,
+  records,
+  winner,
+  final,
+}: {
+  sides: [Side, Side];
+  records: Record<string, string>;
+  winner: string | null;
+  final: boolean;
+}) {
+  return (
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "1fr auto 1fr",
+        alignItems: "center",
+        gap: 1,
+        py: 0.5,
+      }}
+    >
+      {sides.map((s, i) => (
+        <Box
+          key={s.manager}
+          sx={{
+            gridColumn: i ? 3 : 1,
+            gridRow: 1,
+            minWidth: 0,
+            display: "grid",
+            alignItems: "center",
+            columnGap: { xs: 1, sm: 1.5 },
+            gridTemplateColumns: {
+              xs: i ? "minmax(0,1fr) auto" : "auto minmax(0,1fr)",
+              sm: "auto minmax(0,1fr) auto",
+            },
+            gridTemplateAreas: {
+              xs: i ? '"who pic" "score score" "proj proj"' : '"pic who" "score score" "proj proj"',
+              sm: i ? '"score who pic" "proj who pic"' : '"pic who score" "pic who proj"',
+            },
+            textAlign: i ? "right" : "left",
+          }}
+        >
+          {/* The manager's picture, as on the league site's matchup page. */}
+          <ManagerAvatar
+            name={s.manager}
+            logo={yahooLogos[s.manager]}
+            size={64}
+            sx={{
+              gridArea: "pic",
+              width: { xs: 32, sm: 64 },
+              height: { xs: 32, sm: 64 },
+              fontSize: { xs: 16, sm: 26 },
+            }}
+          />
+          <Box sx={{ gridArea: "who", minWidth: 0 }}>
+            <Typography sx={{ fontWeight: 700, fontSize: { xs: "0.95rem", sm: "1.15rem" }, lineHeight: 1.2 }} noWrap>
+              {s.manager}
+              {winner === s.manager ? " ✓" : ""}
+            </Typography>
+            <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.2 }}>
+              {records[s.manager] ?? ""}
+            </Typography>
+          </Box>
+          <Typography
+            sx={{
+              gridArea: "score",
+              alignSelf: "end",
+              textAlign: { xs: i ? "right" : "left", sm: i ? "left" : "right" },
+              fontWeight: 800,
+              fontSize: { xs: "1.5rem", sm: "2.2rem" },
+              lineHeight: 1.1,
+              mt: { xs: 0.25, sm: 0 },
+              fontVariantNumeric: "tabular-nums",
+              opacity: winner && winner !== s.manager ? 0.55 : 1,
+              color: paceColor(s.pace ?? null),
+            }}
+            data-pace={s.pace ?? undefined}
+          >
+            {s.total === null ? "–" : fmt(s.total)}
+          </Typography>
+          <Typography
+            variant="body2"
+            color="textSecondary"
+            sx={{
+              gridArea: "proj",
+              alignSelf: "start",
+              textAlign: { xs: i ? "right" : "left", sm: i ? "left" : "right" },
+              fontVariantNumeric: "tabular-nums",
+              fontSize: { xs: "0.72rem", sm: "0.8rem" },
+              lineHeight: 1.3,
+              whiteSpace: "nowrap",
+              // The same height with or without a projection, so the starters don't move.
+              minHeight: "1.3em",
+            }}
+          >
+            {s.proj !== null && `${s.final ? "Yahoo proj" : "Proj"} ${fmt(s.proj)}`}
+            {s.proj !== null && s.left !== null && !final && " · "}
+            {s.left !== null && !final && (s.left === 0 ? "all played" : `${s.left} to play`)}
+          </Typography>
+        </Box>
+      ))}
+      <Typography color="textSecondary" sx={{ gridColumn: 2, gridRow: 1, fontWeight: 700 }}>
+        vs
+      </Typography>
+    </Box>
+  );
+}
+
 function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: string; onClose: () => void }) {
   const { me, league, state } = useBeta();
   const schedule = useSchedule();
@@ -510,104 +643,7 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
       </DialogTitle>
       <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
         {week === state?.week && !final && <LiveFreshness sx={{ justifyContent: "center", mb: { xs: 0, sm: 0.5 } }} />}
-        {/* Scoreboard, kept short so every starter fits on the first screen with no scrolling: on a phone the
-            picture sits beside the name with the score under them; on a computer the score sits beside them. */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "1fr auto 1fr",
-            alignItems: "center",
-            gap: 1,
-            py: 0.5,
-          }}
-        >
-          {[left, right].map((s, i) => (
-            <Box
-              key={s.manager}
-              sx={{
-                gridColumn: i ? 3 : 1,
-                gridRow: 1,
-                minWidth: 0,
-                display: "grid",
-                alignItems: "center",
-                columnGap: { xs: 1, sm: 1.5 },
-                gridTemplateColumns: {
-                  xs: i ? "minmax(0,1fr) auto" : "auto minmax(0,1fr)",
-                  sm: "auto minmax(0,1fr) auto",
-                },
-                gridTemplateAreas: {
-                  xs: i ? '"who pic" "score score" "proj proj"' : '"pic who" "score score" "proj proj"',
-                  sm: i ? '"score who pic" "proj who pic"' : '"pic who score" "pic who proj"',
-                },
-                textAlign: i ? "right" : "left",
-              }}
-            >
-              {/* The manager's picture, as on the league site's matchup page. */}
-              <ManagerAvatar
-                name={s.manager}
-                logo={yahooLogos[s.manager]}
-                size={64}
-                sx={{
-                  gridArea: "pic",
-                  width: { xs: 32, sm: 64 },
-                  height: { xs: 32, sm: 64 },
-                  fontSize: { xs: 16, sm: 26 },
-                }}
-              />
-              <Box sx={{ gridArea: "who", minWidth: 0 }}>
-                <Typography
-                  sx={{ fontWeight: 700, fontSize: { xs: "0.95rem", sm: "1.15rem" }, lineHeight: 1.2 }}
-                  noWrap
-                >
-                  {s.manager}
-                  {winner === s.manager ? " ✓" : ""}
-                </Typography>
-                <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.2 }}>
-                  {records[s.manager] ?? ""}
-                </Typography>
-              </Box>
-              <Typography
-                sx={{
-                  gridArea: "score",
-                  alignSelf: "end",
-                  textAlign: { xs: i ? "right" : "left", sm: i ? "left" : "right" },
-                  fontWeight: 800,
-                  fontSize: { xs: "1.5rem", sm: "2.2rem" },
-                  lineHeight: 1.1,
-                  mt: { xs: 0.25, sm: 0 },
-                  fontVariantNumeric: "tabular-nums",
-                  opacity: winner && winner !== s.manager ? 0.55 : 1,
-                  color: paceColor(s.pace ?? null),
-                }}
-                data-pace={s.pace ?? undefined}
-              >
-                {s.total === null ? "–" : fmt(s.total)}
-              </Typography>
-              <Typography
-                variant="body2"
-                color="textSecondary"
-                sx={{
-                  gridArea: "proj",
-                  alignSelf: "start",
-                  textAlign: { xs: i ? "right" : "left", sm: i ? "left" : "right" },
-                  fontVariantNumeric: "tabular-nums",
-                  fontSize: { xs: "0.72rem", sm: "0.8rem" },
-                  lineHeight: 1.3,
-                  whiteSpace: "nowrap",
-                  // The same height with or without a projection, so the starters don't move.
-                  minHeight: "1.3em",
-                }}
-              >
-                {s.proj !== null && `${s.final ? "Yahoo proj" : "Proj"} ${fmt(s.proj)}`}
-                {s.proj !== null && s.left !== null && !final && " · "}
-                {s.left !== null && !final && (s.left === 0 ? "all played" : `${s.left} to play`)}
-              </Typography>
-            </Box>
-          ))}
-          <Typography color="textSecondary" sx={{ gridColumn: 2, gridRow: 1, fontWeight: 700 }}>
-            vs
-          </Typography>
-        </Box>
+        <Scoreboard sides={sides} records={records} winner={winner} final={final} />
         {/* Only its gap below is tightened: WinBar is on other pages too. */}
         {chance !== null && (
           <Box sx={{ "& > *": { mb: { xs: 0.75, sm: 1.25 } } }}>
@@ -655,6 +691,127 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
   );
 }
 
+// --- A past season's game ----------------------------------------------------------
+
+export interface PastGame {
+  data: SeasonData;
+  week: number;
+  a: string;
+  b: string;
+  /** What the game was for: "Championship", "Playoffs". None for the regular season. */
+  label?: string | null;
+}
+
+function PastFace({ name, pos, image }: { name: string; pos: string; image: string }) {
+  return (
+    <Avatar
+      variant="rounded"
+      src={image || undefined}
+      alt=""
+      sx={{
+        width: { xs: 28, sm: 40 },
+        height: { xs: 28, sm: 40 },
+        fontSize: { xs: 11, sm: 16 },
+        flexShrink: 0,
+        bgcolor: "action.hover",
+        color: "text.secondary",
+        p: pos === "DEF" ? 0.5 : 0,
+        "& img": pos === "DEF" ? { objectFit: "contain" } : { objectFit: "cover", objectPosition: "top" },
+      }}
+    >
+      {name.charAt(0)}
+    </Avatar>
+  );
+}
+
+/** One team's week as this window's rows. */
+function pastSide(data: SeasonData, week: number, manager: string): Side {
+  const w = data.weeks.find((x) => x.week === week);
+  const team = w?.teams.find((t) => t.manager === manager);
+  const nfl = new Map<string, NflGame>();
+  for (const [away, awayPoints, home, homePoints] of w?.nfl ?? []) {
+    nfl.set(away, { opp: home, home: false, state: "post", score: awayPoints, oppScore: homePoints });
+    nfl.set(home, { opp: away, home: true, state: "post", score: homePoints, oppScore: awayPoints });
+  }
+  const rows = team?.players.map(([id, slot, points, proj, nflTeam, line]): Row => {
+    const [name, position, image] = data.players[id];
+    // "FA": he wasn't on an NFL team. Without the week's scores, only his team is known.
+    const g = !w?.nfl || nflTeam === "FA" ? null : (nfl.get(nflTeam) ?? "bye");
+    return {
+      slot,
+      p: { id: playerKey(name, nflTeam), name, pos: position as Pos, team: nflTeam },
+      points,
+      proj,
+      status: gameLabel(g, true),
+      brief: briefLabel(nflTeam, g),
+      roomy: roomyLabel(nflTeam, g),
+      line,
+      stats: line
+        ? {
+            name,
+            pos: position,
+            team: nflTeam,
+            game: g && g !== "bye" ? gameLabel(g) : `Week ${week}, ${data.year}`,
+            line,
+            rows: w?.nfl ? pastBreakdown(line, position === "DEF", data.year) : undefined,
+          }
+        : null,
+      past: { image },
+    };
+  });
+  const starting = team?.players.filter((p) => p[1] !== "BN" && p[1] !== "IR") ?? [];
+  return {
+    manager,
+    total: team?.points ?? null,
+    proj: starting.length ? starting.reduce((n, p) => n + p[3], 0) : null,
+    left: null,
+    final: true,
+    rows: rows ?? null,
+  };
+}
+
+function PastMatchupView({ game: { data, week, a, b, label }, onClose }: { game: PastGame; onClose: () => void }) {
+  const { me } = useBeta();
+  const sides = useMemo((): [Side, Side] => [pastSide(data, week, a), pastSide(data, week, b)], [data, week, a, b]);
+  const [left, right] = sides;
+  // His record that season, through this week.
+  const record = (m: string) =>
+    recordText(tally(managerGames(history, m, ["regular"]).filter((g) => g.year === data.year && g.week <= week)));
+  const winner = left.total! > right.total! ? a : right.total! > left.total! ? b : null;
+  return (
+    <>
+      <DialogTitle
+        id="past-matchup-title"
+        sx={{ pr: 6, pb: { xs: 0.5, sm: 1 }, pt: { xs: 1, sm: 2 }, fontSize: { xs: "1.1rem", sm: "1.25rem" } }}
+      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
+          <span>
+            Week {week}, {data.year}
+          </span>
+          {label && <Chip size="small" label={label} color={label === "Consolation" ? "default" : "primary"} />}
+          <Chip size="small" variant="outlined" label="Final" />
+        </Stack>
+        <IconButton aria-label="Close" onClick={onClose} sx={{ position: "absolute", right: 8, top: 8 }}>
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
+        <Scoreboard sides={sides} records={{ [a]: record(a), [b]: record(b) }} winner={winner} final />
+        <Typography
+          variant="body2"
+          color="textSecondary"
+          sx={{ textAlign: "center", mb: 1, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}
+        >
+          {seriesText(history, a, b, me)}
+        </Typography>
+        {left.rows && right.rows && (
+          <Lineups left={left.rows} right={right.rows} showProj={false} week={week} managers={[a, b]} past />
+        )}
+      </DialogContent>
+    </>
+  );
+}
+
 function Lineups({
   left,
   right,
@@ -662,6 +819,7 @@ function Lineups({
   week,
   managers,
   afterStarters,
+  past = false,
 }: {
   left: Row[];
   right: Row[];
@@ -670,11 +828,13 @@ function Lineups({
   managers: [string, string];
   /** Shown between the starters and the bench. */
   afterStarters?: ReactNode;
+  /** A past season's game: nothing live, and the league's own lineup spots. */
+  past?: boolean;
 }) {
   const { state, me } = useBeta();
   // This week's game-day weather.
-  const weather = useWeatherRows(week === state?.week);
-  const { starterSlots } = rulesOf(state);
+  const weather = useWeatherRows(!past && week === state?.week);
+  const { starterSlots } = rulesOf(past ? null : state);
   const l = arrange(left, starterSlots);
   const r = arrange(right, starterSlots);
   const pad = (x: Row[], n: number, slot: string) => [
@@ -732,6 +892,7 @@ function Lineups({
             </Stack>
             <Box sx={{ position: "relative" }}>
               {s.label === "Starters" &&
+                !past &&
                 (["left", "right"] as const).map((side, k) => (
                   <Takeover
                     key={side}
@@ -764,8 +925,8 @@ function Lineups({
                     borderColor: "divider",
                   }}
                 >
-                  <LiveSide row={x} side="left" wx={weather.bitsOf(x.p)} />
-                  <LiveSide row={y} side="right" wx={weather.bitsOf(y.p)} />
+                  {!past && <LiveSide row={x} side="left" wx={weather.bitsOf(x.p)} />}
+                  {!past && <LiveSide row={y} side="right" wx={weather.bitsOf(y.p)} />}
                   <PlayerCell row={x} side="left" week={week} manager={managers[0]} wx={weather.bitsOf(x.p)} />
                   <Points row={x} other={y} showProj={showProj} align="right" />
                   <Typography
@@ -826,7 +987,7 @@ function Points({ row, other, showProj, align }: { row: Row; other: Row; showPro
     row.points !== null && other.points !== null && row.points > other.points && row.slot !== "BN" && row.slot !== "IR";
   return (
     <Box sx={{ position: "relative", textAlign: align, fontVariantNumeric: "tabular-nums" }}>
-      <PlayDelta p={row.p} align={align} under />
+      {!row.past && <PlayDelta p={row.p} align={align} under />}
       <Typography
         data-pace={row.pace ?? undefined}
         sx={{
@@ -892,7 +1053,7 @@ function PlayerCell({
   const gameLine = where ? `${where[1]} ${brief[1]}` : brief.join(" · ");
   // React to the other team's lineup: "Daniel laughed at Nicholas starting Justin Tucker" goes to the league chat.
   const target =
-    me && manager !== me
+    me && manager !== me && !row.past
       ? ({
           kind: "lineup",
           week,
@@ -916,7 +1077,9 @@ function PlayerCell({
           sx={{ alignItems: "center", minWidth: 0 }}
         >
           {/* Pictures on every screen, like the league site's matchup page: smaller on a phone. */}
-          {wx ? (
+          {row.past ? (
+            <PastFace name={p.name} pos={p.pos} image={row.past.image} />
+          ) : wx ? (
             <Box sx={{ position: "relative", flexShrink: 0, display: "flex" }}>
               <PlayerAvatar p={p} size={{ xs: 28, sm: 40 }} />
               <WeatherSticker w={wx.w} onOpen={wx.open} />
@@ -936,13 +1099,17 @@ function PlayerCell({
             >
               {/* Phones get "J. Tucker" so the name fits beside the picture. */}
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-                <PlayerName p={p} />
+                {row.past ? p.name : <PlayerName p={p} />}
               </Box>
               <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
-                <PlayerName p={p} label={shortName({ name: p.name, position: p.pos })} />
+                {row.past ? (
+                  shortName({ name: p.name, position: p.pos })
+                ) : (
+                  <PlayerName p={p} label={shortName({ name: p.name, position: p.pos })} />
+                )}
               </Box>
               {/* Hurt, for a game he hasn't played yet. */}
-              {week === state?.week && row.points === null && (
+              {!row.past && week === state?.week && row.points === null && (
                 <>
                   {" "}
                   <InjuryTag p={p} short="always" />

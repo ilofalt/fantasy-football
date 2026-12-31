@@ -107,6 +107,8 @@ These used to be missed. Everything else on Rivalries, Managers and Trading Card
 | File | What to change |
 | --- | --- |
 | `src/content/historyCorner.ts` | The points race line, the season points record pace, the biggest 2026 trade margin, and the pickup counts (Moves on Yahoo's Managers page). The draft stories say which week they run through; redo them from Yahoo's player totals, all together, when there's time (the season's end at the latest). |
+| `public/seasons/2026-moves.json` | Add the week's pickups and drops to `log` (date, manager, added, how, dropped), for the Managers page's best pickup and the All-time awards. |
+| `src/content/pastRecords.ts` | Nothing until a finished season is added to `public/seasons`; then its test fails and shows the new records to put there. |
 | `src/content/cards.ts` | Any `flavor` line about a recent result (Daniel's is). |
 | `src/content/superlatives.ts` | Point totals in `WAIVER_FLOPS` that have moved. Keep the ids. |
 

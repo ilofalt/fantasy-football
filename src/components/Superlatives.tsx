@@ -15,6 +15,7 @@ import { SUPERLATIVES, candidatesFor, type Candidate, type Superlative } from "@
 import { castVote, fetchSuperlatives, setRevealed, type SuperlativesResponse } from "@/lib/superlatives/client";
 import type { SuperlativesState } from "@/lib/superlatives/types";
 import { useAuth } from "./AuthProvider";
+import { AllTimeAwards } from "./SeasonInsights";
 
 /** Vote counts for one award, most votes first. */
 function Results({ counts, candidates }: { counts: Record<string, number>; candidates: Candidate[] }) {
@@ -181,6 +182,7 @@ export default function Superlatives() {
           The league votes on this season&rsquo;s awards. One vote per award, and no voting for yourself.
         </Typography>
         {body}
+        <AllTimeAwards />
       </Container>
     </Box>
   );

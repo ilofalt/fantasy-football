@@ -6,7 +6,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
-import { breakdown } from "@/lib/live/breakdown";
+import { breakdown, type StatRow } from "@/lib/live/breakdown";
 
 // Tap a player's fantasy points, once his game has started or is over, for his stat line that day: the box
 // score at a glance, then each scoring stat with what it earned, adding up to his points (like Yahoo's).
@@ -23,6 +23,8 @@ export interface GameStats {
   box?: string;
   /** The scoring stats: "212 Pass Yds, 2 Pass TD, 1 Int" (src/lib/live/breakdown.ts reads it). */
   line?: string;
+  /** The line already priced, for a past season with its own scoring. */
+  rows?: StatRow[];
 }
 
 const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(2)}`;
@@ -44,7 +46,7 @@ export default function StatsPoints({
   if (!stats || points === null || (!stats.line && !stats.box)) return <>{children}</>;
 
   // Every stat that earned or cost him points; they add up to his points (src/lib/live/__tests__/breakdown.test.ts).
-  const rows = breakdown(stats.line, stats.pos === "DEF");
+  const rows = stats.rows ?? breakdown(stats.line, stats.pos === "DEF");
 
   // The popup is portaled, but React still bubbles its clicks through here: stop them, so tapping inside it
   // doesn't also open the row's player card.

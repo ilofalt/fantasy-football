@@ -18,13 +18,17 @@ export interface SeasonTeam {
  */
 export type SeasonMove = [date: string, manager: string, added: string, how: number | "W" | "FA" | "", dropped: string];
 
+/** An NFL game's final score: [away, its points, home, its points]. */
+export type NflScore = [away: string, awayPoints: number, home: string, homePoints: number];
+
 export interface SeasonData {
   year: number;
   /** Pickups each manager made. */
   moves: Record<string, number>;
   /** By Yahoo's player id: name, position, picture ("" if there's none). */
   players: Record<string, [name: string, position: string, image: string]>;
-  weeks: { week: number; teams: SeasonTeam[] }[];
+  /** nfl: every NFL game that week (not there for the season being played). */
+  weeks: { week: number; nfl?: NflScore[]; teams: SeasonTeam[] }[];
   log: SeasonMove[];
   draft: [round: number, pick: number, player: string, manager: string][];
   /** What each side got. */
