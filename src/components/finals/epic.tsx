@@ -208,8 +208,29 @@ export const STORY_PICTURES = [...Object.values(STARS).map((s) => s.img), ...Obj
 
 const SIDE = "@media (min-aspect-ratio: 1/1)";
 
+/** The pictures that move: each one's clip starts on the picture itself. */
+const CLIPS: Record<string, string> = Object.fromEntries(
+  ["toilet-hallway", "chris-deal", "chris-quarterback", "chris-missed-kick", "chris-throne", "andrew-returns", "andrew-car-wash", "andrew-bench", "toilet-forty", "toilet-face-off"].map((n) => [`/finals/${n}.webp`, `/finals/${n}.mp4`]),
+);
+export const TOILET_CLIPS = Object.values(CLIPS);
+
+/** A picture filling its box, or its clip, which starts `delay` ms in and stops on its last frame. */
+function Film({ src, alt, at = "center 25%", delay = 0, sx }: { src: string; alt: string; at?: string; delay?: number; sx?: object }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const clip = CLIPS[src];
+  useEffect(() => {
+    const t = setTimeout(() => void video.current?.play().catch(() => {}), delay);
+    return () => clearTimeout(t);
+  }, [delay]);
+  return (
+    <Box role="img" aria-label={alt} sx={{ ...fill, background: `url("${src}") ${at} / cover`, ...sx }}>
+      {clip && <video ref={video} src={clip} poster={src} muted playsInline preload="auto" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: at }} />}
+    </Box>
+  );
+}
+
 /** One of the shots, pushing in slowly: on its side of a wide screen with the words on the other, above them on a phone. */
-function Shot({ src, alt, side, ms, filter, sx, children }: { src: string; alt: string; side: "left" | "right"; ms: number; filter?: string; sx?: object; children?: ReactNode }) {
+function Shot({ src, alt, side, ms, delay, filter, sx, children }: { src: string; alt: string; side: "left" | "right"; ms: number; delay?: number; filter?: string; sx?: object; children?: ReactNode }) {
   const other = side === "left" ? "right" : "left";
   return (
     <Box sx={{ ...fill, bgcolor: "#000", ...sx }}>
@@ -225,7 +246,7 @@ function Shot({ src, alt, side, ms, filter, sx, children }: { src: string; alt: 
           [SIDE]: { height: "100%", [side]: 0, [other]: "42%", maskImage: `linear-gradient(to ${other}, #000 68%, transparent)` },
         }}
       >
-        <Box role="img" aria-label={alt} sx={{ ...fill, background: `url("${src}") center 25% / cover`, filter, animation: a("ffnPushIn", ms, 0, "linear") }} />
+        <Film src={src} alt={alt} delay={delay} sx={{ filter, animation: a("ffnPushIn", ms, 0, "linear") }} />
       </Box>
       <Box
         sx={{
@@ -483,9 +504,9 @@ const GLORY = "sepia(.5) saturate(1.5) contrast(1.1) brightness(.95)";
 const SHADE = { textShadow: "0 0 24px #000, 0 5px 0 rgba(0,0,0,.7)" };
 
 /** A picture of both of them over the whole screen, words along the bottom. */
-const Wide = ({ src, alt, ms, children }: { src: string; alt: string; ms: number; children: ReactNode }) => (
+const Wide = ({ src, alt, ms, delay, at = "50% 38%", children }: { src: string; alt: string; ms: number; delay?: number; at?: string; children: ReactNode }) => (
   <>
-    <Box role="img" aria-label={alt} sx={{ ...fill, bottom: { xs: "22%", sm: 0 }, background: `url("${src}") 50% 38% / cover`, animation: a("ffnPushIn", ms, 0, "linear") }} />
+    <Film src={src} alt={alt} at={at} delay={delay} sx={{ bottom: { xs: "22%", sm: 0 }, animation: a("ffnPushIn", ms, 0, "linear") }} />
     <Box sx={{ ...fill, background: "linear-gradient(0deg, #000 16%, rgba(0,0,0,.6) 36%, transparent 60%)" }} />
     <Box sx={{ position: "absolute", left: 0, right: 0, bottom: { xs: "9%", sm: "6%" }, textAlign: "center", px: 2 }}>{children}</Box>
   </>
@@ -535,7 +556,7 @@ export function toiletEpic(d: Data, { scenes, at }: Cues): Scene[] {
   const both = [chris, andrew];
   const els: ReactNode[] = [
     <Box key="open" sx={{ ...fill, bgcolor: "#000" }}>
-      <Box role="img" aria-label="A toilet at the end of a dark hallway" sx={{ ...fill, background: `url("${GRIM.hallway}") 50% 60% / cover`, animation: `${a("ffnPushIn", scenes[0], 0, "linear")}, ffnFlicker 1.3s linear infinite` }} />
+      <Film src={GRIM.hallway} alt="A toilet at the end of a dark hallway" at="50% 60%" sx={{ animation: `${a("ffnPushIn", scenes[0], 0, "linear")}, ffnFlicker 1.3s linear infinite` }} />
       <Vignette />
       <Box sx={center}>
         <Box sx={{ fontFamily: "'Courier New', monospace", fontSize: { xs: "3vw", sm: vm(5, 60) }, color: "#ff5252", letterSpacing: ".1em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: "0 0 12px #000", animation: `ffnType 1800ms steps(40) ${at.s1}ms both` }}>
@@ -672,7 +693,7 @@ export function toiletEpic(d: Data, { scenes, at }: Cues): Scene[] {
     </Shot>,
 
     <Box key="dark" sx={{ ...fill, bgcolor: "#000" }}>
-      <Box role="img" aria-label={`${andrew}, walking out of the fog`} sx={{ ...fill, background: `url("${GRIM.returns}") 50% 32% / cover`, animation: `ffnFadeIn 1800ms ease-in ${at.w1 + 300}ms both, ${a("ffnPushIn", scenes[8], 0, "linear")}` }} />
+      <Film src={GRIM.returns} alt={`${andrew}, walking out of the fog`} at="50% 32%" delay={at.w1 + 300} sx={{ animation: `ffnFadeIn 1800ms ease-in ${at.w1 + 300}ms both, ${a("ffnPushIn", scenes[8], 0, "linear")}` }} />
       <Vignette />
       <Box sx={{ position: "absolute", left: 0, right: 0, bottom: "9%", textAlign: "center", px: 2 }}>
         <T size={7} max={64} anim={a("ffnFadeIn", 900, at.w1 + (scenes[8] - at.w1) * 0.45)} sx={SHADE}>
@@ -767,7 +788,7 @@ export function toiletEpic(d: Data, { scenes, at }: Cues): Scene[] {
           Ship sinking 🚢
         </T>
       </Box>
-      <Shot src={GRIM.carWash} alt={`${andrew}, washing his car while the stadium burns`} side="left" ms={scenes[13]} sx={{ animation: a("ffnFadeIn", 120, at.g2) }}>
+      <Shot src={GRIM.carWash} alt={`${andrew}, washing his car while the stadium burns`} side="left" ms={scenes[13]} delay={at.g2} sx={{ animation: a("ffnFadeIn", 120, at.g2) }}>
         <T size={8} max={74} anim={a("ffnFadeIn", 300, at.g2)}>
           And {andrew}
         </T>
@@ -864,7 +885,7 @@ export function toiletEpic(d: Data, { scenes, at }: Cues): Scene[] {
           </Box>
         </Box>
         <Box sx={{ ...fill, animation: a("ffnFadeIn", 300, at.d2) }}>
-          <Wide src={GRIM.forty} alt={`${andrew} and ${chris}, lined up to run the 40`} ms={scenes[18]}>
+          <Wide src={GRIM.forty} alt={`${andrew} and ${chris}, lined up to run the 40`} ms={scenes[18]} delay={at.d2} at="50% 14%">
             <Box sx={{ animation: `ffnFadeOut 150ms linear ${at.d3}ms both` }}>
               <T size={7} max={64} sx={SHADE} anim={a("ffnFromB", 400, at.d2)}>
                 The loser chugs a beer 🍺

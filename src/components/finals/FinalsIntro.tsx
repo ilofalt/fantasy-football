@@ -8,7 +8,7 @@ import { useBeta } from "@/components/beta/BetaContext";
 import { weekName } from "@/lib/beta/rules";
 import { useTape } from "./data";
 import type { Final } from "./finals";
-import { champStory, STORY_PICTURES, TOILET_PICTURES, toiletEpic } from "./epic";
+import { champStory, STORY_PICTURES, TOILET_CLIPS, TOILET_PICTURES, toiletEpic } from "./epic";
 import { a, Bolt, center, fill, Flash, Pic, Smoke, Spot, statLine, T, vm, type Data, type Fighter, type Scene } from "./intro-parts";
 import { DISPLAY, Face, FxStyles, linesOf, lookOf, recordOf, stakesOf } from "./look";
 import { NAME_AT, plainSound, recordingOf, SCENES, useIntroSound } from "./sound";
@@ -376,6 +376,7 @@ export default function FinalsIntro({ final, onDone }: { final: Final; onDone: (
   useEffect(() => {
     // Ready before their scenes come up.
     if (script) for (const src of script === "story" ? STORY_PICTURES : TOILET_PICTURES) new Image().src = src;
+    if (script === "toilet") for (const src of TOILET_CLIPS) void fetch(src).catch(() => {});
   }, [script]);
   const toggleMute = () => {
     try {

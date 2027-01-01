@@ -5,7 +5,8 @@
  * The league site's alerts: how your game came out once the week's recap is up, touchdowns by your
  * players, and a starter ruled Out or cleared to play and a player off IR, and a league record that's close
  * or broken (lambda/auth/league.ts); and in the league chat, a message that @-names you or reacts to your
- * lineup, move or trade (lambda/auth/beta-chat.ts).
+ * lineup, move or trade (lambda/auth/beta-chat.ts). The commissioner also hears when a new version of the app is
+ * live, whichever site it's for (lambda/auth/release-alert.ts).
  */
 export const LEAGUE_ALERTS: boolean = true;
 

@@ -33,6 +33,7 @@ import { getSecond, getSecondProjections, reward, secondAction, secondStore, sec
 import { getUsage, pingUsage } from "./usage";
 import { getHighlights, highlightsTick } from "./highlights";
 import { getWeather, weatherTick } from "./weather";
+import { releaseAlert } from "./release-alert";
 import { watchLive } from "./watch";
 import { listPhotos, photoResponse, removePhoto, savePhoto } from "./photos";
 import { MAX_AGE_MS, MAX_GUESTS } from "./beta-push";
@@ -402,6 +403,7 @@ export const handler = (event: HttpEvent | SocketEvent | TickEvent | WarmEvent) 
         watchLive(),
         highlightsTick(s),
         weatherTick(s),
+        releaseAlert(s),
       ])
         // Last, so this minute's moves are sealed this minute.
         .then(async (done) => [...done, ...(await Promise.allSettled([sealActions(s)]))])

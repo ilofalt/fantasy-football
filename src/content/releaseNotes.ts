@@ -26,6 +26,23 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.11",
+    date: "2027-01-01",
+    features: [
+      {
+        title: "The commissioner hears about new versions",
+        text: "When a new version of the app goes live, Isaiah gets a notification that lists what's new. Tapping it opens Release Notes. Nobody else gets one.",
+      },
+    ],
+    changes: [
+      {
+        title: "The Toilet Bowl intro is now a movie",
+        text: "The ten pictures in the Toilet Bowl's intro now move: Chris screams in the rain as the kick sails wide, Andrew washes his car while the stadium burns, and the two of them sprint at the camera. The announcer and the story are the same. Open the game from the Playoffs page, or tap Replay intro in its window.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.10",
     date: "2026-12-31",
     features: [],
