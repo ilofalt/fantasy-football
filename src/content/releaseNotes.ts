@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.12",
+    date: "2027-01-01",
+    features: [],
+    changes: [
+      {
+        title: "The Championship intro is now a movie too",
+        text: "The pictures in the Championship's intro now move: Matthew goes from the locker room to the heavy bag to his crowned walkout, Ethan stands in someone else's confetti and at the empty trophy case, and they meet nose to nose over the trophy. The announcer, the music and the story are the same. Open the game from the Playoffs page, or tap Replay intro in its window.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.11",
     date: "2027-01-01",
     features: [

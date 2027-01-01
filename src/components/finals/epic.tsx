@@ -134,9 +134,9 @@ function Crowning({ m, side, kicker, statAt, stat, title, titleAt, gap = 430, na
       <Jolt at={nameAt}>
         <Spot x={left ? "28%" : "72%"} />
         <Smoke />
-        <Pic
-          m={m}
-          scene="walkout"
+        <Reel
+          src={WALKOUTS[left ? 0 : 1]}
+          alt={`${m}'s walkout`}
           inner={a("ffnPushIn", ms, 0, "linear")}
           filter="contrast(1.1)"
           sx={{
@@ -203,16 +203,23 @@ const SHOTS = {
   faceOff: "/finals/face-off.webp",
 } as const;
 
+/** The finalists themselves: [Matthew's, Ethan's]. */
+const STARES = ["/finals/matthew-stare.webp", "/finals/ethan-stare.webp"] as const;
+const WALKOUTS = ["/finals/matthew-walkout-2.webp", "/finals/ethan-walkout-2.webp"] as const;
+
 /** What the story shows, to fetch as it opens. */
-export const STORY_PICTURES = [...Object.values(STARS).map((s) => s.img), ...Object.values(SHOTS)];
+export const STORY_PICTURES = [...Object.values(STARS).map((s) => s.img), ...Object.values(SHOTS), ...STARES, ...WALKOUTS];
 
 const SIDE = "@media (min-aspect-ratio: 1/1)";
 
 /** The pictures that move: each one's clip starts on the picture itself. */
-const CLIPS: Record<string, string> = Object.fromEntries(
-  ["toilet-hallway", "chris-deal", "chris-quarterback", "chris-missed-kick", "chris-throne", "andrew-returns", "andrew-car-wash", "andrew-bench", "toilet-forty", "toilet-face-off"].map((n) => [`/finals/${n}.webp`, `/finals/${n}.mp4`]),
-);
-export const TOILET_CLIPS = Object.values(CLIPS);
+const clipsOf = (names: string[]) => names.map((n) => [`/finals/${n}.webp`, `/finals/${n}.mp4`] as const);
+const STORY = clipsOf(["matthew-locker-room", "matthew-rain", "matthew-gym", "matthew-stare", "matthew-walkout-2", "ethan-stare", "ethan-confetti", "ethan-empty-case", "ethan-walkout-2", "face-off"]);
+const TOILET = clipsOf(["toilet-hallway", "chris-deal", "chris-quarterback", "chris-missed-kick", "chris-throne", "andrew-returns", "andrew-car-wash", "andrew-bench", "toilet-forty", "toilet-face-off"]);
+const CLIPS: Record<string, string> = Object.fromEntries([...STORY, ...TOILET]);
+/** What each script plays, to fetch as it opens. */
+export const STORY_CLIPS = STORY.map(([, clip]) => clip);
+export const TOILET_CLIPS = TOILET.map(([, clip]) => clip);
 
 /** A picture filling its box, or its clip, which starts `delay` ms in and stops on its last frame. */
 function Film({ src, alt, at = "center 25%", delay = 0, sx }: { src: string; alt: string; at?: string; delay?: number; sx?: object }) {
@@ -228,6 +235,13 @@ function Film({ src, alt, at = "center 25%", delay = 0, sx }: { src: string; alt
     </Box>
   );
 }
+
+/** A Film in a box of its own, like Pic. `inner` and `filter` are the film's. */
+const Reel = ({ src, alt, delay, sx, inner, filter }: { src: string; alt: string; delay?: number; sx: object; inner?: string; filter?: string }) => (
+  <Box sx={{ position: "absolute", overflow: "hidden", ...sx }}>
+    <Film src={src} alt={alt} at="center 30%" delay={delay} sx={{ filter, animation: inner }} />
+  </Box>
+);
 
 /** One of the shots, pushing in slowly: on its side of a wide screen with the words on the other, above them on a phone. */
 function Shot({ src, alt, side, ms, delay, filter, sx, children }: { src: string; alt: string; side: "left" | "right"; ms: number; delay?: number; filter?: string; sx?: object; children?: ReactNode }) {
@@ -285,11 +299,13 @@ export function champStory(d: Data, { scenes, at }: Cues): Scene[] {
   const els: ReactNode[] = [
     <Box key="two" sx={{ ...fill, bgcolor: "#000" }}>
       {[d.A, d.B].map((f, i) => (
-        <Pic
+        <Reel
           key={f.m}
-          m={f.m}
-          scene="portrait"
-          filter="grayscale(1) brightness(.5) contrast(1.15)"
+          src={STARES[i]}
+          alt={f.m}
+          // Late enough that his snarl is saved for "a monster".
+          delay={at.q2 + 1900}
+          filter="grayscale(1) brightness(.68) contrast(1.15)"
           sx={{ top: 0, bottom: 0, width: "50%", [i ? "right" : "left"]: 0, animation: a("ffnFadeIn", 1400, i ? at.q2 + 1900 : at.q2) }}
         />
       ))}
@@ -336,14 +352,14 @@ export function champStory(d: Data, { scenes, at }: Cues): Scene[] {
     </Shot>,
 
     <Box key="turn" sx={{ ...fill, bgcolor: "#000" }}>
-      <Shot src={SHOTS.gym} alt={`${d.A.m}, training at sunrise`} side="left" ms={scenes[3]} sx={{ animation: a("ffnFadeIn", 900, at.v1) }}>
+      <Shot src={SHOTS.gym} alt={`${d.A.m}, training at sunrise`} side="left" ms={scenes[3]} delay={at.v1} sx={{ animation: a("ffnFadeIn", 900, at.v1) }}>
         <T size={9} max={80} anim={`ffnFadeInOut ${at.v2 - at.v1}ms linear ${at.v1}ms both`}>
           And then… 2026
         </T>
       </Shot>
       <Box sx={{ ...fill, animation: a("ffnFadeIn", 200, at.v3) }}>
         <Jolt at={at.v3 + 900}>
-          <Pic m={d.A.m} scene="portrait" inner={a("ffnPushIn", scenes[3] - at.v3, at.v3, "linear")} filter="contrast(1.2)" sx={{ inset: 0 }} />
+          <Reel src={STARES[0]} alt={d.A.m} delay={at.v3} inner={a("ffnPushIn", scenes[3] - at.v3, at.v3, "linear")} filter="contrast(1.2)" sx={{ inset: 0 }} />
           <Box sx={{ ...fill, background: "linear-gradient(0deg, #000 8%, transparent 55%)" }} />
           <Box sx={{ position: "absolute", left: 0, right: 0, bottom: "8%", textAlign: "center" }}>
             <T size={18} max={160} color={GOLD} anim={a("ffnSlam", 500, at.v3 + 900)} sx={{ textShadow: "0 0 40px #000, 0 6px 0 rgba(0,0,0,.6)" }}>
@@ -376,9 +392,9 @@ export function champStory(d: Data, { scenes, at }: Cues): Scene[] {
     <Crowning key="top" m={d.A.m} side="left" kicker="Best regular season ever" stat={d.A.rec} statAt={at.w1} title={["From the bottom", "to the top"]} titleAt={at.w2} gap={1200} nameAt={at.wn} ms={scenes[4]} />,
 
     <Box key="ethan" sx={{ ...fill, bgcolor: "#000" }}>
-      <Pic m={d.B.m} scene="portrait" inner={a("ffnPushIn", at.h2, 0, "linear")} filter="contrast(1.15)" sx={{ inset: 0, animation: a("ffnFadeIn", 700) }} />
+      <Reel src={STARES[1]} alt={d.B.m} inner={a("ffnPushIn", at.h2, 0, "linear")} filter="contrast(1.15)" sx={{ inset: 0, animation: a("ffnFadeIn", 700) }} />
       <Vignette />
-      <Shot src={SHOTS.confetti} alt={`${d.B.m}, in someone else's confetti`} side="right" ms={scenes[5]} sx={{ animation: a("ffnFadeIn", 350, at.h2 - 250) }}>
+      <Shot src={SHOTS.confetti} alt={`${d.B.m}, in someone else's confetti`} side="right" ms={scenes[5]} delay={at.h2 - 250} sx={{ animation: a("ffnFadeIn", 350, at.h2 - 250) }}>
         <T size={12} max={110} color={GOLD} anim={a("ffnFadeIn", 600, at.h2)}>
           Always good
         </T>
@@ -400,10 +416,11 @@ export function champStory(d: Data, { scenes, at }: Cues): Scene[] {
 
     <Box key="both" sx={{ ...fill, bgcolor: "#000" }}>
       {[d.A, d.B].map((f, i) => (
-        <Pic
+        <Reel
           key={f.m}
-          m={f.m}
-          scene="walkout"
+          src={WALKOUTS[i]}
+          alt={f.m}
+          delay={i ? at.y2 : at.y1}
           filter="contrast(1.15) saturate(1.1)"
           sx={{ top: "6%", bottom: "20%", width: "49%", [i ? "right" : "left"]: 0, animation: a(i ? "ffnFromR" : "ffnFromL", 500, i ? at.y2 : at.y1), maskImage: `linear-gradient(${i ? "270deg" : "90deg"}, #000 72%, transparent)` }}
         />
@@ -420,7 +437,7 @@ export function champStory(d: Data, { scenes, at }: Cues): Scene[] {
 
     <Box key="end" sx={{ ...fill, bgcolor: "#000" }}>
       <Jolt at={at.z2}>
-        <Box role="img" aria-label={`${d.A.m} and ${d.B.m}, face to face`} sx={{ ...fill, bottom: { xs: "22%", sm: 0 }, background: `url("${SHOTS.faceOff}") 50% 22% / cover`, animation: a("ffnPushIn", scenes[10], 0, "linear") }} />
+        <Film src={SHOTS.faceOff} alt={`${d.A.m} and ${d.B.m}, face to face`} at="50% 22%" sx={{ bottom: { xs: "22%", sm: 0 }, animation: a("ffnPushIn", scenes[10], 0, "linear") }} />
         <Box sx={{ ...fill, background: "linear-gradient(0deg, #000 16%, rgba(0,0,0,.55) 36%, transparent 58%)" }} />
         <Box sx={{ position: "absolute", left: 0, right: 0, bottom: { xs: "9%", sm: "6%" }, textAlign: "center", px: 2 }}>
           <T size={7.4} max={64} color={GOLD} anim={a("ffnFromB", 450, at.z1)} sx={{ textShadow: "0 0 24px #000" }}>
