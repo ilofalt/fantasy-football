@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.8",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "The finals intros tell the whole story",
+        text: "Both intros are longer and far more dramatic, with a deep new movie-trailer voice. The Championship follows Matthew from four losing seasons to 12-2 and Ethan from two early playoff exits to his first final, with Jahmyr Gibbs, Jaxon Smith-Njigba and new pictures along the way. The Toilet Bowl goes through Chris and Andrew's worst mistakes and most heartbreaking losses. Open either game from the Playoffs page, or tap Replay intro in its window.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.7",
     date: "2026-12-31",
     features: [

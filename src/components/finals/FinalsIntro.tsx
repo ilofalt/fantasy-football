@@ -1,192 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import type { SxProps, Theme } from "@mui/material/styles";
 import { useBeta } from "@/components/beta/BetaContext";
 import { weekName } from "@/lib/beta/rules";
-import { useTape, type TapeRow } from "./data";
+import { useTape } from "./data";
 import type { Final } from "./finals";
-import { DISPLAY, Face, FxStyles, linesOf, lookOf, recordOf, stakesOf, type Look } from "./look";
-import { introSound, NAME_AT, SCENES, useIntroSound } from "./sound";
+import { champStory, STORY_PICTURES, toiletEpic } from "./epic";
+import { a, Bolt, center, fill, Flash, Pic, Smoke, Spot, statLine, T, vm, type Data, type Fighter, type Scene } from "./intro-parts";
+import { DISPLAY, Face, FxStyles, linesOf, lookOf, recordOf, stakesOf } from "./look";
+import { NAME_AT, plainSound, recordingOf, SCENES, useIntroSound } from "./sound";
 
 // The intro that plays, full screen, the first time someone opens a final in a session, or from its Replay
 // button: a fight night for the Championship, a horror trailer for the Toilet Bowl. Scenes of their AI pictures
 // (public/finals/) with words and effects over them, in time with the recording (./sound). A tap on Skip (or
 // Escape) ends it.
-
-const fill = { position: "absolute", inset: 0 } as const;
-const center = {
-  ...fill,
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  textAlign: "center",
-  px: 3,
-} as const;
-const a = (name: string, ms: number, delay = 0, ease = "cubic-bezier(.2,.8,.2,1)") =>
-  `${name} ${ms}ms ${ease} ${delay}ms both`;
-const vm = (n: number, max: number) => `min(${n}vmin, ${max}px)`;
-
-interface Fighter {
-  m: string;
-  rec: string;
-  hasRec: boolean;
-  seed: number;
-  pf: string;
-  line: ReturnType<typeof linesOf>;
-}
-
-interface Data {
-  final: Final;
-  look: Look;
-  A: Fighter;
-  B: Fighter;
-  week: string;
-  tape: TapeRow[];
-}
-
-type Scene = { dur: number; el: ReactNode };
-
-// --- Building blocks -----------------------------------------------------------------------------------
-
-function T({
-  children,
-  size,
-  max,
-  color = "#fff",
-  anim,
-  sx,
-}: {
-  children: ReactNode;
-  size: number;
-  max: number;
-  color?: string;
-  anim?: string;
-  sx?: SxProps<Theme>;
-}) {
-  return (
-    <Box
-      sx={[
-        {
-          fontFamily: DISPLAY,
-          fontWeight: 700,
-          fontSize: vm(size, max),
-          lineHeight: 1,
-          textTransform: "uppercase",
-          color,
-          animation: anim,
-        },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
-    >
-      {children}
-    </Box>
-  );
-}
-
-function Pic({
-  m,
-  scene,
-  sx,
-  inner,
-  filter,
-}: {
-  m: string;
-  scene: string;
-  sx?: SxProps<Theme>;
-  inner?: string;
-  filter?: string;
-}) {
-  return (
-    <Box sx={[{ position: "absolute", overflow: "hidden" }, ...(Array.isArray(sx) ? sx : [sx])]}>
-      <Face manager={m} scene={scene} sx={{ position: "absolute", inset: 0, fontSize: "24vmin", animation: inner, filter }} />
-    </Box>
-  );
-}
-
-function Flash({ delay = 0, color = "#fff" }: { delay?: number; color?: string }) {
-  return (
-    <Box
-      aria-hidden
-      sx={{ ...fill, bgcolor: color, opacity: 0, pointerEvents: "none", zIndex: 4, animation: `ffnFlash 450ms ease-out ${delay}ms forwards` }}
-    />
-  );
-}
-
-function Smoke() {
-  return (
-    <>
-      {[0, 1, 2, 3].map((i) => (
-        <Box
-          key={i}
-          aria-hidden
-          sx={{
-            position: "absolute",
-            left: `${6 + i * 22}%`,
-            bottom: "-14%",
-            width: "50vmin",
-            height: "50vmin",
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(210,210,230,.45), transparent 70%)",
-            filter: "blur(12px)",
-            animation: `ffnSmoke ${2800 + i * 500}ms ease-out ${i * 260}ms infinite both`,
-          }}
-        />
-      ))}
-    </>
-  );
-}
-
-function Spot({ x }: { x: string }) {
-  return (
-    <Box
-      aria-hidden
-      sx={{
-        position: "absolute",
-        top: 0,
-        left: x,
-        width: "80vmin",
-        ml: "-40vmin",
-        height: "100%",
-        background: "linear-gradient(180deg, rgba(255,255,255,.3), transparent 88%)",
-        clipPath: "polygon(43% 0, 57% 0, 100% 100%, 0 100%)",
-        animation: a("ffnFadeIn", 500),
-      }}
-    />
-  );
-}
-
-function Bolt({ color }: { color: string }) {
-  return (
-    <Box
-      component="svg"
-      viewBox="0 0 40 200"
-      aria-hidden
-      sx={{
-        position: "absolute",
-        left: "50%",
-        top: "4%",
-        height: "92%",
-        width: "8vmin",
-        ml: "-4vmin",
-        zIndex: 2,
-        opacity: 0,
-        filter: `drop-shadow(0 0 14px ${color})`,
-        animation: "ffnBolt 900ms linear 250ms infinite",
-      }}
-    >
-      <polyline points="24,0 8,78 28,90 10,200" fill="none" stroke={color} strokeWidth="5" strokeLinejoin="bevel" />
-    </Box>
-  );
-}
-
-/** A manager's stats line: "12-2 · 1 seed · 1,634.20 pts". */
-const statLine = (f: Fighter) =>
-  [f.hasRec ? f.rec : null, `${f.seed} seed`, `${f.pf} pts`].filter(Boolean).join(" · ");
 
 // --- The Championship: a fight night ----------------------------------------------------------------------
 
@@ -527,10 +357,13 @@ function useIntroData(final: Final): Data {
 /** Whether this device wants the intros quiet. */
 const MUTE_KEY = "ff:finals-mute";
 
+const SCRIPTS = { story: champStory, toilet: toiletEpic };
+
 export default function FinalsIntro({ final, onDone }: { final: Final; onDone: () => void }) {
   const d = useIntroData(final);
   const [closing, setClosing] = useState(false);
-  const sound = introSound(final);
+  const recording = recordingOf(final);
+  const sound = recording?.src ?? plainSound(final);
   const [muted, setMuted] = useState(() => {
     try {
       return localStorage.getItem(MUTE_KEY) === "1";
@@ -539,6 +372,11 @@ export default function FinalsIntro({ final, onDone }: { final: Final; onDone: (
     }
   });
   const { ready } = useIntroSound(sound, muted || closing);
+  const script = recording?.script;
+  useEffect(() => {
+    // Ready before their scenes come up.
+    if (script === "story") for (const src of STORY_PICTURES) new Image().src = src;
+  }, [script]);
   const toggleMute = () => {
     try {
       localStorage.setItem(MUTE_KEY, muted ? "" : "1");
@@ -575,7 +413,7 @@ export default function FinalsIntro({ final, onDone }: { final: Final; onDone: (
       }}
     >
       <FxStyles />
-      {ready && <Timeline scenes={final.kind === "champ" ? champFight(d) : toiletHorror(d)} onEnd={finish} />}
+      {ready && <Timeline scenes={recording ? SCRIPTS[recording.script](d, recording.cues) : final.kind === "champ" ? champFight(d) : toiletHorror(d)} onEnd={finish} />}
       {sound && (
         <ButtonBase
           onClick={toggleMute}
