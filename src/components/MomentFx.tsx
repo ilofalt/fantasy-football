@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Portal from "@mui/material/Portal";
 import Typography from "@mui/material/Typography";
-import { isFx, isTakeover, type FxSound, type TakeoverSound } from "@/lib/notify/sound";
+import { isFx, isLineupFx, isTakeover, type FxSound, type TakeoverSound } from "@/lib/notify/sound";
 import { previewArrival } from "./beta/ArrivalFx";
 import { previewInjury } from "./beta/InjuryFx";
+import { playLineupCheck } from "./beta/LineupFx";
 import { playTakeover } from "./beta/MatchupTakeover";
 import { STILL, move, rain, rays, type Look } from "./MomentFxParts";
 import { TICKER_MS, Ticker } from "./MomentFxStyles";
@@ -23,7 +24,11 @@ interface Shown {
   /** The notification's title. */
   caption?: string;
   n: number;
+  /** Another bar than the moment's own, to try one out (window.ffBar). */
+  bar?: Bar;
 }
+
+type Bar = { icon: string; head: string; color: string };
 
 let showFx: (s: Shown) => void = () => {};
 let count = 0;
@@ -34,13 +39,13 @@ export function playFx(fx: Fx, caption?: string) {
 }
 
 /** The breaking-news bar's emoji and headline, for everything but a trade accepted. */
-const BAR: Record<Exclude<Fx, FullScreen>, { icon: string; head: string; color: string }> = {
+const BAR: Record<Exclude<Fx, FullScreen>, Bar> = {
   trade: { icon: "💼", head: "DEAL… OR NO DEAL?", color: "#ffd54f" },
   declined: { icon: "👢", head: "GET OUT!", color: "#ff5252" },
   veto: { icon: "🛑", head: "VETOED", color: "#ff1744" },
   tradeFailed: { icon: "💥", head: "IT FELL THROUGH", color: "#ff5252" },
-  tradeWithdrawn: { icon: "🏃", head: "NEVER MIND", color: "#ff8a65" },
-  tradeExpired: { icon: "⌛", head: "TIME'S UP", color: "#b0bec5" },
+  tradeWithdrawn: { icon: "🐔", head: "CHICKENED OUT", color: "#ffd54f" },
+  tradeExpired: { icon: "🦗", head: "CRICKETS", color: "#aed581" },
   tradeReview: { icon: "⚖️", head: "YOUR HONOR", color: "#ffd54f" },
   tradeRoom: { icon: "📦", head: "MAKE ROOM", color: "#ffb74d" },
   waiverWon: { icon: "🏡", head: "IT'S FREE REAL ESTATE", color: "#69f0ae" },
@@ -87,20 +92,25 @@ export default function MomentFx() {
     // Opened from a notification: its animation, once (taken out of the address so a reload doesn't repeat it).
     const url = new URL(window.location.href);
     const fx = url.searchParams.get("fx");
-    if (isFx(fx) || isTakeover(fx)) {
+    if (isFx(fx) || isTakeover(fx) || isLineupFx(fx)) {
       url.searchParams.delete("fx");
       window.history.replaceState(window.history.state, "", url);
       // After the page has drawn, so it plays over what the note opened; on the viewer's own starters once the
-      // matchup it opened is up.
+      // matchup it opened is up; on My Team's rows once the lineup is up.
       if (isTakeover(fx)) playTakeover(fx, null, { wait: true });
+      else if (isLineupFx(fx)) window.setTimeout(() => playLineupCheck(), 1500);
       else window.setTimeout(() => playFx(fx), 600);
     }
     // Lets the commissioner (and the browser checks) run any of them: window.ffFx("tradeAccepted"), and
     // window.ffTakeover("clinched", "Isaiah") over that manager's starters on the open matchup, and
     // window.ffInjury("out", "Jahmyr Gibbs") on that player's rows (no name: the row nearest the middle), and
-    // window.ffArrival("waiver" or "trade") the same way (a player joining a roster, ArrivalFx.tsx).
+    // window.ffArrival("waiver" or "trade") the same way (a player joining a roster, ArrivalFx.tsx), and
+    // window.ffLineup() on My Team's rows with something wrong (ffLineup(true): on the first three starters), and
+    // window.ffBar("trade", { icon, head, color }) to try another breaking-news bar.
     Object.assign(window, {
       ffFx: playFx,
+      ffLineup: (demo = false) => playLineupCheck(demo),
+      ffBar: (fx: Exclude<Fx, FullScreen>, bar: Bar, caption?: string) => showFx({ fx, bar, caption, n: ++count }),
       ffTakeover: (moment: TakeoverSound, manager: string | null = null) => playTakeover(moment, manager),
       ffInjury: previewInjury,
       ffArrival: previewArrival,
@@ -116,7 +126,7 @@ export default function MomentFx() {
   }, [shown]);
   if (!shown) return null;
   if (!isFull(shown.fx)) {
-    const bar = BAR[shown.fx];
+    const bar = shown.bar ?? BAR[shown.fx];
     return (
       <Portal>
         <Ticker key={shown.n} fx={shown.fx} icon={bar.icon} head={bar.head} color={bar.color} caption={shown.caption} />

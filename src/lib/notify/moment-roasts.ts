@@ -2,9 +2,9 @@ import { hashOf, pickFitting } from "./roasts";
 
 // The roast at the end of the notifications that aren't touchdowns, mistakes or results (moments.ts): trades,
 // waivers, a starter ruled Out or cleared to play, a player off IR, a game decided early, the title game, the
-// Toilet Bowl, the week's best and worst scores, and a bye. Each line is about one manager, named below; "_"
-// is for anyone else. Same material as the other roasts, rotated (see the roast-material notes): no line
-// about anyone's race or ethnicity.
+// Toilet Bowl, the week's best and worst scores, a bye, and the lineup check. Each line is about one manager,
+// named below; "_" is for anyone else. Same material as the other roasts, rotated (see the roast-material
+// notes): no line about anyone's race or ethnicity.
 
 export type Moment =
   /** A trade offer came in: about the manager who sent it. */
@@ -45,7 +45,9 @@ export type Moment =
   | "high"
   /** The week's lowest score. */
   | "low"
-  | "bye";
+  | "bye"
+  /** His lineup has something wrong before a game day (lineup-check.ts): about him. */
+  | "lineupCheck";
 
 type Lines = Record<string, string[]>;
 
@@ -678,6 +680,30 @@ const LINES: Record<Moment, Lines> = {
     Jonathan: ["Off week. Rest the knee, Jon.", "No game. Keep your clothes on."],
     lanny: ["Off week. Sort the binder, lanny.", "No game. Vape break."],
     _: ["Enjoy the week off.", "No game this week."],
+  },
+  lineupCheck: {
+    Matthew: ["Commit to a lineup, Matthew. Just this once.", "Open spots everywhere, Matt. You'd take anyone."],
+    Ethan: ["Ethan's lineup is lighter than his warm-up set.", "Fix it, Ethan. Then post it on IG."],
+    Andrew: ["Andrew's lineup is on autopilot again. Grab the wheel.", "Don't bet on a guy who isn't playing, Andrew."],
+    Nicholas: [
+      "The chatbot set this lineup, Nick. Check its work.",
+      "Fix it, Nick. It's worse than your trade offers.",
+    ],
+    Isaiah: [
+      "Isaiah built the site and still can't set a lineup.",
+      "You've got all day, commissioner. Use ten seconds.",
+    ],
+    Raymond: ["Fix it before you leave early, Ray.", "Set it before your run, Ray."],
+    Noah: ["Dynasties aren't built on empty spots, Noah.", "Fix it, Noah, before Zach sees it."],
+    Zachary: ["Officer, your lineup's in violation.", "Fix it, Zach, before Noah sees it."],
+    Daniel: ["Your lineup needs more than peptides, Danny.", "Restock the lineup, Danny."],
+    Chris: ["Fix it now, Chris, so there's nothing to complain about.", "A visionary lineup, Chris. Allegedly."],
+    Jonathan: [
+      "Jon's lineup has a wardrobe malfunction. Cover it up.",
+      "Fix it, Jon. Skip the deadlift for one minute.",
+    ],
+    lanny: ["More gaps than lanny's binder.", "Fix it, lanny. Put the vape down first."],
+    _: ["Fix it before kickoff.", "Set your lineup."],
   },
 };
 

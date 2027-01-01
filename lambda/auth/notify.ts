@@ -29,6 +29,15 @@ import { withFx, type Sound } from "../../src/lib/notify/sound";
 import { momentRoast } from "../../src/lib/notify/moment-roasts";
 import { loadInjuries, nameKey } from "./beta-news";
 import { injuryClass } from "../../src/lib/notify/injuryMoments";
+import {
+  checkedManagers,
+  dueCheck,
+  gamesOf,
+  issueText,
+  kickoffTime,
+  lineupIssues,
+} from "../../src/lib/notify/lineup-check";
+import nflSchedule from "../../public/beta/nfl-schedule.json";
 import type { AuthResult, AuthStore, PushState } from "./core";
 
 // Web push: subscribing, sending, and the trade and waiver notes the beta's code makes: Second Season's
@@ -393,6 +402,49 @@ export async function notifyInjuries(store: AuthStore): Promise<void> {
   await store.putPush({ ...push, out: now, q, ir });
   // More at once than this is the report being swapped out or coming back short, not news.
   await deliver(store, notes.length > 12 ? notes.filter((n) => n.sound === "out") : notes);
+}
+
+/**
+ * The lineup check (src/lib/notify/lineup-check.ts): 2 hours before each game day's first kickoff, everyone whose
+ * lineup has something wrong hears all of it in one note. Each day's goes out once (marked before sending). Off in
+ * the beta while BETA_NOTIFICATIONS is false, and in Second Season until its notes start.
+ */
+export async function checkLineups(store: AuthStore, state: BetaState, now: number): Promise<void> {
+  if (state.ss ? !ssNotifying(now) : !BETA_NOTIFICATIONS) return;
+  await deliver(store, await lineupNotes(store, state, now));
+}
+
+/** The lineup check's notes, if one is due and hasn't gone out: marked as sent before they're returned. */
+export async function lineupNotes(store: AuthStore, state: BetaState, now: number): Promise<Note[]> {
+  const games = gamesOf(state, nflSchedule);
+  const due = games && dueCheck(games, now);
+  if (!games || !due) return [];
+  const key = `lineup-${state.ss ? "ss" : "beta"}-${state.season}-${state.week}-${due.day}`;
+  const { seen } = await store.getSockets();
+  if (seen[key]) return [];
+  let injuries: Awaited<ReturnType<typeof loadInjuries>>;
+  try {
+    injuries = await loadInjuries();
+  } catch {
+    // ESPN unreachable: the next minute tries again, until the day's first kickoff.
+    return [];
+  }
+  await store.setSeen(key, "1");
+  const page = state.ss ? "/ss.html" : "/beta.html";
+  return checkedManagers(state).flatMap((to): Note[] => {
+    const issues = lineupIssues(state, to, games, (name) => injuries[nameKey(name)]?.status, now);
+    const n = issues.length;
+    if (!n) return [];
+    return [
+      {
+        to,
+        title: `Lineup check: ${n} problem${n === 1 ? "" : "s"}`,
+        body: `${issues.map(issueText).join(" · ")}. First game at ${kickoffTime(due.first)}. ${momentRoast("lineupCheck", to, `${key}|${to}`)}`,
+        url: `${page}#team`,
+        sound: "lineupCheck",
+      },
+    ];
+  });
 }
 
 /** Sends each note to every phone and browser its manager has turned notifications on in. Never throws. */

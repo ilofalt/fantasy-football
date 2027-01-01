@@ -39,7 +39,7 @@ import type { BetaSeed, BetaState } from "../../src/lib/beta/types";
 import type { LivePoints } from "../../src/lib/live/types";
 import { history } from "../../src/content/history";
 import nflSchedule from "../../public/beta/nfl-schedule.json";
-import { notifyChanges, notifyInjuries } from "./notify";
+import { checkLineups, notifyChanges, notifyInjuries } from "./notify";
 import { startedTeams } from "./beta-games";
 import { broadcast, pushIfChanged } from "./beta-push";
 import { playoffField, playoffGames } from "./second";
@@ -210,12 +210,13 @@ export async function getBeta(store: AuthStore, manager: string, now = Date.now(
 
 /**
  * Runs every minute, whether or not anyone has the beta open: waivers settle, trade reviews end and
- * weeks close on time. Then, if a logged-in page is open, it's told when the injury report changes. (Live
- * scores go to pages straight from the scoreboard Lambda.)
+ * weeks close on time, and lineups are checked before each game day. Then, if a logged-in page is open, it's told
+ * when the injury report changes. (Live scores go to pages straight from the scoreboard Lambda.)
  */
 export async function tick(store: AuthStore, now = Date.now()): Promise<void> {
-  await settle(store, now);
+  const current = await settle(store, now);
   await notifyInjuries(store);
+  if (current) await checkLineups(store, current.state, now);
   const { sockets } = await store.getSockets();
   if (!sockets.some((s) => s.manager)) return;
   try {

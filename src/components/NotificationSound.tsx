@@ -5,9 +5,10 @@ import Button from "@mui/material/Button";
 import Portal from "@mui/material/Portal";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import { blunderId, parseHash, splitTouchdown, touchdownId } from "@/lib/permalink";
-import { isFx, isTakeover, type Sound } from "@/lib/notify/sound";
+import { isFx, isLineupFx, isTakeover, type Sound } from "@/lib/notify/sound";
 import { playFx } from "./MomentFx";
 import { playTakeover } from "./beta/MatchupTakeover";
+import { playLineupCheck } from "./beta/LineupFx";
 
 // The sound a notification makes when it comes in while the site is open on screen. The service worker
 // (public/sw.js) asks the page to play it and shows the notification silently once it has. With the site
@@ -169,10 +170,9 @@ const CLIPS: Partial<Record<Sound, { src: string; from?: number; to?: number }>>
   veto: { src: "/sounds/veto.mp3" },
   tradeDone: { src: "/sounds/trade-accepted.mp3" },
   tradeFailed: { src: "/sounds/veto.mp3" },
-  tradeWithdrawn: { src: "/sounds/declined.mp3" },
-  tradeExpired: { src: "/sounds/declined.mp3" },
-  tradeReview: { src: "/sounds/trade.mp3" },
-  tradeRoom: { src: "/sounds/trade.mp3" },
+  tradeWithdrawn: { src: "/sounds/trade-withdrawn.mp3" },
+  tradeExpired: { src: "/sounds/trade-expired.mp3" },
+  tradeRoom: { src: "/sounds/trade-room.mp3" },
   waiverWon: { src: "/sounds/waiver-won.mp3" },
   waiverLost: { src: "/sounds/waiver-lost.mp3" },
   out: { src: "/sounds/out.mp3" },
@@ -188,7 +188,10 @@ const CLIPS: Partial<Record<Sound, { src: string; from?: number; to?: number }>>
   toilet: { src: "/sounds/toilet.mp3" },
   high: { src: "/sounds/high.mp3" },
   low: { src: "/sounds/low.mp3" },
+  lineupCheck: { src: "/sounds/lineup-check.mp3" },
 };
+/** The notes that come in without a sound while the site is open (Isaiah picked "No sound", Dec 2026). */
+const QUIET: ReadonlySet<Sound> = new Set<Sound>(["tradeReview"]);
 const MAX_S = 8;
 /** How long a sound waits for its file before the tune plays instead (the service worker waits 1s). */
 const LOAD_WAIT_MS = 600;
@@ -236,9 +239,11 @@ function playClip(
 /** The recorded clip playing now, if any. */
 let clipOn: AudioBufferSourceNode | null = null;
 
-/** Plays one if it can be heard now. True once it's playing. */
+/** Plays one if it can be heard now. True once it's playing, or when it has none to play (QUIET). */
 async function play(sound: Sound | undefined, loadWait = LOAD_WAIT_MS): Promise<boolean> {
   if (document.visibilityState !== "visible") return false;
+  // Nothing to play: the notification still comes in without its own sound.
+  if (sound && QUIET.has(sound)) return true;
   const c = context();
   if (!c) return false;
   if (c.state !== "running") await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 300))]).catch(() => {});
@@ -366,6 +371,7 @@ export default function NotificationSound() {
       const sound = e.data.sound;
       if (!id && isFx(sound)) playFx(sound, typeof e.data.title === "string" ? e.data.title : undefined);
       if (!id && isTakeover(sound)) playTakeover(sound, null);
+      if (isLineupFx(sound)) playLineupCheck();
       // Its banner played it already: the notification comes in without a sound.
       if (id && played.has(id)) return answer?.postMessage(true);
       if (id) played.add(id);

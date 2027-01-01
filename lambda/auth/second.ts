@@ -28,7 +28,7 @@ import { cached, getJson, type Loose } from "./beta-news";
 import { loadSeasonPoints } from "./beta-profile";
 import { broadcast } from "./beta-push";
 import type { AuthResult, AuthStore } from "./core";
-import { deliver, type Note } from "./notify";
+import { checkLineups, deliver, type Note } from "./notify";
 
 // Second Season (/ss.html, src/lib/beta/second.ts) on the server. It's the beta's code over its own saved
 // league and chat: secondStore hands the beta's functions a store whose league and chat are these, so
@@ -113,8 +113,8 @@ export async function reward(store: AuthStore, manager: string, id: BonusId): Pr
 
 /**
  * Once Week 17's file has Yahoo's final numbers, gives every team its final Yahoo roster (starting the league if
- * nobody has; waiver claims stay), then keeps it moving with nobody online, pays for notifications, and tells
- * managers when players are out.
+ * nobody has; waiver claims stay), then keeps it moving with nobody online, pays for notifications, tells
+ * managers when players are out, and checks lineups before each game day.
  */
 export async function secondTick(store: AuthStore, now = Date.now()): Promise<void> {
   const ss = secondStore(store);
@@ -150,6 +150,7 @@ export async function secondTick(store: AuthStore, now = Date.now()): Promise<vo
   const cur = await settle(ss, now);
   if (!cur) return;
   if (ssNotifying(now)) await deliver(store, await touchdowns(store, cur.state, now));
+  await checkLineups(store, cur.state, now);
 
   let next = cur.state;
   if (Object.keys(next.teams).some((m) => !next.ss!.earned[m]?.includes("notify"))) {

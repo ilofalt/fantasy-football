@@ -51,6 +51,7 @@ import { useWeatherRows, WeatherBackdrop, WeatherSticker } from "./Weather";
 import { SecondBonuses, SecondNotes } from "./Second";
 import YahooLock from "./YahooLock";
 import { DialogError, posBadgeSx } from "./ui";
+import { LineupOverlay, type IssueKind } from "./LineupFx";
 
 const SLOT_LABEL: Record<string, string> = { BN: "Bench", IR: "IR" };
 /** What to call a slot: `short` for its badge ("FLEX"), `label` and `full` in a sentence. */
@@ -271,6 +272,17 @@ export default function TeamPanel() {
       ? lineupProblems(lineupNow, starterSlots).filter((x) => x.kind !== "empty" || fillOptions(x.slot).length > 0)
       : [];
   const best = optimalLineup(lineupNow, starterSlots);
+  // The lineup check's animation plays on these rows (LineupFx.tsx): your own lineup's empty spots, and starters
+  // who won't play whose game hasn't started (on a bye, ruled Out, or their team out of the playoffs).
+  const rowIssue = (r: RosterEntry | null, slot: string): IssueKind | null => {
+    if (!mine || slot === "BN" || slot === "IR") return null;
+    if (!r) return "empty";
+    if (lockedOf(r)) return null;
+    const g = gameOf(r.team);
+    if (g === "out") return "gone";
+    if (g === "bye") return "bye";
+    return isOutStatus(injuryOf(r)?.status) ? "out" : null;
+  };
   const canOptimize =
     mine && !tight && !state.settings.lineupsLocked && team.roster.some((r) => !lockedOf(r) && slotOf(r) !== "IR");
 
@@ -570,6 +582,10 @@ export default function TeamPanel() {
                         <>
                           <TableCell sx={{ position: "relative" }}>
                             <PlayOverlay p={r} flash={false} sx={{ top: 3, bottom: 3 }} />
+                            <LineupOverlay
+                              issue={rowIssue(r, slot)}
+                              index={section.label === "Starters" ? i : undefined}
+                            />
                             <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
                               {wx ? (
                                 <Box sx={{ position: "relative", flexShrink: 0, display: "flex" }}>
@@ -702,7 +718,11 @@ export default function TeamPanel() {
                           )}
                         </>
                       ) : (
-                        <TableCell colSpan={mine ? 6 : 5} sx={{ color: "text.secondary" }}>
+                        <TableCell colSpan={mine ? 6 : 5} sx={{ color: "text.secondary", position: "relative" }}>
+                          <LineupOverlay
+                            issue={rowIssue(null, slot)}
+                            index={section.label === "Starters" ? i : undefined}
+                          />
                           (empty)
                           {canFill && !dragId && (
                             <Button size="small" onClick={() => setFillSlot(slot)} sx={{ ml: 1, py: 0, minWidth: 0 }}>
@@ -778,6 +798,7 @@ export default function TeamPanel() {
                       aria-label={`Fill the empty ${names.label(slot)} spot`}
                       sx={{
                         display: "flex",
+                        position: "relative",
                         width: "100%",
                         justifyContent: "flex-start",
                         gap: 0.75,
@@ -809,6 +830,10 @@ export default function TeamPanel() {
                         {names.short(slot)}
                       </Box>
                       <Box>{canFill ? "Empty · tap to fill" : "(empty)"}</Box>
+                      <LineupOverlay
+                        issue={rowIssue(null, slot)}
+                        index={section.label === "Starters" ? i : undefined}
+                      />
                     </ButtonBase>
                   ) : (
                     <Stack
@@ -817,6 +842,7 @@ export default function TeamPanel() {
                       direction="row"
                       spacing={1}
                       sx={{
+                        position: "relative",
                         py: 0.5,
                         px: 0.5,
                         borderBottom: 1,
@@ -827,6 +853,10 @@ export default function TeamPanel() {
                     >
                       <Box sx={{ width: 40, fontWeight: 700, pl: 0.5 }}>{slot}</Box>
                       <Box>(empty)</Box>
+                      <LineupOverlay
+                        issue={rowIssue(null, slot)}
+                        index={section.label === "Starters" ? i : undefined}
+                      />
                     </Stack>
                   );
                 }
@@ -858,6 +888,7 @@ export default function TeamPanel() {
                     {wx && <WeatherBackdrop w={wx.w} seed={r.id} />}
                     {playing && !out && <InGameGlow />}
                     <PlayOverlay p={r} />
+                    <LineupOverlay issue={rowIssue(r, slot)} index={section.label === "Starters" ? i : undefined} />
                     {/* On your own team the slot label is the lineup picker. */}
                     {canEdit ? (
                       // Tapping the slot opens the swap sheet, Sleeper-style.

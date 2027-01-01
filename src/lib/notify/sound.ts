@@ -37,12 +37,14 @@ export type MomentSound =
   | "champ"
   | "toilet"
   | "high"
-  | "low";
+  | "low"
+  | "lineupCheck";
 
 /**
  * What happens to a trade after it's accepted or offered, besides a yes, a no and a veto: it went through after its
  * review, fell through, was withdrawn, expired, needs the commissioner's review, or is waiting on you to make room.
- * Each reuses an existing sound and look for now (Isaiah, Dec 2026: "apply the same ones that already exist").
+ * Going through and falling through reuse the trade-accepted and veto sounds ("apply the same ones that already
+ * exist"); the rest have their own (picked by Isaiah, Dec 2026), and the commissioner's review has none.
  */
 export type TradeMoment = "tradeDone" | "tradeFailed" | "tradeWithdrawn" | "tradeExpired" | "tradeReview" | "tradeRoom";
 
@@ -75,6 +77,9 @@ export const FX_SOUNDS = [
 export type FxSound = (typeof FX_SOUNDS)[number];
 export const isFx = (sound: unknown): sound is FxSound => (FX_SOUNDS as readonly unknown[]).includes(sound);
 
+/** The lineup check: it plays on the rows of My Team with something wrong (LineupFx.tsx). */
+export const isLineupFx = (sound: unknown): sound is "lineupCheck" => sound === "lineupCheck";
+
 /** The moments that take over the manager's starters on his matchup. */
 export const TAKEOVER_SOUNDS = ["clinched", "dead", "high", "low"] as const;
 export type TakeoverSound = (typeof TAKEOVER_SOUNDS)[number];
@@ -89,7 +94,7 @@ export const isTakeover = (sound: unknown): sound is TakeoverSound =>
 export function withFx(url: string, sound: Sound | undefined): string {
   // A takeover needs the matchup it plays on (a bye's best or worst score has none).
   if (
-    !(isFx(sound) || (isTakeover(sound) && url.includes("#matchups/"))) ||
+    !(isFx(sound) || isLineupFx(sound) || (isTakeover(sound) && url.includes("#matchups/"))) ||
     /\/(td|bad)\/|\/new\/[^/]+\/waiver$/.test(url)
   )
     return url;

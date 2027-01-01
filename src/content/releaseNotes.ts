@@ -571,6 +571,23 @@ export const leagueReleases: readonly Release[] = [
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
   {
+    version: "1.4.6",
+    date: "2027-01-01",
+    features: [
+      {
+        title: "Lineup check",
+        text: "With notifications on, 2 hours before each game day's first kickoff you'll get one note listing everything wrong with your lineup: an empty spot, or a starter who's Out, on a bye, or whose team is out of the playoffs. Tap it and those rows on My Team light up. If your lineup's fine, you won't hear a thing.",
+      },
+    ],
+    changes: [
+      {
+        title: "New trade sounds",
+        text: "A withdrawn offer, an expired one and a trade waiting on you to make room now have their own meme sounds, and withdrawn and expired offers have new banners. The commissioner's alert that a trade needs his review comes in quietly.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.5",
     date: "2026-12-31",
     features: [],
