@@ -14,7 +14,7 @@ import type { Final } from "./finals";
 import { DISPLAY, Face, FxStyles, hasArt, linesOf, lookOf, recordOf, stakesOf, type Look } from "./look";
 import { usePicks, type Picks } from "./picks";
 
-// The intro that plays, full screen, the first time someone opens a final in a session: 12–16 seconds of
+// The intro that plays, full screen, the first time someone opens a final in a session, or from its Replay button: 12–20 seconds of
 // scenes, each a picture (the AI ones in public/finals/, once made) with words and effects over it. A tap
 // on Skip (or Escape) ends it.
 
@@ -315,7 +315,7 @@ function measurables(m: string) {
 
 // --- Scenes used by more than one intro ------------------------------------------------------------------
 
-function Walkout({ d, f, side, sad = false }: { d: Data; f: Fighter; side: "left" | "right"; sad?: boolean }) {
+function Walkout({ d, f, side, sad = false, ms = 2800 }: { d: Data; f: Fighter; side: "left" | "right"; sad?: boolean; ms?: number }) {
   const left = side === "left";
   const champ = d.final.kind === "champ";
   return (
@@ -327,7 +327,7 @@ function Walkout({ d, f, side, sad = false }: { d: Data; f: Fighter; side: "left
         m={f.m}
         scene="walkout"
         tag={idea(f.m, "walkout")}
-        inner={a("ffnPushIn", 2800, 0, "linear")}
+        inner={a("ffnPushIn", ms, 0, "linear")}
         filter={sad ? "saturate(.6) brightness(.85)" : "contrast(1.08)"}
         sx={{
           top: { xs: "6%", sm: "10%" },
@@ -366,10 +366,11 @@ function Walkout({ d, f, side, sad = false }: { d: Data; f: Fighter; side: "left
             fontStyle: "italic",
             fontSize: vm(4.4, 28),
             color: "#fff",
-            animation: a("ffnFadeIn", 500, 1300),
+            lineHeight: 1.25,
+            animation: a("ffnFadeIn", 500, 1100),
           }}
         >
-          “{champ ? f.line.hype : f.line.roast}”
+          {champ && f.line.story ? f.line.story : `“${champ ? f.line.hype : f.line.roast}”`}
         </Box>
       </Box>
       {sad && (
@@ -547,8 +548,9 @@ function champFight(d: Data): Scene[] {
         </Box>
       ),
     },
-    { dur: 2800, el: <Walkout d={d} f={d.A} side="left" /> },
-    { dur: 2800, el: <Walkout d={d} f={d.B} side="right" /> },
+    // Long enough to read their stories.
+    { dur: 4800, el: <Walkout d={d} f={d.A} side="left" ms={4800} /> },
+    { dur: 4800, el: <Walkout d={d} f={d.B} side="right" ms={4800} /> },
     { dur: 3400, el: <Tape d={d} title="Tale of the tape" /> },
     { dur: 2300, el: <FaceOff d={d} /> },
     {
@@ -1210,9 +1212,14 @@ export default function FinalsIntro({ final, onDone }: { final: Final; onDone: (
     setTimeout(onDone, 350);
   }, [onDone]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && finish();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    // First in line, so Escape ends the intro without closing the matchup window behind it.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      finish();
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
   }, [finish]);
   return createPortal(
     <Box

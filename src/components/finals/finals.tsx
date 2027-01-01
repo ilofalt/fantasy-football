@@ -111,7 +111,7 @@ export function useFinalFor(week: number, a: string, b: string): Final | null {
 const FinalsBracket = lazy(() => import("./FinalsBracket"));
 export const FinalsBanner = lazy(() => import("./FinalsBanner"));
 export const FinalsWindow = lazy(() => import("./FinalsWindow"));
-const FinalsIntro = lazy(() => import("./FinalsIntro"));
+export const FinalsIntro = lazy(() => import("./FinalsIntro"));
 
 type BracketProps = ComponentProps<typeof BracketView>;
 

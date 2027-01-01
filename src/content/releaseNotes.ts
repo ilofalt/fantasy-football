@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.6",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Replay the finals intros",
+        text: "The Championship and Toilet Bowl windows now have a Replay intro button under the title, so you can watch the intro as often as you like. The Championship's has new pictures of Matthew and Ethan, and it tells how each of them got here instead of roasting them.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.5",
     date: "2026-12-31",
     features: [
@@ -582,6 +594,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.8",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "Replay the final's intro",
+        text: "Once the final is set, its window has a Replay intro button under the title, so you can watch the intro as often as you like.",
+      },
+    ],
+    fixes: [],
+  },
   {
     version: "1.4.7",
     date: "2026-12-31",

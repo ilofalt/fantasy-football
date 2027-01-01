@@ -132,12 +132,16 @@ export function stakesOf(final: Final): [string, string] {
 }
 
 // --- What the intros and windows say about each manager ------------------------------------------------
-// Roasts from the league's running gags. Kept clean: no race, nothing about anyone's body but the
+// Roasts from the league's running gags, except that this year's two finalists earned compliments for the
+// Championship (from src/content/history: Matthew's 12-2 in 2026 is the best regular season since 2022, after four
+// losing ones; Ethan has the best winning percentage and the most points a game). Kept clean: no race, nothing about anyone's body but the
 // jokes they're known for (Ethan's head, everyone's lifting).
 
 interface Lines {
   /** A walkout line, for a final they could win. */
   hype: string;
+  /** A longer one for the Championship walkout, said about them, in place of `hype`. */
+  story?: string;
   /** For the Toilet Bowl. */
   roast: string;
   /** "One man …", for the movie trailer. */
@@ -148,15 +152,17 @@ interface Lines {
 
 const LINES: Record<string, Lines> = {
   Matthew: {
-    hype: "The king with no queen",
+    hype: "Years of losing. Now, revenge.",
+    story: "Four losing seasons in a row. Then the best record this league has ever seen. This is his revenge.",
     roast: "Still can't find anyone to settle down with",
-    oneMan: "can't find a woman. He found the final.",
+    oneMan: "lost for four years. Then he stopped losing.",
     species: "the Matthew. Still searching for a mate, well into the season.",
   },
   Ethan: {
-    hype: "Deadlifts for an audience of none",
+    hype: "An all-time great. Is this his year?",
+    story: "Nobody in league history wins more often or scores more. Can he get it done in the Championship?",
     roast: "Begs for casino chips, never uses his own",
-    oneMan: "deadlifts for an audience of none.",
+    oneMan: "wins more than anyone. Except this.",
     species: "the Ethan. Note the glare off its head, used to blind its rivals.",
   },
   Chris: {
@@ -240,14 +246,14 @@ export const recordOf = (t: { wins: number; losses: number; ties: number }) =>
  */
 const ART: Record<string, Partial<Record<string, string>>> = {
   Matthew: {
-    walkout: "/finals/matthew-walkout.webp",
-    poster: "/finals/matthew-poster.webp",
-    portrait: "/finals/matthew-portrait.webp",
+    walkout: "/finals/matthew-walkout-2.webp",
+    poster: "/finals/matthew-poster-2.webp",
+    portrait: "/finals/matthew-portrait-2.webp",
   },
   Ethan: {
-    walkout: "/finals/ethan-walkout.webp",
-    poster: "/finals/ethan-poster.webp",
-    portrait: "/finals/ethan-portrait.webp",
+    walkout: "/finals/ethan-walkout-2.webp",
+    poster: "/finals/ethan-poster-2.webp",
+    portrait: "/finals/ethan-portrait-2.webp",
   },
   // "mugshot" is the horror trailer's still; the poster is his Toilet Bowl mugshot, placard and all.
   Chris: {
