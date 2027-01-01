@@ -23,6 +23,7 @@ import { allManagers, headToHead, managerGames, recordText, seasonLines, slug, t
 import { buildReport, managerLines, type ReportCard } from "@/lib/weekly/report";
 import { formatPoints } from "@/lib/trades/score";
 import { whatIf } from "@/lib/trades/whatIf";
+import { INTRO_ANCHOR } from "./paths";
 
 export interface ShareItem {
   /** The permalink's tab and anchor, as in "#<tab>/<anchor>". */
@@ -35,6 +36,8 @@ export interface ShareItem {
   emoji?: string;
   /** One or two sentences under the title. */
   description: string;
+  /** Its own 1200x630 preview picture, instead of the one drawn from its words (src/app/og). */
+  image?: string;
 }
 
 export { SITE_URL, shareImagePath, sharePath } from "./paths";
@@ -350,6 +353,30 @@ function cardItems(): ShareItem[] {
   ];
 }
 
+/** The finals intros, which play when their links open (LinkedIntroGate in src/components/finals/finals.tsx). */
+function introItems(): ShareItem[] {
+  return [
+    {
+      tab: "bracket",
+      anchor: INTRO_ANCHOR.champ,
+      kicker: "The Championship",
+      title: "Matthew vs. Ethan: the Championship intro",
+      emoji: "🏆",
+      description: "One could never win. One could never finish. Two stories, one trophy. Tap to watch.",
+      image: "/finals/share-championship.jpg",
+    },
+    {
+      tab: "bracket",
+      anchor: INTRO_ANCHOR.toilet,
+      kicker: "The Toilet Bowl",
+      title: "Chris vs. Andrew: the Toilet Bowl intro",
+      emoji: "🚽",
+      description: "Two men. One toilet. The loser chugs a beer and runs the 40. Tap to watch.",
+      image: "/finals/share-toilet-bowl.jpg",
+    },
+  ];
+}
+
 let cache: ShareItem[] | null = null;
 
 /** Every item with a share page. Sports book bets aren't here: they live on the server, not in the site's files. */
@@ -364,6 +391,7 @@ export function shareItems(): ShareItem[] {
     ...managerItems(),
     ...rivalryItems(),
     ...cardItems(),
+    ...introItems(),
   ];
   return cache;
 }

@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const item = findShareItem(tab, id);
   if (!item) return {};
   const url = `${SITE_URL}${sharePath(tab, id)}`;
-  const image = `${SITE_URL}${shareImagePath(tab, id)}`;
+  const image = `${SITE_URL}${item.image ?? shareImagePath(tab, id)}`;
   const heading = item.emoji ? `${item.title} ${item.emoji}` : item.title;
   const title = `${heading} · Fantasy Football`;
   return {

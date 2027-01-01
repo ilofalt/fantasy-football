@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { news } from "@/content/news";
 import { historyArticles } from "@/content/historyCorner";
@@ -9,6 +9,7 @@ import { weeklyData } from "@/content/weekly";
 import { allManagers, slug } from "@/lib/history/stats";
 import { buildReport } from "@/lib/weekly/report";
 import { clip, findShareItem, shareImagePath, shareItems, sharePath } from "../items";
+import { INTRO_ANCHOR } from "../paths";
 
 const has = (tab: string, anchor: string) => findShareItem(tab, anchor) !== undefined;
 
@@ -78,6 +79,13 @@ describe("share pages", () => {
   it("puts pages and pictures at fixed paths", () => {
     expect(sharePath("news", "week-15-recap")).toBe("/s/news/week-15-recap.html");
     expect(shareImagePath("news", "week-15-recap")).toBe("/og/news/week-15-recap.png");
+  });
+
+  it("has a page for each finals intro, with its own picture", () => {
+    for (const anchor of Object.values(INTRO_ANCHOR)) {
+      const { image } = findShareItem("bracket", anchor)!;
+      expect(existsSync(join(process.cwd(), "public", image!))).toBe(true);
+    }
   });
 
   it("cuts long text at a word", () => {

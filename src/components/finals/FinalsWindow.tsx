@@ -7,7 +7,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Celebrate from "./Celebrate";
 import { useStatus, useTape } from "./data";
-import { FinalsIntro, introKey, type Final } from "./finals";
+import { FinalsIntro, introKey, introLink, type Final } from "./finals";
 import { DISPLAY, FxStyles, LookFx, linesOf, lookOf, stakesOf, type Look } from "./look";
 import { Finalist, StatusTag } from "./parts";
 
@@ -110,6 +110,19 @@ export default function FinalsWindow({
   const [replay, setReplay] = useState(false);
   const endReplay = useCallback(() => setReplay(false), []);
 
+  const [copied, setCopied] = useState(false);
+  const copyLink = async () => {
+    const link = introLink(final);
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // The clipboard can be blocked: show the link to copy by hand.
+      window.prompt("Copy this link:", link);
+    }
+  };
+
   // The celebration, once per device when it's decided.
   const seenKey = `ff:finals-celebrated:${introKey(final)}`;
   // Only ever drawn in the browser (in the matchup window, opened by a tap).
@@ -169,22 +182,21 @@ export default function FinalsWindow({
       >
         {look.icon} {look.title}
       </Typography>
-      <Box sx={{ position: "relative", textAlign: "center" }}>
-        <ButtonBase
-          onClick={() => setReplay(true)}
-          sx={{
-            px: 1.5,
-            py: 0.5,
-            borderRadius: 5,
-            border: `1px solid ${look.accent}`,
-            bgcolor: "rgba(0,0,0,.35)",
-            color: "#fff",
-            fontSize: "0.75rem",
-            fontWeight: 700,
-          }}
-        >
-          ▶ Replay intro
-        </ButtonBase>
+      <Box sx={{ position: "relative", display: "flex", justifyContent: "center", gap: 1 }}>
+        {(
+          [
+            ["▶ Replay intro", () => setReplay(true)],
+            [copied ? "✓ Link copied" : "🔗 Copy intro link", copyLink],
+          ] as const
+        ).map(([label, run], i) => (
+          <ButtonBase
+            key={i}
+            onClick={run}
+            sx={{ px: 1.5, py: 0.5, borderRadius: 5, border: `1px solid ${look.accent}`, bgcolor: "rgba(0,0,0,.35)", color: "#fff", fontSize: "0.75rem", fontWeight: 700 }}
+          >
+            {label}
+          </ButtonBase>
+        ))}
       </Box>
 
       <Stack direction="row" sx={{ position: "relative", alignItems: "center", justifyContent: "center", gap: { xs: 1.5, sm: 3 }, my: 1 }}>

@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.9",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Share the finals intros",
+        text: "Tap Copy intro link in the Championship or Toilet Bowl window, next to Replay intro, and paste it anywhere. Whoever opens it taps play and the intro starts right away, with the sound.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.4.8",
     date: "2026-12-31",
     features: [],
@@ -618,6 +630,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.10",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Share the finals intros",
+        text: "Once the Championship is set, its window has a Copy intro link button next to Replay intro. Paste it anywhere: whoever opens it taps play and the intro starts right away.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
   {
     version: "1.4.9",
     date: "2026-12-31",

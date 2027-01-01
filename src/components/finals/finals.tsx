@@ -1,11 +1,13 @@
 "use client";
 
-import { lazy, Suspense, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ComponentProps } from "react";
 import BracketView from "@/components/BracketView";
 import type { BracketGame, PostseasonBracket } from "@/content/postseason";
 import type { SeededTeam } from "@/lib/playoffs/seed";
 import { useBeta } from "@/components/beta/BetaContext";
 import { useBetaBrackets, type BetaBracketData } from "@/components/beta/useBrackets";
+import { parseHash, permalinkHash } from "@/lib/permalink";
+import { INTRO_ANCHOR, sharePath } from "@/lib/share/paths";
 
 // The two biggest games of the year, the Championship and the Toilet Bowl, get their own look: a banner on
 // the bracket page, the final games dressed up in the brackets, a themed matchup window, and an intro that
@@ -121,6 +123,51 @@ export function DecoratedBracket({ final, ...props }: BracketProps & { final: Fi
 /** Which final's intro has played in this session (tab), so it plays once. */
 export const introKey = (f: Final) =>
   `ff:finals-intro:${f.league}:${f.week}:${f.teams.map((t) => t.manager).join("-")}`;
+
+/** A link that plays this final's intro. The league site's is a share page, so a text or chat previews it. */
+export function introLink(f: Final): string {
+  const { origin, pathname } = window.location;
+  const anchor = INTRO_ANCHOR[f.kind];
+  return f.league === "site" ? `${origin}${sharePath("bracket", anchor)}` : `${origin}${pathname}${permalinkHash("bracket", anchor)}`;
+}
+
+const LinkedIntro = lazy(() => import("./LinkedIntro"));
+
+const linkedKind = (): FinalKind | null => {
+  const { tab, anchor } = parseHash(window.location.hash);
+  if (tab !== "bracket") return null;
+  return anchor === INTRO_ANCHOR.champ ? "champ" : anchor === INTRO_ANCHOR.toilet ? "toilet" : null;
+};
+
+/** Plays the intro whose link opened the page (introLink), over the Playoffs page. */
+export function LinkedIntroGate() {
+  const [kind, setKind] = useState<FinalKind | null>(null);
+  useEffect(() => {
+    const sync = () => setKind(linkedKind());
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const finals = useFinals();
+  const final = kind && finals[kind];
+  if (!final) return null;
+  return (
+    <Suspense fallback={null}>
+      <LinkedIntro
+        key={kind}
+        final={final}
+        onDone={() => {
+          try {
+            sessionStorage.setItem(introKey(final), "1");
+          } catch {}
+          // Off the address, so a reload doesn't play it again.
+          window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#bracket`);
+          setKind(null);
+        }}
+      />
+    </Suspense>
+  );
+}
 
 /** The final's intro, the first time it's opened in a session, until it's decided (then the window celebrates). */
 export function FinalsIntroGate({ final }: { final: Final }) {

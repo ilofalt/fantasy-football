@@ -3,6 +3,9 @@
 
 export const SITE_URL = "https://ff.isaiahofalt.com";
 
+/** The finals intros' links: "/#bracket/championship-intro". */
+export const INTRO_ANCHOR = { champ: "championship-intro", toilet: "toilet-bowl-intro" } as const;
+
 /** The item's share page, e.g. "/s/news/week-15-recap.html". */
 export const sharePath = (tab: string, anchor: string) => `/s/${tab}/${anchor}.html`;
 
