@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.7",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "The finals intros have sound",
+        text: "A ring announcer calls Matthew and Ethan to the ring over war drums and a roaring crowd, and the Toilet Bowl's horror trailer has its own narrator and a heartbeat. Open either game from the Playoffs page, or tap Replay intro in its window. The speaker button in the corner turns the sound off, and it stays off on that device. The trailer's first line also fits on a phone now.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.4.6",
     date: "2026-12-31",
     features: [],
@@ -594,6 +606,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.9",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "The final's intro has sound",
+        text: "Once the final is set, its intro plays with war drums and a roaring crowd. The speaker button in the corner turns the sound off, and it stays off on that device.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
   {
     version: "1.4.8",
     date: "2026-12-31",

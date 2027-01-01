@@ -142,6 +142,9 @@ function tone(c: AudioContext, out: AudioNode, start: number, t: Tone) {
 
 let ctx: AudioContext | null = null;
 
+/** The page's one sound output, which a tap has unlocked (an iPhone needs that). */
+export const soundContext = () => context();
+
 function context(): AudioContext | null {
   if (!ctx) {
     const Ctx =

@@ -8,9 +8,8 @@ import Typography from "@mui/material/Typography";
 import Celebrate from "./Celebrate";
 import { useStatus, useTape } from "./data";
 import { FinalsIntro, introKey, type Final } from "./finals";
-import { DISPLAY, FxStyles, LookFx, linesOf, lookOf, recordOf, stakesOf, type Look } from "./look";
+import { DISPLAY, FxStyles, LookFx, linesOf, lookOf, stakesOf, type Look } from "./look";
 import { Finalist, StatusTag } from "./parts";
-import { usePicks } from "./picks";
 
 // The top of a final's matchup window, in the final's colors: the two of them facing off, what's at
 // stake, the clock, the tale of the tape. Once it's decided, the champion is crowned (or the Toilet Bowl's
@@ -102,19 +101,16 @@ export default function FinalsWindow({
   /** a's chance to win, while it's on. */
   chance: number | null;
 }) {
-  const picks = usePicks();
-  const look = lookOf(final, picks);
+  const look = lookOf(final);
   const status = useStatus(final);
   const names: [string, string] = [a, b];
-  const team = (m: string) => final.teams.find((t) => t.manager === m)!;
-  const has = (x: (typeof picks.extras)[number]) => picks.extras.includes(x);
   const [tapeOpen, setTapeOpen] = useState(false);
   const [win, lose] = stakesOf(final);
   // The intro plays by itself once a session (FinalsIntroGate); this plays it again, as often as they like.
   const [replay, setReplay] = useState(false);
   const endReplay = useCallback(() => setReplay(false), []);
 
-  // The celebration, once per device when it's decided (the dev picker plays them itself).
+  // The celebration, once per device when it's decided.
   const seenKey = `ff:finals-celebrated:${introKey(final)}`;
   // Only ever drawn in the browser (in the matchup window, opened by a tap).
   const [seen, setSeen] = useState(() => {
@@ -155,7 +151,7 @@ export default function FinalsWindow({
         <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: look.soft }}>
           {look.kicker}
         </Typography>
-        {has("countdown") && <StatusTag status={status} look={look} />}
+        <StatusTag status={status} look={look} />
       </Stack>
       <Typography
         sx={{
@@ -191,97 +187,85 @@ export default function FinalsWindow({
         </ButtonBase>
       </Box>
 
-      {has("faceoff") && (
-        <Stack direction="row" sx={{ position: "relative", alignItems: "center", justifyContent: "center", gap: { xs: 1.5, sm: 3 }, my: 1 }}>
-          {names.map((m, i) => (
-            <Stack key={m} sx={{ alignItems: "center", order: i ? 3 : 1, width: { xs: 120, sm: 170 }, textAlign: "center" }}>
-              <Finalist final={final} manager={m} size={76} look={look} />
-              <Typography sx={{ mt: 0.75, fontFamily: look.font, fontWeight: 700, fontSize: "1.05rem", lineHeight: 1.1 }}>{m}</Typography>
-              <Typography sx={{ fontSize: "0.72rem", color: look.soft, lineHeight: 1.3, fontStyle: "italic" }}>
-                “{final.kind === "champ" ? linesOf(m).hype : linesOf(m).roast}”
-              </Typography>
-            </Stack>
-          ))}
-          <Typography sx={{ order: 2, fontFamily: DISPLAY, fontWeight: 700, fontSize: { xs: "1.4rem", sm: "2rem" }, color: look.accent }}>
-            VS
-          </Typography>
-        </Stack>
-      )}
+      <Stack direction="row" sx={{ position: "relative", alignItems: "center", justifyContent: "center", gap: { xs: 1.5, sm: 3 }, my: 1 }}>
+        {names.map((m, i) => (
+          <Stack key={m} sx={{ alignItems: "center", order: i ? 3 : 1, width: { xs: 120, sm: 170 }, textAlign: "center" }}>
+            <Finalist final={final} manager={m} size={76} look={look} />
+            <Typography sx={{ mt: 0.75, fontFamily: look.font, fontWeight: 700, fontSize: "1.05rem", lineHeight: 1.1 }}>{m}</Typography>
+            <Typography sx={{ fontSize: "0.72rem", color: look.soft, lineHeight: 1.3, fontStyle: "italic" }}>
+              “{final.kind === "champ" ? linesOf(m).hype : linesOf(m).roast}”
+            </Typography>
+          </Stack>
+        ))}
+        <Typography sx={{ order: 2, fontFamily: DISPLAY, fontWeight: 700, fontSize: { xs: "1.4rem", sm: "2rem" }, color: look.accent }}>
+          VS
+        </Typography>
+      </Stack>
 
-      {has("stakes") && (
-        <Typography
+      <Typography
+        sx={{
+          position: "relative",
+          textAlign: "center",
+          fontSize: { xs: "0.8rem", sm: "0.88rem" },
+          fontWeight: 700,
+          mt: 0.5,
+        }}
+      >
+        {final.decided ? (
+          final.kind === "champ" ? (
+            `👑 ${final.decided}: ${win.replace(/^Winner: /, "")}`
+          ) : (
+            `🚽 ${final.decided} runs the drunk NFL combine`
+          )
+        ) : (
+          <>
+            {win}
+            <Box component="span" sx={{ color: look.soft, fontWeight: 500 }}>
+              {" · "}
+              {lose}
+            </Box>
+          </>
+        )}
+      </Typography>
+
+      {chance !== null && !final.decided && <Meter final={final} names={names} chance={chance} look={look} />}
+
+      <Box sx={{ position: "relative", mt: 1.25, pt: 1, borderTop: `1px solid ${look.accent}55` }}>
+        <ButtonBase
+          onClick={() => setTapeOpen((o) => !o)}
+          aria-expanded={tapeOpen}
           sx={{
-            position: "relative",
-            textAlign: "center",
-            fontSize: { xs: "0.8rem", sm: "0.88rem" },
+            display: { xs: "flex", sm: "none" },
+            width: "100%",
+            justifyContent: "center",
+            fontSize: "0.72rem",
             fontWeight: 700,
-            mt: 0.5,
+            letterSpacing: ".1em",
+            textTransform: "uppercase",
+            color: look.soft,
+            py: 0.25,
           }}
         >
-          {final.decided ? (
-            final.kind === "champ" ? (
-              `👑 ${final.decided}: ${win.replace(/^Winner: /, "")}`
-            ) : (
-              `🚽 ${final.decided} runs the drunk NFL combine`
-            )
-          ) : (
-            <>
-              {win}
-              <Box component="span" sx={{ color: look.soft, fontWeight: 500 }}>
-                {" · "}
-                {lose}
-              </Box>
-            </>
-          )}
+          {final.kind === "champ" ? "Tale of the tape" : "Tale of the stank"} {tapeOpen ? "▴" : "▾"}
+        </ButtonBase>
+        <Typography
+          sx={{
+            display: { xs: "none", sm: "block" },
+            textAlign: "center",
+            fontSize: "0.72rem",
+            fontWeight: 700,
+            letterSpacing: ".1em",
+            textTransform: "uppercase",
+            color: look.soft,
+            mb: 0.5,
+          }}
+        >
+          {final.kind === "champ" ? "Tale of the tape" : "Tale of the stank"}
         </Typography>
-      )}
-
-      {has("meter") && chance !== null && !final.decided && <Meter final={final} names={names} chance={chance} look={look} />}
-
-      {has("tape") && (
-        <Box sx={{ position: "relative", mt: 1.25, pt: 1, borderTop: `1px solid ${look.accent}55` }}>
-          <ButtonBase
-            onClick={() => setTapeOpen((o) => !o)}
-            aria-expanded={tapeOpen}
-            sx={{
-              display: { xs: "flex", sm: "none" },
-              width: "100%",
-              justifyContent: "center",
-              fontSize: "0.72rem",
-              fontWeight: 700,
-              letterSpacing: ".1em",
-              textTransform: "uppercase",
-              color: look.soft,
-              py: 0.25,
-            }}
-          >
-            {final.kind === "champ" ? "Tale of the tape" : "Tale of the stank"} {tapeOpen ? "▴" : "▾"}
-          </ButtonBase>
-          <Typography
-            sx={{
-              display: { xs: "none", sm: "block" },
-              textAlign: "center",
-              fontSize: "0.72rem",
-              fontWeight: 700,
-              letterSpacing: ".1em",
-              textTransform: "uppercase",
-              color: look.soft,
-              mb: 0.5,
-            }}
-          >
-            {final.kind === "champ" ? "Tale of the tape" : "Tale of the stank"}
-          </Typography>
-          <Box sx={{ display: { xs: tapeOpen ? "block" : "none", sm: "block" }, mt: { xs: 0.5, sm: 0 } }}>
-            <Tape final={final} names={names} look={look} />
-          </Box>
+        <Box sx={{ display: { xs: tapeOpen ? "block" : "none", sm: "block" }, mt: { xs: 0.5, sm: 0 } }}>
+          <Tape final={final} names={names} look={look} />
         </Box>
-      )}
-
-      {!has("faceoff") && (
-        <Typography sx={{ position: "relative", textAlign: "center", fontSize: "0.8rem", color: look.soft }}>
-          {names.map((m) => `${m} (${recordOf(team(m))})`).join("  vs  ")}
-        </Typography>
-      )}
+      </Box>
 
       {replay && (
         <Suspense fallback={null}>
@@ -289,14 +273,7 @@ export default function FinalsWindow({
         </Suspense>
       )}
 
-      {celebrate && (
-        <Celebrate
-          final={final}
-          look={look}
-          variant={final.kind === "champ" ? picks.champEnd : picks.toiletEnd}
-          onDone={done}
-        />
-      )}
+      {celebrate && <Celebrate final={final} look={look} onDone={done} />}
     </Box>
   );
 }

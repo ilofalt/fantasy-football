@@ -53,7 +53,7 @@ export function finalOf(
   return { kind, week: round.week, teams: [x, y], scores: game.scores, decided, league };
 }
 
-/** The dev picker's "as if it's over": the first team wins 121.42 to 109.86 (never in the live site). */
+/** As if it's over (usePretend): the first team wins 121.42 to 109.86 (never in the live site). */
 function pretendOver(f: Final | null): Final | null {
   if (!f || f.decided) return f;
   const scores: [number, number] = [121.42, 109.86];
@@ -61,24 +61,17 @@ function pretendOver(f: Final | null): Final | null {
 }
 
 const subscribeStored = (cb: () => void) => {
-  window.addEventListener("ff:finals-picks", cb);
   window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener("ff:finals-picks", cb);
-    window.removeEventListener("storage", cb);
-  };
+  return () => window.removeEventListener("storage", cb);
 };
 
-/** A dev picker setting from localStorage (always null outside `npm run dev`). */
-export function useDevSetting(key: string): string | null {
-  return useSyncExternalStore(
+/** `npm run dev` only: localStorage "ff:finals-pretend" set to "over" shows both finals as if they're over. */
+const usePretend = () =>
+  useSyncExternalStore(
     subscribeStored,
-    () => (process.env.NODE_ENV === "development" ? localStorage.getItem(key) : null),
-    () => null,
+    () => process.env.NODE_ENV === "development" && localStorage.getItem("ff:finals-pretend") === "over",
+    () => false,
   );
-}
-
-const usePretend = () => useDevSetting("ff:finals-pretend") === "over";
 
 export function finalsOf(brackets: BetaBracketData | null, league: FinalLeague) {
   if (!brackets) return { champ: null, toilet: null };
@@ -160,7 +153,3 @@ function IntroOnce({ final }: { final: Final }) {
     </Suspense>
   );
 }
-
-/** The dev picker's side panel (npm run dev only, after localStorage "ff:finals-picker" is set to "1"). */
-export const FinalsPickerGate =
-  process.env.NODE_ENV === "development" ? lazy(() => import("./FinalsPickerGate")) : () => null;

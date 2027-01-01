@@ -69,7 +69,7 @@ import { useWeatherRows, WeatherBackdrop, WeatherSticker } from "./Weather";
 import { InjuryTag } from "./PlayerNews";
 import { ReactButton } from "./Chat";
 import WinBar from "@/components/WinBar";
-import { FinalsIntroGate, FinalsPickerGate, FinalsWindow, useFinalFor } from "@/components/finals/finals";
+import { FinalsIntroGate, FinalsWindow, useFinalFor } from "@/components/finals/finals";
 import { useRecap } from "@/components/WeeklyRecap";
 import { useReleases, useReleaseWaiting } from "./ReleaseNotes";
 import { parseHash } from "@/lib/permalink";
@@ -309,11 +309,6 @@ export default function MatchupProvider({ children }: { children: ReactNode }) {
       >
         {past && <PastMatchupView game={past} onClose={() => setPast(null)} />}
       </ResponsiveDialog>
-      {process.env.NODE_ENV === "development" && (
-        <Suspense fallback={null}>
-          <FinalsPickerGate />
-        </Suspense>
-      )}
     </OpenMatchup.Provider>
   );
 }
