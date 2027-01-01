@@ -5,7 +5,8 @@ import { soundContext } from "@/components/NotificationSound";
 import type { Final } from "./finals";
 
 // The intros' sound. Between the finalists of 2026, the legend tells each game's story: a made-up deep voice
-// (Chatterbox, in a voice built from Kokoro's) over synthesized music, each scene cut to his words. Any other
+// (Chatterbox, in a voice built from Kokoro's), each scene cut to his words: over synthesized music for the
+// Championship, and on his own for the Toilet Bowl, until the flush. Any other
 // Championship is a fight night with the music alone, and any other Toilet Bowl is quiet.
 
 /** When a recording says each line. */
@@ -35,11 +36,11 @@ const RECORDED: Record<Final["kind"], Recording> = {
     },
   },
   toilet: {
-    src: "/finals/toilet-bowl-story.mp3",
+    src: "/finals/toilet-bowl-legend.mp3",
     script: "toilet",
     cues: {
-      scenes: [5035, 5010, 12852, 7828, 6836, 7721, 7529, 8329],
-      at: { s1: 500, s2: 3336, c1: 350, c2: 1305, x1: 500, x2: 4598, x3: 10129, p1: 500, p2: 2973, p3: 5745, n1: 350, n2: 2152, n3: 4006, b1: 400, b2: 3613, b3: 6149, d1: 500, d2: 2305, d3: 5173, z1: 500, z2: 2283 },
+      scenes: [5035, 7401, 7067, 4857, 11856, 10978, 9924, 5263, 5202, 8216, 6352, 6536, 6443, 6642, 3145, 7796, 7037, 5138, 8190, 9225],
+      at: { s1: 500, s2: 3336, h1: 500, h2: 2873, h3: 4539, c1: 350, c2: 1305, c3: 3949, k1: 450, k2: 2688, t1: 500, t2: 3385, t3: 5239, t4: 9549, a1: 500, a2: 3094, a3: 5599, a4: 7367, a5: 9108, p0: 500, p1: 3364, p2: 5069, p3: 7841, r1: 500, r2: 2753, w1: 900, n1: 400, n2: 2202, n3: 5343, m1: 450, m2: 3735, f1: 450, f2: 4101, v1: 450, v2: 3847, g1: 400, g2: 4068, l1: 400, b0: 500, b1: 2191, b2: 5403, u1: 600, u2: 3201, u3: 5060, e1: 500, e2: 3044, d1: 500, d2: 2966, d3: 5834, z1: 500, z2: 3179 },
     },
   },
 };

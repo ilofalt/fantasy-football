@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.10",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "A new Toilet Bowl intro",
+        text: "The Toilet Bowl's intro is longer and more dramatic, with ten new pictures. It tells how two former champions ended up here: Chris, whose best trade couldn't save him, and Andrew, in his fourth Toilet Bowl in five seasons. The announcer tells it with no music behind him. Open the game from the Playoffs page, or tap Replay intro in its window.",
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: "1.4.9",
     date: "2026-12-31",
     features: [

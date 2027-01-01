@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import { a, Bolt, center, fill, Flash, Pic, Smoke, Spot, T as Plain, vm, type Data, type Scene } from "./intro-parts";
-import { DISPLAY, Face, stakesOf } from "./look";
+import { DISPLAY, stakesOf } from "./look";
 import type { Cues } from "./sound";
 
 // The 2026 finals' own intros, a minute or more each: the announcer tells how Matthew and Ethan got to the
@@ -209,7 +209,7 @@ export const STORY_PICTURES = [...Object.values(STARS).map((s) => s.img), ...Obj
 const SIDE = "@media (min-aspect-ratio: 1/1)";
 
 /** One of the shots, pushing in slowly: on its side of a wide screen with the words on the other, above them on a phone. */
-function Shot({ src, alt, side, ms, sx, children }: { src: string; alt: string; side: "left" | "right"; ms: number; sx?: object; children?: ReactNode }) {
+function Shot({ src, alt, side, ms, filter, sx, children }: { src: string; alt: string; side: "left" | "right"; ms: number; filter?: string; sx?: object; children?: ReactNode }) {
   const other = side === "left" ? "right" : "left";
   return (
     <Box sx={{ ...fill, bgcolor: "#000", ...sx }}>
@@ -225,7 +225,7 @@ function Shot({ src, alt, side, ms, sx, children }: { src: string; alt: string; 
           [SIDE]: { height: "100%", [side]: 0, [other]: "42%", maskImage: `linear-gradient(to ${other}, #000 68%, transparent)` },
         }}
       >
-        <Box role="img" aria-label={alt} sx={{ ...fill, background: `url("${src}") center 25% / cover`, animation: a("ffnPushIn", ms, 0, "linear") }} />
+        <Box role="img" aria-label={alt} sx={{ ...fill, background: `url("${src}") center 25% / cover`, filter, animation: a("ffnPushIn", ms, 0, "linear") }} />
       </Box>
       <Box
         sx={{
@@ -423,8 +423,8 @@ export function champStory(d: Data, { scenes, at }: Cues): Scene[] {
 
 const HORROR = "grayscale(.6) sepia(.45) hue-rotate(50deg) contrast(1.35)";
 
-/** A run of results stamped up one by one, over the man himself. */
-function Skid({ m, top, results, at, gap, children }: { m: string; top: ReactNode; results: string; at: number; gap: number; children?: ReactNode }) {
+/** A run of results stamped up one by one, over the man himself: all from `at`, or the first then and the rest from `then`. */
+function Skid({ m, top, results, at, then, gap, children }: { m: string; top: ReactNode; results: string; at: number; then?: number; gap: number; children?: ReactNode }) {
   return (
     <Box sx={{ ...fill, bgcolor: "#000" }}>
       <Pic m={m} scene="mugshot" filter={`${HORROR} brightness(.5)`} sx={{ inset: 0, animation: "ffnGlitch 1.6s steps(2) infinite" }} />
@@ -447,7 +447,7 @@ function Skid({ m, top, results, at, gap, children }: { m: string; top: ReactNod
                 fontSize: vm(8, 110),
                 color: "#fff",
                 bgcolor: r === "W" ? "#2e7d32" : "#b00000",
-                animation: a("ffnSlam", 320, at + i * gap),
+                animation: a("ffnSlam", 320, then && i ? then + (i - 1) * gap : at + i * gap),
               }}
             >
               {r}
@@ -460,135 +460,423 @@ function Skid({ m, top, results, at, gap, children }: { m: string; top: ReactNod
   );
 }
 
+/** The Toilet Bowl's own pictures, made for it. */
+const GRIM = {
+  hallway: "/finals/toilet-hallway.webp",
+  deal: "/finals/chris-deal.webp",
+  quarterback: "/finals/chris-quarterback.webp",
+  missedKick: "/finals/chris-missed-kick.webp",
+  throne: "/finals/chris-throne.webp",
+  returns: "/finals/andrew-returns.webp",
+  carWash: "/finals/andrew-car-wash.webp",
+  bench: "/finals/andrew-bench.webp",
+  forty: "/finals/toilet-forty.webp",
+  faceOff: "/finals/toilet-face-off.webp",
+} as const;
+
+/** What the Toilet Bowl shows, to fetch as it opens. */
+export const TOILET_PICTURES = Object.values(GRIM);
+
+const SLIME = "#c6d84a";
+/** How his glory days look: warm and gold. */
+const GLORY = "sepia(.5) saturate(1.5) contrast(1.1) brightness(.95)";
+const SHADE = { textShadow: "0 0 24px #000, 0 5px 0 rgba(0,0,0,.7)" };
+
+/** A picture of both of them over the whole screen, words along the bottom. */
+const Wide = ({ src, alt, ms, children }: { src: string; alt: string; ms: number; children: ReactNode }) => (
+  <>
+    <Box role="img" aria-label={alt} sx={{ ...fill, bottom: { xs: "22%", sm: 0 }, background: `url("${src}") 50% 38% / cover`, animation: a("ffnPushIn", ms, 0, "linear") }} />
+    <Box sx={{ ...fill, background: "linear-gradient(0deg, #000 16%, rgba(0,0,0,.6) 36%, transparent 60%)" }} />
+    <Box sx={{ position: "absolute", left: 0, right: 0, bottom: { xs: "9%", sm: "6%" }, textAlign: "center", px: 2 }}>{children}</Box>
+  </>
+);
+
+/** His half of the screen: a side of a wide one, the top or bottom of a phone. */
+const half = (i: number) => ({
+  ...(i ? { top: "50%", bottom: 0 } : { top: 0, bottom: "50%" }),
+  left: 0,
+  right: 0,
+  [SIDE]: { top: 0, bottom: 0, left: i ? "50%" : 0, right: i ? 0 : "50%" },
+});
+
+/** His glory days: his portrait in gold, framed beside the words on a wide screen and behind them on a phone. */
+const Glory = ({ m, ms, children }: { m: string; ms: number; children: ReactNode }) => (
+  <Box sx={{ ...fill, background: "radial-gradient(80% 90% at 50% 40%, #5a3d0c, #000 78%)" }}>
+    <Spot x="28%" />
+    <Pic
+      m={m}
+      scene="portrait"
+      inner={a("ffnPushIn", ms, 0, "linear")}
+      filter={GLORY}
+      sx={{ inset: 0, maskImage: "linear-gradient(0deg, transparent 12%, #000 52%)", [SIDE]: { inset: "auto", top: "10%", left: "6%", height: "80%", aspectRatio: "1", maxWidth: "46%", maskImage: "none", border: `4px solid ${GOLD}`, boxShadow: `0 0 70px ${GOLD}66` } }}
+    />
+    <Box sx={{ position: "absolute", left: 0, right: 0, bottom: "7%", px: 2, textAlign: "center", [SIDE]: { left: "53%", right: "2%", top: 0, bottom: 0, px: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" } }}>{children}</Box>
+  </Box>
+);
+
+/** The title he once won, over his portrait in gold. */
+const Title = ({ m, year, at, ms, sx }: { m: string; year: string; at: number; ms: number; sx?: object }) => (
+  <Box sx={{ position: "absolute", overflow: "hidden", ...sx }}>
+    <Pic m={m} scene="portrait" inner={a("ffnPushIn", ms, 0, "linear")} filter={GLORY} sx={{ inset: 0 }} />
+    <Box sx={{ ...fill, background: "linear-gradient(0deg, #000 12%, transparent 60%)" }} />
+    <Box sx={{ position: "absolute", left: 0, right: 0, bottom: "12%", textAlign: "center", px: 1 }}>
+      <T size={9} max={90} color={GOLD} anim={a("ffnSlam", 450, at)} sx={SHADE}>
+        {year}
+      </T>
+      <T size={5} max={48} anim={a("ffnSlam", 450, at + 200)} sx={{ mt: 1, ...SHADE }}>
+        Champion
+      </T>
+    </Box>
+  </Box>
+);
+
 export function toiletEpic(d: Data, { scenes, at }: Cues): Scene[] {
   const [chris, andrew] = [d.A.m, d.B.m];
+  const both = [chris, andrew];
   const els: ReactNode[] = [
-    <Box key="open" sx={{ ...center, bgcolor: "#000" }}>
-      <Box sx={{ position: "absolute", top: 0, left: "20%", right: "20%", height: 6, bgcolor: "#e8ffe8", boxShadow: "0 0 60px 20px rgba(200,255,200,.35)", animation: "ffnFlicker 1.3s linear infinite" }} />
-      <Box sx={{ fontFamily: "'Courier New', monospace", fontSize: { xs: "3vw", sm: vm(5, 60) }, color: RED, letterSpacing: ".1em", textTransform: "uppercase", whiteSpace: "nowrap", animation: `ffnType 1800ms steps(40) ${at.s1}ms both` }}>
-        Somewhere at the bottom of the standings…
+    <Box key="open" sx={{ ...fill, bgcolor: "#000" }}>
+      <Box role="img" aria-label="A toilet at the end of a dark hallway" sx={{ ...fill, background: `url("${GRIM.hallway}") 50% 60% / cover`, animation: `${a("ffnPushIn", scenes[0], 0, "linear")}, ffnFlicker 1.3s linear infinite` }} />
+      <Vignette />
+      <Box sx={center}>
+        <Box sx={{ fontFamily: "'Courier New', monospace", fontSize: { xs: "3vw", sm: vm(5, 60) }, color: "#ff5252", letterSpacing: ".1em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: "0 0 12px #000", animation: `ffnType 1800ms steps(40) ${at.s1}ms both` }}>
+          Somewhere at the bottom of the standings…
+        </Box>
+        <T size={12} max={110} color={SLIME} anim={`${a("ffnSlam", 450, at.s2)}, ffnShake 300ms linear ${at.s2 + 400}ms 2`} sx={{ mt: "5vmin", ...SHADE }}>
+          Something stinks
+        </T>
       </Box>
-      <T size={12} max={110} color="#c6d84a" anim={`${a("ffnSlam", 450, at.s2)}, ffnShake 300ms linear ${at.s2 + 400}ms 2`} sx={{ mt: "5vmin" }}>
-        Something stinks
-      </T>
+    </Box>,
+
+    <Box key="champions" sx={{ ...fill, bgcolor: "#000" }}>
+      {both.map((m, i) => (
+        <Box key={m} sx={{ ...fill, animation: a(i ? "ffnFromR" : "ffnFromL", 500, at.h1) }}>
+          <Title m={m} year={["2022", "2023"][i]} at={at.h1 + 1900} ms={scenes[1]} sx={half(i)} />
+        </Box>
+      ))}
+      {/* Then the gold's gone. */}
+      <Box sx={{ ...fill, bgcolor: "#000", animation: a("ffnFadeIn", 200, at.h3 - 100) }}>
+        <Jolt at={at.h3}>
+          {both.map((m, i) => (
+            <Pic key={m} m={m} scene="mugshot" filter={`${HORROR} brightness(.75)`} sx={half(i)} />
+          ))}
+          <Vignette />
+          <Box sx={center}>
+            <T size={9} max={84} anim={a("ffnFadeIn", 300, at.h3)} sx={SHADE}>
+              One of them loses
+            </T>
+            <T size={15} max={140} color={RED} anim={a("ffnSlam", 500, at.h3 + 1500)} sx={{ mt: 1, ...SHADE }}>
+              Everything
+            </T>
+          </Box>
+        </Jolt>
+      </Box>
+      <Flash delay={at.h3} color="#f00" />
+    </Box>,
+
+    <Box key="chris" sx={{ ...fill, bgcolor: "#000" }}>
+      <Jolt at={at.c1}>
+        <Glory m={chris} ms={scenes[2]}>
+          <T size={20} max={180} wide={1.25} anim={a("ffnSlam", 500, at.c1)} sx={SHADE}>
+            {chris}
+          </T>
+          <T size={5.6} max={50} wide={1.15} color={GOLD} anim={a("ffnSlam", 420, at.c2)} sx={{ mt: 1.5, ...SHADE }}>
+            The league&apos;s first champion
+          </T>
+          <T size={5.6} max={50} wide={1.15} color={GOLD} anim={a("ffnSlam", 420, at.c3)} sx={{ mt: 1, ...SHADE }}>
+            Its greatest trader ever
+          </T>
+        </Glory>
+      </Jolt>
+      <Flash delay={at.c1} />
     </Box>,
 
     <Skid
-      key="chris"
+      key="skid1"
       m={chris}
       results="WLLLLL"
-      at={at.c2}
-      gap={Math.min(330, (scenes[1] - at.c2 - 700) / 6)}
+      at={at.k1 + 900}
+      then={at.k2 + 200}
+      gap={Math.min(330, (scenes[3] - at.k2 - 700) / 5)}
       top={
-        <T size={17} max={150} color={RED} anim={a("ffnSlam", 500, at.c1)} sx={{ textShadow: "0 0 30px #000" }}>
-          {chris}
+        <T size={8} max={74} anim={a("ffnFadeIn", 300, at.k1)} sx={SHADE}>
+          {chris} in 2026
         </T>
       }
     />,
 
-    <Box key="xmas" sx={{ ...fill, background: "radial-gradient(70% 80% at 50% 40%, #143d1c, #000 80%)" }}>
-      <Box sx={center}>
-        <T size={5} max={40} color="#ff8a80" anim={a("ffnFadeIn", 400, at.x1)} sx={{ letterSpacing: ".1em" }}>
-          🎄 Christmas Day 🎄
-        </T>
-        <T size={8} max={72} wide={1.2} anim={a("ffnFadeIn", 400, at.x1 + 500)} sx={{ mt: 1.5 }}>
-          {chris} cut Jacory <span style={{ whiteSpace: "nowrap" }}>Croskey-Merritt</span>
-        </T>
-        <Box sx={{ mt: "5vmin", animation: a("ffnSlam", 450, at.x2) }}>
-          <T size={12} max={130} color={GOLD}>
-            128 yards + TD
-          </T>
-          <T size={4.4} max={32} color="#ddd" sx={{ mt: 1 }}>
-            His very next game. For nobody.
-          </T>
-        </Box>
-        <T size={7} max={60} color="#ff5252" anim={a("ffnSlam", 450, at.x3)} sx={{ mt: "5vmin" }}>
-          Now he plays for {andrew}
-        </T>
-      </Box>
-      <Flash delay={at.x2} />
-    </Box>,
+    <Shot key="deal" src={GRIM.deal} alt={`${chris}, making a deal`} side="left" ms={scenes[4]}>
+      <T size={9} max={84} wide={1.15} anim={a("ffnSlam", 450, at.t1 + 1500)}>
+        He made a deal
+      </T>
+      <T size={11} max={104} color={GOLD} anim={a("ffnSlam", 450, at.t2)} sx={{ mt: "3vmin" }}>
+        1 for 3
+      </T>
+      <T size={5.4} max={48} wide={1.2} anim={a("ffnSlam", 420, at.t3)} sx={{ mt: "3vmin" }}>
+        Won it by <CountUp to={103.94} delay={at.t3} ms={1400} /> points
+      </T>
+      <T size={6} max={56} wide={1.2} color="#ff5252" anim={a("ffnFadeIn", 600, at.t4)} sx={{ mt: "4vmin" }}>
+        It did not save him
+      </T>
+    </Shot>,
+
+    <Shot key="allen" src={GRIM.quarterback} alt={`${chris}, under a giant quarterback`} side="right" ms={scenes[5]}>
+      <T size={4.6} max={38} wide={1.2} color="#ccc" anim={a("ffnFadeIn", 300, at.a1)}>
+        Week 15 · Win and he&apos;s safe
+      </T>
+      <T size={12} max={116} wide={1.15} anim={a("ffnSlam", 450, at.a2 + 1100)} sx={{ mt: "3vmin" }}>
+        Josh Allen
+      </T>
+      <T size={5.6} max={50} wide={1.2} color="#ff8a65" anim={a("ffnSlam", 420, at.a3)} sx={{ mt: "2vmin" }}>
+        The man he traded away
+      </T>
+      <T size={9.5} max={88} wide={1.1} color={GOLD} anim={a("ffnSlam", 420, at.a4)} sx={{ mt: "3vmin" }}>
+        4 touchdowns
+      </T>
+      <T size={11} max={104} color="#ff5252" anim={a("ffnSlam", 450, at.a5 + 700)} sx={{ mt: "3vmin" }}>
+        Buried
+      </T>
+      <Flash delay={at.a4} color="#ff6a00" />
+    </Shot>,
 
     <Box key="margin" sx={{ ...fill, bgcolor: "#000" }}>
       <Jolt at={at.p2}>
-        <Pic m={chris} scene="mugshot" filter={`${HORROR} brightness(.3)`} sx={{ inset: 0 }} />
-        <Vignette />
-        <Box sx={center}>
-          <T size={5} max={40} color="#ddd" anim={a("ffnFadeIn", 400, at.p1)}>
-            Noah 92.14 · Chris 92.00
+        <Shot src={GRIM.missedKick} alt={`${chris}, on his knees in the rain as the kick misses`} side="left" ms={scenes[6]}>
+          <T size={4.6} max={38} wide={1.2} color="#ccc" anim={a("ffnFadeIn", 400, at.p0)}>
+            Week 16 · One last chance
+          </T>
+          <T size={5} max={44} wide={1.2} color="#fff" anim={a("ffnFadeIn", 400, at.p1)} sx={{ mt: "2.5vmin" }}>
+            Noah 92.14 · {chris} 92.00
           </T>
           <Box sx={{ display: "flex", my: "3vmin" }}>
             {["0", ".", "1", "4"].map((c, i) => (
-              <T key={i} size={34} max={300} color={RED} anim={a("ffnSlam", 380, at.p2 + i * 420)} sx={{ textShadow: "0 0 40px #500" }}>
+              <T key={i} size={24} max={230} color="#ff3b3b" anim={a("ffnSlam", 380, at.p2 + i * 420)} sx={{ textShadow: "0 0 40px #500" }}>
                 {c}
               </T>
             ))}
           </Box>
-          <T size={6} max={52} anim={a("ffnSlam", 420, at.p3)}>
+          <T size={5.6} max={52} wide={1.2} anim={a("ffnSlam", 420, at.p3)}>
             On a missed field goal
           </T>
-        </Box>
+        </Shot>
       </Jolt>
       <Flash delay={at.p2} color="#f00" />
     </Box>,
 
-    <Skid
-      key="andrew"
-      m={andrew}
-      results="LLLLLWLLLL"
-      at={at.n3}
-      gap={Math.min(240, (scenes[4] - at.n3 - 600) / 10)}
-      top={
-        <>
-          <T size={17} max={150} color={RED} anim={a("ffnSlam", 500, at.n1)} sx={{ textShadow: "0 0 30px #000" }}>
+    <Shot key="throne" src={GRIM.throne} alt={`${chris}, in a crown, waist-deep in green water`} side="right" ms={scenes[7]}>
+      <T size={6.6} max={62} wide={1.3} color={GOLD} anim={a("ffnFadeIn", 500, at.r1)}>
+        The greatest trader of all time
+      </T>
+      <T size={9.5} max={90} wide={1.2} color={SLIME} anim={a("ffnSlam", 500, at.r2)} sx={{ mt: "4vmin" }}>
+        Couldn&apos;t trade his way out of this
+      </T>
+    </Shot>,
+
+    <Box key="dark" sx={{ ...fill, bgcolor: "#000" }}>
+      <Box role="img" aria-label={`${andrew}, walking out of the fog`} sx={{ ...fill, background: `url("${GRIM.returns}") 50% 32% / cover`, animation: `ffnFadeIn 1800ms ease-in ${at.w1 + 300}ms both, ${a("ffnPushIn", scenes[8], 0, "linear")}` }} />
+      <Vignette />
+      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: "9%", textAlign: "center", px: 2 }}>
+        <T size={7} max={64} anim={a("ffnFadeIn", 900, at.w1 + (scenes[8] - at.w1) * 0.45)} sx={SHADE}>
+          A man who knows this place
+        </T>
+      </Box>
+    </Box>,
+
+    <Box key="andrew" sx={{ ...fill, bgcolor: "#000" }}>
+      <Jolt at={at.n1}>
+        <Pic m={andrew} scene="mugshot" inner={a("ffnPushIn", scenes[9], 0, "linear")} filter={`${HORROR} brightness(.9)`} sx={{ inset: 0 }} />
+        <Box sx={{ ...fill, background: "linear-gradient(0deg, #000 22%, transparent 72%)" }} />
+        <Box sx={{ position: "absolute", left: 0, right: 0, bottom: "7%", textAlign: "center", px: 2 }}>
+          <T size={18} max={165} color={RED} anim={a("ffnSlam", 500, at.n1)} sx={SHADE}>
             {andrew}
           </T>
-          <T size={6} max={50} color="#9be29f" anim={a("ffnFadeIn", 300, at.n2)} sx={{ mt: 1 }}>
-            Started 4-1. Then…
+          <T size={5} max={44} anim={a("ffnFadeIn", 300, at.n2)} sx={{ mt: 1.5, ...SHADE }}>
+            2022 · The very first Toilet Bowl
           </T>
-        </>
-      }
-    />,
-
-    <Box key="bench" sx={{ ...fill, background: "radial-gradient(70% 80% at 50% 40%, #2c2410, #000 80%)" }}>
-      <Jolt at={at.b3}>
-        <Box sx={center}>
-          <T size={20} max={190} color="#c6d84a" anim={a("ffnSlam", 450, at.b1)} sx={{ fontVariantNumeric: "tabular-nums" }}>
-            <CountUp to={46} delay={at.b1 + 100} ms={900} digits={0} />
-          </T>
-          <T size={5.4} max={44} anim={a("ffnFadeIn", 300, at.b1 + 500)}>
-            points rotting on {andrew}&apos;s bench
-          </T>
-          <T size={4.4} max={34} color="#aaa" anim={a("ffnFadeIn", 300, at.b2)} sx={{ mt: "5vmin" }}>
-            Lost by 2.42 to Daniel, who had
-          </T>
-          <T size={13} max={120} color={RED} anim={a("ffnSlam", 450, at.b3)} sx={{ mt: 1.5 }}>
-            No kicker
+          <T size={8.5} max={80} color="#ff5252" anim={a("ffnSlam", 450, at.n3 + 500)} sx={{ mt: 1, ...SHADE }}>
+            Lost by <CountUp to={72.56} delay={at.n3 + 500} ms={900} />
           </T>
         </Box>
       </Jolt>
-      <Flash delay={at.b3} color="#f00" />
+      <Flash delay={at.n1} color="#f00" />
+    </Box>,
+
+    <Box key="title2023" sx={{ ...fill, bgcolor: "#000" }}>
+      <Glory m={andrew} ms={scenes[10]}>
+        <T size={18} max={165} color={GOLD} anim={a("ffnSlam", 450, at.m1 + 1300)} sx={SHADE}>
+          2023
+        </T>
+        <T size={9} max={84} anim={a("ffnSlam", 450, at.m1 + 1500)} sx={{ mt: 1, ...SHADE }}>
+          Champion
+        </T>
+      </Glory>
+      <Box sx={{ ...fill, bgcolor: "#000", animation: a("ffnFadeIn", 500, at.m2 - 300) }}>
+        <Box role="img" aria-label="The toilet, waiting" sx={{ ...fill, background: `url("${GRIM.hallway}") 50% 62% / 190%`, animation: a("ffnPushIn", scenes[10] - at.m2, at.m2, "linear"), "@media (max-aspect-ratio: 1/1)": { backgroundSize: "auto 150%" } }} />
+        <Vignette />
+        <Box sx={{ ...center, justifyContent: "flex-end", pb: "12vh" }}>
+          <T size={6.4} max={58} color={SLIME} anim={a("ffnFadeIn", 400, at.m2)} sx={SHADE}>
+            But the toilet
+          </T>
+          <T size={10.5} max={98} color={SLIME} anim={a("ffnFadeIn", 700, at.m2 + 1300)} sx={{ mt: 1, ...SHADE }}>
+            Never forgets
+          </T>
+        </Box>
+      </Box>
+      <Flash delay={at.m1 + 1300} />
+    </Box>,
+
+    <Box key="free" sx={{ ...fill, bgcolor: "#000" }}>
+      <Glory m={andrew} ms={scenes[11]}>
+        <T size={22} max={200} color="#9be29f" anim={a("ffnSlam", 450, at.f1 + 900)} sx={SHADE}>
+          4-1
+        </T>
+      </Glory>
+      <Box sx={{ ...center, bgcolor: "rgba(0,0,0,.84)", animation: a("ffnFadeIn", 500, at.f2 - 200) }}>
+        <T size={9} max={84} anim={a("ffnFadeIn", 600, at.f2 + 700)}>
+          Then he stopped looking
+        </T>
+      </Box>
+    </Box>,
+
+    <Box key="hall" sx={{ ...fill, bgcolor: "#000" }}>
+      <Jolt at={at.v2}>
+        <Shot src="/finals/andrew-poster.webp" alt={`${andrew}'s mugshot`} side="right" ms={scenes[12]} filter={`${HORROR} brightness(.8)`}>
+          <T size={4.6} max={40} wide={1.2} color="#ddd" anim={a("ffnFadeIn", 300, at.v1)}>
+            Week 7 · Starting running back
+          </T>
+          <T size={11.5} max={108} wide={1.25} anim={a("ffnSlam", 450, at.v1 + 900)} sx={{ mt: "2vmin" }}>
+            Breece Hall
+          </T>
+          <T size={7.4} max={68} wide={1.2} color={GOLD} anim={a("ffnSlam", 450, at.v1 + 2000)} sx={{ mt: "2vmin" }}>
+            Wasn&apos;t even playing
+          </T>
+          <T size={10} max={94} wide={1.25} color="#ff5252" anim={a("ffnSlam", 450, at.v2 + 400)} sx={{ mt: "4vmin" }}>
+            Lost by 7.30
+          </T>
+        </Shot>
+      </Jolt>
+      <Flash delay={at.v2 + 400} color="#f00" />
+    </Box>,
+
+    <Box key="car" sx={{ ...fill, bgcolor: "#300" }}>
+      <Box sx={{ ...fill, background: "radial-gradient(70% 70% at 50% 50%, #c00, #200)", animation: "ffnFlicker .7s linear infinite" }} />
+      <Box sx={center}>
+        <T size={11} max={104} anim={a("ffnSlam", 380, at.g1)} sx={SHADE}>
+          🚨 Alarms screaming
+        </T>
+        <T size={11} max={104} anim={a("ffnSlam", 380, at.g1 + (at.g2 - at.g1) * 0.45)} sx={{ mt: "4vmin", ...SHADE }}>
+          Ship sinking 🚢
+        </T>
+      </Box>
+      <Shot src={GRIM.carWash} alt={`${andrew}, washing his car while the stadium burns`} side="left" ms={scenes[13]} sx={{ animation: a("ffnFadeIn", 120, at.g2) }}>
+        <T size={8} max={74} anim={a("ffnFadeIn", 300, at.g2)}>
+          And {andrew}
+        </T>
+        <T size={11} max={104} wide={1.25} color="#6ec6ff" anim={a("ffnSlam", 450, at.g2 + 1000)} sx={{ mt: "3vmin" }}>
+          Was washing his car 🧽
+        </T>
+      </Shot>
+    </Box>,
+
+    <Skid
+      key="skid2"
+      m={andrew}
+      results="LLLLLWLLLL"
+      at={at.l1}
+      gap={Math.min(260, (scenes[14] - at.l1 - 500) / 10)}
+      top={
+        <T size={9} max={84} color="#ff5252" anim={a("ffnSlam", 450, at.l1)} sx={SHADE}>
+          Lost 9 of his last 10
+        </T>
+      }
+    />,
+
+    <Shot key="bench" src={GRIM.bench} alt={`${andrew}, in front of a bench of skeletons`} side="right" ms={scenes[15]}>
+      <T size={4.6} max={38} wide={1.2} color="#ccc" anim={a("ffnFadeIn", 300, at.b0)}>
+        Week 16 · One last chance
+      </T>
+      <T size={20} max={190} color={SLIME} anim={a("ffnSlam", 450, at.b1)} sx={{ mt: "2vmin", fontVariantNumeric: "tabular-nums" }}>
+        <CountUp to={46} delay={at.b1 + 100} ms={900} digits={0} />
+      </T>
+      <T size={5.4} max={48} wide={1.2} anim={a("ffnFadeIn", 300, at.b1 + 500)}>
+        points rotting on his bench
+      </T>
+      <T size={10} max={94} color="#ff5252" anim={a("ffnSlam", 450, at.b2 + 600)} sx={{ mt: "4vmin" }}>
+        Lost by 2.42
+      </T>
+      <Flash delay={at.b2 + 600} color="#f00" />
+    </Shot>,
+
+    <Box key="home" sx={{ ...fill, bgcolor: "#000" }}>
+      <Pic m={andrew} scene="poster" inner={a("ffnPushIn", scenes[16], 0, "linear")} filter={`${HORROR} brightness(.95)`} sx={{ inset: 0, animation: a("ffnFadeIn", 600) }} />
+      <Box sx={{ ...fill, background: "linear-gradient(0deg, #000 18%, transparent 66%)" }} />
+      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: "7%", textAlign: "center", px: 2 }}>
+        <T size={5.4} max={50} color="#ddd" anim={a("ffnFadeIn", 400, at.u1)} sx={SHADE}>
+          5 seasons · 4 Toilet Bowls
+        </T>
+        <T size={11} max={104} color={SLIME} anim={a("ffnSlam", 500, at.u2)} sx={{ mt: 1.5, ...SHADE }}>
+          Welcome home
+        </T>
+        <T size={4.2} max={34} color="#aaa" anim={a("ffnFadeIn", 500, at.u3)} sx={{ mt: 1.5, ...SHADE }}>
+          If you&apos;re even listening
+        </T>
+      </Box>
+    </Box>,
+
+    <Box key="settles" sx={{ ...fill, bgcolor: "#000" }}>
+      <Jolt at={at.e2}>
+        {both.map((m, i) => (
+          <Box key={m} sx={{ ...fill, animation: a(i ? "ffnFromR" : "ffnFromL", 450, at.e1) }}>
+            <Pic m={m} scene="poster" filter={`${HORROR} brightness(.85)`} sx={half(i)} />
+            <Box sx={{ position: "absolute", top: i ? "95.5%" : "45.5%", left: 0, right: 0, textAlign: "center", px: 1, [SIDE]: { top: "5%", left: i ? "50%" : 0, right: i ? 0 : "50%" } }}>
+              <T size={4.2} max={34} color="#ddd" anim={a("ffnFadeIn", 300, at.e1 + 700 + i * 500)} sx={{ display: "none", [SIDE]: { display: "block" }, ...SHADE }}>
+                {["Week 14", "Week 3"][i]}
+              </T>
+              <T size={5} max={46} color={GOLD} anim={a("ffnSlam", 420, at.e1 + 700 + i * 500)} sx={{ mt: 0.5, ...SHADE }}>
+                {["Won 89.78-59.76", "Won 102.84-91.52"][i]}
+              </T>
+            </Box>
+          </Box>
+        ))}
+        <Vignette />
+        <Box sx={{ ...center, bgcolor: "rgba(0,0,0,.6)", animation: a("ffnFadeIn", 150, at.e2 + 300) }}>
+          <T size={13} max={120} color="#ff3b3b" anim={a("ffnSlam", 450, at.e2 + 400)} sx={SHADE}>
+            This settles it
+          </T>
+        </Box>
+      </Jolt>
+      <Flash delay={at.e2 + 400} color="#f00" />
     </Box>,
 
     <Box key="doom" sx={{ ...fill, bgcolor: "#000" }}>
       <Jolt at={at.d3}>
-        {[chris, andrew].map((m, i) => (
-          <Box key={m} sx={{ ...fill, animation: `ffnFadeOut 250ms linear ${at.d2}ms both` }}>
-            <Pic m={m} scene="mugshot" filter={`${HORROR} brightness(.85)`} sx={{ top: 0, bottom: 0, width: "50%", [i ? "right" : "left"]: 0, animation: a(i ? "ffnFromR" : "ffnFromL", 450) }} />
-          </Box>
-        ))}
-        <Vignette />
-        <Box sx={center}>
-          <T size={10} max={90} anim={`ffnFadeInOut ${at.d2 - at.d1}ms linear ${at.d1}ms both`} sx={{ position: "absolute", textShadow: "0 0 24px #000, 0 5px 0 #000" }}>
-            Two men. One toilet.
-          </T>
-          <Box sx={{ position: "absolute", animation: `ffnFadeInOut ${at.d3 - at.d2}ms linear ${at.d2}ms both` }}>
-            <T size={8} max={72}>The loser chugs a beer 🍺</T>
-            <T size={8} max={72} sx={{ mt: 2 }}>
-              and runs the 40
+        <Box sx={{ ...fill, animation: `ffnFadeOut 300ms linear ${at.d2}ms both` }}>
+          {both.map((m, i) => (
+            <Pic key={m} m={m} scene="mugshot" filter={`${HORROR} brightness(.85)`} sx={half(i)} />
+          ))}
+          <Vignette />
+          <Box sx={center}>
+            <T size={9.5} max={88} sx={SHADE} anim={a("ffnSlam", 400, at.d1)}>
+              Two champions
+            </T>
+            <T size={9.5} max={88} color={SLIME} sx={{ mt: 1, ...SHADE }} anim={a("ffnSlam", 400, at.d1 + 900)}>
+              One toilet
             </T>
           </Box>
-          <T size={25} max={230} color={RED} anim={a("ffnSlam", 420, at.d3)} sx={{ position: "absolute", textShadow: "0 0 40px #500" }}>
+        </Box>
+        <Box sx={{ ...fill, animation: a("ffnFadeIn", 300, at.d2) }}>
+          <Wide src={GRIM.forty} alt={`${andrew} and ${chris}, lined up to run the 40`} ms={scenes[18]}>
+            <Box sx={{ animation: `ffnFadeOut 150ms linear ${at.d3}ms both` }}>
+              <T size={7} max={64} sx={SHADE} anim={a("ffnFromB", 400, at.d2)}>
+                The loser chugs a beer 🍺
+              </T>
+              <T size={7} max={64} sx={{ mt: 1, ...SHADE }} anim={a("ffnFromB", 400, at.d2 + 1300)}>
+                and runs the 40
+              </T>
+            </Box>
+          </Wide>
+        </Box>
+        <Box sx={{ ...center, justifyContent: "flex-end", pb: "8vh" }}>
+          <T size={24} max={220} color={RED} anim={a("ffnSlam", 420, at.d3)} sx={{ textShadow: "0 0 40px #000, 0 6px 0 #000" }}>
             Drunk
           </T>
         </Box>
@@ -596,29 +884,24 @@ export function toiletEpic(d: Data, { scenes, at }: Cues): Scene[] {
       <Flash delay={at.d3} color="#f00" />
     </Box>,
 
-    <Box key="title" sx={{ ...fill, background: "radial-gradient(60% 60% at 50% 50%, #200, #000)" }}>
-      <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "6vmin", opacity: 0.55 }}>
-        {[chris, andrew].map((m, i) => (
-          <Face key={m} manager={m} sx={{ width: "38vmin", height: "38vmin", borderRadius: "50%", fontSize: "12vmin", animation: `ffnSwirl 2600ms cubic-bezier(.55,0,.8,.4) ${at.z2 + 900 + i * 150}ms both` }} />
-        ))}
-      </Box>
+    <Box key="title" sx={{ ...fill, bgcolor: "#000" }}>
       <Jolt at={at.z2}>
-        <Box sx={center}>
-          <T size={6} max={50} color="#ddd" anim={a("ffnFadeIn", 300, at.z1)}>
+        <Wide src={GRIM.faceOff} alt={`${andrew} and ${chris}, nose to nose over a golden toilet`} ms={scenes[19]}>
+          <T size={5.4} max={48} color="#ddd" anim={a("ffnFadeIn", 300, at.z1)} sx={SHADE}>
             This is
           </T>
-          <Box sx={{ position: "relative" }}>
-            <T size={15} max={140} color={RED} anim={a("ffnSlam", 600, at.z2)} sx={{ textShadow: "0 0 30px #600, 0 6px 0 #000" }}>
+          <Box sx={{ position: "relative", display: "inline-block" }}>
+            <T size={12.5} max={116} wide={1.6} color={RED} anim={a("ffnSlam", 600, at.z2)} sx={{ whiteSpace: "nowrap", textShadow: "0 0 30px #000, 0 6px 0 #000" }}>
               {d.look.title}
             </T>
             {[12, 30, 47, 66, 84].map((x, i) => (
-              <Box key={x} aria-hidden sx={{ position: "absolute", top: "88%", left: `${x}%`, width: 8, height: 34 + (i % 3) * 20, bgcolor: RED, borderRadius: "0 0 8px 8px", transformOrigin: "50% 0", animation: `ffnDrip ${1400 + i * 200}ms ease-in ${at.z2 + 500 + i * 150}ms both` }} />
+              <Box key={x} aria-hidden sx={{ position: "absolute", top: "88%", left: `${x}%`, width: 8, height: 24 + (i % 3) * 14, bgcolor: RED, borderRadius: "0 0 8px 8px", transformOrigin: "50% 0", animation: `ffnDrip ${1400 + i * 200}ms ease-in ${at.z2 + 500 + i * 150}ms both` }} />
             ))}
           </Box>
-          <T size={3.8} max={26} color="#aaa" anim={a("ffnFadeIn", 400, at.z2 + 1200)} sx={{ mt: 7, letterSpacing: ".3em" }}>
+          <T size={3.8} max={26} color="#ccc" anim={a("ffnFadeIn", 400, at.z2 + 1200)} sx={{ mt: 4, letterSpacing: ".3em" }}>
             {d.week}
           </T>
-        </Box>
+        </Wide>
       </Jolt>
       <Flash delay={at.z2} color="#f00" />
     </Box>,

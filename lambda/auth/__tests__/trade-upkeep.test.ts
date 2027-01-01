@@ -30,6 +30,16 @@ const A = "Isaiah"; // also the commissioner
 const B = "Jonathan";
 const HOUR = 3_600_000;
 
+// Always the middle of the day: near midnight, the league's own overnight changes land inside the waits below.
+const clock = Date.now.bind(Date);
+const toNoon = new Date().setUTCHours(19, 0, 0, 0) - clock();
+beforeAll(() => {
+  Date.now = () => clock() + toNoon;
+});
+afterAll(() => {
+  Date.now = clock;
+});
+
 let store: AuthStore;
 const state = async (): Promise<BetaState> => (await store.getBeta())!.state;
 const act = (manager: string, action: string, body: Record<string, unknown> = {}) =>
