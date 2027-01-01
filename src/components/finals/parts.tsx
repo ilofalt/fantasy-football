@@ -37,7 +37,7 @@ export function StatusTag({ status, look }: { status: Status; look: Look }) {
 /** A finalist's picture, crowned (the champion) or flushed (who lost the Toilet Bowl) once it's decided. */
 export function Finalist({ final, manager, size, look }: { final: Final; manager: string; size: number; look: Look }) {
   const decided = final.decided === manager;
-  const out = final.decided && !decided && final.kind === "champ";
+  const out = final.decided && !decided && final.kind !== "toilet";
   return (
     <Box sx={{ position: "relative", flexShrink: 0 }}>
       <Face
@@ -57,7 +57,7 @@ export function Finalist({ final, manager, size, look }: { final: Final; manager
           aria-hidden
           sx={{ position: "absolute", top: -size * 0.32, left: "50%", transform: "translateX(-50%)", fontSize: size * 0.42 }}
         >
-          {final.kind === "champ" ? "👑" : "🚽"}
+          {final.kind === "toilet" ? "🚽" : "👑"}
         </Box>
       )}
     </Box>

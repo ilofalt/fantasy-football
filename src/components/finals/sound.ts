@@ -6,7 +6,7 @@ import type { Final } from "./finals";
 
 // The intros' sound. Between the finalists of 2026, the legend tells each game's story: a made-up deep voice
 // (Chatterbox, in a voice built from Kokoro's), each scene cut to his words: over synthesized music for the
-// Championship, and on his own for the Toilet Bowl, until the flush. Any other
+// Championship, and on his own for the Toilet Bowl, until the flush. A Matchup of the Week has its own. Any other
 // Championship is a fight night with the music alone, and any other Toilet Bowl is quiet.
 
 /** When a recording says each line. */
@@ -20,13 +20,13 @@ export interface Cues {
 /** A recorded intro: its sound, the scenes that go with it (./epic), and when each line is said. */
 export interface Recording {
   src: string;
-  script: "story" | "toilet";
+  script: "story" | "toilet" | "case";
   cues: Cues;
 }
 
 /** The finalists each recording is about, in the bracket's order. */
 const NAMED = { champ: "Matthew-Ethan", toilet: "Chris-Andrew" };
-const RECORDED: Record<Final["kind"], Recording> = {
+const RECORDED: Record<keyof typeof NAMED, Recording> = {
   champ: {
     src: "/finals/championship-story.mp3",
     script: "story",
@@ -45,8 +45,21 @@ const RECORDED: Record<Final["kind"], Recording> = {
   },
 };
 
+/** The Matchups of the Week's own recordings, by league, week and the two managers (in alphabetical order). */
+const MOTW_RECORDED: Record<string, Recording> = {
+  "ss:19:Noah-Zachary": {
+    src: "/finals/family-business.mp3",
+    script: "case",
+    cues: {
+      scenes: [7339, 6138, 4613, 7273, 6330, 8573, 5338, 6473, 5370, 8635],
+      at: { a1: 800, a2: 3188, a3: 5213, b1: 600, b2: 2625, c1: 600, c2: 2817, d1: 600, d2: 5008, e1: 600, e2: 3116, f1: 700, f2: 2533, f3: 5241, g1: 600, g2: 3372, h1: 700, h2: 2576, i1: 600, i2: 3073, j1: 600, j2: 4496 },
+    },
+  },
+};
+
 /** The recording about this final, if there's one. Second Season's finalists got there another way. */
 export function recordingOf(final: Final): Recording | null {
+  if (final.kind === "motw") return MOTW_RECORDED[`${final.league}:${final.week}:${final.teams.map((t) => t.manager).sort().join("-")}`] ?? null;
   const named = final.league !== "ss" && final.teams.map((t) => t.manager).join("-") === NAMED[final.kind];
   return named ? RECORDED[final.kind] : null;
 }

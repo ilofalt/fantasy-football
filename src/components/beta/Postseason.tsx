@@ -118,11 +118,14 @@ export function BetaBrackets({ state }: { state: BetaState }) {
   const finals = useFinalsOf(brackets);
   if (!brackets) return null;
   const { seeded, live, playoffs, toiletbowl } = brackets;
-  const banner = (finals.champ || finals.toilet) && (
+  // The Matchup of the Week has its poster until its week is over.
+  const motw = finals.motw?.week === state.week ? finals.motw : null;
+  const banner = (finals.champ || finals.toilet || motw) && (
     <Suspense fallback={null}>
       <FinalsBanner
         champ={finals.champ}
         toilet={finals.toilet}
+        motw={motw}
         live={live}
         onOpen={openMatchup}
         weekLabel={(week) => weekName(state, week)}
@@ -141,6 +144,7 @@ export function BetaBrackets({ state }: { state: BetaState }) {
           live={live}
           onOpen={openMatchup}
           canOpen={canOpen}
+          motw={finals.motw}
           label="Second Season bracket"
           weekLabel={(week) => weekName(state, week)}
           championLabel="Second Season champion"

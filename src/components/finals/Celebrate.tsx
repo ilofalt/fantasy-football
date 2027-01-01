@@ -54,7 +54,9 @@ export default function Celebrate({
   onDone: () => void;
 }) {
   const who = final.decided ?? final.teams[0].manager;
-  const champ = final.kind === "champ";
+  // Anyone but the Toilet Bowl's loser is crowned.
+  const champ = final.kind !== "toilet";
+  const motw = final.kind === "motw";
   const [closing, setClosing] = useState(false);
   useEffect(() => {
     const t1 = setTimeout(() => setClosing(true), 4600);
@@ -66,7 +68,9 @@ export default function Celebrate({
   }, [onDone]);
   const face = "min(46vmin, 300px)";
   const gold = ["#f5c542", "#fff3c4", "#b8860b", "#ffffff", "#111111"];
-  const sub = champ
+  const sub = motw
+    ? `${who} beats ${final.teams.find((t) => t.manager !== who)?.manager} and moves on`
+    : champ
     ? final.league === "ss"
       ? `${who} wins Second Season`
       : `${who} is your ${SEASON} champion`
@@ -146,7 +150,7 @@ export default function Celebrate({
           textAlign: "center",
         }}
       >
-        {champ ? "Champion" : "Flushed"}
+        {motw ? "Winner" : champ ? "Champion" : "Flushed"}
       </Box>
       <Box
         sx={{

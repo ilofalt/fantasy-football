@@ -14,6 +14,7 @@ import { DISPLAY, Face, FxStyles, LookFx, lookOf, stakesOf, type Look } from "./
 interface Props {
   champ: Final | null;
   toilet: Final | null;
+  motw?: Final | null;
   live?: LiveScores;
   onOpen: OpenGame;
   weekLabel: (week: number) => string;
@@ -27,7 +28,10 @@ function pointsOf(final: Final, live: LiveScores | undefined): [number, number] 
   return a === undefined || b === undefined ? null : [a, b];
 }
 
-function Poster({ final, look, live, onOpen, weekLabel }: { final: Final; look: Look; live?: LiveScores; onOpen: OpenGame; weekLabel: (w: number) => string }) {
+const doneText = (f: Final) =>
+  f.kind === "champ" ? `${f.decided} wins it all` : f.kind === "toilet" ? `${f.decided} runs the drunk combine` : `${f.decided} moves on`;
+
+function Poster({ final, look, live, onOpen, weekLabel, alone }: { alone: boolean; final: Final; look: Look; live?: LiveScores; onOpen: OpenGame; weekLabel: (w: number) => string }) {
   const status = useStatus(final);
   const pts = pointsOf(final, live);
   const [a, b] = final.teams;
@@ -46,7 +50,8 @@ function Poster({ final, look, live, onOpen, weekLabel }: { final: Final; look: 
         background: look.bg,
         color: look.ink,
         border: `3px solid ${look.accent}`,
-        aspectRatio: { xs: "3 / 4.9", sm: "4 / 5" },
+        // A poster on its own has a phone's whole width.
+        aspectRatio: { xs: alone ? "1 / 1.1" : "3 / 4.9", sm: "4 / 5" },
         maxHeight: 520,
       }}
     >
@@ -62,7 +67,7 @@ function Poster({ final, look, live, onOpen, weekLabel }: { final: Final; look: 
                 position: "absolute",
                 inset: 0,
                 fontSize: "3rem",
-                ...(final.decided && (final.kind === "champ" ? final.decided !== t.manager : final.decided === t.manager)
+                ...(final.decided && (final.kind === "toilet" ? final.decided === t.manager : final.decided !== t.manager)
                   ? { filter: "grayscale(1)" }
                   : {}),
               }}
@@ -89,15 +94,15 @@ function Poster({ final, look, live, onOpen, weekLabel }: { final: Final; look: 
           <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> · {weekLabel(final.week)}</Box>
         </Typography>
         <Typography sx={{ mt: 0.5, fontSize: { xs: "0.62rem", sm: "0.75rem" }, color: look.soft, textTransform: "uppercase", letterSpacing: ".06em" }}>
-          {final.decided ? (final.kind === "champ" ? `${final.decided} wins it all` : `${final.decided} runs the drunk combine`) : stakesOf(final)[0]}
+          {final.decided ? doneText(final) : stakesOf(final)[0]}
         </Typography>
       </Box>
     </ButtonBase>
   );
 }
 
-export default function FinalsBanner({ champ, toilet, live, onOpen, weekLabel }: Props) {
-  const games = [champ, toilet].filter((f): f is Final => !!f);
+export default function FinalsBanner({ champ, toilet, motw, live, onOpen, weekLabel }: Props) {
+  const games = [champ, toilet, motw].filter((f): f is Final => !!f);
   if (!games.length) return null;
   return (
     <Box className="ffn-motion" sx={{ mb: 3 }} data-testid="finals-banner">
@@ -111,7 +116,7 @@ export default function FinalsBanner({ champ, toilet, live, onOpen, weekLabel }:
         }}
       >
         {games.map((f) => (
-          <Poster key={f.kind} final={f} look={lookOf(f)} live={live} onOpen={onOpen} weekLabel={weekLabel} />
+          <Poster key={f.kind} final={f} look={lookOf(f)} live={live} onOpen={onOpen} weekLabel={weekLabel} alone={games.length === 1} />
         ))}
       </Box>
     </Box>

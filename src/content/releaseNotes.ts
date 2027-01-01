@@ -672,6 +672,18 @@ export const leagueReleases: readonly Release[] = [
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
   {
+    version: "1.4.11",
+    date: "2027-01-01",
+    features: [
+      {
+        title: "Matchup of the Week: Zachary vs. Noah",
+        text: "One Wild Card game gets the big-game treatment: brother against brother. It has its own poster at the top of the Bracket page, its card stands out in the bracket, and the first time you open it a one-minute movie plays, with a narrator and music. Watch it again with Replay intro in its window, or send it to someone with Copy intro link.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.4.10",
     date: "2026-12-31",
     features: [

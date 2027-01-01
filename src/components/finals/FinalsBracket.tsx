@@ -147,25 +147,46 @@ function EndFx({
   );
 }
 
-export default function FinalsBracket({ final, ...props }: ComponentProps<typeof BracketView> & { final: Final }) {
-  const look = lookOf(final);
+export default function FinalsBracket({
+  final,
+  motw,
+  ...props
+}: ComponentProps<typeof BracketView> & { final: Final | null; motw: Final | null }) {
   return (
     <Box>
       <FxStyles />
       <BracketView
         {...props}
-        finalFrame={(card) => (
-          <FinalFrame final={final} look={look}>
-            {card}
-          </FinalFrame>
-        )}
+        finalFrame={
+          final
+            ? (card) => (
+                <FinalFrame final={final} look={lookOf(final)}>
+                  {card}
+                </FinalFrame>
+              )
+            : undefined
+        }
+        gameFrame={
+          motw
+            ? (card, week, managers) =>
+                week === motw.week && motw.teams.every((t) => managers.includes(t.manager)) ? (
+                  <FinalFrame final={motw} look={lookOf(motw)}>
+                    {card}
+                  </FinalFrame>
+                ) : (
+                  card
+                )
+            : undefined
+        }
         endBox={
-          <EndFx
-            final={final}
-            look={look}
-            label={props.championLabel ?? "League champion"}
-            weekLabel={props.weekLabel ?? ((w) => `Week ${w}`)}
-          />
+          final ? (
+            <EndFx
+              final={final}
+              look={lookOf(final)}
+              label={props.championLabel ?? "League champion"}
+              weekLabel={props.weekLabel ?? ((w) => `Week ${w}`)}
+            />
+          ) : undefined
         }
       />
     </Box>

@@ -8,6 +8,7 @@ import { useBeta } from "@/components/beta/BetaContext";
 import { weekName } from "@/lib/beta/rules";
 import { useTape } from "./data";
 import type { Final } from "./finals";
+import { CASE_CLIPS, CASE_PICTURES, caseClosed } from "./caseClosed";
 import { champStory, STORY_CLIPS, STORY_PICTURES, TOILET_CLIPS, TOILET_PICTURES, toiletEpic } from "./epic";
 import { a, Bolt, center, fill, Flash, Pic, Smoke, Spot, statLine, T, vm, type Data, type Fighter, type Scene } from "./intro-parts";
 import { DISPLAY, Face, FxStyles, linesOf, lookOf, recordOf, stakesOf } from "./look";
@@ -357,7 +358,12 @@ function useIntroData(final: Final): Data {
 /** Whether this device wants the intros quiet. */
 const MUTE_KEY = "ff:finals-mute";
 
-const SCRIPTS = { story: champStory, toilet: toiletEpic };
+/** Each recording's scenes, and what they show, to fetch as it opens. */
+const SCRIPTS = {
+  story: { scenes: champStory, pictures: STORY_PICTURES, clips: STORY_CLIPS },
+  toilet: { scenes: toiletEpic, pictures: TOILET_PICTURES, clips: TOILET_CLIPS },
+  case: { scenes: caseClosed, pictures: CASE_PICTURES, clips: CASE_CLIPS },
+};
 
 export default function FinalsIntro({ final, onDone }: { final: Final; onDone: () => void }) {
   const d = useIntroData(final);
@@ -375,8 +381,8 @@ export default function FinalsIntro({ final, onDone }: { final: Final; onDone: (
   const script = recording?.script;
   useEffect(() => {
     // Ready before their scenes come up.
-    if (script) for (const src of script === "story" ? STORY_PICTURES : TOILET_PICTURES) new Image().src = src;
-    if (script) for (const src of script === "story" ? STORY_CLIPS : TOILET_CLIPS) void fetch(src).catch(() => {});
+    if (script) for (const src of SCRIPTS[script].pictures) new Image().src = src;
+    if (script) for (const src of SCRIPTS[script].clips) void fetch(src).catch(() => {});
   }, [script]);
   const toggleMute = () => {
     try {
@@ -414,7 +420,7 @@ export default function FinalsIntro({ final, onDone }: { final: Final; onDone: (
       }}
     >
       <FxStyles />
-      {ready && <Timeline scenes={recording ? SCRIPTS[recording.script](d, recording.cues) : final.kind === "champ" ? champFight(d) : toiletHorror(d)} onEnd={finish} />}
+      {ready && <Timeline scenes={recording ? SCRIPTS[recording.script].scenes(d, recording.cues) : final.kind === "champ" ? champFight(d) : toiletHorror(d)} onEnd={finish} />}
       {sound && (
         <ButtonBase
           onClick={toggleMute}

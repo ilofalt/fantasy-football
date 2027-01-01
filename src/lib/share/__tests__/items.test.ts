@@ -82,7 +82,8 @@ describe("share pages", () => {
   });
 
   it("has a page for each finals intro, with its own picture", () => {
-    for (const anchor of Object.values(INTRO_ANCHOR)) {
+    // Second Season's (the Matchup of the Week) has none: its link opens the intro itself.
+    for (const anchor of [INTRO_ANCHOR.champ, INTRO_ANCHOR.toilet]) {
       const { image } = findShareItem("bracket", anchor)!;
       expect(existsSync(join(process.cwd(), "public", image!))).toBe(true);
     }

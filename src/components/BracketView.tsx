@@ -422,6 +422,7 @@ export default function BracketView({
   championLabel = "League champion",
   highlight,
   finalFrame,
+  gameFrame,
   endBox,
 }: {
   bracket: PostseasonBracket;
@@ -439,6 +440,8 @@ export default function BracketView({
   highlight?: { week: number; taps: number };
   /** Wraps the last round's game: the Championship and Toilet Bowl dress theirs up (src/components/finals). */
   finalFrame?: (card: ReactNode) => ReactNode;
+  /** Wraps any other game, by its week and the managers in it: the Matchup of the Week dresses its own up. */
+  gameFrame?: (card: ReactNode, week: number, managers: (string | undefined)[]) => ReactNode;
   /** In place of the winner's (or Toilet Bowl loser's) box. */
   endBox?: ReactNode;
 }) {
@@ -479,7 +482,8 @@ export default function BracketView({
     r === last ? rounds[r].name : rounds[r].games.length > 1 ? `Game ${i + 1}` : rounds[r].name;
   const cardFor = (g: BracketGame, r: number, i: number) => {
     const card = cardOf(g, r, i);
-    return r === last && finalFrame ? finalFrame(card) : card;
+    if (r === last && finalFrame) return finalFrame(card);
+    return gameFrame ? gameFrame(card, rounds[r].week, g.slots.map(managerOf)) : card;
   };
   const cardOf = (g: BracketGame, r: number, i: number) => (
     <GameCard

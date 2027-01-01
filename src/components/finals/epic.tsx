@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import { a, Bolt, center, fill, Flash, Pic, Smoke, Spot, T as Plain, vm, type Data, type Scene } from "./intro-parts";
+import { CASE_CLIPS, CASE_PICTURES } from "./caseFiles";
 import { DISPLAY, stakesOf } from "./look";
 import type { Cues } from "./sound";
 
@@ -12,7 +13,7 @@ import type { Cues } from "./sound";
 // Smith-Njigba's points are through Week 16, each already the most in a season at his position since 2022.
 
 /** Words, bigger on a wide screen, where the room is. */
-const T = ({ sx, wide = 1.4, ...p }: ComponentProps<typeof Plain> & { wide?: number }) => (
+export const T = ({ sx, wide = 1.4, ...p }: ComponentProps<typeof Plain> & { wide?: number }) => (
   <Plain {...p} sx={[{ [WIDE]: { fontSize: vm(p.size * wide, p.max * 2.4) } }, ...(Array.isArray(sx) ? sx : [sx])]} />
 );
 const WIDE = "@media (min-aspect-ratio: 8/5)";
@@ -39,7 +40,7 @@ const STARS = {
 type Star = (typeof STARS)[keyof typeof STARS];
 
 /** A number counting up to `to`, from `delay` ms in. */
-function CountUp({ to, delay, ms = 1100, digits = 2 }: { to: number; delay: number; ms?: number; digits?: number }) {
+export function CountUp({ to, delay, ms = 1100, digits = 2 }: { to: number; delay: number; ms?: number; digits?: number }) {
   const el = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const t0 = performance.now() + delay;
@@ -56,11 +57,11 @@ function CountUp({ to, delay, ms = 1100, digits = 2 }: { to: number; delay: numb
 }
 
 /** Shakes everything in it when something lands. */
-const Jolt = ({ at, children }: { at: number; children: ReactNode }) => (
+export const Jolt = ({ at, children }: { at: number; children: ReactNode }) => (
   <Box sx={{ ...fill, animation: `ffnShake 380ms linear ${at}ms 2` }}>{children}</Box>
 );
 
-const Vignette = () => (
+export const Vignette = () => (
   <Box aria-hidden sx={{ ...fill, background: "radial-gradient(75% 75% at 50% 45%, transparent 35%, rgba(0,0,0,.88))" }} />
 );
 
@@ -210,19 +211,19 @@ const WALKOUTS = ["/finals/matthew-walkout-2.webp", "/finals/ethan-walkout-2.web
 /** What the story shows, to fetch as it opens. */
 export const STORY_PICTURES = [...Object.values(STARS).map((s) => s.img), ...Object.values(SHOTS), ...STARES, ...WALKOUTS];
 
-const SIDE = "@media (min-aspect-ratio: 1/1)";
+export const SIDE = "@media (min-aspect-ratio: 1/1)";
 
 /** The pictures that move: each one's clip starts on the picture itself. */
 const clipsOf = (names: string[]) => names.map((n) => [`/finals/${n}.webp`, `/finals/${n}.mp4`] as const);
 const STORY = clipsOf(["matthew-locker-room", "matthew-rain", "matthew-gym", "matthew-stare", "matthew-walkout-2", "ethan-stare", "ethan-confetti", "ethan-empty-case", "ethan-walkout-2", "face-off"]);
 const TOILET = clipsOf(["toilet-hallway", "chris-deal", "chris-quarterback", "chris-missed-kick", "chris-throne", "andrew-returns", "andrew-car-wash", "andrew-bench", "toilet-forty", "toilet-face-off"]);
-const CLIPS: Record<string, string> = Object.fromEntries([...STORY, ...TOILET]);
+const CLIPS: Record<string, string> = Object.fromEntries([...STORY, ...TOILET, ...CASE_PICTURES.map((p, i) => [p, CASE_CLIPS[i]])]);
 /** What each script plays, to fetch as it opens. */
 export const STORY_CLIPS = STORY.map(([, clip]) => clip);
 export const TOILET_CLIPS = TOILET.map(([, clip]) => clip);
 
 /** A picture filling its box, or its clip, which starts `delay` ms in and stops on its last frame. */
-function Film({ src, alt, at = "center 25%", delay = 0, sx }: { src: string; alt: string; at?: string; delay?: number; sx?: object }) {
+export function Film({ src, alt, at = "center 25%", delay = 0, sx }: { src: string; alt: string; at?: string; delay?: number; sx?: object }) {
   const video = useRef<HTMLVideoElement>(null);
   const clip = CLIPS[src];
   useEffect(() => {
@@ -244,7 +245,7 @@ const Reel = ({ src, alt, delay, sx, inner, filter }: { src: string; alt: string
 );
 
 /** One of the shots, pushing in slowly: on its side of a wide screen with the words on the other, above them on a phone. */
-function Shot({ src, alt, side, ms, delay, filter, sx, children }: { src: string; alt: string; side: "left" | "right"; ms: number; delay?: number; filter?: string; sx?: object; children?: ReactNode }) {
+export function Shot({ src, alt, side, ms, delay, filter, sx, children }: { src: string; alt: string; side: "left" | "right"; ms: number; delay?: number; filter?: string; sx?: object; children?: ReactNode }) {
   const other = side === "left" ? "right" : "left";
   return (
     <Box sx={{ ...fill, bgcolor: "#000", ...sx }}>
@@ -518,7 +519,7 @@ export const TOILET_PICTURES = Object.values(GRIM);
 const SLIME = "#c6d84a";
 /** How his glory days look: warm and gold. */
 const GLORY = "sepia(.5) saturate(1.5) contrast(1.1) brightness(.95)";
-const SHADE = { textShadow: "0 0 24px #000, 0 5px 0 rgba(0,0,0,.7)" };
+export const SHADE = { textShadow: "0 0 24px #000, 0 5px 0 rgba(0,0,0,.7)" };
 
 /** A picture of both of them over the whole screen, words along the bottom. */
 const Wide = ({ src, alt, ms, delay, at = "50% 38%", children }: { src: string; alt: string; ms: number; delay?: number; at?: string; children: ReactNode }) => (

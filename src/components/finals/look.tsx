@@ -21,7 +21,7 @@ export interface Look {
   font: string;
   icon: string;
   /** Something that moves in the background. */
-  fx: "spot" | "flicker";
+  fx: "spot" | "flicker" | "siren";
 }
 
 export const DISPLAY = "var(--font-display), 'Oswald', Impact, sans-serif";
@@ -56,11 +56,26 @@ const TOILET: Look = {
   fx: "flicker",
 };
 
-export const lookOf = (final: Final): Look => (final.kind === "champ" ? CHAMP : TOILET);
+/** A true-crime show: two brothers, one case. */
+const MOTW: Look = {
+  title: "Matchup of the Week",
+  kicker: "Brother vs. brother",
+  bg: "radial-gradient(60% 130% at 0% 0%, rgba(214,32,48,.5), transparent 65%), radial-gradient(60% 130% at 100% 0%, rgba(32,90,230,.55), transparent 65%), #070a12",
+  ink: "#ffffff",
+  soft: "#b9c8e6",
+  accent: "#ffc83d",
+  font: DISPLAY,
+  icon: "🚨",
+  fx: "siren",
+};
+
+const LOOKS: Record<Final["kind"], Look> = { champ: CHAMP, toilet: TOILET, motw: MOTW };
+export const lookOf = (final: Final): Look => LOOKS[final.kind];
 
 /** What's on the line, for the winner (or in the Toilet Bowl, the loser) and the other one. */
 export function stakesOf(final: Final): [string, string] {
   if (final.kind === "toilet") return ["Loser runs the drunk NFL combine", "Winner escapes with 11th"];
+  if (final.kind === "motw") return ["Winner moves on", "Loser: his whole team could go to waivers"];
   return final.league === "ss"
     ? ["Winner: Second Season champion", "Loser: so close, and out"]
     : [`Winner: ${SEASON} league champion`, "Loser: second place, forever"];
@@ -171,6 +186,14 @@ const ART: Record<string, Partial<Record<string, string>>> = {
     poster: "/finals/andrew-poster.webp",
     portrait: "/finals/andrew-portrait.webp",
   },
+  Zachary: {
+    poster: "/finals/zachary-poster.webp",
+    portrait: "/finals/zachary-portrait.webp",
+  },
+  Noah: {
+    poster: "/finals/noah-poster.webp",
+    portrait: "/finals/noah-portrait.webp",
+  },
 };
 
 /** A scene without its own picture borrows one of these first: the poster is the walkout shot. */
@@ -235,6 +258,7 @@ export function Face({
 const FX_CSS = `
 @keyframes ffnSpinY { from { transform: rotateY(0) } to { transform: rotateY(360deg) } }
 @keyframes ffnFlicker { 0%,19%,21%,23%,55%,57%,100% { opacity: 1 } 20%,22%,56% { opacity: .35 } }
+@keyframes ffnSiren { 0%,100% { opacity: .1 } 50% { opacity: 1 } }
 @keyframes ffnDrip { 0% { transform: scaleY(0); opacity: 1 } 70% { transform: scaleY(1); opacity: 1 } 100% { transform: scaleY(1.1) translateY(6px); opacity: 0 } }
 @keyframes ffnPulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
 @keyframes ffnSweep { 0% { transform: rotate(-18deg) } 50% { transform: rotate(18deg) } 100% { transform: rotate(-18deg) } }
@@ -290,6 +314,23 @@ export function LookFx({ look }: { look: Look }) {
                 clipPath: "polygon(45% 0, 55% 0, 100% 100%, 0 100%)",
                 animation: `ffnSweep ${5 + i}s ease-in-out infinite`,
                 animationDelay: `${-i * 1.7}s`,
+              }}
+            />
+          ))}
+        </Box>
+      );
+    case "siren":
+      return (
+        <Box aria-hidden sx={layer}>
+          {["rgba(255,40,60,.5)", "rgba(50,110,255,.55)"].map((c, i) => (
+            <Box
+              key={c}
+              sx={{
+                position: "absolute",
+                inset: 0,
+                background: `radial-gradient(60% 90% at ${i * 100}% 0%, ${c}, transparent 70%)`,
+                animation: "ffnSiren 2.4s ease-in-out infinite",
+                animationDelay: `${-i * 1.2}s`,
               }}
             />
           ))}

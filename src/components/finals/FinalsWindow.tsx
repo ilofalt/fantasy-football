@@ -7,7 +7,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Celebrate from "./Celebrate";
 import { useStatus, useTape } from "./data";
-import { FinalsIntro, introKey, introLink, type Final } from "./finals";
+import { FinalsIntro, hasIntro, introKey, introLink, type Final } from "./finals";
 import { DISPLAY, FxStyles, LookFx, linesOf, lookOf, stakesOf, type Look } from "./look";
 import { Finalist, StatusTag } from "./parts";
 
@@ -26,7 +26,7 @@ function Meter({ final, names, chance, look }: { final: Final; names: [string, s
         <span>
           {names[0]} {pct(left)}
         </span>
-        <span style={{ textTransform: "uppercase", letterSpacing: ".08em" }}>{toilet ? "🚽 Flush meter" : "🏆 Trophy odds"}</span>
+        <span style={{ textTransform: "uppercase", letterSpacing: ".08em" }}>{toilet ? "🚽 Flush meter" : final.kind === "motw" ? "🚨 Odds to move on" : "🏆 Trophy odds"}</span>
         <span>
           {pct(1 - left)} {names[1]}
         </span>
@@ -182,6 +182,7 @@ export default function FinalsWindow({
       >
         {look.icon} {look.title}
       </Typography>
+      {hasIntro(final) && (
       <Box sx={{ position: "relative", display: "flex", justifyContent: "center", gap: 1 }}>
         {(
           [
@@ -198,6 +199,7 @@ export default function FinalsWindow({
           </ButtonBase>
         ))}
       </Box>
+      )}
 
       <Stack direction="row" sx={{ position: "relative", alignItems: "center", justifyContent: "center", gap: { xs: 1.5, sm: 3 }, my: 1 }}>
         {names.map((m, i) => (
@@ -205,7 +207,7 @@ export default function FinalsWindow({
             <Finalist final={final} manager={m} size={76} look={look} />
             <Typography sx={{ mt: 0.75, fontFamily: look.font, fontWeight: 700, fontSize: "1.05rem", lineHeight: 1.1 }}>{m}</Typography>
             <Typography sx={{ fontSize: "0.72rem", color: look.soft, lineHeight: 1.3, fontStyle: "italic" }}>
-              “{final.kind === "champ" ? linesOf(m).hype : linesOf(m).roast}”
+              “{final.kind === "toilet" ? linesOf(m).roast : linesOf(m).hype}”
             </Typography>
           </Stack>
         ))}
@@ -224,7 +226,9 @@ export default function FinalsWindow({
         }}
       >
         {final.decided ? (
-          final.kind === "champ" ? (
+          final.kind === "motw" ? (
+            `👑 ${final.decided} moves on`
+          ) : final.kind === "champ" ? (
             `👑 ${final.decided}: ${win.replace(/^Winner: /, "")}`
           ) : (
             `🚽 ${final.decided} runs the drunk NFL combine`
@@ -258,7 +262,7 @@ export default function FinalsWindow({
             py: 0.25,
           }}
         >
-          {final.kind === "champ" ? "Tale of the tape" : "Tale of the stank"} {tapeOpen ? "▴" : "▾"}
+          {final.kind === "toilet" ? "Tale of the stank" : "Tale of the tape"} {tapeOpen ? "▴" : "▾"}
         </ButtonBase>
         <Typography
           sx={{
@@ -272,7 +276,7 @@ export default function FinalsWindow({
             mb: 0.5,
           }}
         >
-          {final.kind === "champ" ? "Tale of the tape" : "Tale of the stank"}
+          {final.kind === "toilet" ? "Tale of the stank" : "Tale of the tape"}
         </Typography>
         <Box sx={{ display: { xs: tapeOpen ? "block" : "none", sm: "block" }, mt: { xs: 0.5, sm: 0 } }}>
           <Tape final={final} names={names} look={look} />
