@@ -84,7 +84,7 @@ export const playoffBracket: PostseasonBracket = {
       week: 16,
       name: "Semifinals",
       games: [
-        { slots: [{ seed: 1 }, from("Lowest remaining seed", 15, "winner", "lowest")], scores: [100.56, 88.04] },
+        { slots: [{ seed: 1 }, from("Lowest remaining seed", 15, "winner", "lowest")], scores: [100.06, 88.04] },
         { slots: [{ seed: 2 }, from("Other Round 1 winner", 15, "winner", "highest")], scores: [111.86, 100.54] },
       ],
     },
@@ -122,7 +122,7 @@ export const toiletBowlBracket: PostseasonBracket = {
       name: "Round 2",
       games: [
         { slots: [{ seed: 12 }, from("Higher-seeded Round 1 loser", 15, "loser", "highest")], scores: [92.14, 92] },
-        { slots: [{ seed: 11 }, from("Other Round 1 loser", 15, "loser", "lowest")], scores: [101.26, 108.38] },
+        { slots: [{ seed: 11 }, from("Other Round 1 loser", 15, "loser", "lowest")], scores: [101.26, 103.68] },
       ],
     },
     {

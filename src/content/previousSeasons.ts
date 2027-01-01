@@ -52,6 +52,11 @@ export const seasonRecaps: readonly SeasonRecap[] = [
           detail: "The biggest waiver bid of the season, on a player he never started. That's a lot of peptides.",
         },
         {
+          label: "Worst drop: Jared Goff, lanny",
+          detail:
+            "Cut in August for a kicker, and he scored 290.07. Chris, Zachary, and Isaiah each had him and cut him, too, before Raymond kept him.",
+        },
+        {
           label: "Worst early pick: Calvin Ridley, Daniel",
           detail: "A 2nd-rounder who scored 36.00 all year. No peptide for that.",
         },
@@ -117,6 +122,10 @@ export const seasonRecaps: readonly SeasonRecap[] = [
           label: "Best pickup: Chase Brown, Varron",
           detail:
             "Zachary drafted him in the 9th round and let him go after two weeks. He scored 217.70 for Varron. A year later Zachary did the same thing with Drake Maye.",
+        },
+        {
+          label: "Worst drops: Sam Darnold and Chuba Hubbard, lanny",
+          detail: "Cut a day apart in September. Raymond got 496.88 points from the two of them, bench included.",
         },
         {
           label: "Best late pick: Kyren Williams, Isaiah",
@@ -185,6 +194,10 @@ export const seasonRecaps: readonly SeasonRecap[] = [
           detail: "Williams scored 204.85 in 10 starts and Nacua 199.50 in 14. Good for Isaiah. Fuck Ray.",
         },
         {
+          label: "Best player nobody had: Gardner Minshew",
+          detail: "198.41 points. Nobody drafted him or picked him up all year, a season after he won Chris the title.",
+        },
+        {
           label: "Best late pick: Dak Prescott, Abiy",
           detail: "An 8th-rounder who scored 310.83.",
         },
@@ -239,6 +252,10 @@ export const seasonRecaps: readonly SeasonRecap[] = [
           label: "Best pickup: Justin Fields, lanny",
           detail:
             "178.62 points in seven starts, with 42.72 and 40.38 in back-to-back weeks. Chris drafted him and let him go.",
+        },
+        {
+          label: "Worst-timed drop: Mike Evans, Isaiah",
+          detail: "Cut four days before the final for a defense. Evans scored 43.70 that week, for nobody.",
         },
         {
           label: "Best late pick: Miles Sanders, Abiy",

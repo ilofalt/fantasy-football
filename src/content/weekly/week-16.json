@@ -1,6 +1,6 @@
 {
   "week": 16,
-  "updated": "2026-12-28",
+  "updated": "2026-12-31",
   "matchups": [
     [
       "Matthew",
@@ -30,7 +30,7 @@
   "teams": [
     {
       "manager": "Matthew",
-      "points": 100.56,
+      "points": 100.06,
       "projected": 117.1,
       "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/18d4a9b4cb747f0c07df01eea83f3057f6b21d00273f645c8eb8e45179904124.png",
       "players": [
@@ -61,10 +61,10 @@
           "position": "RB",
           "nflTeam": "DET",
           "slot": "RB",
-          "points": 23.9,
+          "points": 23.4,
           "projected": 25.97,
-          "statLine": "94 Rush Yds, 1 Rush TD, 6 Rush 1st Downs, 10 Rec Yds, 1 Rec TD, 1 Rec 1st Downs, 1 Fum Lost",
-          "line": "94 Rush Yds, 1 Rush TD, 6 Rush 1st Downs, 10 Rec Yds, 1 Rec TD, 1 Rec 1st Downs, 1 Fum Lost",
+          "statLine": "94 Rush Yds, 1 Rush TD, 5 Rush 1st Downs, 10 Rec Yds, 1 Rec TD, 1 Rec 1st Downs, 1 Fum Lost",
+          "line": "94 Rush Yds, 1 Rush TD, 5 Rush 1st Downs, 10 Rec Yds, 1 Rec TD, 1 Rec 1st Downs, 1 Fum Lost",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/PCDSP.rBVSe7sLbUwrAf5w--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40059.1.png"
         },
         {
@@ -1532,8 +1532,8 @@
     },
     {
       "manager": "Daniel",
-      "points": 108.38,
-      "projected": 110,
+      "points": 103.68,
+      "projected": 99.81,
       "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/3295eab9fe54fba048324e81262121028ea3f472e817db1818e36d927ce92f73.jpg",
       "players": [
         {
@@ -1614,17 +1614,6 @@
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/FF5wFq.eSYkme5nBU83GFw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08072025/34007.png"
         },
         {
-          "name": "Jake Bates",
-          "position": "K",
-          "nflTeam": "DET",
-          "slot": "K",
-          "points": 4.7,
-          "projected": 10.19,
-          "statLine": "37 FG Yds, 1 FG Missed, 2 PAT Made",
-          "line": "37 FG Yds, 1 FG Missed, 2 PAT Made",
-          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qRpuRIUYodfJMji6U3QBnQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40835.1.png"
-        },
-        {
           "name": "Seahawks",
           "position": "DEF",
           "nflTeam": "SEA",
@@ -1689,6 +1678,17 @@
           "statLine": "13 Rush Yds, 4 Rec Yds",
           "line": "13 Rush Yds, 4 Rec Yds",
           "imageUrl": "https://s.yimg.com/iu/api/res/1.2/AY1RoZF9Mibw9ObRJ0urbw--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08192025/30161.png"
+        },
+        {
+          "name": "Jake Bates",
+          "position": "K",
+          "nflTeam": "DET",
+          "slot": "BN",
+          "points": 4.7,
+          "projected": 10.19,
+          "statLine": "37 FG Yds, 1 FG Missed, 2 PAT Made",
+          "line": "37 FG Yds, 1 FG Missed, 2 PAT Made",
+          "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qRpuRIUYodfJMji6U3QBnQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08132026/40835.1.png"
         }
       ]
     },

@@ -37,7 +37,7 @@ export const postseasonWeekPoints: { week: number; points: Record<string, number
   {
     week: 16,
     points: {
-      Matthew: 100.56,
+      Matthew: 100.06,
       Nicholas: 88.04,
       Ethan: 111.86,
       Zachary: 100.54,
@@ -46,7 +46,7 @@ export const postseasonWeekPoints: { week: number; points: Record<string, number
       Noah: 92.14,
       Chris: 92,
       Andrew: 101.26,
-      Daniel: 108.38,
+      Daniel: 103.68,
       Isaiah: 98.14,
       Raymond: 113.34,
     },

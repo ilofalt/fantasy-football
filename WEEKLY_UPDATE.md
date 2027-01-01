@@ -77,10 +77,12 @@ schedule. Nothing to edit, but read the new numbers for the news (step 6).
 - `seasonPickups`: nothing to add each week: each pickup's points come from the weekly files from its `fromWeek` (to its `toWeek` if he was dropped). A new pickup gets an entry with `fromWeek`; `earlier` holds points from weeks before the weekly files started.
 - `managerWaiverRecords`: season pickup points, pickup counts, and FAAB spent for each manager.
 - `waiverNotes`: refresh the callouts (leader, best week, best value, most active).
-- `weekDrops`, `seasonDrops`, `managerDropRecords`: points scored by players after they were dropped, with where each one is now.
+- `weekDrops`: points scored this week by players dropped for it, with where each one is now.
+- `seasonDrops`, `managerDropRecords`: once the week's file and its moves (`public/seasons/2026-moves.json`, step 6b) are in, run `npm run weekly:drops -- N`. It adds everyone's points to `data/player-points.json` and prints both lists. Set `CUTS_THROUGH` in `src/content/cuts.ts` to N, and `npm test` names every number that moved.
 - Rules:
   - Re-adding your own draft pick isn't a pickup.
   - A player added and dropped within a few minutes doesn't count.
+  - A free agent dropped the same day he was added isn't a drop.
   - A player only counts for a week if he was on the roster at Sunday kickoff.
 
 ## 5. FAAB (`src/content/faab.ts`)
@@ -111,6 +113,7 @@ These used to be missed. Everything else on Rivalries, Managers and Trading Card
 | `public/seasons/2026-moves.json` | Add the week's pickups and drops to `log` (date, manager, added, how, dropped), for the History tab in every player's window, the Managers page's best pickup and the All-time awards. Put in every move, not just the notable ones: a test follows each player from the draft and fails if a move is missing. |
 | `src/content/pastRecords.ts` | Nothing until a finished season is added to `public/seasons`; then its test fails and shows the new records to put there. |
 | `src/content/tradeHistory.ts` | Track Trades' all-time story: set `TRADE_HISTORY_THROUGH` to week N, then its test shows which numbers moved here and in History Corner's trade fleeces. |
+| `src/content/cuts.ts` | Every manager's worst drop and the two drop awards, with History Corner's "worst drops ever" and "best players nobody had". After `npm run weekly:drops -- N` and `CUTS_THROUGH`, `cuts.test.ts` shows which numbers moved. |
 | `src/content/cards.ts` | Any `flavor` line about a recent result (Daniel's is). |
 | `src/content/superlatives.ts` | Point totals in `WAIVER_FLOPS` that have moved. Keep the ids. |
 

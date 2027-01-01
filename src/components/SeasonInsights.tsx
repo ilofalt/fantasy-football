@@ -7,6 +7,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { dropAwards, worstDrops } from "@/content/cuts";
 import { history } from "@/content/history";
 import { pastRecords } from "@/content/pastRecords";
 import { seasonRecaps } from "@/content/previousSeasons";
@@ -41,7 +42,8 @@ function Seasons({ children }: { children: (seasons: SeasonData[]) => ReactNode 
   return <>{children(seasons)}</>;
 }
 
-function FeatRow({ seasons, feat, title }: { seasons: SeasonData[]; feat: Feat; title?: string }) {
+/** `note` goes under his name instead of when he did it. */
+function FeatRow({ seasons, feat, title, note }: { seasons: SeasonData[]; feat: Feat; title?: string; note?: string }) {
   const data = seasons.find((s) => s.year === feat.year)!;
   const [name, position] = data.players[feat.id];
   return (
@@ -60,11 +62,15 @@ function FeatRow({ seasons, feat, title }: { seasons: SeasonData[]; feat: Feat; 
           </Typography>
         </Typography>
         <Typography variant="caption" color="textSecondary" sx={{ display: "block", lineHeight: 1.35 }}>
-          {!title && `${feat.manager} · `}
-          {feat.week === null
-            ? `${feat.year} · ${feat.starts} ${feat.starts === 1 ? "start" : "starts"}`
-            : `Week ${feat.week}, ${feat.year}`}
-          {feat.line && ` · ${feat.line}`}
+          {note ?? (
+            <>
+              {!title && `${feat.manager} · `}
+              {feat.week === null
+                ? `${feat.year} · ${feat.starts} ${feat.starts === 1 ? "start" : "starts"}`
+                : `Week ${feat.week}, ${feat.year}`}
+              {feat.line && ` · ${feat.line}`}
+            </>
+          )}
         </Typography>
       </Box>
       <Typography sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{fmt(feat.points)}</Typography>
@@ -114,8 +120,25 @@ function Numbers({ seasons, name }: { seasons: SeasonData[]; name: string }) {
       </Box>
       <Box component="ul" aria-label={`${name}'s best players`} sx={list}>
         {feats.map(([title, f]) => f && <FeatRow key={title} seasons={seasons} feat={f} title={title} />)}
+        <WorstDropRow seasons={seasons} name={name} />
       </Box>
     </>
+  );
+}
+
+/** Who he dropped that went on to score the most (src/content/cuts.ts). */
+function WorstDropRow({ seasons, name }: { seasons: SeasonData[]; name: string }) {
+  const drop = worstDrops[name];
+  const players = drop && seasons.find((s) => s.year === drop.year)?.players;
+  const id = players && Object.keys(players).find((x) => players[x][0] === drop.player);
+  if (!id) return null;
+  return (
+    <FeatRow
+      seasons={seasons}
+      feat={{ year: drop.year, week: null, manager: name, id, points: drop.points, starts: 0, line: "" }}
+      title="Worst drop"
+      note={`Dropped ${drop.date}, ${drop.year} · points after that`}
+    />
   );
 }
 
@@ -240,7 +263,7 @@ const names = (tied: string) => {
 };
 
 function Awards({ seasons }: { seasons: SeasonData[] }) {
-  const awards = useMemo(() => allTimeAwards(history, seasons), [seasons]);
+  const awards = useMemo(() => [...allTimeAwards(history, seasons), ...dropAwards], [seasons]);
   return (
     <Box
       sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" } }}

@@ -66,15 +66,15 @@ export const news: NewsArticle[] = [
     dek: "Gibbs finished it for Matthew, Ethan held off Zachary on Monday night, and Chris and Andrew are in the Toilet Bowl. lanny took 5th with the week's top score, Ray took 7th from Isaiah.",
     date: "2026-12-28",
     paragraphs: [
-      "Matthew 100.56, Nicholas 88.04. Matthew needed 11.39 from Jahmyr Gibbs on Monday night and got 23.90, with two touchdowns. The Browns defense (22.50), Bo Nix (18.44), and Kenneth Walker III (17.60) did the rest. Nicholas set a lineup 0.80 from perfect and still scored 88.04, the lowest score of the week: Brock Purdy threw two interceptions and lost a fumble (4.64), and Christian McCaffrey scored 5.20. Garrett Wilson (21.10) was the only one who showed up. The AI did everything right except pick a good team. Matthew, who had never made the playoffs before this season, is in the championship game.",
+      "Matthew 100.06, Nicholas 88.04. Matthew needed 11.39 from Jahmyr Gibbs on Monday night and got 23.40, with two touchdowns. The Browns defense (22.50), Bo Nix (18.44), and Kenneth Walker III (17.60) did the rest. Nicholas set a lineup 0.80 from perfect and still scored 88.04, the lowest score of the week: Brock Purdy threw two interceptions and lost a fumble (4.64), and Christian McCaffrey scored 5.20. Garrett Wilson (21.10) was the only one who showed up. The AI did everything right except pick a good team. Matthew, who had never made the playoffs before this season, is in the championship game.",
       "Ethan 111.86, Zachary 100.54. D'Andre Swift ran in two touchdowns (23.00), Jaxon Smith-Njigba caught 121 yards and one (21.70), and Chase McLaughlin kicked 161 yards of field goals (18.10). Chuba Hubbard lost two fumbles and still scored 18.20. Zachary needed Malik Nabers to outscore Sam LaPorta by 12.43 on Monday night, and he didn't. He also left 62.16 points on his bench: Antonio Williams (17.80), Patrick Mahomes (14.84), Jayden Daniels (13.92), and Jakobi Meyers (13.10) all outscored the starters they sat behind. Start Mahomes and Williams and Zachary is in the final. Instead he plays Nicholas for 3rd, and hears about it from his brother Noah, who won his game by 0.14.",
       'lanny 126.20, Jonathan 103.18. A perfect lineup, the best score of the week, 11-0 against the league, for 5th place. Sean Tucker (20.40), Justice Hill (19.30), and Cam Little (18.90) led it, and Jameson Williams added 94 yards on Monday night (12.00). Jonathan left Samaje Perine\'s 33.10, the best score of anyone in the league this week, on his bench while Derrick Henry ran for 24 yards and lost a fumble (0.90). Perine for Henry and Jonathan wins by 9.18. He named his team "Need a rhamondre miracle," and Rhamondre Stevenson scored 5.90. The defending champion finishes 6th. Like his flag football career, it ended on the bench, with something pulled.',
       "In the Toilet Bowl, where the loser moves on, Noah beat Chris 92.14 to 92.00. Matt Gay missed a 41-yarder, which costs a point, and Parker Washington caught one pass for 4 yards. Chris dropped Jacory Croskey-Merritt on Christmas for Keenan Allen. Croskey-Merritt ran for 128 yards and a touchdown (24.20) on waivers, and Allen scored 9.90 on Chris's bench. Either one in the lineup and Chris isn't in the Toilet Bowl. Chris has a lot to say about it, and for once nobody can tell him he's wrong. Noah left 57.72 on his bench and won anyway. He's calling it a rebuilding year that went perfectly.",
-      "Daniel beat Andrew 108.38 to 101.26. Daniel finally started Dak Prescott (21.88), and George Pickens caught two of his touchdowns (24.30). Danny's been telling everyone Dak is on the peptide stack. Andrew got 180 yards from Caleb Douglas (21.50), his Christmas pickup, and then left Denzel Boston (15.90), Jeremiyah Love (12.80), and Jordyn Tyson (11.10) on the bench behind Jaylen Warren (4.10) and CeeDee Lamb (8.20). His best lineup scores 119.76. Autopilot set that lineup, and autopilot doesn't check the bench.",
+      "Daniel beat Andrew 103.68 to 101.26, and he did it with nobody at kicker. Jake Bates scored 4.70 on his bench. Daniel finally started Dak Prescott (21.88), and George Pickens caught two of his touchdowns (24.30). Danny's been telling everyone Dak is on the peptide stack. Andrew got 180 yards from Caleb Douglas (21.50), his Christmas pickup, and then left Denzel Boston (15.90), Jeremiyah Love (12.80), and Jordyn Tyson (11.10) on the bench behind Jaylen Warren (4.10) and CeeDee Lamb (8.20). His best lineup scores 119.76. Autopilot set that lineup, and autopilot doesn't check the bench.",
       "Raymond beat Isaiah 113.34 to 98.14 for 7th. Josh Allen threw three touchdowns (26.64), Audric Estime ran in two (24.20), and Isaiah Likely caught 96 yards and a touchdown on Monday night (17.10). Isaiah left Braelon Allen's 22.50 on his bench with Josh Jacobs (4.60) at flex. Allen for Jacobs wins it. Isaiah has no job and all day to set a lineup, and he still benched the guy. Ray finishes 7th, which for Ray is leaving early with something to show for it.",
     ],
     outro:
-      "Week 17: Matthew vs. Ethan for the title, Nicholas vs. Zachary for 3rd, Noah vs. Daniel for 9th, and Chris vs. Andrew in the Toilet Bowl, where the loser finishes last and does the drunk NFL combine. lanny (5th), Jonathan (6th), Raymond (7th), and Isaiah (8th) are done, but their scores still count in the Most Points Race: Ethan 1,982.60, Matthew 1,878.50, Raymond 1,804.16, Zachary 1,779.66, Jonathan 1,779.44, Isaiah 1,763.18. Your personal recap of Week 16 is waiting for you.",
+      "Week 17: Matthew vs. Ethan for the title, Nicholas vs. Zachary for 3rd, Noah vs. Daniel for 9th, and Chris vs. Andrew in the Toilet Bowl, where the loser finishes last and does the drunk NFL combine. lanny (5th), Jonathan (6th), Raymond (7th), and Isaiah (8th) are done, but their scores still count in the Most Points Race: Ethan 1,982.60, Matthew 1,878.00, Raymond 1,804.16, Zachary 1,779.66, Jonathan 1,779.44, Isaiah 1,763.18. Your personal recap of Week 16 is waiting for you.",
   },
   {
     id: "week-17-preview",
@@ -111,7 +111,7 @@ export const news: NewsArticle[] = [
           "Their places are set (lanny 5th, Jonathan 6th, Raymond 7th, Isaiah 8th), so these don't count for records or the brackets, but every lineup still counts for the Most Points Race.",
       },
       {
-        label: "Most Points Race: Ethan 1,982.60, Matthew 1,878.50",
+        label: "Most Points Race: Ethan 1,982.60, Matthew 1,878.00",
         detail:
           "Ethan leads by 104.10 with a week left, so Matthew needs to outscore him by more than that in the final to take it. Ray is 3rd at 1,804.16. The season record is Isaiah's 2,094.91 from 2024, and Ethan needs 112.32 to pass it.",
       },
@@ -188,7 +188,7 @@ export const news: NewsArticle[] = [
           "In the final, title odds 57%, and 112.32 from the points record. The best team in the league all season. The head's still the shiniest thing in it.",
       },
       {
-        label: "2. Matthew (12-2, all-play 119-57)",
+        label: "2. Matthew (12-2, all-play 118-58)",
         detail:
           "Gibbs got him to his first final. Title odds 43%. Two years at 4-10, and now he's one win from a title.",
       },
@@ -198,7 +198,7 @@ export const news: NewsArticle[] = [
           "Took 7th from Isaiah. The 3rd-best team in the league by all-play, and he finished 7th. All the points, none of the wins.",
       },
       {
-        label: "4. Zachary (8-6, all-play 100-76)",
+        label: "4. Zachary (8-6, all-play 101-75)",
         detail: "Lost the semifinal with 62.16 on his bench. Plays Nicholas for 3rd. Case closed, wrong suspect.",
       },
       {
@@ -292,7 +292,7 @@ export const news: NewsArticle[] = [
       "Nicholas is the luckiest: 8-6 and into the semifinals with the 8th-best all-play record. Then he scored 88.04 there, the lowest score of Week 16, with a lineup 0.80 from perfect. He's made 73 pickups, the most in the league, and the players he has dropped have scored more than 2,800 points for other teams. The AI manages a lot. It does not manage well.",
       "Daniel started 0-7, the worst start in league history, and went 5-2 after that, then beat Andrew to get out of the Toilet Bowl. The Charbonnet trade with Chris is down to 0.80 points in Daniel's favor. He credits the peptides for all of it. He's also selling them.",
       "Chris won three straight to finish the regular season, including a perfect lineup to beat Ethan. Then he lost his Toilet Bowl game by 0.14, on a missed 41-yard field goal, with Jacory Croskey-Merritt's 24.20 sitting on waivers, where Chris had put him on Christmas. He plays Andrew for last place. He's taken it with the quiet grace we've all come to expect from him.",
-      "Andrew has made 10 pickups all season, three of them this week. Nicholas made seven in Week 13 alone. Andrew's bench outscored three of his starters in Week 16, he lost to Daniel by 7.12, and now he plays Chris in the Toilet Bowl, 62% to lose it and do the drunk NFL combine. He'll find out when he gets back from the car show, if he checks.",
+      "Andrew has made 10 pickups all season, three of them this week. Nicholas made seven in Week 13 alone. Andrew's bench outscored three of his starters in Week 16, he lost to Daniel by 2.42, and now he plays Chris in the Toilet Bowl, 62% to lose it and do the drunk NFL combine. He'll find out when he gets back from the car show, if he checks.",
     ],
   },
 ];

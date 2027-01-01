@@ -18,6 +18,7 @@
     "beta:shots": "node scripts/beta-shots.mjs",
     "live:check": "node scripts/live-check.mjs",
     "weekly:lines": "esbuild scripts/weekly-lines.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/weekly-lines.mjs --log-level=warning && node node_modules/.cache/weekly-lines.mjs",
+    "weekly:drops": "esbuild scripts/weekly-drops.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/weekly-drops.mjs --log-level=warning && node node_modules/.cache/weekly-drops.mjs",
     "beta:nfl": "node scripts/beta-nfl-schedule.mjs",
     "beta:players": "node scripts/beta-players.mjs",
     "yahoo:auth": "node scripts/yahoo-auth.mjs",

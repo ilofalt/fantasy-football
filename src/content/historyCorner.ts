@@ -6,6 +6,7 @@ import type { NewsArticle } from "./news";
 // (2026 is through Week 15, as each draft story says). Pickup and trade counts come from Yahoo's
 // league Managers page for each season. The luck, lineup, benching, pickup and player-record stories come from
 // public/seasons/*.json and the 2026 weekly files, through src/lib/seasons/stats.ts.
+// The worst drops and the players nobody had come from `npm run weekly:drops`, and cuts.test.ts checks them.
 //
 // Last updated: Week 16 final (Dec 28, 2026): the points race, the trade margins and the pickup counts. The draft
 // stories are still through Week 15.
@@ -324,6 +325,130 @@ export const historyArticles: NewsArticle[] = [
     ],
   },
   {
+    id: "worst-drops-ever",
+    category: "Feature",
+    title: "The worst drops ever, and Jared Goff is three of the top four",
+    dek: "Every drop since 2022, ranked by what the player went on to score.",
+    date: "2026-12-31",
+    paragraphs: [
+      "A drop is charged with everything the player scored the rest of the season, on anyone's roster or nobody's, until the same manager got him back. That's through Week 17, or Week 16 for 2026. A free agent dropped the same day he was added doesn't count, because everyone's allowed to panic.",
+      "On Sep 14, 2024, lanny cut Chuba Hubbard for Demarcus Robinson. The next day he cut Sam Darnold for Jahan Dotson. Raymond had both of them within a week, got 496.88 points out of them, bench included, and won the league. lanny folded two winning hands in one weekend and slid the chips across the table himself. Fuck Ray.",
+      "Somebody cut Jared Goff in four straight seasons: Raymond and Jonathan in 2022, Chris in 2023, Jonathan again in 2024, and lanny, Chris, Zachary, and Isaiah in 2025. This year Raymond drafted him in the 13th round and has kept him ever since. It's the longest Raymond has ever stayed anywhere.",
+      "Add up everything every dropped player went on to score, and Matthew has given away the most: about 11,000 points from 235 drops. He isn't a manager, he's a phase. Isaiah is 2nd, with about 9,800. Then there's pace. Andrew has made 73 drops in five seasons. Nicholas has made 73 in one, and the 3,038.62 points they've scored are already the most anyone has given away in a year.",
+    ],
+    list: [
+      {
+        label: "1. Sam Darnold · lanny, 2024 · 301.95",
+        detail:
+          "Signed on a Wednesday and cut that Sunday for Jahan Dotson, who scored 1.10. Raymond got 280.53 from Darnold and started him once.",
+      },
+      {
+        label: "2. Jared Goff · lanny, 2025 · 290.07",
+        detail: "Drafted in the 11th round and cut in August for a kicker. Four more managers had him after that.",
+      },
+      {
+        label: "3. Jared Goff · Jonathan, 2024 · 287.50",
+        detail:
+          "Cut for Elijah Higgins, a tight end who gave him 8.40. Matthew got 260.82 from Goff, with 41.31 in Week 15.",
+      },
+      {
+        label: "4. Jared Goff · Chris, 2023 · 281.55",
+        detail:
+          "Cut the day before the season for Deon Jackson, who scored 0.30. History will judge it kindly, says Chris.",
+      },
+      {
+        label: "5. Bo Nix · Raymond, 2025 · 279.97",
+        detail: "Cut after two weeks for Jordan Love. Then Noah cut him, Chris cut him, and Noah cut him again.",
+      },
+      {
+        label: "6. Jordan Love · Noah, 2026 · 263.22",
+        detail:
+          "Cut for Emanuel Wilson, and lanny has 223.86 from him since. Noah cut him in 2025, too, for a receiver who never left his IR spot, and that one cost 244.64. This is the dynasty we keep hearing about.",
+      },
+      {
+        label: "7. Matthew Stafford · Zachary, 2025 · 257.56",
+        detail:
+          "Claimed for $3 and released the same day for Kyler Murray, who started one game for him. Ethan got 195.28 from Stafford.",
+      },
+      {
+        label: "Worst drop of a running back: Chase Brown · Zachary, 2024 · 226.10",
+        detail:
+          "Drafted in the 9th round and cut after two weeks for Ty Chandler, who scored 7.90 on Zachary's bench. Varron got 217.70 from Brown.",
+      },
+      {
+        label: "2nd: Chuba Hubbard · lanny, 2024 · 225.70",
+        detail: "Raymond got 216.35 of it, including 31.50 in Week 16.",
+      },
+      {
+        label: "3rd: Tony Pollard · Matthew, 2022 · 224.20",
+        detail: "Cut after one week for Taysom Hill. Varron ended up with 173.80 of it.",
+      },
+      {
+        label: "Most points given away: Matthew, about 11,000",
+        detail: "Then Isaiah (about 9,800), Jonathan (9,500), Raymond (9,000), and Chris (8,400).",
+      },
+    ],
+  },
+  {
+    id: "best-players-nobody-had",
+    category: "Feature",
+    title: "The best players nobody had",
+    dek: "The best seasons and the best weeks since 2022 that didn't count for anyone.",
+    date: "2026-12-31",
+    paragraphs: [
+      "The best week anyone has ever had on nobody's team belongs to Mike Evans, and Isaiah made it possible. On Dec 28, 2022, four days before the final, he dropped Evans for the Jaguars defense. In the final, Evans scored 43.70. Isaiah started Justin Jefferson, who scored 2.00, and Tee Higgins, whose game was called off, and lost to Chris 130.66 to 74.20. The Jaguars spent the day on his bench.",
+      "It wouldn't have saved him. Put Evans in Higgins's spot and Isaiah still loses, 130.66 to 117.90. He's had plenty of free time to check.",
+      "The best season is Gardner Minshew's in 2023: 198.41 points, never drafted, never picked up. Chris had signed him the December before and won the 2022 title with him at quarterback. Then he let him go without so much as a thank-you, which isn't like Chris at all.",
+    ],
+    list: [
+      {
+        label: "1. Gardner Minshew · 2023 · 198.41",
+        detail: "The best season nobody had. The eight best are all quarterbacks.",
+      },
+      {
+        label: "2. Geno Smith · 2025 · 194.15",
+        detail: "Not even Raymond had him, and Raymond once agreed to trade Josh Allen for him. Twice.",
+      },
+      {
+        label: "3. Desmond Ridder · 2023 · 175.25",
+        detail: "He scored 26.88 in Week 14. To be fair, you'd have had to watch the Falcons.",
+      },
+      {
+        label: "4. Jacoby Brissett · 2022 · 174.62",
+        detail: "Nearly all of it in the 11 games before the Browns gave his job to Deshaun Watson.",
+      },
+      {
+        label: "5. Davis Mills · 2022 · 172.00",
+        detail: "The Texans won three games that year, so nobody checked.",
+      },
+      {
+        label: "Best who wasn't a quarterback or a kicker: Mack Hollins · 2022 · 123.16",
+        detail: "He had 25.96 of it in Week 3.",
+      },
+      {
+        label: "Best week: Mike Evans · Week 17, 2022 · 43.70",
+        detail: "Four days after Isaiah dropped him.",
+      },
+      {
+        label: "2nd: Tre Tucker · Week 3, 2025 · 36.65",
+        detail: "Ethan paid $10 for him that Wednesday and got 20.55 over the next three weeks.",
+      },
+      {
+        label: "3rd: Justin Herbert · Week 14, 2026 · 36.58",
+        detail: "Andrew drafted him and cut him in November. Noah claimed him a few days later, for $0.",
+      },
+      {
+        label: "4th: Jameis Winston · Week 13, 2024 · 36.23",
+        detail: "lanny claimed him two days later, got 20.92 in two starts, and cut him.",
+      },
+      {
+        label: "5th: Daniel Jones · Week 17, 2022 · 36.18",
+        detail:
+          "Raymond had cut him 10 days earlier. Then Josh Allen's game was called off, Raymond got a 0 from his quarterback, and he won 3rd place anyway, 63.40 to 63.10.",
+      },
+    ],
+  },
+  {
     id: "player-record-book",
     category: "Feature",
     title: "The player record book",
@@ -331,7 +456,7 @@ export const historyArticles: NewsArticle[] = [
     date: "2026-12-31",
     paragraphs: [
       "The weeks count anyone on a roster, bench included. The seasons are points as one manager's starter, through Week 16 for 2026. Scoring has changed over the years: a catch was worth a half point in 2022, a quarter point from 2023 through 2025, and nothing now.",
-      "Matthew's Jahmyr Gibbs has 403.00 with a week left, already the most by any running back and 3rd among all players. He needs 19.41 in the championship to pass Lamar Jackson's 422.40 for Varron in 2024, the most anyone has ever scored. Ethan's Jaxon Smith-Njigba already has the receiver record at 314.96. They play each other for the title this week.",
+      "Matthew's Jahmyr Gibbs has 402.50 with a week left, already the most by any running back and 3rd among all players. He needs 19.91 in the championship to pass Lamar Jackson's 422.40 for Varron in 2024, the most anyone has ever scored. Ethan's Jaxon Smith-Njigba already has the receiver record at 314.96. They play each other for the title this week.",
     ],
     list: [
       {
@@ -344,7 +469,7 @@ export const historyArticles: NewsArticle[] = [
       },
       {
         label: "Running back",
-        detail: "Week: Joe Mixon, 53.10 (Raymond, 2022). Season: Jahmyr Gibbs, 403.00 and counting (Matthew, 2026).",
+        detail: "Week: Joe Mixon, 53.10 (Raymond, 2022). Season: Jahmyr Gibbs, 402.50 and counting (Matthew, 2026).",
       },
       {
         label: "Wide receiver",

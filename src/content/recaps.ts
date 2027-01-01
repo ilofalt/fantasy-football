@@ -35,7 +35,7 @@ export const recapStories: Record<string, RecapStory> = {
     headline: "Gibbs came through. You're in the championship game.",
     clip: "https://giphy.com/clips/Msp6zQdfIOVgO7yNik",
     story:
-      "You needed 11.39 from Jahmyr Gibbs on Monday night and he scored 23.90, with two touchdowns. You beat Nicholas 100.56 to 88.04. The Browns defense had seven sacks and a touchdown (22.50), Bo Nix threw for 311 yards (18.44), and Kenneth Walker III caught a touchdown late (17.60). Starting Nix over J.J. McCarthy (11.78) was worth 6.66 points. Two years ago you were 4-10. Now you're in the final, against Ethan, and Yahoo has it within a point. First playoff run of your life, and you're one win from a title. Don't get distracted if somebody thick shows up at the watch party.",
+      "You needed 11.39 from Jahmyr Gibbs on Monday night and he scored 23.40, with two touchdowns. You beat Nicholas 100.06 to 88.04. The Browns defense had seven sacks and a touchdown (22.50), Bo Nix threw for 311 yards (18.44), and Kenneth Walker III caught a touchdown late (17.60). Starting Nix over J.J. McCarthy (11.78) was worth 6.66 points. Two years ago you were 4-10. Now you're in the final, against Ethan, and Yahoo has it within a point. First playoff run of your life, and you're one win from a title. Don't get distracted if somebody thick shows up at the watch party.",
     mistakes: [
       { kind: "Lineup", text: "Nico Collins scored 1.80 on a 10.39 projection." },
       {
@@ -49,7 +49,7 @@ export const recapStories: Record<string, RecapStory> = {
     headline: "A lineup 0.80 from perfect, and the lowest score of the week.",
     clip: "https://giphy.com/clips/lkibHaGO1xmJXapEdq",
     story:
-      "Matthew beat you 100.56 to 88.04. Brock Purdy threw two interceptions and lost a fumble (4.64), Christian McCaffrey had 47 yards (5.20), and Brian Robinson Jr. scored 3.70 at flex. Garrett Wilson caught 126 yards and a touchdown (21.10), Tank Bigsby, your Wednesday pickup, ran one in (13.20), and Brock Bowers scored 12.50. You set the best lineup you could, 0.80 points from perfect, and it was the lowest score in the league. The AI got every decision right. It just had nothing to decide between. You play Zachary for 3rd place. He's a cop who lifts. You're neither.",
+      "Matthew beat you 100.06 to 88.04. Brock Purdy threw two interceptions and lost a fumble (4.64), Christian McCaffrey had 47 yards (5.20), and Brian Robinson Jr. scored 3.70 at flex. Garrett Wilson caught 126 yards and a touchdown (21.10), Tank Bigsby, your Wednesday pickup, ran one in (13.20), and Brock Bowers scored 12.50. You set the best lineup you could, 0.80 points from perfect, and it was the lowest score in the league. The AI got every decision right. It just had nothing to decide between. You play Zachary for 3rd place. He's a cop who lifts. You're neither.",
     mistakes: [
       { kind: "Lineup", text: "Brock Purdy threw two interceptions and lost a fumble (4.64) on a 20.18 projection." },
       { kind: "Lineup", text: "Christian McCaffrey scored 5.20 on an 18.37 projection." },
@@ -154,9 +154,9 @@ export const recapStories: Record<string, RecapStory> = {
     headline: "You finally started Dak, and you're out of the Toilet Bowl.",
     clip: "https://giphy.com/clips/Y6Bk5ajLcBjFITkwmk",
     story:
-      "You beat Andrew 108.38 to 101.26. Dak Prescott threw three touchdowns and two interceptions (21.88), George Pickens caught two of them (24.30), Tyler Allgeier ran one in (15.50), and Emanuel Wilson ran for 113 yards (15.40). You left 0.90 points on your bench, the best-set lineup you've had all year. You say Dak's been on your stack since Christmas, and for once the before-and-after photos are real. You play Noah for 9th. Your kicker spot is empty for Week 17, by the way. There isn't a peptide for that.",
+      "You beat Andrew 103.68 to 101.26. Dak Prescott threw three touchdowns and two interceptions (21.88), George Pickens caught two of them (24.30), Tyler Allgeier ran one in (15.50), and Emanuel Wilson ran for 113 yards (15.40). You also won with nobody at kicker: Jake Bates scored 4.70 on your bench. You say Dak's been on your stack since Christmas, and for once the before-and-after photos are real. You play Noah for 9th. Your kicker spot is empty for Week 17 too, by the way. There isn't a peptide for that.",
     mistakes: [
-      { kind: "Lineup", text: "Jake Bates missed a field goal on Monday night and scored 4.70." },
+      { kind: "Lineup", text: "You started nobody at kicker. Jake Bates scored 4.70 on your bench." },
       { kind: "Lineup", text: "Luther Burden III scored 3.20 on a 10.95 projection." },
       { kind: "Lineup", text: "T.J. Hockenson lost a fumble (4.40)." },
     ],
@@ -165,7 +165,7 @@ export const recapStories: Record<string, RecapStory> = {
     headline: "Your bench would have won it. To the Toilet Bowl. Start training.",
     clip: "https://giphy.com/clips/3PsjFP7zNy2HLjIYcr",
     story:
-      "Daniel beat you 108.38 to 101.26. Caleb Douglas, your Christmas pickup, caught 180 yards (21.50), C.J. Stroud threw two touchdowns (15.06), and Evan McPherson kicked 14.10. But Denzel Boston (15.90), Jeremiyah Love (12.80), and Jordyn Tyson (11.10) sat on your bench behind Jaylen Warren (4.10), CeeDee Lamb (8.20), and Breece Hall (9.00). Your best lineup scores 119.76. Now it's Chris in the Toilet Bowl, and the loser does the drunk NFL combine: a beer, then every event. Yahoo has you 62% to lose. Leave the car show early, set the lineup, then go run some 40s.",
+      "Daniel beat you 103.68 to 101.26. Caleb Douglas, your Christmas pickup, caught 180 yards (21.50), C.J. Stroud threw two touchdowns (15.06), and Evan McPherson kicked 14.10. But Denzel Boston (15.90), Jeremiyah Love (12.80), and Jordyn Tyson (11.10) sat on your bench behind Jaylen Warren (4.10), CeeDee Lamb (8.20), and Breece Hall (9.00). Your best lineup scores 119.76. Now it's Chris in the Toilet Bowl, and the loser does the drunk NFL combine: a beer, then every event. Yahoo has you 62% to lose. Leave the car show early, set the lineup, then go run some 40s.",
     mistakes: [
       { kind: "Bench", text: "Denzel Boston scored 15.90 on your bench while Jaylen Warren started and scored 4.10." },
       { kind: "Bench", text: "Jordyn Tyson scored 11.10 on your bench while CeeDee Lamb started and scored 8.20." },

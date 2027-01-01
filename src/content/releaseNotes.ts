@@ -26,6 +26,27 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.4",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "The worst drops ever, and the best players nobody had",
+        text: "History Corner has two new stories: the worst drops since 2022, with who has given away the most points, and the best seasons and weeks by players on nobody's team. Each manager's page now shows his worst drop under By the numbers, Superlatives has two new all-time awards, and every season in Previous Seasons mentions its own.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Week 16 scores match Yahoo again",
+        text: "Two scores changed on Yahoo after Week 16 ended: Matthew's is now 100.06 and Daniel's is 103.68. Both still won. The recaps, records and points race have the new numbers, and so do the matchups on the league site.",
+      },
+      {
+        title: "This season's drops count every week",
+        text: "The Waiver Wire page's drops left out some weeks a player spent on nobody's team. The worst drops of the season and the points given away now count all of them, so most totals went up, and Baker Mayfield, Kirk Cousins and Justin Herbert joined the list.",
+      },
+    ],
+  },
+  {
     version: "1.4.3",
     date: "2026-12-31",
     features: [
@@ -549,6 +570,27 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.5",
+    date: "2026-12-31",
+    features: [],
+    changes: [
+      {
+        title: "The worst drops ever, and the best players nobody had",
+        text: "History Corner has two new stories: the worst drops since 2022, with who has given away the most points, and the best seasons and weeks by players on nobody's team. Each manager's page now shows his worst drop under By the numbers, Superlatives has two new all-time awards, and every season in Previous Seasons mentions its own.",
+      },
+    ],
+    fixes: [
+      {
+        title: "Week 16 scores match Yahoo again",
+        text: "Two scores changed on Yahoo after Week 16 ended: Matthew's is now 100.06 and Daniel's is 103.68. Both still won. The recaps and records under News and League have the new numbers.",
+      },
+      {
+        title: "This season's drops count every week",
+        text: "The Waiver Wire page's drops left out some weeks a player spent on nobody's team. The worst drops of the season and the points given away now count all of them, so most totals went up, and Baker Mayfield, Kirk Cousins and Justin Herbert joined the list.",
+      },
+    ],
+  },
   {
     version: "1.4.4",
     date: "2026-12-31",
