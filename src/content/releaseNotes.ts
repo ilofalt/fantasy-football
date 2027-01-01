@@ -572,7 +572,7 @@ export const leagueReleases: readonly Release[] = [
 export const secondReleases: readonly Release[] = [
   {
     version: "1.4.6",
-    date: "2027-01-01",
+    date: "2026-12-31",
     features: [
       {
         title: "Lineup check",
