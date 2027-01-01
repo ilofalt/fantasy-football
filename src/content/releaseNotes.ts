@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.5",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Championship Weekend",
+        text: "The Championship and the Toilet Bowl finally look like the biggest games of the year. The Playoffs page opens with a fight poster for each one, showing what's at stake and a countdown to kickoff, and both final games stand out in the brackets, one in gold and one in porcelain. Open either game and a short intro plays the first time each visit. After it, the game gets its own look: trophy odds or a flush meter, a tale of the tape, and a celebration when it's over.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
+  {
     version: "1.4.4",
     date: "2026-12-31",
     features: [],
@@ -570,6 +582,18 @@ export const leagueReleases: readonly Release[] = [
 
 /** Second Season (SS Beta), newest first. */
 export const secondReleases: readonly Release[] = [
+  {
+    version: "1.4.7",
+    date: "2026-12-31",
+    features: [
+      {
+        title: "Championship Weekend",
+        text: "Once both finalists are known, the Playoffs page opens with a poster for the Second Season final and a countdown to kickoff, and the final game stands out in gold. Open it and a short intro plays the first time each visit. After it comes its own look, with trophy odds, a tale of the tape, and a celebration for the champion.",
+      },
+    ],
+    changes: [],
+    fixes: [],
+  },
   {
     version: "1.4.6",
     date: "2026-12-31",

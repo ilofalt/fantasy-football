@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
@@ -421,6 +421,8 @@ export default function BracketView({
   weekLabel = (week) => `Week ${week}`,
   championLabel = "League champion",
   highlight,
+  finalFrame,
+  endBox,
 }: {
   bracket: PostseasonBracket;
   seeded: SeededTeam[];
@@ -435,6 +437,10 @@ export default function BracketView({
   championLabel?: string;
   /** The week whose games stand out. `taps` goes up when it's picked, which slides the bracket to it. */
   highlight?: { week: number; taps: number };
+  /** Wraps the last round's game: the Championship and Toilet Bowl dress theirs up (src/components/finals). */
+  finalFrame?: (card: ReactNode) => ReactNode;
+  /** In place of the winner's (or Toilet Bowl loser's) box. */
+  endBox?: ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const picked = highlight?.week;
@@ -471,7 +477,11 @@ export default function BracketView({
 
   const titleOf = (r: number, i: number) =>
     r === last ? rounds[r].name : rounds[r].games.length > 1 ? `Game ${i + 1}` : rounds[r].name;
-  const cardFor = (g: BracketGame, r: number, i: number) => (
+  const cardFor = (g: BracketGame, r: number, i: number) => {
+    const card = cardOf(g, r, i);
+    return r === last && finalFrame ? finalFrame(card) : card;
+  };
+  const cardOf = (g: BracketGame, r: number, i: number) => (
     <GameCard
       game={g}
       title={titleOf(r, i)}
@@ -663,7 +673,9 @@ export default function BracketView({
               {bracket.advances === "winner" ? "Champion" : "Last place"}
             </Typography>
             <Box sx={{ display: "flex", alignItems: "center", py: 1 }}>
-              <EndBox bracket={bracket} seeded={seeded} weekLabel={weekLabel} championLabel={championLabel} />
+              {endBox ?? (
+                <EndBox bracket={bracket} seeded={seeded} weekLabel={weekLabel} championLabel={championLabel} />
+              )}
             </Box>
           </Box>
           {!phone && placement.length > 0 && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
@@ -9,7 +9,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import BracketView from "@/components/BracketView";
+import { DecoratedBracket, FinalsBanner, useFinalsOf } from "@/components/finals/finals";
 import { winPct } from "@/lib/playoffs/seed";
 import { standings, weekScore } from "@/lib/beta/engine";
 import { weekName } from "@/lib/beta/rules";
@@ -114,13 +114,28 @@ export function BetaBrackets({ state }: { state: BetaState }) {
   const toiletRef = useOpenAtToiletBowl(brackets);
   // The week picked in either title bar, for both brackets; the one being played until then.
   const [picked, setPicked] = useState<{ week: number; taps: number } | null>(null);
+  // The Championship and the Toilet Bowl, once both teams in each are known (src/components/finals).
+  const finals = useFinalsOf(brackets);
   if (!brackets) return null;
   const { seeded, live, playoffs, toiletbowl } = brackets;
+  const banner = (finals.champ || finals.toilet) && (
+    <Suspense fallback={null}>
+      <FinalsBanner
+        champ={finals.champ}
+        toilet={finals.toilet}
+        live={live}
+        onOpen={openMatchup}
+        weekLabel={(week) => weekName(state, week)}
+      />
+    </Suspense>
+  );
   if (state.ss)
     return (
       <Box>
+        {banner}
         <SectionTitle title="Guillotine bracket" meta="Lose and your team goes to waivers" />
-        <BracketView
+        <DecoratedBracket
+          final={finals.champ}
           bracket={playoffs}
           seeded={seeded}
           live={live}
@@ -149,9 +164,11 @@ export function BetaBrackets({ state }: { state: BetaState }) {
   );
   return (
     <Stack spacing={3}>
+      {banner}
       <Box>
         <SectionTitle title="Playoffs" action={tabs} />
-        <BracketView
+        <DecoratedBracket
+          final={finals.champ}
           bracket={playoffs}
           seeded={seeded}
           live={live}
@@ -166,7 +183,8 @@ export function BetaBrackets({ state }: { state: BetaState }) {
       </Box>
       <Box ref={toiletRef}>
         <SectionTitle title="Toilet Bowl" action={tabs} />
-        <BracketView
+        <DecoratedBracket
+          final={finals.toilet}
           bracket={toiletbowl}
           seeded={seeded}
           live={live}

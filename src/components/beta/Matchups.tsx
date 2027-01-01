@@ -1,6 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -59,6 +69,7 @@ import { useWeatherRows, WeatherBackdrop, WeatherSticker } from "./Weather";
 import { InjuryTag } from "./PlayerNews";
 import { ReactButton } from "./Chat";
 import WinBar from "@/components/WinBar";
+import { FinalsIntroGate, FinalsPickerGate, FinalsWindow, useFinalFor } from "@/components/finals/finals";
 import { useRecap } from "@/components/WeeklyRecap";
 import { useReleases, useReleaseWaiting } from "./ReleaseNotes";
 import { parseHash } from "@/lib/permalink";
@@ -298,6 +309,11 @@ export default function MatchupProvider({ children }: { children: ReactNode }) {
       >
         {past && <PastMatchupView game={past} onClose={() => setPast(null)} />}
       </ResponsiveDialog>
+      {process.env.NODE_ENV === "development" && (
+        <Suspense fallback={null}>
+          <FinalsPickerGate />
+        </Suspense>
+      )}
     </OpenMatchup.Provider>
   );
 }
@@ -615,6 +631,8 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
   const chance = pa && pb && !final ? winChance(pa, pb) : null;
   const winner = final ? (left.total! > right.total! ? a : right.total! > left.total! ? b : null) : null;
   const behind = useNeed(week, a, b);
+  // The Championship or the Toilet Bowl: its own look at the top, and its intro the first time (src/components/finals).
+  const theFinal = useFinalFor(week, a, b);
 
   // What the one behind needs goes under the starters: it's tall on a phone, and the starters have to fit on the first screen.
   const extras = behind ? <NeedBox {...needText(behind.team, behind.opponent, behind.need, me)} /> : null;
@@ -642,6 +660,12 @@ function MatchupView({ week, a, b, onClose }: { week: number; a: string; b: stri
         </IconButton>
       </DialogTitle>
       <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
+        {theFinal && (
+          <Suspense fallback={null}>
+            <FinalsWindow final={theFinal} a={a} b={b} chance={chance} />
+          </Suspense>
+        )}
+        {theFinal && <FinalsIntroGate final={theFinal} />}
         {week === state?.week && !final && <LiveFreshness sx={{ justifyContent: "center", mb: { xs: 0, sm: 0.5 } }} />}
         <Scoreboard sides={sides} records={records} winner={winner} final={final} />
         {/* Only its gap below is tightened: WinBar is on other pages too. */}
