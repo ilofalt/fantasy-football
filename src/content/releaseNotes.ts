@@ -26,6 +26,18 @@ export interface Release {
 /** The league site and the beta, newest first. */
 export const leagueReleases: readonly Release[] = [
   {
+    version: "1.4.13",
+    date: "2027-01-02",
+    features: [],
+    changes: [],
+    fixes: [
+      {
+        title: "The app remembers who watched the Championship intro",
+        text: "It used to forget as soon as you closed the app. Now your phone or computer keeps track, so once there's something new to watch in the Championship, you'll go straight to it. Until then, the intro can still play when you open the game after closing the app.",
+      },
+    ],
+  },
+  {
     version: "1.4.12",
     date: "2027-01-01",
     features: [],

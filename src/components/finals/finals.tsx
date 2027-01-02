@@ -165,6 +165,14 @@ export function DecoratedBracket({ final, motw = null, ...props }: BracketProps 
 export const introKey = (f: Final) =>
   `ff:finals-intro:${f.league}:${f.week}:${f.teams.map((t) => t.manager).join("-")}`;
 
+/** Notes that its intro has been watched: in this session, and (the league site and the beta) on this device. */
+function markIntro(f: Final) {
+  try {
+    sessionStorage.setItem(introKey(f), "1");
+    if (f.league !== "ss") localStorage.setItem(introKey(f), "1");
+  } catch {}
+}
+
 /** A link that plays this final's intro. The league site's is a share page, so a text or chat previews it. */
 export function introLink(f: Final): string {
   const { origin, pathname } = window.location;
@@ -198,9 +206,7 @@ export function LinkedIntroGate() {
         key={kind}
         final={final}
         onDone={() => {
-          try {
-            sessionStorage.setItem(introKey(final), "1");
-          } catch {}
+          markIntro(final);
           // Off the address, so a reload doesn't play it again.
           window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#bracket`);
           setKind(null);
@@ -232,9 +238,7 @@ function IntroOnce({ final }: { final: Final }) {
       <FinalsIntro
         final={final}
         onDone={() => {
-          try {
-            sessionStorage.setItem(key, "1");
-          } catch {}
+          markIntro(final);
           setShow(false);
         }}
       />
