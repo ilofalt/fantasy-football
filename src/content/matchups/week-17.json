@@ -1,8 +1,8 @@
 {
   "week": 17,
-  "updated": "2026-12-30",
-  "status": "upcoming",
-  "note": "Week 17: the championship (Matthew vs Ethan), the 3rd place game (Nicholas vs Zachary), the Toilet Bowl (Chris vs Andrew), where the loser does the drunk NFL combine, and the 9th place game (Noah vs Daniel). Jonathan (6th), lanny (5th), Isaiah (8th) and Raymond (7th) already have their places, so they were drawn at random into two games just for fun: Isaiah vs Jonathan and Raymond vs lanny. Those don't count for records or the brackets, but every team's score still counts toward the Most Points Race.",
+  "updated": "2027-01-01",
+  "status": "live",
+  "note": "Week 17 is in progress: scores as of Thursday night, Dec 31, after the Bengals' 37-30 overtime win over the Ravens. Saturday, Sunday and Monday night are still to be played. The championship is Matthew vs Ethan, the Toilet Bowl is Chris vs Andrew (the loser does the drunk NFL combine), and Nicholas vs Zachary play for 3rd and Noah vs Daniel for 9th. Isaiah vs Jonathan and Raymond vs lanny are just for fun, but every team's score still counts toward the Most Points Race.",
   "matchups": [
     {
       "id": "matthew-vs-ethan",
@@ -141,7 +141,8 @@
               "game": "Sun 11:00 am vs Ind",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/202509/70px/browns2025_70.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "Ethan",
@@ -285,7 +286,8 @@
               "game": "Sun 11:00 am @ NYJ",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_MIN_wbg.png"
             }
-          ]
+          ],
+          "points": 0
         }
       ]
     },
@@ -299,7 +301,7 @@
           "record": "8-6",
           "rank": 6,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/31dde0cc550a581b65897270db107b4d812f5002ca3964ec895ddc3ed7a8af6d.png",
-          "projected": 115.27,
+          "projected": 119.22,
           "players": [
             {
               "slot": "QB",
@@ -334,8 +336,10 @@
               "nflTeam": "BAL",
               "position": "WR",
               "projected": 13.17,
-              "game": "Thu 6:15 pm @ Cin",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/G0U7zJ8Dz6FfRe3901XdMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40039.1.png"
+              "game": "Final/OT L 30-37 @ Cin",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/G0U7zJ8Dz6FfRe3901XdMA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/40039.1.png",
+              "points": 19.4,
+              "line": "39 Rush Yds, 1 Rush 1st Downs, 120 Rec Yds, 6 Rec 1st Downs"
             },
             {
               "slot": "WR",
@@ -397,8 +401,9 @@
               "nflTeam": "BAL",
               "position": "QB",
               "projected": 0,
-              "game": "Thu 6:15 pm @ Cin",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/P3gP9Qs8jUjmPlextXxE7Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31002.1.png"
+              "game": "Final/OT L 30-37 @ Cin",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/P3gP9Qs8jUjmPlextXxE7Q--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31002.1.png",
+              "points": 0
             },
             {
               "slot": "K",
@@ -415,8 +420,10 @@
               "nflTeam": "CIN",
               "position": "DEF",
               "projected": 8.78,
-              "game": "Thu 6:15 pm vs Bal",
-              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_CIN_wbg.png"
+              "game": "Final/OT W 37-30 vs Bal",
+              "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_CIN_wbg.png",
+              "points": 6.5,
+              "line": "4 Sack, 1 Fum Rec, 2 4 Dwn Stops, 6 TFL, 1 3 and Outs, 30 Pts Allow, 485 Yds Allow"
             },
             {
               "slot": "BN",
@@ -427,7 +434,8 @@
               "game": "Sun 11:00 am vs LAR",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20200508/70x70/buccaneers_wbg.png"
             }
-          ]
+          ],
+          "points": 25.9
         },
         {
           "manager": "Zachary",
@@ -571,7 +579,8 @@
               "game": "Sun 2:25 pm vs Phi",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SF_wbg.png"
             }
-          ]
+          ],
+          "points": 0
         }
       ]
     },
@@ -721,14 +730,15 @@
               "game": "Sun 11:00 am @ TB",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/20260413/70px/Rams_wbg.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "Andrew",
           "record": "5-9",
           "rank": 11,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/ed17bcc6c9ea53336061eece8894a01ed47a344026a66ed61e4e59b69da9256b.png",
-          "projected": 104.93,
+          "projected": 112.76,
           "players": [
             {
               "slot": "QB",
@@ -844,8 +854,10 @@
               "nflTeam": "CIN",
               "position": "K",
               "projected": 10.37,
-              "game": "Thu 6:15 pm vs Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2Sjd767byrrbk9YiJJgnfA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33537.1.png"
+              "game": "Final/OT W 37-30 vs Bal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/2Sjd767byrrbk9YiJJgnfA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33537.1.png",
+              "points": 18.2,
+              "line": "152 FG Yds, 1 FG Missed, 4 PAT Made"
             },
             {
               "slot": "DEF",
@@ -856,7 +868,8 @@
               "game": "Sat 6:00 pm @ LAC",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_KC_wbg.png"
             }
-          ]
+          ],
+          "points": 18.2
         }
       ]
     },
@@ -1007,14 +1020,15 @@
               "game": "Mon 6:15 pm @ GB",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_HOU_wbg.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "Daniel",
           "record": "5-9",
           "rank": 10,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/3295eab9fe54fba048324e81262121028ea3f472e817db1818e36d927ce92f73.jpg",
-          "projected": 93.39,
+          "projected": 117.97,
           "players": [
             {
               "slot": "QB",
@@ -1049,8 +1063,10 @@
               "nflTeam": "CIN",
               "position": "WR",
               "projected": 16.42,
-              "game": "Thu 6:15 pm vs Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L2ywVadSCcTZDzIcAfP65A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33393.1.png"
+              "game": "Final/OT W 37-30 vs Bal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/L2ywVadSCcTZDzIcAfP65A--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/33393.1.png",
+              "points": 41,
+              "line": "185 Rec Yds, 3 Rec TD, 9 Rec 1st Downs"
             },
             {
               "slot": "WR",
@@ -1142,7 +1158,8 @@
               "game": "Sun 11:00 am @ Car",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_SEA_wbg.png"
             }
-          ]
+          ],
+          "points": 41
         }
       ]
     },
@@ -1283,14 +1300,15 @@
               "game": "Sat 6:00 pm vs KC",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20200508/70x70/chargers_wbg.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "Jonathan",
           "record": "8-6",
           "rank": 3,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/9da2acbd06a9ac7451801b77a9d360bdde466f46ef6db38f1546fca01a64db15.jpg",
-          "projected": 104.52,
+          "projected": 125.9,
           "players": [
             {
               "slot": "QB",
@@ -1298,8 +1316,10 @@
               "nflTeam": "CIN",
               "position": "QB",
               "projected": 24.42,
-              "game": "Thu 6:15 pm vs Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qtTPVzlY705viHHlJe5wyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32671.1.png"
+              "game": "Final/OT W 37-30 vs Bal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/qtTPVzlY705viHHlJe5wyg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32671.1.png",
+              "points": 32.6,
+              "line": "410 Pass Yds, 4 Pass TD, 2 Rush Yds"
             },
             {
               "slot": "RB",
@@ -1316,8 +1336,10 @@
               "nflTeam": "BAL",
               "position": "RB",
               "projected": 11.58,
-              "game": "Thu 6:15 pm @ Cin",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sAYIRfQn53U_P1VcXpVacQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/29279.1.png"
+              "game": "Final/OT L 30-37 @ Cin",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/sAYIRfQn53U_P1VcXpVacQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/29279.1.png",
+              "points": 26.2,
+              "line": "109 Rush Yds, 2 Rush TD, 5 Rush 1st Downs, 8 Rec Yds"
             },
             {
               "slot": "WR",
@@ -1325,8 +1347,10 @@
               "nflTeam": "CIN",
               "position": "WR",
               "projected": 14.02,
-              "game": "Thu 6:15 pm vs Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ofGXHU_Cic05_a0NV4mZiQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32703.1.png"
+              "game": "Final/OT W 37-30 vs Bal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/ofGXHU_Cic05_a0NV4mZiQ--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/32703.1.png",
+              "points": 12.6,
+              "line": "106 Rec Yds, 4 Rec 1st Downs"
             },
             {
               "slot": "WR",
@@ -1370,8 +1394,10 @@
               "nflTeam": "CIN",
               "position": "RB",
               "projected": 10.48,
-              "game": "Thu 6:15 pm vs Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/S4eXpT1oooPg8Xsn6OEVLA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30227.1.png"
+              "game": "Final/OT W 37-30 vs Bal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/S4eXpT1oooPg8Xsn6OEVLA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/30227.1.png",
+              "points": 5.5,
+              "line": "22 Rush Yds, 2 Rush 1st Downs, 13 Rec Yds, 2 Rec 1st Downs"
             },
             {
               "slot": "BN",
@@ -1418,7 +1444,8 @@
               "game": "Sun 11:00 am @ Mia",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_BUF_wbg.png"
             }
-          ]
+          ],
+          "points": 71.4
         }
       ]
     },
@@ -1568,14 +1595,15 @@
               "game": "Sun 2:25 pm vs Det",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/20230905/70px/bears_new_wbg.png"
             }
-          ]
+          ],
+          "points": 0
         },
         {
           "manager": "lanny",
           "record": "8-6",
           "rank": 5,
           "logoUrl": "https://yahoofantasysports-res.cloudinary.com/image/upload/t_s192sq/fantasy-logos/eac37b75f6b133b0b51749f0afa071c350003497e0a6c6a84bfd12ccdedca067.jpg",
-          "projected": 103.71,
+          "projected": 105.16,
           "players": [
             {
               "slot": "QB",
@@ -1601,8 +1629,10 @@
               "nflTeam": "BAL",
               "position": "RB",
               "projected": 10.05,
-              "game": "Thu 6:15 pm @ Cin",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/p58KqF5azV3CNYst3bIMjA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31945.1.png"
+              "game": "Final/OT L 30-37 @ Cin",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/p58KqF5azV3CNYst3bIMjA--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08112026/31945.1.png",
+              "points": 11.5,
+              "line": "37 Rush Yds, 2 Rush 1st Downs, 53 Rec Yds, 3 Rec 1st Downs"
             },
             {
               "slot": "WR",
@@ -1646,8 +1676,10 @@
               "nflTeam": "CIN",
               "position": "RB",
               "projected": 12.28,
-              "game": "Thu 6:15 pm vs Bal",
-              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/i7nHIVJWMsuqdFJ6IrdPBg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40196.1.png"
+              "game": "Final/OT W 37-30 vs Bal",
+              "imageUrl": "https://s.yimg.com/iu/api/res/1.2/i7nHIVJWMsuqdFJ6IrdPBg--~C/YXBwaWQ9eXNwb3J0cztjaD0yMzM2O2NyPTE7Y3c9MTc5MjtkeD04NTY7ZHk9MDtmaT11bGNyb3A7aD0yMTU7cT0xMDA7dz0xNjU-/https://s.yimg.com/xe/i/us/sp/v/nfl_cutout/players_l/08122026/40196.1.png",
+              "points": 4.7,
+              "line": "12 Rush Yds, 1 Rush 1st Downs, 30 Rec Yds"
             },
             {
               "slot": "BN",
@@ -1703,7 +1735,8 @@
               "game": "Sun 6:20 pm @ NE",
               "imageUrl": "https://s.yimg.com/cv/apiv2/default/nfl/20190724/70x70/2019_DEN_wbg.png"
             }
-          ]
+          ],
+          "points": 11.5
         }
       ]
     }

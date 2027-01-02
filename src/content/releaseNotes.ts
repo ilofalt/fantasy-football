@@ -34,6 +34,10 @@ export const leagueReleases: readonly Release[] = [
         title: "The Championship intro is now a movie too",
         text: "The pictures in the Championship's intro now move: Matthew goes from the locker room to the heavy bag to his crowned walkout, Ethan stands in someone else's confetti and at the empty trophy case, and they meet nose to nose over the trophy. The announcer, the music and the story are the same. Open the game from the Playoffs page, or tap Replay intro in its window.",
       },
+      {
+        title: "New news article",
+        text: "Thursday night's Week 17 update is on the News page: Andrew leads the Toilet Bowl after his kicker's night, the injuries that could decide it, and the two receivers Matthew lost before the Championship.",
+      },
     ],
     fixes: [],
   },

@@ -1,7 +1,7 @@
 // Hand-written league news, newest first. Edit this file to publish a new
 // story; the News tab renders whatever is here.
 //
-// Last updated: Week 17 lineups, projections and waivers from Yahoo (Dec 30, 2026).
+// Last updated: Week 17 in progress, after Thursday night (Jan 1, 2027).
 
 export type NewsCategory =
   "Recap" | "Preview" | "Matchup of the Week" | "Awards" | "Waiver Wire" | "Power Rankings" | "Feature";
@@ -30,6 +30,22 @@ export interface NewsArticle {
 }
 
 export const news: NewsArticle[] = [
+  {
+    id: "week-17-thursday",
+    category: "Recap",
+    title: "Week 17, Thursday night: Andrew's kicker puts him up 18.20 to 0.00 in the Toilet Bowl, and Matthew loses two receivers",
+    dek: "Evan McPherson hit from 53, 45, and 54 in the Bengals' 37-30 overtime win. Chris is still projected to win, DJ Moore and CeeDee Lamb probably won't play, and Matthew lost Carnell Tate and DeVonta Smith on the same afternoon.",
+    date: "2027-01-01",
+    paragraphs: [
+      "In the Toilet Bowl, where the loser does the drunk NFL combine, Andrew leads Chris 18.20 to 0.00. Evan McPherson made field goals from 53, 45, and 54 yards and all four extra points in the Bengals' 37-30 overtime win over the Ravens. He also missed a 50-yarder wide right with the Bengals down four in the fourth quarter, and that one cost Andrew 6.00: the 5.00 a make pays, plus the point for missing. McPherson is done for the week, so the projection is now Chris 116.78, Andrew 112.76. Chris has nobody playing until Saturday, so he spent New Year's Day at 0.00, doing nothing, which is also what his boss sees most days.",
+      "The injury report did more than the game did. Chris's DJ Moore (11.65) was ruled out Friday with a knee injury, and Andrew's CeeDee Lamb (15.37) is doubtful with a concussion. Chris's best fill-ins are Harrison Wallace III (7.99) and Keenan Allen (7.47), and Allen should get a lot more of the ball now that the 49ers have ruled out Deebo Samuel and Mike Evans. Samuel is on Chris's bench and Evans is on Andrew's, so the Toilet Bowl lost two 49ers receivers in one afternoon and Chris has the one who's left. Andrew's are DK Metcalf (8.02) and Jordyn Tyson (7.72). Allen for Moore and Metcalf for Lamb makes it Chris 112.60, Andrew 105.41. Leave Lamb in and let him sit, and Andrew is down to 97.39.",
+      "So it's on Andrew. Doubtful means he probably isn't playing, and autopilot doesn't read the injury report. Andrew has taken worse odds than that at a blackjack table, but never with a beer and a 40-yard dash riding on it. Check the lineup, Andrew.",
+      "The championship hasn't started, but Matthew had a bad Friday. Carnell Tate, one of his starting receivers, was ruled out with an ankle injury, and then DeVonta Smith, the receiver on his bench who would have replaced him, was ruled out with a calf injury. That leaves Nico Collins (9.46) on Monday night as the only healthy receiver on his bench, and Collins for Tate makes it Ethan 118.08, Matthew 116.48, so Ethan is ahead on paper now. Jahmyr Gibbs is also questionable for Sunday at Chicago with an ankle injury, and if he's a game-time call Matthew has a problem: his bench running backs, Emmett Johnson and Rachaad White, both play Saturday, a day before anyone knows. Matthew can't keep a receiver any better than he keeps a girlfriend. Two of them left him this week, days before the biggest night of his life.",
+      "None of Ethan's starters is on the injury report. He has a healthy lineup, the lead on paper, and the season points record in reach (he needs 112.32), so for once he gets to walk into a big night without asking anyone for chips.",
+    ],
+    outro:
+      "Saturday: Commanders-Jaguars at 2:30 PM and Chiefs-Chargers at 6:00 PM (Mountain). Jacory Croskey-Merritt, the running back Chris cut on Christmas, starts for Andrew in the first one, against Chris's Parker Washington. Chris, a patient man who has never once complained about anything, will be watching calmly. Brenton Strange (Ethan) plays in that one too, and Kenneth Walker III (Matthew) and Andrew's Chiefs defense play Saturday night.",
+  },
   {
     id: "week-17-championship",
     category: "Matchup of the Week",
